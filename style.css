@@ -169,7 +169,7 @@ nav{gap:6px}
 #quality:hover{text-decoration:underline}
 #quality.warn{color:#ffbd81}
 #gapList button{width:100%;margin-bottom:8px;text-align:left;overflow-wrap:anywhere}
-#open,#play{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+#open,#play,#export{display:inline-flex;align-items:center;justify-content:center;gap:7px}
 #play{height:31px;width:34px}
 #play[aria-label=Play] path+path,#play[aria-label=Pause] path:first-child{display:none}
 #tools h2{margin-right:7px}
@@ -210,7 +210,7 @@ nav{height:60px}
 .brief{font-size:11px;justify-content:space-between}
 #comparison{min-width:0}
 #events .focus{padding:8px 10px}
-#name{max-width:65vw}
+#name{max-width:60vw}
 #type{font-size:9px;letter-spacing:.5px}
 #export{padding:8px}
 #tools h2{display:none}
@@ -221,7 +221,7 @@ nav{height:60px}
 .brand svg{display:none}
 .brand{font-size:16px}
 nav{gap:3px}
-#open svg{display:none}
+#open svg,#export svg{display:none}
 #tools{grid-template-columns:1fr auto auto auto auto}
 #tools #reset{grid-column:1/-1}
 #comparison{max-width:82px}

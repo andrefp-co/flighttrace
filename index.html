@@ -6,7 +6,7 @@
 <meta name="description" content="Replay PX4 ULog and CSV flight logs locally. Inspect the same instant across sensors, isolate a time window and export the data.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>FlightTrace — Flight log analyzer</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header><nav><a class="brand" href="./"><svg viewBox="0 0 38 32" width="38" fill="none" aria-hidden="true"><path d="M2 24 16 4h7L9 24zM14 24 25 8l4 6-7 10zM26 24l5-7 5 7z" fill="currentColor"/></svg>FlightTrace</a><span class="sub">Flight log analyzer</span>
@@ -15,7 +15,7 @@
 <main>
 <div id="notice" role="status"></div>
 <div class="head"><div><div class="eyebrow" id="type"></div><h1 id="name"></h1></div>
-<div class="actions"><span class="privacy">Processed locally</span><button id="export">Export ↗</button></div></div>
+<div class="actions"><span class="privacy">Processed locally</span><button id="export">Export <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button></div></div>
 <section class="overview" aria-label="Interval summary">
 <div id="metrics"></div>
 <div class="brief"><span id="extent"></span><span id="distance"></span><span id="charge"></span><span class="flex"></span><button id="quality"></button></div>
@@ -34,7 +34,7 @@
 <section class="panel"><div class="bar"><h2>Events</h2><span class="flex"></span><span id="count"></span></div><div class="searchline"><input type="search" id="eventQuery" placeholder="Find an event…" aria-label="Search all events"><button id="prev" aria-label="Previous event">‹</button><button id="next" aria-label="Next event">›</button></div><div id="events"></div></section>
 </aside></div>
 <section class="panel stats"><div class="bar"><h2>Interval statistics</h2><span class="flex"></span><span id="interval"></span></div>
-<p class="tablehint">Click a channel to plot it, or a minimum or maximum to jump to that reading.</p><div class="scroll"><table><thead><tr><th>Channel</th><th>Samples</th><th>Min</th><th>Mean</th><th>Max</th><th>Peak time</th><th>Gaps</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<p class="tablehint">Select a channel to plot it. Select a minimum or maximum to jump to its time.</p><div class="scroll"><table><thead><tr><th>Channel</th><th>Samples</th><th>Min</th><th>Mean</th><th>Max</th><th>Peak time</th><th>Gaps</th></tr></thead><tbody id="rows"></tbody></table></div></section>
 <footer><span>Local processing · Drop a PX4 .ulg or CSV here</span><a href="https://github.com/andrefp-co/flighttrace#csv-format" target="_blank" rel="noreferrer">CSV format & limitations ↗</a></footer>
 </main>
 <dialog id="qualityDlg">
@@ -70,5 +70,5 @@
 <h3>Bring your own data</h3><p>Drop a PX4 ULog (up to 128 MiB) or CSV (up to 24 MiB). Files stay on your device. CSV time runs in ascending order. Use time_s, time_ms or timestamp_us. Bare timestamp means microseconds. Other numeric columns are selectable.</p>
 <a href="example.csv" download>Download example CSV ↓</a> · <a href="https://github.com/andrefp-co/flighttrace#csv-format" target="_blank" rel="noreferrer">Format details</a>
 </div></dialog>
-<script src="engine.js?v=3"></script><script src="analysis.js?v=3"></script><script src="app.js?v=3"></script>
+<script src="engine.js?v=4"></script><script src="analysis.js?v=4"></script><script src="app.js?v=4"></script>
 </body></html>

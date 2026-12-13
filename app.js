@@ -252,11 +252,16 @@ function updateSummary(){
   summary={track_m:meters,charge,channels_checked:checked,channel_gaps:gaps}
   $('extent').textContent=start===0&&end===data.duration?'Full recording':intervalLabel()
   $('distance').textContent=meters===null?'':(meters>=1000?(meters/1000).toFixed(2)+' km':meters.toFixed(1)+' m')+' track'
-  $('charge').textContent=charge?'Est. '+fmt(charge.mAh)+' mAh over '+fmt(charge.seconds)+' s':''
-  $('quality').textContent=!checked?'Insufficient samples ›':gaps?gaps+' channel gap'+(gaps===1?'':'s')+' ›':'No sampling gaps ›'
-  $('quality').classList.toggle('warn',gaps>0)
+  $('charge').textContent=charge?'Est. '+charge.mAh.toLocaleString('en-US',{maximumFractionDigits:1})+' mAh over '+fmt(charge.seconds)+' s':''
+  const sparse=keys.length-checked
+  const issues=[]
+  if(gaps)issues.push(gaps+' channel gap'+(gaps===1?'':'s'))
+  if(sparse)issues.push(sparse+' with <2 samples')
+  $('quality').textContent=(issues.join(' · ')||'No sampling gaps')+' ›'
+  $('quality').classList.toggle('warn',gaps>0||sparse>0)
   $('scope').textContent=checked+' of '+keys.length+' channels have at least two samples in this interval. '+
-    (gaps?'Select a channel to inspect its longest break.':'No long breaks found among checked samples.')
+    (gaps?'Select a channel to inspect its longest break.':'No long breaks found among checked samples.')+
+    (sparse?' Too few samples to check '+keys.filter(k=>stats[k].count<2).join(', ')+'.':'')
   $('gapList').replaceChildren()
   for(const k of affected){
     const {gapStart,longestGap,gaps}=stats[k]
