@@ -1,26 +1,72 @@
-const vm=require('node:vm'), fs=require('fs'), assert=require('assert/strict')
-const load=p=>fs.readFileSync(p,'utf8')
-const F=require('./engine.js'),R=require('./analysis.js')
-let seen
-const ctx=vm.createContext({TextDecoder,onmessage:null,importScripts:p=>vm.runInContext(load(p.split('?')[0]),ctx),postMessage:(obj,transfer)=>{seen=structuredClone(obj,{transfer})}})
-vm.runInContext(load('reader.js'),ctx)
-;(async()=>{
-for(const path of ['example.csv',...process.argv.slice(2)]){
-  const binary=path.endsWith('.ulg'),file=new Blob([fs.readFileSync(path)])
-  await ctx.onmessage({data:{binary,file}})
-  const direct=binary?F.ulog(await file.arrayBuffer()):F.csv(await file.text())
-  assert.deepEqual(seen,direct)
-  console.log('Worker harness matched',path)
+'use strict'
+const vm = require('node:vm')
+const fs = require('node:fs')
+const assert = require('node:assert/strict')
+const Flight = require('./engine')
+const Review = require('./analysis')
+
+async function checkWorker(paths) {
+  // Exercise the actual worker handler, including detached buffers, in Node.
+  const load = path => fs.readFileSync(path, 'utf8')
+  let result
+  const context = vm.createContext({
+    TextDecoder,
+    onmessage: null,
+    importScripts(path) {
+      vm.runInContext(load(path.split('?')[0]), context)
+    },
+    postMessage(message, transfer) {
+      result = structuredClone(message, {transfer})
+    }
+  })
+  vm.runInContext(load('reader.js'), context)
+  for (const path of paths) {
+    const binary = /\.(ulg|ulog)$/i.test(path)
+    const file = new Blob([fs.readFileSync(path)])
+    result = undefined
+    await context.onmessage({data: {binary, file}})
+    const direct = binary ? Flight.ulog(await file.arrayBuffer()) : Flight.csv(await file.text())
+    assert.deepEqual(result, direct)
+    console.log('Worker harness matched', path)
+  }
+  await context.onmessage({data: {binary: true, file: new Blob(['invalid'])}})
+  assert.match(result.error, /Invalid PX4/)
 }
-const big=F.csv('time_ms,x,y\n'+Array.from({length:500000},(_,i)=>[i,i,-i].join(',')).join('\n'))
-assert.equal(big.duration,499.999)
-assert.equal(R.measure(big.signals['CSV · x'],0,499.999).mean,249999.5)
-console.log('500k rows passed')
-const s={t:Array.from({length:1000},(_,i)=>Math.floor(i/3)),v:Array.from({length:1000},(_,i)=>i%71),gap:5}
-for(let i=0;i<1000;i++){
- const a=i%334,b=a+(i*57)%200
- const w=s.v.filter((v,j)=>s.t[j]>=a&&s.t[j]<=b),r=R.measure(s,a,b)
- assert.equal(r.count,w.length);assert.equal(r.max,Math.max(...w));assert.equal(r.min,Math.min(...w));assert.equal(r.mean,w.reduce((x,y)=>x+y,0)/w.length)
+
+function checkRowLimit() {
+  const rows = Array.from({length: 500000}, (_, i) => [i, i, -i].join(','))
+  const csv = 'time_ms,x,y\n' + rows.join('\n')
+  const big = Flight.csv(csv)
+  assert.equal(big.duration, 499.999)
+  assert.equal(Review.measure(big.signals['CSV · x'], 0, big.duration).mean, 249999.5)
+  assert.throws(() => Flight.csv(csv + '\n500000,1,2'), /500,000/)
+  console.log('CSV row limit passed')
 }
-console.log('1000 interval comparisons passed')
-})()
+
+function checkWindows() {
+  const series = {
+    t: Array.from({length: 1000}, (_, i) => Math.floor(i / 3)),
+    v: Array.from({length: 1000}, (_, i) => i % 71),
+    gap: 5
+  }
+  for (let i = 0; i < 1000; i++) {
+    const start = i % 334, end = start + (i * 57) % 200
+    const values = series.v.filter((_, j) => series.t[j] >= start && series.t[j] <= end)
+    const stats = Review.measure(series, start, end)
+    assert.equal(stats.count, values.length)
+    assert.equal(stats.max, Math.max(...values))
+    assert.equal(stats.min, Math.min(...values))
+    assert.equal(stats.mean, values.reduce((x, y) => x + y, 0) / values.length)
+  }
+  console.log('1,000 interval comparisons passed')
+}
+
+async function main() {
+  await checkWorker(['example.csv', ...process.argv.slice(2)])
+  checkRowLimit()
+  checkWindows()
+}
+main().catch(error => {
+  console.error(error)
+  process.exitCode = 1
+})
