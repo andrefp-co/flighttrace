@@ -130,11 +130,11 @@ function compare(){
     counts.forEach((n,j)=>{
       const td=tr.insertCell()
       td.textContent=n.toLocaleString('en-US')
-      td.style.background='rgba('+(i===j?'28,105,240':'236,118,43')+','+(0.04+.32*n/total)+')'
+      td.style.background='rgba('+(i===j?'245,245,245':'85,85,85')+','+(0.04+.32*n/total)+')'
       td.title=(100*n/total).toFixed(2)+'% of row'
     })
   })
-  el('warning').textContent=key==='stress'?'Group 657 has 2,237 Speed High labels. This model recovers '+m.matrix[1][1]+' of them. The cause of the shift is unresolved.':'Blue cells are correct classifications. Orange cells show errors. Shading is relative to the actual class. Sorted bins remove the order of eight 20-second averages within each signal.'
+  el('warning').textContent=key==='stress'?'Group 657 has 2,237 Speed High labels. This model recovers '+m.matrix[1][1]+' of them. The cause of the shift is unresolved.':'The diagonal shows correct classifications. Other cells show errors. Shading is relative to the actual class. Sorted bins remove the order of eight 20-second averages within each signal.'
 }
 el('split').onchange=compare
 compare()

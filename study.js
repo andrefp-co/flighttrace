@@ -1,0 +1,49 @@
+'use strict'
+;(()=>{
+  const variable=$('variable'),body=$('cases')
+  let csv
+  for(const [title,...list] of fields)for(const [k,label] of list){
+    if(!['sweep','heading','east','north'].includes(k))variable.add(new Option(label,k))
+  }
+  variable.value='span'
+  function bounds(){
+    const k=variable.value,value=+inputs[k].value,[lo,hi]=Aero.limits[k]
+    $('low').value=+Math.max(lo,value*.8).toFixed(5)
+    $('high').value=+Math.min(hi,value*1.2).toFixed(5)
+    run()
+  }
+  function run(){
+    body.replaceChildren()
+    $('saveStudy').disabled=true
+    try{
+      const base=read(),k=variable.value,lo=$('low').valueAsNumber,hi=$('high').valueAsNumber
+      if(!(lo<hi))throw Error('Choose an increasing range.')
+      Aero.check({...base,[k]:lo});Aero.check({...base,[k]:hi})
+      csv=[Object.keys(base).join(',')+',area_m2,stall_mps,peak_ld,power_fraction,trim']
+      let feasible=0
+      for(let i=0;i<=10;i++){
+        const a={...base,[k]:lo+(hi-lo)*i/10},t=Aero.trim(a),d=Aero.design(a)
+        const row=body.insertRow(),button=add(row.insertCell(),'button',+a[k].toFixed(6))
+        button.onclick=()=>{
+          $('preset').selectedIndex=3;populate(a);$('trade').close();setView(3)
+        }
+        if(t.ok)feasible++
+        for(const v of [d.area.toFixed(2),t.stall.toFixed(2),d.ld.toFixed(2),(100*t.throttle).toFixed(1),t.ok?'Yes':a.speed<t.stall?'Below stall':t.throttle>1?'Power limit':'AoA limit'])
+          row.insertCell().textContent=v
+        csv.push([...Object.values(a),d.area,t.stall,d.ld,t.throttle,t.ok].join(','))
+      }
+      $('studyNote').textContent=feasible+' of 11 designs admit level trim. Power is the required fraction at the selected speed.'
+      $('saveStudy').disabled=false
+    }catch(err){$('studyNote').textContent=err.message}
+  }
+  $('study').onclick=()=>{setRunning(false);$('trade').showModal();bounds()}
+  variable.onchange=bounds
+  for(const id of ['low','high'])$(id).oninput=()=>{body.replaceChildren();$('studyNote').textContent='Recalculate to refresh results.';$('saveStudy').disabled=true}
+  $('runStudy').onclick=run
+  $('saveStudy').onclick=()=>{
+    const link=document.createElement('a')
+    link.href=URL.createObjectURL(new Blob([csv.join('\n')],{type:'text/csv'}))
+    link.download='swort-study.csv';link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+  }
+})()

@@ -1,0 +1,93 @@
+'use strict'
+const Scenery=(()=>{
+  const size=1024,mid=511.5,lat=43.707593504052944,lon=-110.7421875
+  const cos=Math.cos(lat*Math.PI/180),m=40075016.686*cos/524288
+  const dem=new Float32Array(size*size),shade=new Uint8ClampedArray(dem.length)
+  const map=document.createElement('canvas'),screen=document.createElement('canvas')
+  map.width=map.height=size
+  const ctx=map.getContext('2d',{willReadFrequently:true}),c=screen.getContext('2d')
+  let pixels
+  async function load(){
+    const img=new Image()
+    img.src=reliefPNG
+    await img.decode()
+    ctx.drawImage(img,0,0)
+    const frame=ctx.getImageData(0,0,size,size),a=frame.data
+    for(let i=0;i<dem.length;i++)dem[i]=256*a[4*i]+a[4*i+1]
+    for(let y=0;y<size;y++){
+      let ridge=0
+      for(let x=0;x<size;x++){
+        const i=y*size+x,z=dem[i]
+        const dx=((dem[i+1]||z)-(dem[i-1]||z))/(2*m)
+        const dy=((dem[i+size]||z)-(dem[i-size]||z))/(2*m)
+        const light=(dx+.55*dy+.45)/Math.sqrt(1+dx*dx+dy*dy)
+        const snow=Math.max(0,Math.min(1,(z-3000)/500-.35*Math.abs(dx)))
+        const value=43+110*Math.max(-.22,light)+snow*66-(z<ridge?24:0)
+        ridge=Math.max(ridge-m*.45,z)
+        shade[i]=Math.min(248,value)
+        const v=shade[i]*.83+(z%100<5?24:0)
+        a[4*i]=a[4*i+1]=a[4*i+2]=v
+      }
+    }
+    ctx.putImageData(frame,0,0)
+  }
+  const geo=s=>[lon+s.x/(111319.4908*cos),lat+s.y/111319.4908,s.h]
+  function sample(x,y){
+    if(x<0||y<0||x>=1023||y>=1023)return NaN
+    const i=(y|0)*size+(x|0),a=x%1,b=y%1
+    return (dem[i]*(1-a)+dem[i+1]*a)*(1-b)+(dem[i+size]*(1-a)+dem[i+size+1]*a)*b
+  }
+  const ground=s=>sample(mid+s.x/m,mid-s.y/m)
+  // Front-to-back height-field projection with a separate horizon for each ray.
+  function landscape(ctx,w,h,s,yaw,pitch){
+    const W=Math.min(w,1050),H=Math.round(h*W/w)
+    if(!pixels||W!==screen.width||H!==screen.height){
+      screen.width=W;screen.height=H;pixels=c.createImageData(W,H)
+    }
+    const a=new Uint32Array(pixels.data.buffer),focus=W*.87,horizon=H*.5+pitch*focus
+    const sx=mid+s.x/m,sy=mid-s.y/m,sin=Math.sin(yaw),cos=Math.cos(yaw)
+    for(let j=0;j<H;j++){
+      const v=Math.floor(120+100*Math.exp(-Math.max(0,horizon-j)/(.22*W)))
+      a.fill((255<<24)|v*65793,j*W,(j+1)*W)
+    }
+    for(let x=0;x<W;x++){
+      const r=(x-W/2)/focus,dx=(sin+r*cos)/m,dy=(-cos+r*sin)/m
+      let top=H
+      for(let z=5;z<46000&&top>0;z+=Math.min(48,6+z*.007)){
+        const u=sx+dx*z,v=sy+dy*z
+        if(u<0||v<0||u>=1023||v>=1023)break
+        const i=(v|0)*1024+(u|0),f=u%1,g=v%1
+        const height=(dem[i]*(1-f)+dem[i+1]*f)*(1-g)+(dem[i+1024]*(1-f)+dem[i+1025]*f)*g
+        const y=Math.max(0,Math.round(horizon+(s.h-height)*focus/z))
+        if(y>=top)continue
+        const light=(shade[i]*(1-f)+shade[i+1]*f)*(1-g)+(shade[i+1024]*(1-f)+shade[i+1025]*f)*g
+        const fog=z/(z+14000),tone=Math.round(light*(1-fog)+210*fog)
+        const color=(255<<24)|tone*65793
+        for(let j=y;j<top;j++)a[j*W+x]=color
+        top=y
+      }
+    }
+    c.putImageData(pixels,0,0);ctx.drawImage(screen,0,0,w,h)
+  }
+  function plan(ctx,w,h,s,rows,scale){
+    const k=Math.max(w,h)*scale/1024
+    const x=w/2-(mid+s.x/m)*k,y=h/2-(mid-s.y/m)*k
+    ctx.fillStyle='#111';ctx.fillRect(0,0,w,h)
+    ctx.drawImage(map,x,y,1024*k,1024*k)
+    ctx.strokeStyle='#ffffff38';ctx.lineWidth=1
+    const dist=scale>5?1000:5000
+    for(let i=-28000;i<=28000;i+=dist){
+      const a=w/2+(i-s.x)/m*k,b=h/2-(i-s.y)/m*k
+      ctx.beginPath();ctx.moveTo(a,0);ctx.lineTo(a,h);ctx.moveTo(0,b);ctx.lineTo(w,b);ctx.stroke()
+    }
+    ctx.beginPath()
+    for(const r of rows)ctx.lineTo(w/2+(r.x-s.x)/m*k,h/2-(r.y-s.y)/m*k)
+    ctx.strokeStyle='black';ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke()
+    ctx.save();ctx.translate(w/2,h/2);ctx.rotate(s.psi)
+    ctx.beginPath();ctx.moveTo(0,-17);ctx.lineTo(11,13);ctx.lineTo(0,7);ctx.lineTo(-11,13);ctx.closePath()
+    ctx.fillStyle='white';ctx.strokeStyle='black';ctx.stroke();ctx.fill();ctx.restore()
+    ctx.fillStyle='white';ctx.font='12px monospace'
+    ctx.fillText('N ↑   GRID '+dist/1000+' km',22,59)
+  }
+  return {load,ground,landscape,plan,geo}
+})()

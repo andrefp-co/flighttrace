@@ -1,14 +1,16 @@
-# FlightTrace
-**[Explore real flights and run the trained model](https://andrefp-co.github.io/flighttrace/research.html)** · [Working paper](PAPER.md)
+# SWORT FlightTrace
 
-Review 46 ALFA recordings, compare three suggested moments against the first recorded failure status, and inspect NASA DASHlink confusion matrices. The supervised model runs on a five-column CSV in the Research tab. General AI review uses unsupervised rankings.
+Design a concept aircraft, fly it over the Teton Range and compare the resulting telemetry against a pinned run. The simulator, log analyzer and research viewer run locally in your browser.
 
+**[Open simulator](https://andrefp-co.github.io/flighttrace/)** · [Analyze a flight](https://andrefp-co.github.io/flighttrace/analyzer.html) · [Explore ALFA and NASA results](https://andrefp-co.github.io/flighttrace/research.html) · [Working paper](PAPER.md)
 
-Stream a bench logger over USB, paste telemetry or open a PX4 ULog. Find sustained changes, compare recordings against a reference and export the underlying samples. Runs locally with no account or cloud API.
+[![SWORT simulator over Teton terrain](studio.jpg)](https://andrefp-co.github.io/flighttrace/)
 
-**[Open FlightTrace](https://andrefp-co.github.io/flighttrace/index.html)** · [Download example CSV](example.csv) · [Report a problem](https://github.com/andrefp-co/flighttrace/issues)
+Start with **+60 s**, pin the run, then use **Trade study** to change wing span. Apply a design, run again and compare drag or lift-to-drag ratio. Export project JSON, telemetry CSV, KML, OBJ or performance tables.
 
-[![FlightTrace synthetic Kitty Hawk replay with optional OpenStreetMap layer](preview.jpg)](https://andrefp-co.github.io/flighttrace/index.html)
+[Simulator handbook, equations and data credits](STUDIO.md) · [Sample CSV](example.csv) · [Report a problem](https://github.com/andrefp-co/flighttrace/issues)
+
+The airborne point-mass model is for educational design comparisons only. It has no certified flight envelope or validated aircraft performance data.
 
 ## Review a recording
 

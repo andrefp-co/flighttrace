@@ -1,131 +1,62 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Replay PX4 ULog and CSV flight logs locally. Inspect the same instant across sensors, isolate a time window and export the data.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' https://tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>FlightTrace | Telemetry review</title>
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=10">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="SWORT FlightTrace aircraft design and flight simulation workspace with real Teton terrain, replay, performance sweeps and telemetry export.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<title>SWORT / FlightTrace</title>
+<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="studio.css">
 </head>
 <body>
-<header><nav><a class="brand" href="./"><img src="favicon.svg" alt="" width="32" height="32">FlightTrace</a>
-<button id="find"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg> Search<span> signals, events or time</span> <kbd>/</kbd></button>
-<span class="flex"></span><a class="study" href="research.html">Research</a><button id="demo">Examples</button><button id="help">Guide</button><a class="docs" href="https://github.com/andrefp-co/flighttrace" target="_blank" rel="noreferrer">GitHub</a>
-<button id="live"><svg width="17" height="14" viewBox="0 0 20 16" aria-hidden="true"><path d="M0 9H5L8 2L12 14L15 9H20" stroke="currentColor" stroke-width="2" fill="none"/></svg> Live lab</button><button class="primary" id="open"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 19V5h7l3 3h8v11z"/></svg> Open log</button><input type="file" accept=".csv,.ulg,.ulog,.tsv" hidden id="file"></nav></header>
+<header>
+<a class="logo" href="./"><img src="favicon.svg" width="33" alt="">SWORT</a><span class="product">FlightTrace</span>
+<nav><a href="./" aria-current="page">Simulator</a><a href="analyzer.html">Log analysis</a><a href="research.html">Research</a></nav>
+<div class="right"><button id="help" title="Flight controls and model limits">?</button><button id="open">Open project</button><input hidden type="file" id="file" accept=".json">
+<button class="white" id="export">Export ↑</button></div>
+</header>
 <main>
-<div id="notice" role="status"></div>
-<div class="head"><div><div class="eyebrow" id="type"></div><h1 id="name"></h1></div>
-<div class="actions"><button id="sample">PX4 sample</button><button id="joint">AI review</button><button id="inspect">Scan signals</button><button id="export">Export <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button></div></div>
-<section class="overview" aria-label="Interval summary">
-<div id="metrics"></div>
-<div class="brief"><span id="extent"></span><span id="distance"></span><span id="charge"></span><span class="flex"></span><button id="quality"></button></div>
-</section>
-<div class="layout">
-<section class="panel signals">
-<div class="bar" id="tools"><h2>Telemetry</h2><select id="preset" aria-label="Chart preset"></select><button id="channels">Channels</button><span class="flex"></span><button id="back" title="Restore previous interval" aria-label="Undo zoom">↶</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">＋</button><button id="reset">Full log</button></div>
-<div id="playback"><div class="player"><button class="primary" id="play" aria-label="Play"><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 1L15 8 3 15Z"/><path d="M2 1h4v14H2zM10 1h4v14h-4z"/></svg></button><output id="time"></output><input aria-label="Playback position" type="range" id="scrub" min="0" step="any"><select id="speed" aria-label="Replay speed"><option>0.5×</option><option selected>1×</option><option>2×</option><option>5×</option><option>10×</option></select></div></div>
-<div id="lanes"></div>
-<div class="compare"><button id="pin">Pin reference</button><span id="comparison">Select a point to compare readings</span><span class="flex"></span><button id="rangeBtn">Set interval</button></div>
-</section>
 <aside>
-<section class="panel" id="mapCard"><div class="bar"><h2 id="mapTitle">Ground track</h2><span class="flex"></span><span id="scale"></span>
-<div id="geoTools" hidden><button id="street">Streets</button><button id="expandMap">Expand</button></div></div>
-<div id="atlas" hidden><div id="tiles"></div><canvas id="world" aria-label="North-up route. Drag to pan or select a point to seek."></canvas>
-<div id="pad"><button id="geoPlus" aria-label="Zoom map in">+</button><button id="geoMinus" aria-label="Zoom map out">−</button><button id="geoFit">Fit</button></div>
-<span id="north">N ↑</span><a id="credit" hidden href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
-<button id="mapPlay">Play / pause</button></div>
-<div class="coords" id="geoInfo"></div><div id="mapMessage" role="status"></div>
-<canvas id="map" aria-label="Flight path, north up"></canvas>
-<div class="coords" id="coords"></div></section>
-<section class="panel"><div class="bar"><h2>Events</h2><span class="flex"></span><span id="count"></span></div><div class="searchline"><input type="search" id="eventQuery" placeholder="Find an event…" aria-label="Search all events"><button id="prev" aria-label="Previous event">‹</button><button id="next" aria-label="Next event">›</button></div><div id="events"></div></section>
-</aside></div>
-<section class="panel stats"><div class="bar"><h2>Interval statistics</h2><span class="flex"></span><span id="interval"></span></div>
-<p class="tablehint">Select a channel to plot it. Select a minimum or maximum to jump to its time. Rate uses distinct timestamps. RMS and standard deviation use the original samples.</p><div class="scroll"><table><thead><tr><th>Channel</th><th>Samples</th><th>Min</th><th>Mean</th><th>Max</th><th>Peak time</th><th>Gaps</th><th>Rate (Hz)</th><th>RMS</th><th>Std dev</th><th>Covered (s)</th></tr></thead><tbody id="rows"></tbody></table></div></section>
-<footer><span>Local analysis · Drop a PX4 .ulg or CSV here</span><a href="https://github.com/andrefp-co/flighttrace#csv-format" target="_blank" rel="noreferrer">CSV format & limitations ↗</a></footer>
-</main>
-<dialog id="finder"><div class="bar"><h2>Search recording</h2><span class="flex"></span><button data-close>Close</button></div>
-<div class="inside"><input type="search" id="term" aria-label="Search recording" placeholder="Try roll, voltage, 01:30 or 90.5">
-<div id="matches"></div></div></dialog>
-<dialog id="ai"><div class="bar"><h2>AI review</h2><span class="flex"></span><button data-close>Close</button></div>
-<div class="inside"><label>Rank moments by <select id="rankMethod"><option>AI rarity</option><option>Lowest voltage</option><option>Median shifts</option><option>Shifts + rarity</option></select></label><p id="scopeAI"></p><div id="ranked"></div>
-<div class="switch"><button id="jsonAI">Download scores</button><button id="useChannels">Choose signals</button></div>
-<p>Median shifts compare adjacent windows at three scales. Fusion adds 20% rarity rank. Both are experimental. <a href="research.html">Compare with the trained ALFA model ↗</a></p><details><summary>How does the model work?</summary><p>Isolation Forest fits 96 randomized trees to the plotted channels in this interval. Rare combinations are easier to isolate. The model ranks moments even in ordinary recordings. Scores are relative to this interval and cannot establish a fault.</p>
-<p>Each channel must have a reading within 125 ms of the frame. The report includes the actual sample times. Review timing before drawing conclusions.</p></details></div></dialog>
-<dialog id="qualityDlg">
-<div class="bar"><h2>Sampling gaps</h2><span class="flex"></span><button data-close>Close</button></div>
-<div class="inside"><p id="scope"></p><div id="gapList"></div>
-<p>Only adjacent samples inside this interval are checked. A break exceeds five typical sample periods or 0.5 s, whichever is longer. Sparse event streams can have intentional breaks.</p>
-<p>Track length sums horizontal segments. Estimated charge integrates current over the displayed coverage. Both skip long breaks. Position drift and resets can distort distance.</p></div>
-</dialog>
-<dialog id="picker">
-<div class="bar"><h2>Choose channels</h2><span class="flex"></span><button data-close>Cancel</button></div>
-<div class="inside"><input type="search" id="query" aria-label="Filter channels" placeholder="Search signals and units…">
-<div id="choices"></div><div class="actions"><span id="selected" role="status"></span><span class="flex"></span><button id="apply" class="primary">Apply</button></div></div>
-</dialog>
-<dialog id="windowDlg">
-<div class="bar"><h2>Set interval</h2><span class="flex"></span><button data-close>Cancel</button></div>
-<form class="inside" id="windowForm"><p id="bounds"></p><div class="times">
-<label>From (s)<input id="from" type="number" step="any" required min="0"></label><label>To (s)<input id="to" type="number" step="any" required min="0"></label></div>
-<p>Center on the cursor</p><div class="actions"><button type="button" data-width="5">5 s</button><button type="button" data-width="15">15 s</button><button type="button" data-width="60">60 s</button><span class="flex"></span><button class="primary">Apply</button></div></form>
-</dialog>
-<dialog id="exports">
-<div class="bar"><h2>Export interval</h2><span class="flex"></span><button data-close>Close</button></div>
-<div class="inside"><p id="summary"></p>
-<button id="save">Chart samples · CSV</button><p id="fields"></p>
-<button id="report">All statistics &amp; events · JSON</button><p>Includes the selected interval and any pinned comparison.</p>
-<button id="print">Print / Save PDF</button><p>Charts, track and statistics for this interval. Check location and event data before sharing.</p></div>
-</dialog>
-<dialog id="guide">
-<div class="bar"><h2>FlightTrace guide</h2><span class="flex"></span><button data-close>Close</button></div>
-<div class="inside">
-<h3>Start here</h3><p>Open a recording or choose the PX4 sample. Press / to find a signal, event or time. Use AI review for combinations of signals, or Scan signals for changes in one channel.</p>
-<h3>Explore the route</h3><p>Drag to move the map. Choose Streets to request map tiles from OpenStreetMap, which shares the approximate area you view. Grid mode works offline. Local tracks without geographic coordinates stay in meters.</p>
-<h3>Capture and compare</h3><p>Open Live lab to stream, simulate or paste telemetry. Choose Scan signals to find sustained changes. Learn an interval, then open another file to compare the same signal.</p><h3>Try a 15-second review</h3><p>In the demo, choose <b>Power</b>, then use the 15 s button beside <b>Voltage dip</b>. Pin a point before the dip and tap the bottom of the dip to compare current and voltage.</p>
-<h3>Check recording quality</h3><p>Open the sampling gaps summary below the metrics to inspect the longest break on each affected channel. Undo zoom returns to your previous interval.</p><h3>Navigate a log</h3><p>Tap a chart, the path or an event to seek. Drag horizontally on a chart to zoom, or use <b>Set interval</b> for exact bounds. Full log clears zoom. The white dot marks the start and orange shows your position.</p>
-<p>With the page focused, Space plays or pauses, arrow keys step through time, P pins or clears a reading and F restores the full log.</p>
-<h3>Bring your own data</h3><p>Drop a PX4 ULog (up to 128 MiB) or CSV (up to 24 MiB). Files stay on your device. CSV time runs in ascending order. Use time_s, time_ms or timestamp_us. Bare timestamp means microseconds. Other numeric columns are selectable.</p>
-<a href="example.csv" download>Download example CSV ↓</a> · <a href="https://github.com/andrefp-co/flighttrace#csv-format" target="_blank" rel="noreferrer">Format details</a>
-</div></dialog>
-<dialog id="lab">
-<div class="bar"><h2>Live capture</h2><span class="flex"></span><button id="leave">Close</button></div>
-<div class="inside">
-<div class="switch"><button id="simulate">Start simulator</button><button id="pulse">Inject voltage dip</button><span class="flex"></span>
-<select aria-label="Serial baud rate" id="baud"><option>9600</option><option>57600</option><option selected>115200</option><option>230400</option><option>460800</option></select>
-<button id="serial">Connect USB serial</button></div>
-<p id="support"></p>
-<div class="scope">
-<div class="switch"><select id="signal" aria-label="Live signal" disabled><option>Awaiting samples</option></select><span class="flex"></span><strong id="readout"></strong></div>
-<canvas id="wave" aria-label="Live signal over elapsed seconds"></canvas>
-<div id="liveStats"></div><div id="liveFlag"></div>
+<div class="title"><h1>Aircraft</h1><button id="study">Trade study ↗</button><button id="restore" title="Restore factory settings">Reset</button></div>
+<select aria-label="Aircraft preset" id="preset"><option>01 &nbsp; Touring single</option><option>02 &nbsp; Light sport</option><option>03 &nbsp; Motor glider</option><option disabled>Custom aircraft</option></select>
+<canvas id="blueprint" aria-label="Aircraft geometry preview"></canvas>
+<div id="spec"></div>
+<div id="settings"></div>
+<div class="apply"><p id="error" role="status"></p><button class="white" id="apply">Apply &amp; restart</button></div>
+</aside>
+<article>
+<div class="top"><div class="views" id="views"><button aria-pressed="true">Chase</button><button>Forward</button><button>Map</button><button>Design</button><button>Performance</button></div>
+<div class="right"><button id="hud" aria-pressed="true">HUD</button><button id="full" aria-label="Fullscreen">⛶</button></div></div>
+<div class="stage" id="stage">
+<canvas id="display" aria-label="Flight viewport, drag to rotate and use the wheel to zoom"></canvas>
+<div class="tag" id="tag">TETON RANGE &nbsp; / &nbsp; WY</div><div class="tag" id="coords"></div>
+<div id="alert" role="status"></div><div class="tag" id="hint"></div>
 </div>
-<div class="switch"><span id="state" role="status"></span><span class="flex"></span><button id="stop">Stop</button><button id="raw">Save CSV</button><button class="primary" id="review">Review capture</button></div>
-<details id="manual"><summary>Paste CSV, TSV or JSON lines</summary>
-<p>Use a header for CSV. Send one numeric object per line for JSON. Pasting opens a new review.</p>
-<textarea id="paste" aria-label="Paste telemetry" placeholder="time_s,battery_v,current_a&#10;0,16.2,4&#10;1,16.1,5"></textarea>
-<div class="switch"><button id="fill">Load example</button><button id="parse">Analyze text</button></div><p id="pasteError" role="status"></p></details>
-<details><summary>Serial format and limits</summary>
-<p>Connect a bench logger emitting newline-delimited numeric CSV or flat JSON. Use one time_s, time_ms or time_us field and up to 16 signals. Start CSV with a header. Send timestamps in increasing order. Use lowercase names and one fixed schema.</p>
-<pre>time_ms,battery_v,current_a
-0,16.2,4
-100,16.1,5</pre>
-<p>Text only. Binary MAVLink is unsupported. The app sends no payload, but opening a port can reset some boards. Use a disconnected bench device. Capture stops at 50,000 rows or 8 million input characters. Save before starting a new session.</p></details>
-</div></dialog>
-<dialog id="scanDlg">
-<div class="bar"><h2>Signal inspector</h2><span class="flex"></span><button data-close>Close</button></div>
-<div class="inside"><p id="scanScope"></p>
-<div class="switch"><label>Signal<select id="target"></select></label><label>Threshold<select id="sensitivity"><option value="3">3 · Sensitive</option><option value="5" selected>5 · Standard</option><option value="8">8 · Strict</option></select></label>
-<label>Scale floor<input type="number" id="floor" min="0" step="any" value="0"></label></div>
-<div class="switch"><button id="learn">Learn this interval</button><button id="forget">Clear reference</button><span class="flex"></span><button class="primary" id="scan">Scan interval</button></div>
-<p id="model"></p><div id="result" role="status"></div><div id="findings"></div>
-<div class="switch"><button id="evidence">Save findings · JSON</button></div>
-<details><summary>How to interpret the score</summary>
-<p>Each score measures the distance from the reference median in robust scale units. The floor is the smallest meaningful noise scale in signal units. Raise it for quiet sensors. A high score can reflect a normal change in operating conditions.</p>
-<p>By default the last 12–40 populated bins define the reference. Gaps reset that history. Learn a stable interval to use a fixed reference across files with the same channel name and units. It stays in this tab until cleared or refreshed. Match operating conditions yourself.</p>
-<p>Only runs of two or more bins in the same direction appear. Select one to center the charts and compare readings. A score is not a probability or fault diagnosis.</p>
-<a href="https://github.com/andrefp-co/flighttrace/blob/main/METHODS.md" target="_blank" rel="noreferrer">Methods and validation</a></details>
-</div></dialog>
-<script src="engine.js?v=7"></script><script src="analysis.js?v=7"></script><script src="inspect.js?v=7"></script><script src="stream.js?v=7"></script><script src="fixture.js?v=7"></script><script src="forest.js?v=10"></script><script src="atlas.js?v=8"></script><script src="app.js?v=7"></script><script src="lab.js?v=7"></script>
-<script src="workspace.js?v=10"></script>
+<div class="transport"><button id="play" class="white">▷ Fly</button><button id="restart" title="Restart flight" aria-label="Restart flight">↺</button>
+<output id="clock">00:00.0</output><input type="range" id="time" aria-label="Replay time" min="0" max="0" step="1" value="0">
+<select id="rate" aria-label="Time scale"><option>0.5×</option><option selected>1×</option><option>2×</option><option>5×</option><option>10×</option></select>
+<button id="replay">Replay</button><button id="batch">+60 s</button><button id="pin">Pin run</button></div>
+<div id="numbers"></div>
+<section>
+<div class="controls"><div class="title"><h2>Flight controls</h2><button id="turn">Bank trim</button><button id="trim">Level trim</button></div>
+<div id="levers"></div></div>
+<div class="plots"><div class="title"><h2>Telemetry</h2><span id="ref"></span><select aria-label="Telemetry channel" id="channel"></select></div>
+<canvas id="plot" aria-label="Telemetry history"></canvas></div>
+</section>
+<footer><span>POINT MASS &nbsp; / &nbsp; 50 Hz &nbsp; / &nbsp; SIMULATION ONLY</span><a href="https://github.com/andrefp-co/flighttrace/blob/main/STUDIO.md" id="docs">Model &amp; data ↗</a></footer>
+</article>
+</main>
+<dialog id="trade"><form method="dialog"><button>Close</button></form><h2>Design trade study</h2>
+<p>Compare eleven evenly spaced designs. All other values come from the aircraft editor. Select a result to preview its geometry before applying it.</p>
+<div id="params"><label>Variable<select id="variable"></select></label><label>From<input type="number" id="low" step="any"></label><label>To<input type="number" id="high" step="any"></label><button id="runStudy" class="white">Calculate</button></div>
+<p id="studyNote" role="status"></p>
+<div class="table"><table><thead><tr><th>Input</th><th>Area m²</th><th>Stall m/s</th><th>Peak L/D</th><th>Power %</th><th>Level trim</th></tr></thead><tbody id="cases"></tbody></table></div>
+<button id="saveStudy">Download study CSV</button></dialog>
+<dialog id="guide"><form method="dialog"><button>Close</button></form><h2>Flight controls</h2>
+<p>Start in level cruise over Wyoming. Press <kbd>Space</kbd> to fly or pause. Hold <kbd>←</kbd> <kbd>→</kbd> to set bank, <kbd>↑</kbd> <kbd>↓</kbd> to increase or decrease angle of attack, and <kbd>W</kbd> <kbd>S</kbd> for power. Commands persist when released. <kbd>T</kbd> selects level trim for the current speed and altitude. Bank trim targets the selected bank. Neither trim button holds altitude automatically.</p>
+<p>Drag in Chase or Design to orbit, scroll to zoom. In Map, scroll to change scale. Double-click to reset the camera. Forward looks along the flight path.</p>
+<p>Use +60 s for a fast run. Replay plays recorded states without changing the run. Scrub to review or fly from an earlier frame to replace the rest. Pin a run before changing the aircraft to overlay its history and performance. Export a project to preserve both runs.</p>
+<p>Coordinated point-mass dynamics with an illustrative stall curve. Ground contact ends the run. No runway, systems or certified aircraft model. Terrain courtesy of Mapzen and USGS. For educational comparisons only.</p></dialog>
+<dialog id="files"><form method="dialog"><button>Close</button></form><h2>Export</h2><p>Uses the applied aircraft and recorded run. Files stay on your device.</p>
+<div id="formats"></div></dialog>
+<script src="dynamics.js"></script><script src="airframe.js"></script><script src="tetons.js"></script><script src="scenery.js"></script><script src="studio.js"></script><script src="study.js"></script>
 </body></html>

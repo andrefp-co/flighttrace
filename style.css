@@ -404,3 +404,14 @@ button{transition:background-color .14s,border-color .14s}
 @media(max-width:960px){nav #help{display:none}}
 @media(max-width:740px){nav .brand{grid-column:auto}nav #find{grid-column:2}nav .study{text-align:center}}
 @media(max-width:470px){nav .brand img{display:none}nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}nav #find,nav #open,nav #live{padding:8px 4px;font-size:12px}}
+/* SWORT instrument theme */
+:root{--bg:#0c0c0c;--panel:#161616;--line:#333;--ink:#f3f3f3;--mint:#fff;--muted:#aaa}
+body{filter:grayscale(1)}
+header{background:#090909}
+.brand{letter-spacing:1px;font-weight:900}
+button,select{border-radius:5px}
+.primary{background:#f3f3f3;color:#111}
+#orbit{width:min(1000px,96vw)}
+#space{display:block;width:100%;height:min(60vh,590px);touch-action:none;cursor:grab}
+#pathTime{width:100%}
+#path3{padding:5px 8px;white-space:nowrap}

@@ -71,3 +71,11 @@ td,th{padding:7px 1px}
 .legend{gap:8px;font-size:11px}
 }
 @media(prefers-reduced-motion:no-preference){#bars i{animation:grow .3s ease-out;transform-origin:left}@keyframes grow{from{transform:scaleX(0)}}}
+:root{color-scheme:dark;--ink:#f4f4f4;--sub:#b8b8b8;--blue:#fff;--line:#383838;--paper:#0d0d0d}
+body{filter:grayscale(1)}
+header,.plot{background:#070707}
+section{background:#151515;border-radius:6px}
+select,button{background:#202020;border-color:#555}
+nav a:first-child{letter-spacing:1px;font-weight:900}
+#bars button[aria-pressed=true] i{background:#fff}
+td{border:1px solid #555}
