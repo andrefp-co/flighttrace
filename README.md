@@ -2,17 +2,19 @@
 
 Inspect a PX4 flight log without uploading it. Replay the ground track, compare signals at the same instant, and export just the interval you need.
 
-**[Open FlightTrace](https://andrefp-co.github.io/flighttrace/)** · [Download example CSV](example.csv) · [Report a problem](https://github.com/andrefp-co/flighttrace/issues)
+**[Open FlightTrace](https://andrefp-co.github.io/flighttrace/index.html)** · [Download example CSV](example.csv) · [Report a problem](https://github.com/andrefp-co/flighttrace/issues)
 
-[![FlightTrace demo showing three synchronized charts and the ground track](preview.jpg)](https://andrefp-co.github.io/flighttrace/)
+[![FlightTrace demo showing three synchronized charts and the ground track](preview.jpg)](https://andrefp-co.github.io/flighttrace/index.html)
 
 ## Try it in a minute
 
 1. In the Ridgeline demo, select **Power** above the charts. Click **15 s** beside **Voltage dip** to isolate the event.
-2. Click the chart a few seconds before the dip and choose **Pin reference**. Click **Min battery** to see how much voltage and current changed at the lowest voltage in that interval.
+2. Move the playback slider to the far left of the 15-second window and choose **Pin reference**. Click **Min battery** to see how much voltage and current changed at the lowest voltage in that interval.
 3. Choose **Channels** to search and plot up to six signals. Click any minimum or maximum in the statistics table to jump directly to its sample. Tap the ground track to seek by position.
 4. Drag across a chart to zoom or choose **Set interval** to enter exact seconds. **Export** offers CSV samples, JSON statistics with events and pinned comparisons, or a printable view for PDF. **Full log** clears zoom.
 5. Drop a PX4 ULog or CSV anywhere on the page. **Guide** includes a sample file. Search events by name or elapsed time and step through matches with the arrows beside the search box.
+
+**Check your result** — In the synthetic demo, the reference at 02:58.5 and the voltage minimum at 03:05.7 are 7.2 seconds apart. Voltage falls by 0.971 V while current rises by 9.873 A. These changes describe the simulated signals and do not establish a cause.
 
 With the page focused, Space toggles playback, arrow keys step by 1% of the visible interval, P toggles the reference and F restores the full recording.
 
