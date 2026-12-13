@@ -1,6 +1,6 @@
 'use strict'
 const $=id=>document.getElementById(id)
-const colors=['#55e7c4','#73adff','#ffb477']
+const colors=['#55e7c4','#73adff','#ffb477','#c89aff','#ff829b','#9dd773']
 const fmt=n=>Number.isFinite(n)?Number(n.toFixed(3)).toString():'—'
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b))
 function stamp(t){
@@ -49,25 +49,53 @@ function nearest(times,t){
 }
 function measure(s){
   const lo=lower(s.t,start),hi=lower(s.t,end,true)
-  let min=Infinity,max=-Infinity,sum=0,peak
+  let min=Infinity,max=-Infinity,sum=0,peak,trough
   for(let i=lo;i<hi;i++){
     const v=s.v[i]
     if(v>max){max=v;peak=s.t[i]}
-    min=Math.min(min,v);sum+=v
+    if(v<min){min=v;trough=s.t[i]}
+    sum+=v
   }
   const count=hi-lo
-  return {lo,hi,count,min:count?min:null,max:count?max:null,mean:count?sum/count:null,peak}
+  return {lo,hi,count,min:count?min:null,max:count?max:null,mean:count?sum/count:null,peak,trough}
 }
+let reference=null,groups,chosen,matching=[],lastEvent=null
+$('playback').append(document.querySelector('.player'))
 function show(log,name,demo=false){
   pause();data=log;drag=null
   $('name').textContent=name
   $('type').textContent=(demo?'Synthetic demo':'Local file')+'  /  '+data.source+'  /  '+Object.keys(data.signals).length+' channels'
   $('notice').textContent=data.notes.join(' · ')
   keys=Object.keys(data.signals)
-  const priority=['Local height · m','Height · m','Altitude · m','MSL altitude · m','Ground speed · m/s','Battery · V','Roll · °','Pitch · °','Climb · m/s']
-  const order=[...new Set([...priority.filter(k=>keys.includes(k)),...keys])]
+  reference=null;lastEvent=null
+  const available=list=>list.filter(k=>keys.includes(k))
+  const overview=available(['Local height · m','Height · m','Altitude · m','MSL altitude · m']).slice(0,1)
+  overview.push(...available(['Ground speed · m/s','Battery · V','Roll · °','Pitch · °','Climb · m/s']))
+  groups=new Map([['Overview',[...new Set([...overview,...keys])].slice(0,3)]])
+  for(const [name,list] of Object.entries({
+    Power:['Battery · V','Current · A','Charge · %'],
+    Motion:['Ground speed · m/s','Climb · m/s','Acceleration · m/s²','Airspeed · m/s'],
+    Attitude:['Roll · °','Pitch · °','Yaw · °'],
+    Rates:['Roll rate · °/s','Pitch rate · °/s','Yaw rate · °/s'],
+    GPS:['GPS fix','Satellites','GPS error · m','Horizontal error · m'],
+    Status:['Arming state','Nav state','Landed','Failsafe']
+  })){
+    const valid=available(list)
+    if(valid.length)groups.set(name,valid)
+  }
+  $('preset').replaceChildren(...[...groups.keys()].map(k=>new Option(k,k)))
+  const custom=new Option('Custom','Custom')
+  custom.disabled=true;$('preset').add(custom)
+  buildLanes(groups.get('Overview'))
+  route=data.path.map(p=>p.t)
+  $('eventQuery').value='';listEvents()
+  cursor=demo?186:0
+  windowTo(0,data.duration)
+  $('demo').textContent=demo?'Reset demo':'Demo'
+}
+function buildLanes(order){
   $('lanes').replaceChildren()
-  lanes=order.slice(0,3).map((key,i)=>{
+  lanes=order.map((key,i)=>{
     const section=node('div','',$('lanes'),'lane'),head=node('div','',section,'lanehead')
     node('span','',head,'dot').style.background=colors[i]
     const select=node('select','',head)
@@ -78,7 +106,12 @@ function show(log,name,demo=false){
     const range=node('span','',head,'range'),value=node('strong','',head)
     value.style.color=colors[i]
     const canvas=node('canvas','',section)
-    select.onchange=()=>{renderCharts();paint()}
+    select.onchange=()=>{
+      const duplicate=lanes.find(l=>l.select!==select&&l.select.value===select.value)
+      if(duplicate)duplicate.select.value=key
+      for(const lane of lanes)lane.updateKey()
+      $('preset').value='Custom';renderCharts();paint()
+    }
     const at=e=>start+(end-start)*clamp((e.clientX-canvas.getBoundingClientRect().left-52)/Math.max(1,canvas.clientWidth-66),0,1)
     canvas.onpointerdown=e=>{
       pause();canvas.setPointerCapture(e.pointerId)
@@ -93,20 +126,73 @@ function show(log,name,demo=false){
         windowTo(Math.min(from,cursor),Math.max(from,cursor))
       }else paint()
     }
-    return {canvas,select,value,range,color:colors[i]}
+    return {canvas,select,value,range,color:colors[i],updateKey:()=>{key=select.value}}
   })
-  route=data.path.map(p=>p.t)
-  $('events').replaceChildren()
-  if(!data.events.length)node('div','No events recorded.',$('events'),'empty')
-  for(const ev of data.events.slice(0,500)){
-    const btn=node('button','',$('events'))
-    node('span',stamp(ev.t),btn);btn.append(document.createTextNode(ev.label))
-    btn.onclick=()=>{seek(ev.t);$('events').querySelector('.active')?.classList.remove('active');btn.classList.add('active')}
-  }
-  $('count').textContent=data.events.length>500?'First 500 of '+data.events.length:data.events.length
-  cursor=demo?186:0
-  windowTo(0,data.duration)
 }
+
+function plot(list,preset='Custom'){
+  pause();buildLanes(list);$('preset').value=preset;renderCharts();paint()
+}
+function plotted(){return lanes.map(l=>l.select.value)}
+function reveal(k,t){
+  const list=plotted()
+  if(!list.includes(k)){
+    if(list.length===6)list.pop()
+    plot([...list,k])
+  }
+  seek(t)
+  $('tools').scrollIntoView({block:'nearest'})
+}
+function listEvents(){
+  const term=$('eventQuery').value.trim().toLowerCase()
+  matching=data.events.filter(ev=>ev.label.toLowerCase().includes(term)||stamp(ev.t).includes(term))
+  $('events').replaceChildren()
+  $('prev').disabled=$('next').disabled=!matching.length
+  $('count').textContent=matching.length+' / '+data.events.length
+  if(!matching.length)node('div',data.events.length?'No matches.':'No events recorded.',$('events'),'empty')
+  appendEvents(0)
+}
+function appendEvents(offset){
+  for(const ev of matching.slice(offset,offset+100)){
+    const row=node('div','',$('events'),'eventrow')
+    const jump=node('button','',row,'jump')
+    node('span',stamp(ev.t),jump);jump.append(document.createTextNode(ev.label))
+    jump.onclick=()=>goEvent(ev)
+    const focus=node('button','15 s',row,'focus')
+    focus.title='Show 15 seconds around this event'
+    focus.setAttribute('aria-label','Focus 15 seconds around '+ev.label)
+    focus.onclick=()=>{goEvent(ev);center(15)}
+    row.event=ev
+    if(lastEvent===ev)row.classList.add('active')
+  }
+  if(offset+100<matching.length){
+    const more=node('button','Show more events',$('events'))
+    more.onclick=()=>{more.remove();appendEvents(offset+100)}
+  }
+}
+function goEvent(ev){
+  lastEvent=ev;seek(ev.t)
+  for(const row of $('events').children)row.classList.toggle('active',row.event===ev)
+  if(innerWidth<881)$('tools').scrollIntoView({block:'start'})
+}
+function stepEvent(dir){
+  if(!matching.length)return
+  let i=matching.indexOf(lastEvent)
+  if(i<0||matching[i].t!==cursor){
+    i=dir>0?matching.findIndex(ev=>ev.t>cursor):matching.findLastIndex(ev=>ev.t<cursor)
+    if(i<0)i=dir>0?0:matching.length-1
+  }else i=(i+dir+matching.length)%matching.length
+  const ev=matching[i]
+  if(i>=100||!Array.from($('events').children).some(el=>el.event===ev)){
+    $('events').replaceChildren();appendEvents(Math.floor(i/100)*100)
+  }
+  goEvent(ev)
+  const el=$('events').querySelector('.active')
+  if(el)$('events').scrollTop+=el.getBoundingClientRect().top-$('events').getBoundingClientRect().top
+}
+$('eventQuery').oninput=listEvents
+$('prev').onclick=()=>stepEvent(-1)
+$('next').onclick=()=>stepEvent(1)
 function seek(t){
   pause();cursor=t
   if(t<start||t>end)windowTo(0,data.duration)
@@ -120,21 +206,33 @@ function windowTo(a,b){
   $('rows').replaceChildren()
   for(const k of keys){
     const s=stats[k],row=node('tr','',$('rows'))
-    for(const v of [k,s.count.toLocaleString(),fmt(s.min),fmt(s.mean),fmt(s.max)])node('td',v,row)
-    const cell=node('td','',row)
-    if(s.count)node('button',stamp(s.peak),cell).onclick=()=>seek(s.peak)
+    const link=(text,t)=>{
+      const cell=node('td','',row)
+      if(!s.count){cell.textContent=text;return}
+      const btn=node('button',text,cell)
+      btn.title='Show '+k+' at '+stamp(t)
+      btn.onclick=()=>reveal(k,t)
+    }
+    link(k,clamp(cursor,start,end))
+    node('td',s.count.toLocaleString(),row)
+    link(fmt(s.min),s.trough)
+    node('td',fmt(s.mean),row)
+    link(fmt(s.max),s.peak)
+    link(s.count?stamp(s.peak):'—',s.peak)
   }
   const metrics=$('metrics');metrics.replaceChildren()
-  function metric(label,value,unit=''){
+  function metric(label,value,unit='',action){
     const box=node('div','',metrics,'metric')
-    node('label',label,box)
-    node('small',' '+unit,node('div',value,box))
+    const content=action?node('button','',box):box
+    if(action){content.onclick=action;content.title='Jump to '+label.toLowerCase()}
+    node('label',label,content)
+    node('small',' '+unit,node('div',value,content))
   }
   metric('Interval',stamp(end-start))
   function best(label,options,prop='max'){
     const k=options.find(k=>stats[k]?.count)
     if(!k)return false
-    metric(label,stats[k][prop].toFixed(2),k.split(' · ')[1]);return true
+    metric(label,stats[k][prop].toFixed(2),k.split(' · ')[1],()=>reveal(k,prop==='min'?stats[k].trough:stats[k].peak));return true
   }
   if(!best('Peak height',['Local height · m','Height · m'])&&!best('Peak altitude',['Altitude · m','MSL altitude · m']))metric('Channels',keys.length)
   if(!best('Top speed',['Ground speed · m/s'])&&!best('Peak roll',['Roll · °']))metric('Samples',Object.values(stats).reduce((n,s)=>n+s.count,0).toLocaleString())
@@ -209,6 +307,7 @@ function renderMap(){
   $('scale').textContent='N ↑'
   for(let x=w/2%28;x<w;x+=28)line(c,x,0,x,h,'#192939')
   for(let y=h/2%28;y<h;y+=28)line(c,0,y,w,y,'#192939')
+  $('map').onclick=null;$('map').classList.toggle('seekable',!!pts.length)
   if(!pts.length){
     c.fillStyle='#a4b6cd';c.textAlign='center';c.fillText('No valid horizontal positions',w/2,h/2)
     $('coords').textContent='Track unavailable';drawRoute=restore;return
@@ -217,6 +316,15 @@ function renderMap(){
   for(const p of pts){left=Math.min(left,p.e);right=Math.max(right,p.e);top=Math.max(top,p.n);low=Math.min(low,p.n)}
   const scale=Math.min((w-62)/Math.max(right-left,1),(h-62)/Math.max(top-low,1))
   const X=p=>w/2+(p.e-(left+right)/2)*scale,Y=p=>h/2-(p.n-(top+low)/2)*scale
+  $('scale').textContent='Tap path to seek · N ↑'
+  $('map').onclick=event=>{
+    let best=24**2,time=null
+    for(const p of pts){
+      const dist=(X(p)-event.offsetX)**2+(Y(p)-event.offsetY)**2
+      if(dist<best){best=dist;time=p.t}
+    }
+    if(time!==null)seek(time)
+  }
   const gap=Math.max(2,5*(route.at(-1)-route[0])/route.length)
   for(const active of [false,true]){
     c.beginPath()
@@ -238,21 +346,39 @@ function renderMap(){
     $('coords').textContent='E '+p.e.toFixed(1)+' m   ·   N '+p.n.toFixed(1)+' m'
   }
 }
+function reading(s,t,a=-Infinity,b=Infinity){
+  const i=clamp(nearest(s.t,t),lower(s.t,a),lower(s.t,b,true)-1)
+  if(!(s.t[i]>=a&&s.t[i]<=b)||Math.abs(s.t[i]-t)>s.gap)return null
+  return {v:s.v[i],t:s.t[i]}
+}
+function delta(n){return (n>0?'+':'')+fmt(n)}
 function paint(){
+  $('pin').textContent=reference===null?'Pin reference':'Clear pin'
+  $('pin').classList.toggle('on',reference!==null)
+  $('comparison').textContent=reference===null?'Drag to zoom · Tap to seek':stamp(reference)+'  Δ '+delta(cursor-reference)+' s'
+
   $('scrub').value=cursor;$('time').textContent=stamp(cursor)
-  for(const {restore,s,value,color,X,Y,bottom,select} of lanes){
-    const c=restore(),x=X(cursor),i=nearest(s.t,cursor)
+  for(const {restore,s,value,range,color,X,Y,bottom,select,canvas} of lanes){
+    const c=restore(),x=X(cursor)
     line(c,x,5,x,bottom,'#bcd0e2')
     if(drag)c.fillStyle='#7bb7ff32',c.fillRect(X(drag.from),5,x-X(drag.from),bottom-5)
-    const valid=stats[select.value].count&&s.t[i]>=start&&s.t[i]<=end&&Math.abs(s.t[i]-cursor)<=s.gap
-    value.textContent=valid?fmt(s.v[i]):'—'
-    if(valid)dot(c,X(s.t[i]),Y(s.v[i]),4,color)
+    const point=reading(s,cursor,start,end)
+    const ref=reference===null?null:reading(s,reference)
+    const st=stats[select.value]
+    range.textContent=reference===null?(st.count?fmt(st.min)+' to '+fmt(st.max):''):(ref&&point?'Δ '+delta(point.v-ref.v):'Δ —')
+    range.classList.toggle('delta',reference!==null)
+    value.textContent=point?fmt(point.v):'—'
+    canvas.setAttribute('aria-label',select.value+' at '+stamp(cursor)+' = '+value.textContent)
+    if(reference!==null&&reference>=start&&reference<=end){
+      c.setLineDash([4,4]);line(c,X(reference),5,X(reference),bottom,'#ffbe77');c.setLineDash([])
+    }
+    if(point)dot(c,X(point.t),Y(point.v),4,color)
   }
   drawRoute()
 }
 let frame
 function pause(){
-  cancelAnimationFrame(frame);playing=false;$('play').textContent='▶';$('play').setAttribute('aria-label','Play')
+  cancelAnimationFrame(frame);playing=false;$('play').textContent='▶︎';$('play').setAttribute('aria-label','Play')
 }
 $('play').onclick=()=>{
   if(playing)return pause()
@@ -269,14 +395,18 @@ $('play').onclick=()=>{
 }
 $('scrub').oninput=e=>seek(+e.target.value)
 $('reset').onclick=()=>windowTo(0,data.duration)
-function zoom(f){
-  const width=Math.min(data.duration,Math.max(.05,(end-start)*f))
+function zoom(f){center((end-start)*f)}
+function center(seconds){
+  const width=Math.min(data.duration,Math.max(.01,seconds))
   const a=clamp(cursor-width/2,0,data.duration-width)
   windowTo(a,Math.min(data.duration,a+width))
 }
 $('plus').onclick=()=>zoom(.5)
 $('minus').onclick=()=>zoom(2)
 window.onkeydown=e=>{
+  if(document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,select,textarea'))return
+  if(e.key.toLowerCase()==='p')$('pin').click()
+  if(e.key.toLowerCase()==='f')$('reset').click()
   if(e.target!==document.body)return
   if(e.code==='Space'){e.preventDefault();$('play').click()}
   if(e.key==='ArrowLeft'||e.key==='ArrowRight')seek(clamp(cursor+(e.key==='ArrowRight'?1:-1)*(end-start)/100,start,end))
@@ -302,6 +432,10 @@ $('save').onclick=()=>{
 }
 $('report').onclick=()=>download([JSON.stringify({
   source:$('type').textContent,interval_seconds:[start,end],notes:data.notes,
+  comparison:reference===null?undefined:{reference_s:reference,cursor_s:cursor,channels:plotted().map(key=>{
+    const a=reading(data.signals[key],reference),b=reading(data.signals[key],cursor,start,end)
+    return {key,reference:a,current:b,delta:a&&b?b.v-a.v:null}
+  })},
   statistics:stats,events:data.events.filter(e=>e.t>=start&&e.t<=end)
 },(key,v)=>key==='lo'||key==='hi'?undefined:v,2)],'json','application/json')
 function demo(){
@@ -326,7 +460,7 @@ function loadFile(file){
   if(location.protocol==='file:'||!window.Worker){
     file.arrayBuffer().then(buf=>done(binary?Flight.ulog(buf):Flight.csv(new TextDecoder().decode(buf)))).catch(e=>fail(e.message))
   }else{
-    worker=new Worker('reader.js')
+    worker=new Worker('reader.js?v=2')
     worker.onmessage=e=>done(e.data)
     worker.onerror=()=>fail('Reader unavailable. Try reloading the page.')
     worker.postMessage({file,binary})
@@ -338,4 +472,83 @@ $('file').onchange=e=>{loadFile(e.target.files[0]);e.target.value=''}
 window.ondragover=e=>{e.preventDefault();document.body.classList.add('drop')}
 window.ondragleave=()=>document.body.classList.remove('drop')
 window.ondrop=e=>{e.preventDefault();window.ondragleave();loadFile(e.dataTransfer.files[0])}
+
+function modal(id){
+  pause()
+  $(id).showModal()
+}
+for(const button of document.querySelectorAll('[data-close]')){
+  button.onclick=()=>button.closest('dialog').close()
+}
+$('help').onclick=()=>modal('guide')
+$('preset').onchange=()=>plot(groups.get($('preset').value),$('preset').value)
+$('pin').onclick=()=>{
+  pause()
+  reference=reference===null?cursor:null
+  paint()
+}
+$('channels').onclick=()=>{
+  chosen=new Set(plotted())
+  $('query').value=''
+  refreshChoices()
+  modal('picker');$('query').focus()
+}
+function refreshChoices(){
+  const q=$('query').value.toLowerCase().trim()
+  $('choices').replaceChildren()
+  const matches=keys.filter(k=>k.toLowerCase().includes(q))
+  if(!matches.length)node('p','No matching channels.',$('choices'))
+  for(const k of matches){
+    const label=node('label','',$('choices'))
+    const toggle=node('input','',label)
+    toggle.type='checkbox';toggle.checked=chosen.has(k)
+    label.append(document.createTextNode(k))
+    node('small',stats[k].count.toLocaleString()+' samples',label)
+    toggle.onchange=()=>{
+      if(toggle.checked)chosen.add(k)
+      else chosen.delete(k)
+      updateChoices()
+    }
+  }
+  updateChoices()
+}
+function updateChoices(){
+  $('selected').textContent=chosen.size+' of 6 selected'
+  $('apply').disabled=!chosen.size
+  for(const box of $('choices').querySelectorAll('input'))box.disabled=!box.checked&&chosen.size>=6
+}
+$('query').oninput=refreshChoices
+$('apply').onclick=()=>{
+  $('picker').close()
+  plot([...chosen])
+}
+$('rangeBtn').onclick=()=>{
+  $('bounds').textContent='Elapsed seconds from 0 to '+fmt(data.duration)+'.'
+  $('from').value=start;$('to').value=end
+  $('to').setCustomValidity('')
+  modal('windowDlg')
+}
+$('from').oninput=$('to').oninput=()=>$('to').setCustomValidity('')
+$('windowForm').onsubmit=e=>{
+  e.preventDefault()
+  const a=$('from').valueAsNumber,b=$('to').valueAsNumber
+  if(!(a>=0&&b>a&&a<data.duration&&b<=Math.ceil(data.duration*1000)/1000)){
+    $('to').setCustomValidity('Enter a later end time within the recording.')
+    $('to').reportValidity();return
+  }
+  $('windowDlg').close()
+  windowTo(a,Math.min(b,data.duration))
+}
+for(const b of document.querySelectorAll('[data-width]')){
+  b.onclick=()=>{$('windowDlg').close();center(Number(b.dataset.width))}
+}
+$('export').onclick=()=>{
+  const count=plotted().reduce((n,k)=>n+stats[k].count,0)
+  $('summary').textContent=stamp(start)+' – '+stamp(end)+' · '+count.toLocaleString()+' chart samples'
+  $('fields').textContent=plotted().join(' / ')
+  $('save').disabled=!count
+  modal('exports')
+}
+$('print').onclick=()=>{$('exports').close();window.print()}
+window.onbeforeprint=window.onafterprint=window.onresize
 demo()

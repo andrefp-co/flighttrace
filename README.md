@@ -8,10 +8,13 @@ Inspect a PX4 flight log without uploading it. Replay the ground track, compare 
 
 ## Try it in a minute
 
-1. Start the synthetic Ridgeline survey and click **Voltage dip**. The orange marker on the track follows the playback cursor.
-2. Change the first chart to **Current** and drag across the dip to zoom. Compare the changing load with the battery voltage. This example illustrates correlation, not a diagnosis.
-3. Click a peak time in the table to jump there. Use **Interval CSV** to save the displayed channels at their original sampling times, or **Report** for JSON statistics and events. **Full log** restores the full time range.
-4. Drop your own file anywhere on the page. Press Space to play or pause when the page has focus. The arrow keys step by 1% of the visible window.
+1. In the Ridgeline demo, select **Power** above the charts. Click **15 s** beside **Voltage dip** to isolate the event.
+2. Click the chart a few seconds before the dip and choose **Pin reference**. Click **Min battery** to see how much voltage and current changed at the lowest voltage in that interval.
+3. Choose **Channels** to search and plot up to six signals. Click any minimum or maximum in the statistics table to jump directly to its sample. Tap the ground track to seek by position.
+4. Drag across a chart to zoom or choose **Set interval** to enter exact seconds. **Export** offers CSV samples, JSON statistics with events and pinned comparisons, or a printable view for PDF. **Full log** clears zoom.
+5. Drop a PX4 ULog or CSV anywhere on the page. **Guide** includes a sample file. Search events by name or elapsed time and step through matches with the arrows beside the search box.
+
+With the page focused, Space toggles playback, arrow keys step by 1% of the visible interval, P toggles the reference and F restores the full recording.
 
 ## Privacy and offline use
 
@@ -48,7 +51,7 @@ Events include raw state changes and logger dropouts. Dropout times are approxim
 ## Scope and limits
 
 - The interval is elapsed log time, including ground time. Statistics are sample-weighted over the inclusive window, with no interpolation. Peak time is the first maximum. Cursor values show nearby samples. A gap over five typical sample periods or 0.5 seconds, whichever is larger, breaks a trace.
-- Up to 128 MiB ULog or 24 MiB CSV, 500,000 CSV rows, 128 columns and 6 million numeric readings. The sidebar lists the first 500 events. Reports include up to 50,000. Large files may need a desktop browser.
+- Up to 128 MiB ULog or 24 MiB CSV, 500,000 CSV rows, 128 columns and 6 million numeric readings. Search covers all retained events, displayed in batches of 100. Reports include up to 50,000. Large files may need a desktop browser.
 - No native ArduPilot BIN, DJI proprietary formats, appended ULogs, nested message schemas or multi-instance comparisons. Missing data stays missing. Validate findings against the original log before making operational decisions.
 
 ## Development
