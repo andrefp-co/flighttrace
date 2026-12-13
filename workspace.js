@@ -63,13 +63,15 @@
       list.replaceChildren()
       const {accepted,attempted,names,step}=report
       const low=$('rankMethod').selectedIndex===1
-      const picks=low?report.lows:report.picks
+      const mode=$('rankMethod').selectedIndex
+      const picks=[report.picks,report.lows,report.changes,report.fusion][mode]
+      const key=['score','score','shift','fusion'][mode]
       $('scopeAI').textContent=accepted+' of '+attempted+' frames aligned at '+fmt(step)+' s intervals with a 125 ms limit per channel. '+
-        (picks.length?'Select a moment to review the surrounding 15 seconds. Rankings describe rarity, not severity.':'No differences in model scores.')
+        (picks.length?'Select a moment to review the surrounding 15 seconds. Rankings cannot establish a fault.':'No distinct scores or insufficient aligned windows.')
       for(const p of picks){
         const b=node('button','',list)
         node('strong',stamp(p.time)+'  /  '+p.time.toFixed(3)+' s',b)
-        node('span',low?p.values[names.indexOf('Battery · V')].toFixed(3)+' V':'Score '+p.score.toFixed(4),b)
+        node('span',low?p.values[names.indexOf('Battery · V')].toFixed(3)+' V':'Score '+p[key].toFixed(4),b)
         node('small',names.map((name,i)=>name+'  '+fmt(p.values[i])).join('   |   '),b)
         b.onclick=()=>{
           $('ai').close()
@@ -84,5 +86,5 @@
     }catch(error){$('rankMethod').onchange=null;$('scopeAI').textContent=error.message}
   }
   $('useChannels').onclick=()=>{$('ai').close();$('channels').click()}
-  $('jsonAI').onclick=()=>download([JSON.stringify(report)],'json','application/json','flighttrace-isolation-forest.json')
+  $('jsonAI').onclick=()=>download([JSON.stringify(report)],'json','application/json','flighttrace-rankings.json')
 })()

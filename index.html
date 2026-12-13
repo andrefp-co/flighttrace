@@ -7,12 +7,12 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' https://tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>FlightTrace | Telemetry review</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <header><nav><a class="brand" href="./"><img src="favicon.svg" alt="" width="32" height="32">FlightTrace</a>
 <button id="find"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg> Search<span> signals, events or time</span> <kbd>/</kbd></button>
-<span class="flex"></span><button id="demo">Examples</button><button id="help">Guide</button><a class="docs" href="https://github.com/andrefp-co/flighttrace" target="_blank" rel="noreferrer">GitHub</a>
+<span class="flex"></span><a class="study" href="research.html">Research</a><button id="demo">Examples</button><button id="help">Guide</button><a class="docs" href="https://github.com/andrefp-co/flighttrace" target="_blank" rel="noreferrer">GitHub</a>
 <button id="live"><svg width="17" height="14" viewBox="0 0 20 16" aria-hidden="true"><path d="M0 9H5L8 2L12 14L15 9H20" stroke="currentColor" stroke-width="2" fill="none"/></svg> Live lab</button><button class="primary" id="open"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 19V5h7l3 3h8v11z"/></svg> Open log</button><input type="file" accept=".csv,.ulg,.ulog,.tsv" hidden id="file"></nav></header>
 <main>
 <div id="notice" role="status"></div>
@@ -49,9 +49,9 @@
 <div class="inside"><input type="search" id="term" aria-label="Search recording" placeholder="Try roll, voltage, 01:30 or 90.5">
 <div id="matches"></div></div></dialog>
 <dialog id="ai"><div class="bar"><h2>AI review</h2><span class="flex"></span><button data-close>Close</button></div>
-<div class="inside"><label>Rank moments by <select id="rankMethod"><option>AI rarity</option><option>Lowest voltage</option></select></label><p id="scopeAI"></p><div id="ranked"></div>
+<div class="inside"><label>Rank moments by <select id="rankMethod"><option>AI rarity</option><option>Lowest voltage</option><option>Median shifts</option><option>Shifts + rarity</option></select></label><p id="scopeAI"></p><div id="ranked"></div>
 <div class="switch"><button id="jsonAI">Download scores</button><button id="useChannels">Choose signals</button></div>
-<details><summary>How does the model work?</summary><p>Isolation Forest fits 96 randomized trees to the plotted channels in this interval. Rare combinations are easier to isolate. The model ranks moments even in ordinary recordings. Scores are relative to this interval and cannot establish a fault.</p>
+<p>Median shifts compare adjacent windows at three scales. Fusion adds 20% rarity rank. Both are experimental. <a href="research.html">Compare with the trained ALFA model ↗</a></p><details><summary>How does the model work?</summary><p>Isolation Forest fits 96 randomized trees to the plotted channels in this interval. Rare combinations are easier to isolate. The model ranks moments even in ordinary recordings. Scores are relative to this interval and cannot establish a fault.</p>
 <p>Each channel must have a reading within 125 ms of the frame. The report includes the actual sample times. Review timing before drawing conclusions.</p></details></div></dialog>
 <dialog id="qualityDlg">
 <div class="bar"><h2>Sampling gaps</h2><span class="flex"></span><button data-close>Close</button></div>
@@ -126,6 +126,6 @@
 <p>Only runs of two or more bins in the same direction appear. Select one to center the charts and compare readings. A score is not a probability or fault diagnosis.</p>
 <a href="https://github.com/andrefp-co/flighttrace/blob/main/METHODS.md" target="_blank" rel="noreferrer">Methods and validation</a></details>
 </div></dialog>
-<script src="engine.js?v=7"></script><script src="analysis.js?v=7"></script><script src="inspect.js?v=7"></script><script src="stream.js?v=7"></script><script src="fixture.js?v=7"></script><script src="forest.js?v=7"></script><script src="atlas.js?v=8"></script><script src="app.js?v=7"></script><script src="lab.js?v=7"></script>
-<script src="workspace.js?v=8"></script>
+<script src="engine.js?v=7"></script><script src="analysis.js?v=7"></script><script src="inspect.js?v=7"></script><script src="stream.js?v=7"></script><script src="fixture.js?v=7"></script><script src="forest.js?v=10"></script><script src="atlas.js?v=8"></script><script src="app.js?v=7"></script><script src="lab.js?v=7"></script>
+<script src="workspace.js?v=10"></script>
 </body></html>

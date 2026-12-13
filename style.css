@@ -398,3 +398,9 @@ dialog[open],#mapCard.expanded{animation:enter .16s ease-out}
 button{transition:background-color .14s,border-color .14s}
 }
 @media print{#geoTools,#pad,#tiles,#find,#credit{display:none!important}}
+.study,#ai a{color:var(--mint);font-weight:600}
+.study:hover,#ai a:hover{text-decoration:underline}
+@media(max-width:1190px){nav{gap:10px}nav .docs{display:none}}
+@media(max-width:960px){nav #help{display:none}}
+@media(max-width:740px){nav .brand{grid-column:auto}nav #find{grid-column:2}nav .study{text-align:center}}
+@media(max-width:470px){nav .brand img{display:none}nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}nav #find,nav #open,nav #live{padding:8px 4px;font-size:12px}}

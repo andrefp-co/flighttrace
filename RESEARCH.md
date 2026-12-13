@@ -1,3 +1,5 @@
+See the [current working paper](PAPER.md) for real-flight results. This earlier pilot used synthetic perturbations.
+
 # How much can a reviewer find in three clicks?
 
 **Proposed paper**  

@@ -1,4 +1,8 @@
 # FlightTrace
+**[Explore real flights and run the trained model](https://andrefp-co.github.io/flighttrace/research.html)** · [Working paper](PAPER.md)
+
+Review 46 ALFA recordings, compare three suggested moments against the first recorded failure status, and inspect NASA DASHlink confusion matrices. The supervised model runs on a five-column CSV in the Research tab. General AI review uses unsupervised rankings.
+
 
 Stream a bench logger over USB, paste telemetry or open a PX4 ULog. Find sustained changes, compare recordings against a reference and export the underlying samples. Runs locally with no account or cloud API.
 

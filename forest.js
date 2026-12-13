@@ -3,6 +3,52 @@
 const Forest = (() => {
   const review = typeof module === 'undefined' ? Review : require('./analysis')
   const seed = 7319, trees = 96, tolerance = 0.125
+  // Retrospective only. Compare adjacent medians across scales on aligned frames.
+  function changes(rows, step) {
+    const n=rows.length, cols=rows[0].values.length
+    const scores=new Float64Array(n), support=new Uint8Array(n)
+    function median(a){
+      a.sort((x,y)=>x-y)
+      return (a[a.length>>1]+a[(a.length-1)>>1])/2
+    }
+    for(const width of [3,6,12]){
+      const deltas=[]
+      for(let i=width;i+width<=n;i++){
+        if(rows[i+width-1].time-rows[i-width].time>3*width*step)continue
+        const left=rows.slice(i-width,i),right=rows.slice(i,i+width)
+        const values=rows[i].values.map((_,j)=>Math.abs(
+          median(left.map(p=>p.values[j]))-median(right.map(p=>p.values[j]))))
+        deltas.push({i,values})
+      }
+      if(deltas.length<2)continue
+      for(let j=0;j<cols;j++){
+        const sorted=deltas.map(d=>d.values[j]).sort((a,b)=>a-b)
+        for(const d of deltas)d.values[j]=review.lower(sorted,d.values[j])/(sorted.length-1)
+      }
+      for(const {i,values} of deltas){
+        values.sort((a,b)=>b-a)
+        scores[i]+=(values[0]+values[1])/2
+        support[i]++
+      }
+    }
+    const rarity=rows.map(p=>p.score).sort((a,b)=>a-b)
+    rows.forEach((p,i)=>{
+      if(support[i]!==3)return
+      p.shift=scores[i]/3
+      p.fusion=.8*p.shift+.2*review.lower(rarity,p.score)/(n-1)
+    })
+    function select(key){
+      const ordered=rows.filter(p=>p[key]!=null).sort((a,b)=>b[key]-a[key])
+      const picks=[]
+      if(!ordered.length || ordered[0][key]-ordered.at(-1)[key]<1e-10)return picks
+      for(const p of ordered){
+        if(picks.every(q=>Math.abs(p.time-q.time)>=Math.max(2,step*2)))picks.push(p)
+        if(picks.length===8)break
+      }
+      return picks
+    }
+    return {changes:select('shift'),fusion:select('fusion')}
+  }
   function rank(signals, names, start, end) {
     if (names.length < 2 || names.length > 6) throw Error('Plot two to six channels for a joint scan.')
     const step = Math.max(.25, (end-start)/4095)
@@ -74,7 +120,7 @@ const Forest = (() => {
         if(lows.length===8)break
       }
     }
-    return {lows,method:'Isolation Forest',version:1,seed,trees,size,tolerance,step,start,end,names,
+    return {...changes(scored,step),lows,method:'Isolation Forest',version:1,seed,trees,size,tolerance,step,start,end,names,
       attempted,accepted:rows.length,picks,scored}
   }
   return {rank}
