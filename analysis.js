@@ -32,13 +32,20 @@ const Review = (() => {
     const lo = lower(s.t, start), hi = lower(s.t, end, true)
     let min = Infinity, max = -Infinity, sum = 0, peak, trough
     let gaps = 0, longestGap = 0, gapStart
+    let mean = 0, m2 = 0, squares = 0, duplicates = 0, covered = 0
     for (let i = lo; i < hi; i++) {
       const v = s.v[i]
       if (v > max) { max = v; peak = s.t[i] }
       if (v < min) { min = v; trough = s.t[i] }
       sum += v
+      const d = v - mean
+      mean += d / (i - lo + 1)
+      m2 += d * (v - mean)
+      squares += v * v
       if (i === lo) continue
       const dt = s.t[i] - s.t[i - 1]
+      if (dt === 0) duplicates++
+      if (dt <= s.gap) covered += dt
       if (dt > s.gap) {
         gaps++
         if (dt > longestGap) { longestGap = dt; gapStart = s.t[i - 1] }
@@ -46,7 +53,11 @@ const Review = (() => {
     }
     const count = hi - lo
     return {lo, hi, count, min: count ? min : null, max: count ? max : null,
-      mean: count ? sum / count : null, peak, trough, gaps, longestGap, gapStart}
+      mean: count ? sum / count : null, peak, trough, gaps, longestGap, gapStart,
+      rms: count ? Math.sqrt(squares/count) : null,
+      sigma: count ? Math.sqrt(Math.max(0,m2/count)) : null,
+      rateHz: count>1 && s.t[hi-1]>s.t[lo] ? (count-1-duplicates)/(s.t[hi-1]-s.t[lo]) : null,
+      duplicates, coveredSeconds: covered}
   }
 
   // Integrate only complete, contiguous pairs of current readings.

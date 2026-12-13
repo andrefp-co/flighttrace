@@ -1,7 +1,7 @@
 'use strict'
 const $=id=>document.getElementById(id)
-const colors=['#55e7c4','#73adff','#ffb477','#c89aff','#ff829b','#9dd773']
-const fmt=n=>Number.isFinite(n)?Number(n.toFixed(3)).toString():'—'
+const colors=['#62cfff','#a3b6ff','#ffb477','#c89aff','#ff829b','#9dd773']
+const fmt=n=>Number.isFinite(n)?Number(n.toFixed(3)).toString():'n/a'
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b))
 function stamp(t){
   const ds=Math.round(t*10)
@@ -39,6 +39,7 @@ let reference=null,groups,chosen,matching=[],lastEvent=null
 
 function show(log,name,demo=false){
   pause();data=log;drag=null
+  Atlas.reset(log,demo)
   $('name').textContent=name
   $('type').textContent=(demo?'Synthetic demo':'Local file')+'  /  '+data.source+'  /  '+Object.keys(data.signals).length+' channels'
   $('notice').textContent=data.notes.join(' · ')
@@ -69,7 +70,7 @@ function show(log,name,demo=false){
   $('eventQuery').value='';listEvents()
   cursor=demo?186:0
   windowTo(0,data.duration,false)
-  $('demo').textContent=demo?'Reset demo':'Demo'
+  $('demo').textContent=demo?'Restart demo':'Demo'
 }
 function buildLanes(order){
   $('lanes').replaceChildren()
@@ -208,8 +209,9 @@ function windowTo(a,b,remember=true){
     link(fmt(s.min),s.trough)
     node('td',fmt(s.mean),row)
     link(fmt(s.max),s.peak)
-    link(s.count?stamp(s.peak):'—',s.peak)
-    node('td',s.count>1?s.gaps:'—',row)
+    link(s.count?stamp(s.peak):'n/a',s.peak)
+    node('td',s.count>1?s.gaps:'n/a',row)
+    for (const n of [s.rateHz,s.rms,s.sigma,s.coveredSeconds]) node('td',fmt(n),row)
   }
   const metrics=$('metrics');metrics.replaceChildren()
   function metric(label,value,unit='',action){
@@ -340,6 +342,8 @@ function renderCharts(){
 }
 let drawRoute
 function renderMap(){
+  Atlas.render()
+  if(data.geoPath?.length){drawRoute=()=>{};return}
   const {w,h,c,restore}=layer($('map')),pts=data.path
   $('scale').textContent='N ↑'
   for(let x=w/2%28;x<w;x+=28)line(c,x,0,x,h,'#192939')
@@ -399,9 +403,9 @@ function paint(){
     const point=reading(s,cursor,start,end)
     const ref=reference===null?null:reading(s,reference)
     const st=stats[select.value]
-    range.textContent=reference===null?(st.count?fmt(st.min)+' to '+fmt(st.max):''):(ref&&point?'Δ '+delta(point.v-ref.v):'Δ —')
+    range.textContent=reference===null?(st.count?fmt(st.min)+' to '+fmt(st.max):''):(ref&&point?'Δ '+delta(point.v-ref.v):'Δ n/a')
     range.classList.toggle('delta',reference!==null)
-    value.textContent=point?fmt(point.v):'—'
+    value.textContent=point?fmt(point.v):'n/a'
     canvas.setAttribute('aria-label',select.value+' at '+stamp(cursor)+' = '+value.textContent)
     if(reference!==null&&reference>=start&&reference<=end){
       c.setLineDash([4,4]);line(c,X(reference),5,X(reference),bottom,'#ffbe77');c.setLineDash([])
@@ -409,6 +413,7 @@ function paint(){
     if(point)dot(c,X(point.t),Y(point.v),4,color)
   }
   drawRoute()
+  Atlas.paint(cursor)
 }
 let frame
 function pause(){
@@ -474,7 +479,10 @@ $('report').onclick=()=>download([JSON.stringify({
 },(key,v)=>key==='lo'||key==='hi'?undefined:v,2)],'json','application/json')
 function demo(){
   worker?.terminate();job++
-  show(Flight.csv(demoCSV()),'Ridgeline survey',true)
+  const log=Flight.csv(demoCSV())
+  // Illustrative placement near Kitty Hawk. These are not measured GNSS fixes.
+  log.geoPath=log.path.map(p=>({t:p.t,lat:36.013+p.n/111195,lon:-75.674+p.e/(111195*Math.cos(36.013*Math.PI/180))}))
+  show(log,'Kitty Hawk survey',true)
 }
 function loadFile(file){
   if(!file||document.querySelector('dialog[open]'))return
@@ -490,14 +498,14 @@ function loadFile(file){
     worker?.terminate()
     if(result.error)fail(result.error)
     else {
-      if ($('scanDlg').open) $('scanDlg').close()
+      for(const dlg of document.querySelectorAll('dialog[open]'))if(dlg.id!=='lab')dlg.close()
       show(result,file.name)
     }
   }
   if(location.protocol==='file:'||!window.Worker){
     file.arrayBuffer().then(buf=>done(binary?Flight.ulog(buf):Flight.csv(new TextDecoder().decode(buf)))).catch(e=>fail(e.message))
   }else{
-    worker=new Worker('reader.js?v=3')
+    worker=new Worker('reader.js?v=7')
     worker.onmessage=e=>done(e.data)
     worker.onerror=()=>{if(id===job)worker.terminate();fail('Reader unavailable. Try reloading the page.')}
     worker.postMessage({file,binary})

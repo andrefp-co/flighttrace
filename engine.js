@@ -35,9 +35,13 @@ function dataset(){
   function point(t,e,n){
     if(finite(e)&&finite(n)&&!(t<path.at(-1)?.t))path.push({t,e,n})
   }
+  const geoPath=[]
   let origin
-  function geo(t,lat,lon){
+  function geo(t,lat,lon,local=true){
     if(!finite(lat)||!finite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return
+    if(t<geoPath.at(-1)?.t)return
+    geoPath.push({t,lat,lon})
+    if(!local)return
     origin??=[lat,lon]
     point(t,111195*((lon-origin[1]+540)%360-180)*Math.cos(origin[0]*Math.PI/180),111195*(lat-origin[0]))
   }
@@ -49,9 +53,10 @@ function dataset(){
       s.gap=gapLimit(s.t)
     }
     for(const p of path)p.t-=first
+    for(const p of geoPath)p.t-=first
     for(const e of events)e.t=Math.max(0,Math.min(last-first,e.t-first))
     events.sort((a,b)=>a.t-b.t)
-    return {signals,path,events,source,notes:[...notes],duration:last-first}
+    return {signals,path,geoPath,events,source,notes:[...notes],duration:last-first}
   }
   return {includeTime,add,event,point,geo,finish,notes,signals}
 }
@@ -105,7 +110,7 @@ function csv(text){
     for(let i=0;i<row.length;i++)if(i!==ti&&i!==ev)d.add(keys[i],t,num(i))
     if(row[ev]?.trim())d.event(t,row[ev].trim().slice(0,100))
     if(east>=0&&north>=0)d.point(t,num(east),num(north))
-    else d.geo(t,num(lat),num(lon))
+    d.geo(t,num(lat),num(lon),east<0||north<0)
   }
   if(skipped)d.notes.add(skipped+' malformed rows skipped')
   return d.finish('CSV')
@@ -193,7 +198,7 @@ function ulog(buf){
         break
       case 'vehicle_global_position':
         add('MSL altitude · m',get('alt'))
-        if(!local&&finite(get('lat'))&&finite(get('lon')))gpsPath.push([t,get('lat'),get('lon')])
+        if(finite(get('lat'))&&finite(get('lon')))gpsPath.push([t,get('lat'),get('lon')])
         break
       case 'vehicle_attitude':{
         let [w,x,y,z]=[0,1,2,3].map(i=>get('q',i))
@@ -225,7 +230,7 @@ function ulog(buf){
       case 'airspeed':add('Airspeed · m/s',get('indicated_airspeed_m_s'));break
     }
   }
-  if(!local)for(const args of gpsPath)d.geo(...args)
+  for(const args of gpsPath)d.geo(...args,!local)
   const data=d.finish('PX4 ULog')
   data.dropouts=drops
   return data

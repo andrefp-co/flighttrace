@@ -4,18 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Replay PX4 ULog and CSV flight logs locally. Inspect the same instant across sensors, isolate a time window and export the data.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>FlightTrace — Flight log analyzer</title>
-<link rel="stylesheet" href="style.css?v=5">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' https://tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>FlightTrace | Telemetry review</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
-<header><nav><a class="brand" href="./"><svg viewBox="0 0 38 32" width="38" fill="none" aria-hidden="true"><path d="M2 24 16 4h7L9 24zM14 24 25 8l4 6-7 10zM26 24l5-7 5 7z" fill="currentColor"/></svg>FlightTrace</a><span class="sub">Flight log analyzer</span>
-<span class="flex"></span><button id="demo">Demo</button><button id="help">Guide</button><a class="docs" href="https://github.com/andrefp-co/flighttrace" target="_blank" rel="noreferrer">GitHub</a>
+<header><nav><a class="brand" href="./"><img src="favicon.svg" alt="" width="32" height="32">FlightTrace</a>
+<button id="find"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg> Search<span> signals, events or time</span> <kbd>/</kbd></button>
+<span class="flex"></span><button id="demo">Examples</button><button id="help">Guide</button><a class="docs" href="https://github.com/andrefp-co/flighttrace" target="_blank" rel="noreferrer">GitHub</a>
 <button id="live"><svg width="17" height="14" viewBox="0 0 20 16" aria-hidden="true"><path d="M0 9H5L8 2L12 14L15 9H20" stroke="currentColor" stroke-width="2" fill="none"/></svg> Live lab</button><button class="primary" id="open"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 19V5h7l3 3h8v11z"/></svg> Open log</button><input type="file" accept=".csv,.ulg,.ulog,.tsv" hidden id="file"></nav></header>
 <main>
 <div id="notice" role="status"></div>
 <div class="head"><div><div class="eyebrow" id="type"></div><h1 id="name"></h1></div>
-<div class="actions"><span class="privacy">Processed locally</span><button id="inspect">Scan signals</button><button id="export">Export <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button></div></div>
+<div class="actions"><button id="sample">PX4 sample</button><button id="joint">AI review</button><button id="inspect">Scan signals</button><button id="export">Export <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button></div></div>
 <section class="overview" aria-label="Interval summary">
 <div id="metrics"></div>
 <div class="brief"><span id="extent"></span><span id="distance"></span><span id="charge"></span><span class="flex"></span><button id="quality"></button></div>
@@ -28,15 +30,29 @@
 <div class="compare"><button id="pin">Pin reference</button><span id="comparison">Select a point to compare readings</span><span class="flex"></span><button id="rangeBtn">Set interval</button></div>
 </section>
 <aside>
-<section class="panel"><div class="bar"><h2>Ground track</h2><span class="flex"></span><span id="scale"></span></div>
+<section class="panel" id="mapCard"><div class="bar"><h2 id="mapTitle">Ground track</h2><span class="flex"></span><span id="scale"></span>
+<div id="geoTools" hidden><button id="street">Streets</button><button id="expandMap">Expand</button></div></div>
+<div id="atlas" hidden><div id="tiles"></div><canvas id="world" aria-label="North-up route. Drag to pan or select a point to seek."></canvas>
+<div id="pad"><button id="geoPlus" aria-label="Zoom map in">+</button><button id="geoMinus" aria-label="Zoom map out">−</button><button id="geoFit">Fit</button></div>
+<span id="north">N ↑</span><a id="credit" hidden href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+<button id="mapPlay">Play / pause</button></div>
+<div class="coords" id="geoInfo"></div><div id="mapMessage" role="status"></div>
 <canvas id="map" aria-label="Flight path, north up"></canvas>
 <div class="coords" id="coords"></div></section>
 <section class="panel"><div class="bar"><h2>Events</h2><span class="flex"></span><span id="count"></span></div><div class="searchline"><input type="search" id="eventQuery" placeholder="Find an event…" aria-label="Search all events"><button id="prev" aria-label="Previous event">‹</button><button id="next" aria-label="Next event">›</button></div><div id="events"></div></section>
 </aside></div>
 <section class="panel stats"><div class="bar"><h2>Interval statistics</h2><span class="flex"></span><span id="interval"></span></div>
-<p class="tablehint">Select a channel to plot it. Select a minimum or maximum to jump to its time.</p><div class="scroll"><table><thead><tr><th>Channel</th><th>Samples</th><th>Min</th><th>Mean</th><th>Max</th><th>Peak time</th><th>Gaps</th></tr></thead><tbody id="rows"></tbody></table></div></section>
-<footer><span>Local processing · Drop a PX4 .ulg or CSV here</span><a href="https://github.com/andrefp-co/flighttrace#csv-format" target="_blank" rel="noreferrer">CSV format & limitations ↗</a></footer>
+<p class="tablehint">Select a channel to plot it. Select a minimum or maximum to jump to its time. Rate uses distinct timestamps. RMS and standard deviation use the original samples.</p><div class="scroll"><table><thead><tr><th>Channel</th><th>Samples</th><th>Min</th><th>Mean</th><th>Max</th><th>Peak time</th><th>Gaps</th><th>Rate (Hz)</th><th>RMS</th><th>Std dev</th><th>Covered (s)</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<footer><span>Local analysis · Drop a PX4 .ulg or CSV here</span><a href="https://github.com/andrefp-co/flighttrace#csv-format" target="_blank" rel="noreferrer">CSV format & limitations ↗</a></footer>
 </main>
+<dialog id="finder"><div class="bar"><h2>Search recording</h2><span class="flex"></span><button data-close>Close</button></div>
+<div class="inside"><input type="search" id="term" aria-label="Search recording" placeholder="Try roll, voltage, 01:30 or 90.5">
+<div id="matches"></div></div></dialog>
+<dialog id="ai"><div class="bar"><h2>AI review</h2><span class="flex"></span><button data-close>Close</button></div>
+<div class="inside"><label>Rank moments by <select id="rankMethod"><option>AI rarity</option><option>Lowest voltage</option></select></label><p id="scopeAI"></p><div id="ranked"></div>
+<div class="switch"><button id="jsonAI">Download scores</button><button id="useChannels">Choose signals</button></div>
+<details><summary>How does the model work?</summary><p>Isolation Forest fits 96 randomized trees to the plotted channels in this interval. Rare combinations are easier to isolate. The model ranks moments even in ordinary recordings. Scores are relative to this interval and cannot establish a fault.</p>
+<p>Each channel must have a reading within 125 ms of the frame. The report includes the actual sample times. Review timing before drawing conclusions.</p></details></div></dialog>
 <dialog id="qualityDlg">
 <div class="bar"><h2>Sampling gaps</h2><span class="flex"></span><button data-close>Close</button></div>
 <div class="inside"><p id="scope"></p><div id="gapList"></div>
@@ -64,6 +80,8 @@
 <dialog id="guide">
 <div class="bar"><h2>FlightTrace guide</h2><span class="flex"></span><button data-close>Close</button></div>
 <div class="inside">
+<h3>Start here</h3><p>Open a recording or choose the PX4 sample. Press / to find a signal, event or time. Use AI review for combinations of signals, or Scan signals for changes in one channel.</p>
+<h3>Explore the route</h3><p>Drag to move the map. Choose Streets to request map tiles from OpenStreetMap, which shares the approximate area you view. Grid mode works offline. Local tracks without geographic coordinates stay in meters.</p>
 <h3>Capture and compare</h3><p>Open Live lab to stream, simulate or paste telemetry. Choose Scan signals to find sustained changes. Learn an interval, then open another file to compare the same signal.</p><h3>Try a 15-second review</h3><p>In the demo, choose <b>Power</b>, then use the 15 s button beside <b>Voltage dip</b>. Pin a point before the dip and tap the bottom of the dip to compare current and voltage.</p>
 <h3>Check recording quality</h3><p>Open the sampling gaps summary below the metrics to inspect the longest break on each affected channel. Undo zoom returns to your previous interval.</p><h3>Navigate a log</h3><p>Tap a chart, the path or an event to seek. Drag horizontally on a chart to zoom, or use <b>Set interval</b> for exact bounds. Full log clears zoom. The white dot marks the start and orange shows your position.</p>
 <p>With the page focused, Space plays or pauses, arrow keys step through time, P pins or clears a reading and F restores the full log.</p>
@@ -108,5 +126,6 @@
 <p>Only runs of two or more bins in the same direction appear. Select one to center the charts and compare readings. A score is not a probability or fault diagnosis.</p>
 <a href="https://github.com/andrefp-co/flighttrace/blob/main/METHODS.md" target="_blank" rel="noreferrer">Methods and validation</a></details>
 </div></dialog>
-<script src="engine.js?v=5"></script><script src="analysis.js?v=5"></script><script src="inspect.js?v=5"></script><script src="stream.js?v=5"></script><script src="app.js?v=5"></script><script src="lab.js?v=6"></script>
+<script src="engine.js?v=7"></script><script src="analysis.js?v=7"></script><script src="inspect.js?v=7"></script><script src="stream.js?v=7"></script><script src="fixture.js?v=7"></script><script src="forest.js?v=7"></script><script src="atlas.js?v=7"></script><script src="app.js?v=7"></script><script src="lab.js?v=7"></script>
+<script src="workspace.js?v=7"></script>
 </body></html>

@@ -6,6 +6,15 @@ Stream a bench logger over USB, paste telemetry or open a PX4 ULog. Find sustain
 
 [![FlightTrace Live lab detecting a simulated voltage dip](preview.jpg)](https://andrefp-co.github.io/flighttrace/index.html)
 
+## Review a recording
+
+- **PX4 sample** opens a numeric excerpt from the public pyulog test suite. It is separate from the **Kitty Hawk survey**, which uses simulated measurements and an illustrative location.
+- **AI review** ranks combinations of two to six plotted signals using a local Isolation Forest. Switch to **Lowest voltage** with Battery plotted to compare a simple alternative on the same aligned frames. Download the complete scores, values and source times.
+- **Search** or **/** finds channels, event labels and timestamps like 02:04 or 124.5. Use **Expand** to pan, zoom and replay a geographic route. **Streets** is optional.
+- **Statistics** adds RMS, population standard deviation, effective rate and covered time. Rates count distinct sample intervals divided by the first-to-last span, including gaps. Covered time excludes detected breaks. Display digits do not establish sensor accuracy.
+
+See the [pilot benchmark and research plan](RESEARCH.md) for results, limitations and reproduction steps.
+
 ## Run a live experiment
 
 1. Open **Live lab** → **Start simulator**. The simulator starts with eight seconds of synthetic history.
@@ -36,13 +45,14 @@ The detector is statistical and works offline. See [methods, project comparisons
 
 ## Explore the built-in flight
 
-1. In the Ridgeline demo, select **Power** above the charts. Click **15 s** beside **Voltage dip** to isolate the event.
+1. In the Kitty Hawk demo, select **Power** above the charts. Click **15 s** beside **Voltage dip** to isolate the event.
 2. Move the playback slider to the far left of the 15-second window and choose **Pin reference**. Click **Min battery** to see how much voltage and current changed at the lowest voltage in that interval.
 3. Choose **Channels** to search and plot up to six signals. Click any minimum or maximum in the statistics table to jump directly to its sample. Tap the ground track to seek by position.
 4. Drag across a chart to zoom or choose **Set interval** to enter exact seconds. **Export** offers CSV samples, JSON statistics with events and pinned comparisons, or a printable view for PDF. **Full log** clears zoom.
 5. Drop a PX4 ULog or CSV anywhere on the page. **Guide** includes a sample file. Search events by name or elapsed time and step through matches with the arrows beside the search box.
 
-**Check your result** — In the synthetic demo, the reference at 02:58.5 and the voltage minimum at 03:05.7 are 7.2 seconds apart. Voltage falls by 0.971 V while current rises by 9.873 A. These changes describe the simulated signals and do not establish a cause.
+**Check your result**  
+In the synthetic demo, the reference at 02:58.5 and the voltage minimum at 03:05.7 are 7.2 seconds apart. Voltage falls by 0.971 V while current rises by 9.873 A. These changes describe the simulated signals and do not establish a cause.
 
 With the page focused, Space toggles playback, arrow keys step by 1% of the visible interval, P toggles the reference and F restores the full recording.
 
@@ -57,7 +67,7 @@ JSON includes `summary.track_m`, `summary.charge` (mAh and covered seconds), cha
 
 ## Privacy and offline use
 
-No analytics, log uploads, map tiles, API keys or third-party scripts. GitHub Pages serves the application files. The browser reads your recording in memory. Exports can contain sensitive coordinates or event text, so inspect them before sharing.
+No analytics, log uploads, API keys or third-party scripts. Grid mode works offline. Streets requests visible tiles from OpenStreetMap only after confirmation on the HTTPS site. This reveals your IP address and approximate viewing area. Avoid this option for private locations. GitHub Pages serves the application files. The browser reads your recording in memory. Exports can contain sensitive coordinates or event text, so inspect them before sharing.
 
 For offline use, download the repository ZIP, extract it and open index.html. Local file mode parses on the main thread. For background parsing run the following from the extracted folder and visit http://127.0.0.1:8000.
 
@@ -83,7 +93,7 @@ The interval export uses long format (time_s, channel, value) grouped by channel
 
 ## PX4 ULog support
 
-The reader uses [ULog format records](https://docs.px4.io/main/en/dev_log/ulog_file_format) to resolve fields by name, including arrays. It reads instance 0 of selected position, attitude, angular velocity, battery, GPS, vehicle status, land detection, airspeed and combined sensor topics. Euler angles use scalar-first quaternions. Local height is negative NED z relative to the local origin. Ground speed is the magnitude of the horizontal velocity vector. The north-up plot prefers valid local positions and falls back to global position. A white point marks the start. Estimator resets may shift the track.
+The reader uses [ULog format records](https://docs.px4.io/main/en/dev_log/ulog_file_format) to resolve fields by name, including arrays. It reads instance 0 of selected position, attitude, angular velocity, battery, GPS, vehicle status, land detection, airspeed and combined sensor topics. Euler angles use scalar-first quaternions. Local height is negative NED z relative to the local origin. Ground speed is the magnitude of the horizontal velocity vector. The route map displays valid geographic points when available. Distance uses local positions when available and falls back to the approximate geographic projection. A white point marks the start. Estimator resets may shift the track.
 
 Events include raw state changes and logger dropouts. Dropout times are approximate, anchored to the previous decoded timestamp. A dropout indicates missing log data and does not establish a sensor fault. For state IDs consult the message definitions for your firmware version.
 
