@@ -446,9 +446,9 @@ window.onkeydown=e=>{
   if(e.key==='ArrowLeft'||e.key==='ArrowRight')seek(clamp(cursor+(e.key==='ArrowRight'?1:-1)*(end-start)/100,start,end))
 }
 window.onresize=()=>{if(data){renderCharts();renderMap();paint()}}
-function download(parts,ext,type){
+function download(parts,ext,type,filename){
   const url=URL.createObjectURL(new Blob(parts,{type})),a=document.createElement('a')
-  a.href=url;a.download='flighttrace-'+start.toFixed(2)+'-'+end.toFixed(2)+'.'+ext
+  a.href=url;a.download=filename||'flighttrace-'+start.toFixed(2)+'-'+end.toFixed(2)+'.'+ext
   a.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
 }
 $('save').onclick=()=>{
@@ -477,7 +477,7 @@ function demo(){
   show(Flight.csv(demoCSV()),'Ridgeline survey',true)
 }
 function loadFile(file){
-  if(!file)return
+  if(!file||document.querySelector('dialog[open]'))return
   const id=++job
   worker?.terminate();pause()
   const binary=/\.(ulg|ulog)$/i.test(file.name)
@@ -489,7 +489,10 @@ function loadFile(file){
     if(id!==job)return
     worker?.terminate()
     if(result.error)fail(result.error)
-    else show(result,file.name)
+    else {
+      if ($('scanDlg').open) $('scanDlg').close()
+      show(result,file.name)
+    }
   }
   if(location.protocol==='file:'||!window.Worker){
     file.arrayBuffer().then(buf=>done(binary?Flight.ulog(buf):Flight.csv(new TextDecoder().decode(buf)))).catch(e=>fail(e.message))

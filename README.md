@@ -1,12 +1,40 @@
 # FlightTrace
 
-Inspect a PX4 flight log without uploading it. Replay the ground track, compare signals at the same instant, and export just the interval you need.
+Stream a bench logger over USB, paste telemetry or open a PX4 ULog. Find sustained changes, compare recordings against a reference and export the underlying samples. Runs locally with no account or cloud API.
 
 **[Open FlightTrace](https://andrefp-co.github.io/flighttrace/index.html)** · [Download example CSV](example.csv) · [Report a problem](https://github.com/andrefp-co/flighttrace/issues)
 
 [![FlightTrace demo showing three synchronized charts and the ground track](preview.jpg)](https://andrefp-co.github.io/flighttrace/index.html)
 
-## Try it in a minute
+## Run a live experiment
+
+1. Open **Live lab** → **Start simulator**. The simulator starts with eight seconds of synthetic history.
+2. Choose **Inject voltage dip**. Watch the amber interval appear on the live chart. After two seconds, select **Stop** → **Review capture**.
+3. Open **Scan signals**. Select a low-voltage finding to see the current at the same time. **Save findings** exports ranked intervals, scores and nearby readings as JSON.
+4. For a repeatable comparison, select a stable interval with **Set interval**, then **Scan signals** → **Learn this interval**. Load a second file and scan the same channel. Clear the reference to return to a rolling baseline.
+
+**Bring your own project.** Use Live lab to paste CSV, TSV or flat numeric JSON lines. For USB serial, use a Web Serial browser such as desktop Chrome or Edge over HTTPS. Connect a bench logger, choose its baud rate and send newline-terminated text. The app sends no commands. Opening a port may reset the device. Binary MAVLink, direct flight controller protocols and in-flight use are outside scope.
+
+    time_ms,battery_v,current_a
+    0,16.2,4
+    100,16.1,5
+
+Or send one object per line. Use a single time_s, time_ms or time_us field, lowercase identifiers, up to 16 numeric signals, a fixed schema and strictly increasing times. CSV needs one header. Avoid multiple aliases for the same signal. Rejected rows are counted. The preview uses the last 2,000 samples. Save CSV after stopping to keep up to 50,000 accepted rows or 8 million accepted line characters. Captures live in memory.
+
+    {"time_ms":0,"battery_v":16.2,"current_a":4}
+    {"time_ms":100,"battery_v":16.1,"current_a":5}
+
+## Automate a review
+
+With Node.js 20 or newer, list channel names, then pass one exact name, a threshold and a scale floor in channel units. Standard output is JSON. Errors exit nonzero. Check the evaluated bin count before interpreting an empty result.
+
+    node inspect.cjs flight.ulg
+    node inspect.cjs flight.ulg "Battery · V" 5 0.025 > findings.json
+    node inspect.test.cjs
+
+The detector is statistical and works offline. See [methods, project comparisons and test limits](METHODS.md) before interpreting a flag.
+
+## Explore the built-in flight
 
 1. In the Ridgeline demo, select **Power** above the charts. Click **15 s** beside **Voltage dip** to isolate the event.
 2. Move the playback slider to the far left of the 15-second window and choose **Pin reference**. Click **Min battery** to see how much voltage and current changed at the lowest voltage in that interval.
