@@ -1,0 +1,248 @@
+'use strict'
+const names={volts:'Open circuit · V',ah:'Capacity · Ah',resistance:'Pack resistance · mΩ',efficiency:'Efficiency · %',computer:'Computer · W',sensors:'Sensors · W',radio:'Radio · W',servos:'Servos peak · W',limit:'Current limit · A',threshold:'Low voltage · V'}
+const busInputs={},scripts=[Compute.script,'','']
+let mode='fly',power,output,external,sourceIndex=0,columns,worksheet
+const sampleNames={t:'Time · s',v:'True airspeed · m/s',h:'Altitude · m',mass:'Mass · kg',bank:'Bank · deg',alpha:'AoA · deg',lift:'Lift · N',drag:'Drag · N',thrust:'Thrust · N',climb:'Climb · m/s',n:'Load · g',q:'Pressure · Pa',bus_v:'Bus · V',current:'Bus · A',remaining_ah:'Charge · Ah',warning:'Monitor flag'}
+function downloadText(filename,text){
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));link.download=filename
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+}
+function csvText(data){
+  const keys=Object.keys(data[0])
+  return [keys.join(','),...data.map(r=>keys.map(k=>r[k]).join(','))].join('\n')
+}
+function desk(next){
+  if(next!=='fly')setRunning(false)
+  mode=next
+  $('sim').hidden=!['model','fly'].includes(mode)
+  $('bench').hidden=!$('sim').hidden
+  for(const k of ['power','code'])$(k+'Desk').hidden=k!==next
+  for(const k of ['model','fly','power','code'])$(k+'Tab').setAttribute('aria-pressed',k===mode)
+  document.body.classList.toggle('model',mode==='model')
+  $('purpose').textContent={fly:'Fly the design and compare recorded runs.',model:'Shape the aircraft. Apply changes to test them in flight.',power:'Size the accessory supply and test monitor logic against the run.',code:'Turn recorded signals into new measurements.'}[mode]
+  $('scope').textContent=mode==='fly'?'LOCAL PROJECT':rows.length+(rows.length===1?' FLIGHT SAMPLE':' FLIGHT SAMPLES')
+  if(mode==='power')testPower()
+  if(mode==='code')loadSource()
+  if(!$('sim').hidden)requestAnimationFrame(()=>{previewSettings();dirty=true})
+}
+$('flyTab').onclick=()=>setView(0)
+$('modelTab').onclick=()=>setView(3)
+$('powerTab').onclick=()=>desk('power')
+$('codeTab').onclick=()=>desk('code')
+for(const [key,label] of Object.entries(names)){
+  const input=busInputs[key]=add(add($('busFields'),'label',label),'input')
+  const [value,min,max]=Compute.fields[key]
+  Object.assign(input,{type:'number',min,max,step:'any',value})
+  input.oninput=testPower
+}
+function setBus(b){for(const k in busInputs)busInputs[k].value=b[k]}
+function busValues(){return Object.fromEntries(Object.entries(busInputs).map(([k,input])=>[k,input.valueAsNumber]))}
+$('firmware').value=Compute.firmware
+$('editor').value=Compute.script
+function projectState(){
+  scripts[sourceIndex]=$('editor').value
+  return {name:$('projectName').value,bus:busValues(),monitor:$('firmware').value,scripts,draft:Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value]))}
+}
+function validateProject(raw){
+  if(raw==null)return {name:'Imported flight',monitor:Compute.firmware,bus:Compute.defaults,scripts:[Compute.script,'','']}
+  const {name,bus,monitor,scripts,draft}=raw
+  if(typeof name!=='string'||name.length>60||!Array.isArray(scripts)||scripts.length!==3||
+    [monitor,...scripts].some(v=>typeof v!=='string'||v.length>4096))throw Error('Invalid project source')
+  for(const k in inputs)if(typeof draft?.[k]!=='string'||draft[k].length>80)throw Error('Invalid aircraft editor value')
+  for(const k in busInputs)if(bus?.[k]!==null&&!Number.isFinite(bus?.[k]))throw Error('Invalid electrical value')
+  return raw
+}
+function restoreProject(data){
+  $('projectName').value=data.name;setBus(data.bus);$('firmware').value=data.monitor
+  scripts.splice(0,3,...data.scripts);$('dataset').selectedIndex=sourceIndex=0;$('editor').value=scripts[0]
+  $('dataset').options.length=2;external=null
+  for(const input of $('parts').querySelectorAll('input'))input.checked=true
+  cad.hidden.clear();cad.explode=false;$('explode').textContent='Explode'
+}
+Airframe.parts.forEach((name,i)=>{
+  const box=add(add($('parts'),'label',name),'input')
+  box.type='checkbox';box.checked=true
+  box.onchange=()=>{if(box.checked)cad.hidden.delete(i);else cad.hidden.add(i);dirty=true}
+})
+for(const [id,a,b] of [['iso',2.48,.58],['plan',0,Math.PI/2],['front',Math.PI,0],['side',Math.PI/2,0]]){
+  $(id).onclick=()=>{orbit=a;elev=b;zoom=1;cad.ortho=id!=='iso';dirty=true}
+}
+$('explode').onclick=()=>{cad.explode=!cad.explode;$('explode').textContent=cad.explode?'Assemble':'Explode';dirty=true}
+$('drawing').onclick=()=>{
+  try{
+    const d=read(),lines=[0,'SECTION',2,'HEADER',9,'$INSUNITS',70,4,0,'ENDSEC',0,'SECTION',2,'ENTITIES']
+    for(const sign of [-1,1]){
+      const x=sign*d.span/2,y=-Math.abs(x)*Math.tan(d.sweep*rad)
+      const ring=[[0,0],[x,y],[x,y-d.root*d.taper],[0,-d.root],[0,0]]
+      for(let i=1;i<ring.length;i++)lines.push(0,'LINE',8,'WING',10,1000*ring[i-1][0],20,1000*ring[i-1][1],11,1000*ring[i][0],21,1000*ring[i][1])
+    }
+    downloadText('wing-plan-mm.dxf',[...lines,0,'ENDSEC',0,'EOF'].join('\r\n')+'\r\n')
+  }catch(err){$('error').textContent=err.message}
+}
+function metrics(id,items){
+  $(id).replaceChildren()
+  for(const [title,value] of items)add(add($(id),'div',title),'strong',value)
+}
+function plotData(id,data,k){
+  const [c,w,h]=canvas(id)
+  if(!data?.length)return
+  graph(c,w,h,[data],'t',k,data[0].t,data.at(-1).t||1,null)
+  if(data.length===1){c.fillStyle='white';c.beginPath();c.arc(49,(h-8)/2,4,0,7);c.fill()}
+}
+function testPower(){
+  $('powerCSV').disabled=$('cpp').disabled=true
+  $('outputs').textContent=$('tests').textContent=''
+  $('branches').replaceChildren();$('readouts').replaceChildren()
+  for(const id of ['voc','rating','busV','amps'])$(id).textContent='…'
+  canvas('powerGraph')
+  try{
+    const b=busValues()
+    power=Compute.circuit(b,rows,$('firmware').value)
+    const {data,monitor}=power,r=data.at(-1)
+    $('voc').textContent=b.volts+' V';$('rating').textContent=b.ah+' Ah'
+    $('busV').textContent=r.bus_v.toFixed(2)+' V';$('amps').textContent=r.current.toFixed(2)+' A'
+    for(const k of ['computer','sensors','radio','servos']){
+      const block=add($('branches'),'div',names[k].split(' ·')[0])
+      add(block,'strong',b[k]+' W')
+    }
+    const peak=data.reduce((a,r)=>Math.max(a,r.current),0)
+    const flags=data.filter(r=>r.values.warning!==0),offline=data.filter(r=>!r.online)
+    metrics('readouts',[['Peak current',peak.toFixed(2)+' A'],['Final load',r.demand_w.toFixed(1)+' W'],['Reserve',r.remaining_ah.toFixed(3)+' Ah'],['Flagged frames',flags.length]])
+    $('powerStatus').textContent=offline.length?'No supply solution or empty pack at '+offline[0].t.toFixed(2)+' s':flags.length?'First flag at '+flags[0].t.toFixed(2)+' s':'No flags in this run.'
+    $('tests').textContent=data.length+' frames evaluated · final outputs'
+    $('outputs').textContent=monitor.keys.map(k=>k+'   '+Number(r.values[k].toPrecision(6))).join('\n')
+    plotData('powerGraph',data.map(d=>({...d,warning:d.values.warning})),$('busSignal').value)
+    $('powerCSV').disabled=$('cpp').disabled=false
+  }catch(e){$('powerStatus').textContent=e.message}
+}
+$('powerCSV').onclick=()=>downloadText('bus.csv',csvText(power.data.map(({values,...r})=>({...r,...Object.fromEntries(Object.entries(values).map(([k,v])=>['monitor_'+k,v]))}))))
+$('cpp').onclick=()=>downloadText('monitor.hpp',power.monitor.header())
+$('build').onclick=$('busSignal').onchange=testPower
+$('firmware').oninput=()=>{ $('cpp').disabled=$('powerCSV').disabled=true;$('tests').textContent='Edited. Test the monitor to update results.' }
+$('resetBus').onclick=()=>{setBus(Compute.defaults);testPower()}
+$('defaultMonitor').onclick=()=>{$('firmware').value=Compute.firmware;testPower()}
+function clearResults(){
+  $('derived').replaceChildren();$('statsLine').replaceChildren();$('resultCsv').disabled=true
+  canvas('result');output=null
+}
+function activeData(){
+  if(!sourceIndex){
+    const bus=Compute.circuit(busValues(),rows,$('firmware').value).data
+    return rows.map((r,i)=>({...r,mass:p.mass,bus_v:bus[i].bus_v,current:bus[i].current,remaining_ah:bus[i].remaining_ah,warning:bus[i].values.warning}))
+  }
+  const log=sourceIndex===1?px4Sample:external
+  const signals=Object.entries(columns).slice(1).filter(([k])=>new RegExp('\\b'+k+'\\b').test($('editor').value.split('\n').map(l=>l.split('//')[0]).join('\n')))
+  if(!signals.length)throw Error('Insert at least one recorded signal')
+  if(signals.length>12)throw Error('Use up to twelve recorded inputs')
+  const base=log.signals[signals[0][1]],data=[]
+  const stride=Math.max(1,Math.ceil(base.t.length/20000))
+  for(let i=0;i<base.t.length;i+=stride){
+    const t=base.t[i],row={t}
+    let valid=true
+    for(const [key,label] of signals){
+      const ch=log.signals[label]
+      let lo=0,hi=ch.t.length
+      while(lo<hi){const j=(lo+hi)>>1;if(ch.t[j]<t)lo=j+1;else hi=j}
+      if(lo===ch.t.length||lo&&t-ch.t[lo-1]<ch.t[lo]-t)lo--
+      if(Math.abs(ch.t[lo]-t)>.125){valid=false;break}
+      row[key]=ch.v[lo]
+    }
+    if(valid)data.push(row)
+  }
+  if(!data.length)throw Error('No aligned samples within 125 ms')
+  $('sourceInfo').textContent=data.length+' aligned rows · '+Math.ceil(base.t.length/stride)+' candidate times · 125 ms tolerance'
+  return data
+}
+function example(){
+  if(!sourceIndex)return Compute.script
+  return '// Square the first recorded channel\nsquared = x1 * x1'
+}
+function loadSource(){
+  const log=sourceIndex===1?px4Sample:external
+  columns=sourceIndex?{t:'Time · s',...Object.fromEntries(Object.keys(log.signals).map((label,i)=>['x'+(i+1),label]))}:sampleNames
+  $('sourceInfo').textContent=sourceIndex?'Nearest samples within 125 ms':rows.length+' frames · applied flight'
+  $('symbols').replaceChildren()
+  for(const [key,label] of Object.entries(columns)){
+    const b=add($('symbols'),'button',key);add(b,'small',label)
+    b.onclick=()=>{const e=$('editor');e.setRangeText(key,e.selectionStart,e.selectionEnd,'end');e.focus();e.oninput()}
+  }
+  $('editor').value=scripts[sourceIndex]||example()
+  execute()
+}
+function drawOutput(){
+  if(!output)return
+  const k=$('derived').value,values=output.map(r=>r[k])
+  plotData('result',output,k)
+  metrics('statsLine',[['Minimum',Math.min(...values)],['Mean',values.reduce((a,b)=>a+b,0)/values.length],['Maximum',Math.max(...values)]].map(([n,v])=>[n,Number(v.toPrecision(7))]))
+}
+function execute(){
+  clearResults()
+  try{
+    const source=$('editor').value,compiled=Compute.compile(source,Object.keys(columns))
+    const data=activeData()
+    output=data.map(r=>({t:r.t,...compiled.run(r)}))
+    for(const key of compiled.keys)$('derived').add(new Option(key,key))
+    $('derived').selectedIndex=compiled.keys.length-1
+    $('console').textContent=output.length+' samples · '+compiled.keys.length+' outputs'+(data.length===1?' · Record a flight for a time series':'')
+    $('resultCsv').disabled=false;drawOutput()
+  }catch(err){$('console').textContent=err.message}
+}
+$('editor').oninput=()=>{scripts[sourceIndex]=$('editor').value;clearResults();$('console').textContent='Edited · run to recalculate'}
+$('editor').onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();execute()}}
+$('execute').onclick=execute
+$('derived').onchange=drawOutput
+$('example').onclick=()=>{$('editor').value=example();$('editor').oninput();execute()}
+$('resultCsv').onclick=()=>downloadText('derived.csv',csvText(output))
+$('saveScript').onclick=()=>downloadText('analysis.ft',$('editor').value)
+$('dataset').onchange=()=>{scripts[sourceIndex]=$('editor').value;sourceIndex=$('dataset').selectedIndex;loadSource()}
+$('importLog').onclick=()=>$('logSource').click()
+$('logSource').onchange=async e=>{
+  const file=e.target.files[0];e.target.value=''
+  if(!file)return
+  try{
+    if(file.size>32000000)throw Error('Use a log under 32 MB')
+    external=/\.u?log$|\.ulg$/i.test(file.name)?Flight.ulog(await file.arrayBuffer()):Flight.csv(await file.text())
+    $('dataset').options.length=2;$('dataset').add(new Option(file.name));$('dataset').selectedIndex=2;$('dataset').onchange()
+  }catch(err){$('console').textContent=err.message}
+}
+window.addEventListener('resize',()=>{if(mode==='code')drawOutput();if(mode==='power')testPower()})
+// One reproducible manoeuvre on the applied aircraft. Preserve the original run for comparison.
+$('demoRun').onclick=()=>{
+  if(!ready)return
+  const currentMode=mode
+  if(rows.length>1&&!pin)pin={p:{...p},rows:rows.slice()}
+  else if(rows.length>1&&pin&&!confirm('Replace the active trajectory with a simulated example? Your pinned reference stays available.'))return
+  launch(p)
+  const level=Aero.trim(p),maxBank=Math.min(28,Math.acos(clamp(level.stall**2/p.speed**2,0,1))/rad*.85)
+  const initial=Aero.start(p)
+  for(let i=0;i<3000;i++){
+    const t=i*Aero.dt,bank=maxBank*Math.sin(t*Math.PI/30)*Math.sin(t*Math.PI/60)
+    const trim=Aero.trim(p,initial.h,initial.v,bank)
+    s=Aero.step(p,s,{bank,alpha:clamp(trim.alpha,-7,23),throttle:Math.min(1,trim.throttle)})
+    const end=Aero.stop(s,Scenery.ground(s))
+    if(end)break
+    if(i%5===4)rows.push(capture(s))
+  }
+  seek(rows.length-1)
+  if(currentMode==='model')setView(0)
+  else desk(currentMode)
+  if(currentMode==='fly'||currentMode==='model'){$('channel').value='bank';$('replay').click()}
+}
+$('readScript').onclick=()=>$('scriptFile').click()
+$('scriptFile').onchange=async e=>{
+  const file=e.target.files[0];e.target.value=''
+  if(!file)return
+  if(file.size>16384){$('console').textContent='Script too large';return}
+  const text=await file.text()
+  if(text.length>4096){$('console').textContent='Maximum script length is 4096 characters';return}
+  $('editor').value=text;$('editor').oninput()
+}
+function busStudy(){
+  $('projectName').value='Teton - Bus margin'
+  busInputs.limit.value=2.2
+  scripts[0]='// Accessory input power and current reserve\ninput_w = current * bus_v\nmargin_a = 2.2 - current'
+  $('editor').value=scripts[0]
+  desk('power')
+  $('demoRun').click()
+}

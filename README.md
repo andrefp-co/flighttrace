@@ -1,16 +1,24 @@
 # SWORT FlightTrace
 
-Design a concept aircraft, fly it over the Teton Range and compare the resulting telemetry against a pinned run. The simulator, log analyzer and research viewer run locally in your browser.
+**Design a light aircraft, fly a repeatable test and check how the onboard electronics respond.** FlightTrace connects an aircraft editor, a flight simulator, a DC power model and a numerical worksheet. Everything runs in the browser.
 
-**[Open simulator](https://andrefp-co.github.io/flighttrace/)** · [Analyze a flight](https://andrefp-co.github.io/flighttrace/analyzer.html) · [Explore ALFA and NASA results](https://andrefp-co.github.io/flighttrace/research.html) · [Working paper](PAPER.md)
+[Open FlightTrace](https://andrefp-co.github.io/flighttrace/) · [Try the bus margin study](https://andrefp-co.github.io/flighttrace/#bus-study) · [Analyze a flight](https://andrefp-co.github.io/flighttrace/analyzer.html) · [ALFA and NASA research](https://andrefp-co.github.io/flighttrace/research.html) · [Working paper](PAPER.md)
 
-[![SWORT simulator over Teton terrain](studio.jpg)](https://andrefp-co.github.io/flighttrace/)
+[![FlightTrace aircraft design workspace](studio.jpg)](https://andrefp-co.github.io/flighttrace/)
 
-Start with **+60 s**, pin the run, then use **Trade study** to change wing span. Apply a design, run again and compare drag or lift-to-drag ratio. Export project JSON, telemetry CSV, KML, OBJ or performance tables.
+## Reproduce a design question
 
-[Simulator handbook, equations and data credits](STUDIO.md) · [Sample CSV](example.csv) · [Report a problem](https://github.com/andrefp-co/flighttrace/issues)
+Can a simulated 2.2 A accessory supply cover the demand during a banked turn? Open the [worked example](https://andrefp-co.github.io/flighttrace/#bus-study) or download [teton-project.json](https://andrefp-co.github.io/flighttrace/teton-project.json) and choose **Open project**.
 
-The airborne point-mass model is for educational design comparisons only. It has no certified flight envelope or validated aircraft performance data.
+- **Electrical** shows 199 flagged frames out of 601, starting at 13.2 s. Change the monitor limit to 2.4 A and test again. The computed load stays the same. Only the threshold changes.
+- **Code** plots the calculated reserve. The example formula uses a fixed 2.2 A comparison. Edit it to test a different value.
+- **Flight** replays the simulated manoeuvre. Use **Pin run** to keep it for comparison.
+- **CAD** changes the planform and displays the assembly. Apply the design and select **Example flight** to run the profile again.
+- **Export** creates a source ZIP with a project file, OBJ, telemetry, scripts, generated C++17 monitor and a test executable's source. Unzip it, enter the electrical folder and run the included check.
+
+The example is a simulation with assumed accessory loads. The bank-dependent servo load is illustrative. The 2.2 A setting is a software threshold. No measured component ratings are inferred.
+
+[Engineering handbook](STUDIO.md) · [Sample CSV](example.csv) · [Report a problem](https://github.com/andrefp-co/flighttrace/issues)
 
 ## Review a recording
 

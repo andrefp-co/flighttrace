@@ -1,81 +1,162 @@
 'use strict'
+// Body axes in metres. Each surface patch carries analytic or averaged normals.
 const Airframe=(()=>{
+  const {sin,cos,PI}=Math
+  const parts=['Fuselage','Canopy','Wings','Tailplane','Fin','Propeller']
+  const sub=(a,b)=>a.map((x,i)=>x-b[i])
+  const cross=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x]
+  const unit=a=>{const l=Math.hypot(...a)||1;return a.map(x=>x/l)}
   function mesh(p){
     const faces=[]
-    const face=(color,...v)=>faces.push({color,v})
-    function body(rings,color){
-      const n=20
-      const sections=rings.map(([y,r,h,z])=>Array.from({length:n},(_,j)=>{
-        const a=2*j*Math.PI/n
-        return [r*Math.cos(a),y,z+h*Math.sin(a)]
+    let part=0
+    function patch(grid,paint,wrap=false){
+      const N=grid.length,M=grid[0].length
+      const normals=grid.map((row,i)=>row.map((pt,j)=>{
+        const along=sub(grid[Math.min(i+1,N-1)][j],grid[Math.max(0,i-1)][j])
+        const around=sub(row[wrap?(j+1)%M:Math.min(j+1,M-1)],row[wrap?(j+M-1)%M:Math.max(j-1,0)])
+        return unit(cross(along,around))
       }))
-      for(let i=1;i<sections.length;i++){
-        const a=sections[i-1],b=sections[i]
-        for(let j=0;j<n;j++){
-          const k=(j+1)%n
-          face(color(i,j),a[j],b[j],b[k],a[k])
-        }
+      for(let i=0;i<N-1;i++)for(let j=0;j<(wrap?M:M-1);j++){
+        const k=(j+1)%M
+        faces.push({part,color:paint(i,j),v:[grid[i][j],grid[i+1][j],grid[i+1][k],grid[i][k]],
+          n:[normals[i][j],normals[i+1][j],normals[i+1][k],normals[i][k]]})
       }
-      face(color(0,0),...sections[0]);face(color(0,0),...sections.at(-1).slice().reverse())
     }
-    body([[-4.3,.07,.09,.37],[-3.7,.13,.15,.32],[-1.1,.43,.44,.07],[.4,.53,.51,0],[1.8,.46,.48,0],[2.45,.36,.39,.03],[2.5,.36,.39,.03],[2.76,.26,.27,.03],[2.94,.02,.03,.03]],
-      (i,j)=>i===6||j===0||j===9?28:130+105*Math.sin((j+.5)*Math.PI/10))
-    body([[-1.35,.08,.09,.38],[-.38,.41,.41,.43],[.6,.44,.44,.44],[1.4,.32,.13,.41]],
-      (i,j)=>i===2&&j===5?180:25+43*Math.sin((j+.5)*Math.PI/10))
+    function tube(rings,paint,segments=40){
+      patch(rings.map(([y,r,h,z])=>Array.from({length:segments},(_,j)=>{
+        const t=j*2*PI/segments
+        return [r*cos(t),y,z+h*sin(t)]
+      })),paint,true)
+    }
+    tube([[-4.38,.008,.02,.36],[-4.24,.09,.115,.35],[-3.65,.16,.19,.29],[-2.65,.245,.26,.20],
+      [-1.72,.36,.37,.12],[-1,.49,.46,.085],[-.45,.556,.513,.04],[.25,.58,.55,.01],[1,.558,.54,0],
+      [1.55,.51,.50,0],[1.59,.507,.494,0],[2.04,.48,.45,0],[2.29,.446,.41,.01],[2.4,.385,.36,.015],[2.44,.18,.18,.01]],
+      (i,j)=>i===9?85:i===12&&(j===1||j===18||j===19||j===0)?20:[0,19,39,20].includes(j)&&i<12?32:[37,22].includes(j)&&i<12?75:j>20?163:231)
+    part=1
+    tube([[-1.48,.04,.03,.51],[-1.24,.225,.115,.508],[-.85,.35,.235,.49],[-.36,.42,.346,.485],
+      [-.31,.427,.355,.485],[.12,.46,.42,.47],[.45,.46,.435,.465],[.49,.46,.433,.465],
+      [.82,.436,.384,.45],[1.16,.369,.278,.44],[1.49,.28,.102,.43],[1.62,.08,.03,.43]],
+      (i,j)=>[3,6,10].includes(i)||j===0||j===19?165:-1)
     for(const sign of [-1,1]){
-      function panel(span,root,taper,sweep,front,base,tail){
-        function ring(f){
-          const x=span*f*sign,y=front-span*f*Math.tan(sweep*Math.PI/180)
-          const c=root*(1-f*(1-taper)),z=base+f*span*.065
-          return [[0,0],[.08,.045],[.31,.067],[.85,.016],[1,0],[.31,-.038],[.08,-.027]].map(([u,v])=>[x,y-u*c,z+v*c])
+      function panel(id,span,root,taper,sweep,front,base,rise,vertical=false){
+        part=id
+        const cuts=[0,.07,.12,.19,.43,.435,.58,.585,.77,.79,.81,.88,.94,.946,.98,1]
+        const profile=[0,.009,.03,.08,.15,.26,.39,.52,.65,.72,.725,.84,.97,1]
+        const surfaces=[]
+        for(const side of [-1,1]){
+          const surface=cuts.map(f=>profile.map(u=>{
+            const chord=root*(1-f*(1-taper))
+            const thick=5*(id===2?(p.thickness??12)/100:.095)*(.2969*Math.sqrt(u)-.126*u-.3516*u*u+.2843*u**3-.1036*u**4)
+            const y=front-span*f*Math.tan(sweep*PI/180)-chord*u
+            const z=chord*(side*thick+(id===2?.045*u*(1-u):0))
+            return vertical?[z,y,base+span*f]:[sign*span*f,y,base+f*rise+z]
+          }))
+          surfaces.push(surface)
+          patch(surface,(i,j)=>{
+            if(j===9||((i===4||i===6||i===12)&&j>9))return 86
+            if(id===4)return i>9||i===8?32:221
+            if(id===2&&(i===8||i===10||i>=13))return 35
+            return j>9?196:228
+          })
         }
-        const cuts=[0,.65,.79,.83,.95,1]
-        for(let i=1;i<cuts.length;i++){
-          const a=ring(cuts[i-1]),b=ring(cuts[i])
-          for(let j=0;j<a.length;j++){
-            const k=(j+1)%a.length
-            const v=[a[j],b[j],b[k],a[k]]
-            face((i===3&&!tail)||i===5?35:[163,248,219,151,76,57,89][j],...sign>0?v.reverse():v)
-          }
-        }
-        face(110,...ring(1));face(90,...ring(0))
+        patch(surfaces.map(grid=>grid.at(-1).map(v=>v.slice())),()=>94)
       }
-      panel(p.span/2,p.root,p.taper,p.sweep,1,-.18,false)
-      panel(1.78,.97,.45,17,-2.89,.36,true)
-      const fin=[[.04,-2.5,.37],[.02,-3.65,1.76],[.02,-4.18,1.76],[.05,-4.23,.37]]
-      face(sign>0?175:220,...fin.map(([x,y,z])=>[x*sign,y,z]))
-      face(30,[.04*sign,-3.45,1.46],[.04*sign,-4.19,1.46],[.04*sign,-4.19,1.28],[.04*sign,-3.29,1.28])
+      panel(2,p.span/2,p.root,p.taper,p.sweep,1.05,-.21,p.span/2*Math.tan((p.dihedral??4)*PI/180))
+      panel(3,(p.tailSpan??3.7)/2,1.04,.45,16,-2.94,.35,.09)
+      if(sign===1)panel(4,1.55,1.61,.28,36,-2.62,.28,0,true)
     }
-    face(95,[-.02,-4.18,1.76],[.02,-4.18,1.76],[.05,-4.23,.37],[-.05,-4.23,.37])
+    part=5
+    tube([[2.41,.24,.24,0],[2.49,.245,.245,0],[2.55,.185,.185,0],[2.68,.14,.14,0],[2.79,.06,.06,0],[2.81,.001,.001,0]],i=>i===0?20:205,24)
+    for(let blade=0;blade<3;blade++){
+      const t=blade*2*PI/3+.3
+      patch([.15,.36,.61,.87,.93,.97].map(r=>[-1,0,1].map(side=>{
+        const u=side*(r>.93?.033:.067)+r*r*.065
+        return [r*cos(t)-u*sin(t),2.51+side*.025,r*sin(t)+u*cos(t)]
+      })),i=>i===3?235:38)
+    }
     return faces
   }
-  function draw(ctx,faces,cx,cy,scale,az,el,bank=0,pitch=0){
-    const C=Math.cos,S=Math.sin
-    function project([x,y,z]){
-      const a=C(bank)*x+S(bank)*z,b=-S(bank)*x+C(bank)*z
-      const u=y*C(pitch)-b*S(pitch),v=y*S(pitch)+b*C(pitch)
-      const d=u*C(az)+a*S(az),r=a*C(az)-u*S(az)
-      const depth=d*C(el)-v*S(el),k=scale/(1+.018*depth)
-      return [cx+r*k,cy-(d*S(el)+v*C(el))*k,depth]
+
+  // Subpixel sampling and per-pixel depth keep intersecting surfaces correctly occluded.
+  let buffer,pixels,depth,raw
+  function draw(ctx,faces,cx,cy,scale,az,el,bank=0,pitch=0,options={}){
+    const w=ctx.canvas.clientWidth,h=ctx.canvas.clientHeight
+    if(!w||!h||!faces)return
+    const factor=Math.min(options.cad?2.2:2,1800/w,1400/h)
+    const W=Math.ceil(w*factor),H=Math.ceil(h*factor)
+    if(!buffer)buffer=document.createElement('canvas')
+    const b=buffer.getContext('2d')
+    if(buffer.width!==W||buffer.height!==H||!pixels){
+      buffer.width=W;buffer.height=H
+      pixels=b.createImageData(W,H);depth=new Float32Array(W*H);raw=new Uint32Array(pixels.data.buffer)
     }
-    const sorted=faces.map(({v,color})=>{
-      const q=v.map(project)
-      return {color,q,d:q.reduce((a,p)=>a+p[2],0)/q.length}
-    }).sort((a,b)=>b.d-a.d)
-    for(const {color,q} of sorted){
-      ctx.beginPath();for(const [x,y] of q)ctx.lineTo(x,y)
-      ctx.closePath();ctx.fillStyle='rgb('+[color,color,color].join(',')+')'
-      ctx.fill();ctx.lineWidth=.55;ctx.strokeStyle='rgba(0,0,0,.52)';ctx.stroke()
+    raw.fill(0);depth.fill(Infinity)
+    const cb=cos(bank),sb=sin(bank),cp=cos(pitch),sp=sin(pitch),ca=cos(az),sa=sin(az),ce=cos(el),se=sin(el)
+    const spn=sin(options.phase||0),cpn=cos(options.phase||0)
+    function rotate([x,y,z],prop){
+      if(prop)[x,z]=[x*cpn-z*spn,z*cpn+x*spn]
+      const a=cb*x+sb*z,b=-sb*x+cb*z
+      const u=y*cp-b*sp,v=y*sp+b*cp,d=u*ca+a*sa
+      return [a*ca-u*sa,d*se+v*ce,d*ce-v*se]
     }
+    function triangle(A,B,C){
+      const [ax,ay,az,al]=A,[bx,by,bz,bl]=B,[cx,cy,cz,cl]=C
+      const minX=Math.max(0,Math.ceil(Math.min(ax,bx,cx))),maxX=Math.min(W-1,Math.floor(Math.max(ax,bx,cx)))
+      const minY=Math.max(0,Math.ceil(Math.min(ay,by,cy))),maxY=Math.min(H-1,Math.floor(Math.max(ay,by,cy)))
+      const det=(bx-ax)*(cy-ay)-(cx-ax)*(by-ay)
+      if(Math.abs(det)<1e-7)return
+      const ux=(cy-ay)/det,vx=(ay-by)/det
+      for(let y=minY;y<=maxY;y++){
+        let u=(minX-ax)*ux-(y-ay)*(cx-ax)/det,v=(minX-ax)*vx+(y-ay)*(bx-ax)/det
+        for(let x=minX;x<=maxX;x++,u+=ux,v+=vx){
+          if(u<-.00001||v<-.00001||u+v>1.00001)continue
+          const i=y*W+x,z=az+u*(bz-az)+v*(cz-az)
+          if(z>=depth[i])continue
+          depth[i]=z
+          const value=Math.min(255,Math.max(0,al+u*(bl-al)+v*(cl-al)))|0
+          raw[i]=0xff000000|value*65793
+        }
+      }
+    }
+    const projected=new Map(),normal=new Map()
+    for(const f of faces){
+      if(options.hidden?.has(f.part))continue
+      const q=[]
+      for(let i=0;i<4;i++){
+        const v=f.v[i],n=f.n[i]
+        let point=projected.get(v),light=normal.get(n)
+        if(!point){
+          const shift=options.explode?[[0,0,0],[0,0,1.15],[Math.sign(v[0]||f.v[1][0])*1.13,0,-.55],[0,-1,-.6],[0,-1,1.1],[0,1.1,0]][f.part]:null
+          const [x,y,z]=rotate(shift?v.map((a,j)=>a+shift[j]):v,f.part===5)
+          const k=scale*factor/(options.ortho?1:1+z*.027)
+          point=[cx*factor+x*k,cy*factor-y*k,z];projected.set(v,point)
+        }
+        if(!light){
+          let [x,y,z]=rotate(n,f.part===5)
+          if(z>0){x=-x;y=-y;z=-z}
+          const sun=Math.max(0,-.42*x+.77*y-.48*z)
+          const glint=Math.pow(Math.max(0,-.25*x+.45*y-.857*z),42)
+          const env=Math.tanh(14*(-2*y*z-.17))
+          light=[.42+.57*sun+.09*y,glint*78,35+env*22+60*(1+z)**3+glint*180]
+          normal.set(n,light)
+        }
+        q.push([...point,f.color<0?light[2]:f.color*light[0]+light[1]])
+      }
+      triangle(q[0],q[1],q[2]);triangle(q[0],q[2],q[3])
+    }
+    b.putImageData(pixels,0,0)
+    ctx.save();ctx.imageSmoothingQuality='high';ctx.drawImage(buffer,0,0,w,h);ctx.restore()
   }
   function obj(faces){
     let n=1,lines=['# SWORT concept surface, metres. X right, Y forward, Z up.']
-    for(const {v} of faces){
+    let active=-1
+    for(const {part,v} of faces){
+      if(active!==part){active=part;lines.push("g "+parts[part])}
       for(const p of v)lines.push('v '+p.join(' '))
       lines.push('f '+v.map(()=>n++).join(' '))
     }
     return lines.join('\n')
   }
-  return {mesh,draw,obj}
+  return {mesh,draw,obj,parts}
 })()
 if(typeof module!=='undefined')module.exports=Airframe

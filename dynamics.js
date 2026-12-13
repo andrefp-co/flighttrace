@@ -2,9 +2,9 @@
 const Aero=(()=>{
   const g=9.80665,rad=Math.PI/180,dt=.02
   const clamp=(v,a,b)=>Math.max(a,Math.min(v,b))
-  const defaults={mass:930,span:11.2,root:1.88,taper:.56,sweep:7,cd0:.029,e:.82,clmax:1.55,power:135,
+  const defaults={dihedral:4,thickness:12,tailSpan:3.7,mass:930,span:11.2,root:1.88,taper:.56,sweep:7,cd0:.029,e:.82,clmax:1.55,power:135,
     height:3130,speed:56,heading:319,east:0,north:0}
-  const limits={mass:[300,2400],span:[7,19],root:[1,3],taper:[.3,1],sweep:[0,16],cd0:[.015,.08],e:[.55,.97],clmax:[.9,2.2],power:[30,350],height:[2300,5500],speed:[25,95],heading:[0,360],east:[-30,30],north:[-30,30]}
+  const limits={dihedral:[0,12],thickness:[6,20],tailSpan:[2,5],mass:[300,2400],span:[7,19],root:[1,3],taper:[.3,1],sweep:[0,16],cd0:[.015,.08],e:[.55,.97],clmax:[.9,2.2],power:[30,350],height:[2300,5500],speed:[25,95],heading:[0,360],east:[-30,30],north:[-30,30]}
   function check(p){
     for(const [k,[a,b]] of Object.entries(limits))
       if(!Number.isFinite(p[k])||p[k]<a||p[k]>b)throw Error(k+' must be between '+a+' and '+b)

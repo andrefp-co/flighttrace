@@ -3,7 +3,7 @@
   const variable=$('variable'),body=$('cases')
   let csv
   for(const [title,...list] of fields)for(const [k,label] of list){
-    if(!['sweep','heading','east','north'].includes(k))variable.add(new Option(label,k))
+    if(!['dihedral','thickness','tailSpan','sweep','heading','east','north'].includes(k))variable.add(new Option(label,k))
   }
   variable.value='span'
   function bounds(){

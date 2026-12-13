@@ -53,3 +53,33 @@ Run `node dynamics.test.cjs` from the repository. Tests cover force balance, str
 - NASA Glenn [Lift equation](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/lift-equation/) and [induced drag](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/winglets/).
 - MathWorks [Simulation Data Inspector](https://www.mathworks.com/help/simulink/inspect-and-analyze-simulation-results.html) informed the run comparison workflow.
 - [X-Plane desktop manual](https://www.x-plane.com/files/manuals/X-Plane_10_Desktop_manual.pdf) informed the replay and view controls. The implementation and aircraft are original.
+
+## Working across disciplines
+
+The project name at the top is editable. **Open project** reads FlightTrace JSON, including earlier SWORT-1 exports. The browser keeps the model in memory. Save JSON or a source ZIP before leaving for Log analysis or Research. The JSON stores the applied aircraft and trajectory separately from uncommitted editor inputs. The pinned run preserves flight measurements. Electrical calculations always use the active trajectory and current supply assumptions. The sample project is synthetic.
+
+### CAD
+
+The mesh has six visibility groups with an exploded inspection view. Use Top for a span dimension and export the editor's trapezoidal planform as millimetre DXF. The OBJ in the export menu uses the applied geometry, grouped by component. The profile has a polynomial thickness distribution and illustrative camber. Thickness, leading-edge sweep, dihedral and horizontal tail span change the surface geometry. The aerodynamic solver models area and aspect ratio changes from span, root chord and taper. It does not estimate stability derivatives from the mesh. The propeller rotation is illustrative. The shaded view uses a software depth buffer, interpolated highlights and a reflective canopy. CAD surfaces have no manufacturing tolerances or solid-model guarantees.
+
+### Electrical and firmware
+
+The DC model treats the battery as a fixed open-circuit voltage in series with a resistor. Loads in watts sum computer, sensors, radio and servo demand. Servo demand is its configured peak times 0.15 + 0.85 × |bank in degrees| / 65. Input power P is load divided by fractional converter efficiency. The low-current solution is I = 2P / (V + sqrt(V² − 4RP)). Actual input voltage is V − IR. The diagram reports this converter input, while branch labels show configured values. Remaining capacity subtracts the previous sample current times elapsed hours. The model marks depleted charge or a negative discriminant offline. It omits transient responses, thermal limits, chemically dependent voltage changes, propulsion power and aircraft feedback.
+
+The monitor runs once per recorded frame. Edit its assignments and define a numeric warning flag. **Test monitor** re-evaluates the entire run. **C++ header** emits a C++17 function with the monitor's inputs and outputs in documented order. Structured source ZIP exports include a host check that compares C++ values with browser results within 1e-9 times the larger of one and the reference magnitude.
+
+```sh
+cd electrical
+c++ -std=c++17 check.cpp -o check
+./check
+```
+
+The header implements the monitor only. It includes no ADC drivers, scheduling, board support or device flashing. Treat the model outputs as engineering estimates and verify hardware separately.
+
+### Code
+
+The worksheet uses a bounded assignment language. Write one arithmetic expression per line. Use // for comments. Available functions include min, max, sin, cos, sqrt, log, abs, exp and pow. Comparisons produce zero or one. Up to 24 derived channels may reference earlier results. Scripts are parsed locally without evaluating arbitrary JavaScript. Save and open .ft files from Code. Ctrl or Command + Enter runs the worksheet.
+
+For real CSV and ULog inputs up to 32 MB, use **Code → Open CSV or PX4 ULog**. The first referenced channel in signal-list order sets the sample grid. The grid is subsampled to at most 20,000 candidate times. Each of up to twelve channels must have a nearest reading within 125 ms. Unmatched times are excluded and the accepted count is reported. Curves can span gaps, so inspect original sample timing in Log analysis. External recordings stay separate from project exports. Reopen the same log to restore their channel mapping. The bundled PX4 excerpt is credited in [PX4-LICENSE.md](PX4-LICENSE.md).
+
+For regression checks run `node compute.test.cjs` and `node dynamics.test.cjs`. The example's 601 samples are generated with a 60-second bank profile with two opposing turns. It uses the applied aircraft's initial trim and caps requested bank at 28 degrees. It is a repeatable test case, not an operational flight procedure.
