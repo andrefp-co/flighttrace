@@ -51,7 +51,57 @@ function units(next) {
 }
 const chartLeft = 66,
   chartRight = 16
-function graph(c, w, h, lines, x, y, minX, maxX, mark, factor = 1) {
+// Shared display palette for canvases. CSS uses the same values as custom properties.
+const palette = {
+  accent: '#4c9aff',
+  reference: '#f0883e',
+  ok: '#3fb950',
+  warn: '#d29922',
+  error: '#f85149',
+}
+// Display rounding only. Exports keep full precision.
+function sig(v, digits = 4) {
+  if (!Number.isFinite(v)) return String(v)
+  if (Math.abs(v) < 1e-12) return '0'
+  const a = Math.abs(v)
+  return a >= 1e6 || a < 1e-4 ? v.toExponential(digits - 1) : String(Number(v.toPrecision(digits)))
+}
+const prefixes = [
+  [1e6, 'M'],
+  [1e3, 'k'],
+  [1, ''],
+  [1e-3, 'm'],
+  [1e-6, 'µ'],
+  [1e-9, 'n'],
+]
+const scalable = new Set(['A', 'V', 'W', 'J', 'm', 's', 'm/s', 'Ω', 'F', 'H'])
+// Engineering notation: 0.223014 A reads 223 mA, 0.178444 m reads 178.4 mm.
+function eng(v, unit = '', digits = 4) {
+  if (!Number.isFinite(v)) return String(v)
+  if (!scalable.has(unit)) return sig(v, digits) + (unit && unit !== 'ratio' ? ' ' + unit : '')
+  const a = Math.abs(v)
+  if (a < 1e-12) return '0 ' + unit
+  const [scale, prefix] = prefixes.find(([f]) => a >= f) || prefixes.at(-1)
+  return Number((v / scale).toPrecision(digits)) + ' ' + prefix + unit
+}
+// Round axis steps of 1, 2 or 5 times a power of ten.
+function ticksFor(lo, hi, count) {
+  const raw = (hi - lo) / Math.max(1, count),
+    power = 10 ** Math.floor(Math.log10(raw)),
+    step = [1, 2, 5, 10].find((m) => m * power >= raw) * power
+  const list = []
+  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-9; v += step)
+    list.push(Math.abs(v) < step * 1e-9 ? 0 : v)
+  const decimals = Math.max(0, Math.min(8, -Math.floor(Math.log10(step) + 1e-9)))
+  const big = Math.max(Math.abs(lo), Math.abs(hi))
+  return {
+    list,
+    text: (v) => (big >= 1e6 || step < 1e-8 ? v.toExponential(2) : v.toFixed(decimals)),
+  }
+}
+// options.limits: [{ value, label, side: 'above' | 'below' }] draws a dashed threshold and
+// shades the side that exceeds it. options.bands: [[t0, t1]] shades flagged time spans.
+function graph(c, w, h, lines, x, y, minX, maxX, mark, factor = 1, options = {}) {
   if (!w || !h) return
   let lo = Infinity,
     hi = -Infinity
@@ -64,41 +114,63 @@ function graph(c, w, h, lines, x, y, minX, maxX, mark, factor = 1) {
       }
     }
   if (!Number.isFinite(lo)) return
-  const pad = Math.max(1e-10, (hi - lo) * 0.13, Math.abs(hi) * 0.001)
+  const limits = (options.limits || []).filter((l) => Number.isFinite(l.value))
+  for (const l of limits) {
+    lo = Math.min(lo, l.value * factor)
+    hi = Math.max(hi, l.value * factor)
+  }
+  // A flat trace at zero still gets a readable axis.
+  const pad = Math.max(hi === lo && !hi ? 1 : 1e-10, (hi - lo) * 0.13, Math.abs(hi) * 0.001)
   lo -= pad
   hi += pad
   const width = w - chartLeft - chartRight
   const X = (t) => chartLeft + (width * (t - minX)) / (maxX - minX || 1),
     Y = (v) => h - 23 - ((h - 38) * (v - lo)) / (hi - lo)
-  const compact = (v) =>
-    Math.abs(v) < 1e-10
-      ? '0'
-      : Math.abs(v) >= 1e6 || (Math.abs(v) > 0 && Math.abs(v) < 0.0001)
-        ? v.toExponential(2)
-        : Number(v.toPrecision(6)).toString()
+  const compact = (v) => sig(v, 5)
   c.save()
   c.fillStyle = '#141414'
   c.fillRect(0, 0, w, h)
   c.font = '11px monospace'
   c.textAlign = 'right'
-  const count = h < 118 ? 2 : 4
-  for (let j = 0; j <= count; j++) {
-    const v = lo + ((hi - lo) * j) / count
+  const rows = ticksFor(lo, hi, h < 118 ? 3 : 5)
+  for (const v of rows.list) {
     c.fillStyle = '#ccc'
-    c.fillText(compact(v), chartLeft - 8, Y(v) + 3, chartLeft - 11)
+    c.fillText(rows.text(v), chartLeft - 8, Y(v) + 3, chartLeft - 11)
     c.fillStyle = '#ffffff20'
     c.fillRect(chartLeft, Y(v), width, 1)
   }
   c.fillStyle = '#aaa'
   c.textAlign = 'center'
-  const ticks = Math.min(5, Math.max(1, Math.floor(width / 75)))
-  for (let j = 0; j <= ticks; j++) {
-    const t = minX + ((maxX - minX) * j) / ticks
-    c.fillText(compact(t) + (x === 't' ? 's' : ' m/s'), Math.min(w - 28, X(t)), h - 5, 56)
+  const columns = ticksFor(minX, maxX, Math.min(6, Math.max(1, Math.floor(width / 90))))
+  for (const t of columns.list)
+    c.fillText(
+      columns.text(t) + (x === 't' ? ' s' : ' m/s'),
+      clamp(X(t), chartLeft + 14, w - 30),
+      h - 5,
+      64
+    )
+  c.fillStyle = palette.warn + '2e'
+  for (const [a, b] of options.bands || []) c.fillRect(X(a), 8, Math.max(1, X(b) - X(a)), h - 31)
+  for (const l of limits) {
+    const y0 = Y(l.value * factor)
+    c.fillStyle = palette.error + '1f'
+    if (l.side === 'below') c.fillRect(chartLeft, y0, width, h - 23 - y0)
+    else c.fillRect(chartLeft, 8, width, Math.max(0, y0 - 8))
+    c.strokeStyle = palette.error
+    c.lineWidth = 1
+    c.setLineDash([6, 4])
+    c.beginPath()
+    c.moveTo(chartLeft, y0)
+    c.lineTo(chartLeft + width, y0)
+    c.stroke()
+    c.setLineDash([])
+    c.fillStyle = palette.error
+    c.textAlign = 'right'
+    c.fillText(l.label, chartLeft + width - 4, y0 + (l.side === 'below' ? 13 : -5))
   }
   lines.forEach((line, i) => {
     c.beginPath()
-    c.strokeStyle = i ? '#999' : '#fff'
+    c.fillStyle = c.strokeStyle = i ? palette.reference : palette.accent
     c.lineWidth = 1.6
     c.setLineDash(i ? [5, 4] : [])
     for (const r of line) c.lineTo(X(r[x]), Y(r[y] * factor))
@@ -110,8 +182,8 @@ function graph(c, w, h, lines, x, y, minX, maxX, mark, factor = 1) {
     }
   })
   if (mark != null) {
-    c.fillStyle = '#ddd'
-    c.fillRect(X(mark), 8, 1, h - 27)
+    c.fillStyle = '#fff'
+    c.fillRect(X(mark), 8, 1, h - 31)
   }
   c.restore()
   const el = c.canvas

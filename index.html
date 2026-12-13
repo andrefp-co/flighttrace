@@ -12,16 +12,16 @@
       content="default-src 'self'; connect-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
     />
     <title>SWORT FlightTrace | Engineering studio</title>
-    <link rel="icon" href="favicon.svg?v=20" />
-    <link rel="stylesheet" href="studio.css?v=20" />
-    <link rel="stylesheet" href="designer.css?v=20" />
-    <link rel="stylesheet" href="bench.css?v=20" />
-    <link rel="stylesheet" href="suite.css?v=20" />
+    <link rel="icon" href="favicon.svg?v=21" />
+    <link rel="stylesheet" href="studio.css?v=21" />
+    <link rel="stylesheet" href="designer.css?v=21" />
+    <link rel="stylesheet" href="bench.css?v=21" />
+    <link rel="stylesheet" href="suite.css?v=21" />
   </head>
   <body>
     <output id="chartTip" hidden></output>
     <header>
-      <a class="logo" href="./"><img src="favicon.svg?v=20" width="33" alt="" />SWORT</a
+      <a class="logo" href="./"><img src="favicon.svg?v=21" width="33" alt="" />SWORT</a
       ><span class="product">FlightTrace</span>
       <nav class="suite">
         <button id="modelTab">CAD</button><button id="flyTab" aria-pressed="true">Flight</button
@@ -30,7 +30,7 @@
         ><a href="research.html">Research</a>
       </nav>
       <div class="right">
-        <button id="help" title="Flight controls and model limits">?</button
+        <button id="help" title="Guide and keyboard shortcuts (?)">?</button
         ><button id="open">Open project</button
         ><input hidden type="file" id="file" accept=".json" />
         <button class="white" id="export">Export ↑</button>
@@ -99,7 +99,7 @@
           <p>
             Set command from -1 to 1 for DRIVE. Inputs are t, dt, x, velocity, current and mass.
           </p>
-          <h4>BRANCH CURRENTS &nbsp; / &nbsp; A</h4>
+          <h4>BRANCH CURRENTS</h4>
           <div id="branchLab"></div>
           <p>
             Choose a branch to probe its current. Transfer an assembly from CAD to test its mass on
@@ -248,7 +248,7 @@ speed_kmh = v * 3.6</pre
           Sketch
         </button>
         <i></i><button id="undoCAD" title="Undo (Ctrl Z)">↶</button
-        ><button id="redoCAD" title="Redo (Ctrl Shift Z)">↷</button> <i></i
+        ><button id="redoCAD" title="Redo (Ctrl Y)">↷</button> <i></i
         ><button id="moveCAD" aria-pressed="true">Move</button><button id="orbitCAD">Orbit</button
         ><select id="axis" aria-label="Drag constraint">
           <option>Free</option>
@@ -477,6 +477,8 @@ speed_kmh = v * 3.6</pre
         run. No runway, systems or certified aircraft model. Terrain courtesy of Mapzen and USGS.
         For educational comparisons only.
       </p>
+      <h2>Keyboard and pointer</h2>
+      <table id="keys"></table>
     </dialog>
     <dialog id="files">
       <form method="dialog"><button>Close</button></form>
@@ -487,20 +489,20 @@ speed_kmh = v * 3.6</pre
       </p>
       <div id="formats"></div>
     </dialog>
-    <script src="engine.js?v=20"></script>
-    <script src="data/fixture.js?v=20"></script>
-    <script src="compute.js?v=20"></script>
-    <script src="dynamics.js?v=20"></script>
-    <script src="airframe.js?v=20"></script>
-    <script src="assembly.js?v=20"></script>
-    <script src="data/overview.js?v=20"></script>
-    <script src="scenery.js?v=20"></script>
-    <script src="charts.js?v=20"></script>
-    <script src="studio.js?v=20"></script>
-    <script src="study.js?v=20"></script>
-    <script src="workbench.js?v=20"></script>
-    <script src="bundle.js?v=20"></script>
-    <script src="designer.js?v=20"></script>
+    <script src="engine.js?v=21"></script>
+    <script src="data/fixture.js?v=21"></script>
+    <script src="compute.js?v=21"></script>
+    <script src="dynamics.js?v=21"></script>
+    <script src="airframe.js?v=21"></script>
+    <script src="assembly.js?v=21"></script>
+    <script src="data/overview.js?v=21"></script>
+    <script src="scenery.js?v=21"></script>
+    <script src="charts.js?v=21"></script>
+    <script src="studio.js?v=21"></script>
+    <script src="study.js?v=21"></script>
+    <script src="workbench.js?v=21"></script>
+    <script src="bundle.js?v=21"></script>
+    <script src="designer.js?v=21"></script>
     <dialog id="copilot">
       <form method="dialog"><button style="float: right">Close</button></form>
       <h2>Project assistant</h2>
@@ -517,10 +519,11 @@ speed_kmh = v * 3.6</pre
         /><button class="white">Ask</button>
       </form>
     </dialog>
-    <script src="circuit.js?v=20"></script>
-    <script src="instruments.js?v=20"></script>
-    <script src="assistant.js?v=20"></script>
-    <script src="session.js?v=20"></script>
-    <script src="navigation.js?v=20"></script>
+    <script src="circuit.js?v=21"></script>
+    <script src="instruments.js?v=21"></script>
+    <script src="assistant.js?v=21"></script>
+    <script src="session.js?v=21"></script>
+    <script src="navigation.js?v=21"></script>
+    <script src="commands.js?v=21"></script>
   </body>
 </html>

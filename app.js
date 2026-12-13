@@ -844,7 +844,7 @@ function loadFile(file) {
       .then((buf) => done(binary ? Flight.ulog(buf) : Flight.csv(new TextDecoder().decode(buf))))
       .catch((e) => fail(e.message))
   } else {
-    worker = new Worker('reader.js?v=20')
+    worker = new Worker('reader.js?v=21')
     worker.onmessage = (e) => done(e.data)
     worker.onerror = () => {
       if (id === job) worker.terminate()

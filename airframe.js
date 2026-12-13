@@ -358,7 +358,14 @@ const Airframe = (() => {
         const edge =
           ids[i - 1] !== id || ids[i + 1] !== id || ids[i - W] !== id || ids[i + W] !== id
         const val = raw[i] & 255
-        if (id === selected && edge) raw[i] = 0xffffffff
+        // Accent outline and tint mark the selection. Bytes are ABGR: #4c9aff.
+        if (id === selected && edge) raw[i] = 0xffff9a4c
+        else if (id === selected)
+          raw[i] =
+            0xff000000 |
+            (Math.min(255, val * 0.8 + 51) << 16) |
+            (Math.min(255, val * 0.8 + 31) << 8) |
+            ((val * 0.8 + 15) | 0)
         else if (edge) raw[i] = 0xff000000 | (((val * 0.56) | 0) * 65793)
         else if (
           depth[i] - Math.min(depth[i - 1], depth[i + 1], depth[i - W], depth[i + W]) >

@@ -1,20 +1,92 @@
+<p align="center">
+  <a href="https://andrefp-co.github.io/flighttrace/"><img src="docs/images/banner.jpg" alt="SWORT FlightTrace. Aircraft design, flight simulation, circuits and log analysis." width="100%" /></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/andrefp-co/flighttrace/actions/workflows/test.yml"><img src="https://github.com/andrefp-co/flighttrace/actions/workflows/test.yml/badge.svg" alt="Test status" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4c9aff" alt="MIT license" /></a>
+  <img src="https://img.shields.io/badge/node-22%2B-3fb950" alt="Node.js 22 or newer" />
+  <img src="https://img.shields.io/badge/build%20step-none-lightgrey" alt="No build step" />
+  <img src="https://img.shields.io/badge/runs%20in-the%20browser-lightgrey" alt="Runs in the browser" />
+</p>
+
+<p align="center">
+  <a href="https://andrefp-co.github.io/flighttrace/"><b>Open the app</b></a> ·
+  <a href="https://andrefp-co.github.io/flighttrace/#cad">CAD</a> ·
+  <a href="https://andrefp-co.github.io/flighttrace/#bench">Bench</a> ·
+  <a href="https://andrefp-co.github.io/flighttrace/#bus-study">Bus margin study</a> ·
+  <a href="https://andrefp-co.github.io/flighttrace/analyzer.html">Log analysis</a> ·
+  <a href="https://andrefp-co.github.io/flighttrace/research.html">Research</a> ·
+  <a href="docs/STUDIO.md">Handbook</a>
+</p>
+
 # SWORT FlightTrace
 
-**Build a mechanism, simulate the circuit that drives it and analyze the results in one browser project.** FlightTrace also includes a flight simulator, aircraft editor, electrical bus model and log analysis tools.
+**Build a mechanism, simulate the circuit that drives it and analyze the results in one browser project.** FlightTrace also includes a flight simulator, aircraft editor, electrical bus model and log analysis tools. There is nothing to install and no account.
 
-[Open the motor bench](https://andrefp-co.github.io/flighttrace/#bench) · [See a 3840 × 2160 flight render](teton-4k.jpg) · [Bench guide and equations](docs/STUDIO.md#circuit-and-motion-bench)
+## Contents
 
-[Open aircraft CAD](https://andrefp-co.github.io/flighttrace/#cad) · [Open FlightTrace](https://andrefp-co.github.io/flighttrace/) · [Try the bus margin study](https://andrefp-co.github.io/flighttrace/#bus-study) · [Analyze a flight](https://andrefp-co.github.io/flighttrace/analyzer.html) · [ALFA and NASA research](https://andrefp-co.github.io/flighttrace/research.html) · [Working paper](docs/PAPER.md)
+- [Workspaces](#workspaces)
+- [Quick start](#quick-start)
+- [Keyboard and pointer](#keyboard-and-pointer)
+- [Guides](#guides)
+- [Run locally and test](#run-locally-and-test)
+- [Repository layout](#repository-layout)
+- [Documentation](#documentation)
+- [Privacy and licensing](#privacy-and-licensing)
 
-[![FlightTrace over the Teton Range](studio.jpg)](https://andrefp-co.github.io/flighttrace/)
+## Workspaces
 
-## Start an aircraft
+| | |
+| --- | --- |
+| [![CAD workspace](docs/images/cad.jpg)](https://andrefp-co.github.io/flighttrace/#cad) | [![Flight workspace](docs/images/flight.jpg)](https://andrefp-co.github.io/flighttrace/#flight) |
+| **CAD.** Assemble parts, sketch and extrude, import STEP, read mass and stall estimates as you edit. | **Flight.** Fly a point-mass model over Teton terrain, replay it and pin a run for comparison. |
+| [![Electrical workspace](docs/images/electrical.jpg)](https://andrefp-co.github.io/flighttrace/#electrical) | [![Bench workspace](docs/images/bench.jpg)](https://andrefp-co.github.io/flighttrace/#bench) |
+| **Electrical.** Size an accessory supply against the recorded flight and test monitor logic. Limits and flagged spans are drawn on the plot. | **Bench.** Solve a netlist with a motor and load, DC or transient, with readings in engineering units. |
+| [![Code workspace](docs/images/code.jpg)](https://andrefp-co.github.io/flighttrace/#code) | [![Log analysis](docs/images/logs.jpg)](https://andrefp-co.github.io/flighttrace/analyzer.html) |
+| **Code.** Derive new signals with a small expression language. Every faulty line is listed at once. | **Log analysis.** Review PX4 ULog and CSV recordings with search, statistics and export. |
+
+All screenshots show simulated data. See also a [3840 × 2160 flight render](teton-4k.jpg).
+
+## Quick start
+
+1. Open the [app](https://andrefp-co.github.io/flighttrace/). **Flight** starts with a recorded 60 second banked turn.
+2. Press **3** for **Electrical** to see where the simulated accessory load exceeds the 2.2 A monitor limit.
+3. Press **1** for **CAD**, change the wing, then choose **Test in flight**.
+4. Press **Ctrl S** (or **⌘ S**) to save the whole project as one JSON file.
+
+## Keyboard and pointer
+
+The same list is in the app under **?**.
+
+| Where | Keys | Action |
+| --- | --- | --- |
+| Everywhere | Ctrl S | Save the project file |
+| Everywhere | Ctrl O | Open a project file |
+| Everywhere | Ctrl E | Export |
+| Everywhere | Ctrl K | Ask the project assistant |
+| Everywhere | 1 to 5 | Switch to CAD, Flight, Electrical, Bench or Code |
+| Everywhere | ? | Open the guide |
+| Electrical, Bench, Code | Ctrl Enter | Run the monitor, circuit or worksheet |
+| Bench | Space | Play or pause the solution |
+| Flight | Space, arrows, W S, T | Fly or pause, bank and angle of attack, power, level trim |
+| CAD | Ctrl Z, Ctrl Y | Undo, redo |
+| CAD | Ctrl D, Delete, H | Duplicate, delete, hide or show the selected part |
+| CAD | F, X Y Z, Esc | Fit the view, lock an axis, clear the selection |
+| CAD | Right click | Part and view menu |
+| Plots | Right click | Copy the reading, export or save an image |
+
+On macOS use ⌘ in place of Ctrl. Undo and redo cover CAD edits. Text boxes use the browser's own undo.
+
+## Guides
+
+### Start an aircraft
 
 Choose **CAD → New** to assemble parts, extrude a convex sketch or import STEP. Select an object to edit its dimensions and mass. Drag it to move it, or drag empty space to orbit. Choose **Test in flight** to apply the measured shape and mass distribution. Save the draft and applied flight together as project JSON.
 
 [Assembly handbook, import requirements and worked example](docs/STUDIO.md#assembly-editor)
 
-## Reproduce a design question
+### Reproduce a design question
 
 Can a simulated 2.2 A accessory supply cover the demand during a banked turn? Open the [worked example](https://andrefp-co.github.io/flighttrace/#bus-study) or download [teton-project.json](https://andrefp-co.github.io/flighttrace/teton-project.json) and choose **Open project**.
 
@@ -31,11 +103,31 @@ The example is a simulation with assumed accessory loads. The bank-dependent ser
 
 On first visit, **Flight** opens a 60-second turn. Choose **Replay**, hover over a chart, or select **Open run in Log analysis** to inspect the same flight with its electrical warnings. Switch the flight display between m/s and metres or knots and feet. Exported data stays in SI units.
 
-## Run and test
+## Run locally and test
 
 Run `python3 -m http.server 8000 --bind 127.0.0.1` and open [localhost](http://127.0.0.1:8000/). No build step is required. Run **`npm test`** with Node.js 22 or newer. CI runs the same checks on pushes and pull requests. Use `npm run format` to format hand-written web and Node sources using pinned Prettier.
 
 [CSV and ULog reference](docs/METHODS.md#csv-format) · [Interval summary](docs/METHODS.md#how-to-read-the-interval-summary) · [Developer checks](docs/METHODS.md#development)
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `index.html`, `analyzer.html`, `research.html` | The three pages |
+| `*.js`, `*.css` in the root | Hand-written sources, loaded directly with no bundler |
+| `data/` | Generated terrain, fixtures and research results |
+| `docs/` | Handbook, methods, research notes, working paper and README images |
+| `tests/` | Node test files run by `npm test` |
+| `tools/` | Scripts that regenerate data and inspect logs from the command line |
+
+## Documentation
+
+| Document | Covers |
+| --- | --- |
+| [Engineering handbook](docs/STUDIO.md) | Assembly editor, STEP import, bench equations, terrain and 4K output |
+| [Methods](docs/METHODS.md) | CSV and ULog formats, interval summary, detector limits, developer checks |
+| [Research plan](docs/RESEARCH.md) | Pilot benchmark, limitations and reproduction steps |
+| [Working paper](docs/PAPER.md) | ALFA and NASA dataset study and data sources |
 
 ## Privacy and licensing
 

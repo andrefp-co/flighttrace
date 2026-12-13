@@ -167,12 +167,33 @@ function restoreProject(data) {
 }
 function metrics(id, items) {
   $(id).replaceChildren()
-  for (const [title, value] of items) add(add($(id), 'div', title), 'strong', value)
+  for (const [title, value, state] of items) {
+    const el = add(add($(id), 'div', title), 'strong', value)
+    if (state) el.dataset.state = state
+  }
 }
-function plotData(id, data, k) {
+function plotData(id, data, k, options) {
   const [c, w, h] = canvas(id)
   if (!data?.length) return
-  graph(c, w, h, [data], 't', k, data[0].t, data.at(-1).t || 1, null)
+  graph(c, w, h, [data], 't', k, data[0].t, data.at(-1).t || 1, null, 1, options)
+}
+// Status lines carry a state so colour never stands alone: the text always says what happened.
+function status(id, text, state = '') {
+  $(id).textContent = text
+  $(id).dataset.state = state
+}
+// Contiguous time spans where the monitor raised its warning output.
+function flaggedSpans(data) {
+  const spans = []
+  let start = null
+  for (const [i, r] of data.entries()) {
+    if (r.values.warning !== 0) start ??= r.t
+    if (start != null && (r.values.warning === 0 || i === data.length - 1)) {
+      spans.push([start, r.t])
+      start = null
+    }
+  }
+  return spans
 }
 function testPower() {
   $('powerCSV').disabled = $('cpp').disabled = true
@@ -198,28 +219,44 @@ function testPower() {
     const flags = data.filter((r) => r.values.warning !== 0),
       offline = data.filter((r) => !r.online)
     metrics('readouts', [
-      ['Peak current', peak.toFixed(2) + ' A'],
+      ['Peak current', peak.toFixed(2) + ' A', peak > b.limit ? 'error' : ''],
       ['Final load', r.demand_w.toFixed(1) + ' W'],
-      ['Reserve', r.remaining_ah.toFixed(3) + ' Ah'],
-      ['Flagged frames', flags.length],
+      ['Reserve', r.remaining_ah.toFixed(3) + ' Ah', r.remaining_ah <= 0 ? 'error' : ''],
+      [
+        'Flagged frames',
+        flags.length + ' of ' + data.length,
+        offline.length ? 'error' : flags.length ? 'warn' : 'ok',
+      ],
     ])
-    $('powerStatus').textContent = offline.length
-      ? 'No supply solution or empty pack at ' + offline[0].t.toFixed(2) + ' s'
-      : flags.length
-        ? 'First flag at ' + flags[0].t.toFixed(2) + ' s'
-        : 'No flags in this run.'
+    status(
+      'powerStatus',
+      offline.length
+        ? 'No supply solution or empty pack at ' + offline[0].t.toFixed(2) + ' s'
+        : flags.length
+          ? 'Warning raised. First flag at ' + flags[0].t.toFixed(2) + ' s'
+          : 'Within limits. No flags in this run.',
+      offline.length ? 'error' : flags.length ? 'warn' : 'ok'
+    )
     $('tests').textContent = data.length + ' frames evaluated · final outputs'
-    $('outputs').textContent = monitor.keys
-      .map((k) => k + '   ' + Number(r.values[k].toPrecision(6)))
-      .join('\n')
+    delete $('build').dataset.stale
+    $('outputs').textContent = monitor.keys.map((k) => k + '   ' + sig(r.values[k])).join('\n')
     plotData(
       'powerGraph',
       data.map((d) => ({ ...d, warning: d.values.warning })),
-      $('busSignal').value
+      $('busSignal').value,
+      {
+        bands: flaggedSpans(data),
+        limits: {
+          current: [{ value: b.limit, label: 'Limit ' + b.limit + ' A', side: 'above' }],
+          bus_v: [
+            { value: b.threshold, label: 'Low voltage ' + b.threshold + ' V', side: 'below' },
+          ],
+        }[$('busSignal').value],
+      }
     )
     $('powerCSV').disabled = $('cpp').disabled = false
   } catch (e) {
-    $('powerStatus').textContent = e.message
+    status('powerStatus', e.message, 'error')
   }
 }
 $('powerCSV').onclick = () =>
@@ -237,6 +274,7 @@ $('build').onclick = $('busSignal').onchange = testPower
 $('firmware').oninput = () => {
   $('cpp').disabled = $('powerCSV').disabled = true
   $('tests').textContent = 'Edited. Test the monitor to update results.'
+  $('build').dataset.stale = 'true'
 }
 $('resetBus').onclick = () => {
   setBus(Compute.defaults)
@@ -361,7 +399,7 @@ function drawOutput() {
       ['Minimum', Math.min(...values)],
       ['Mean', values.reduce((a, b) => a + b, 0) / values.length],
       ['Maximum', Math.max(...values)],
-    ].map(([n, v]) => [n, Number(v.toPrecision(7))])
+    ].map(([n, v]) => [n, sig(v, 5)])
   )
 }
 function execute() {
@@ -373,22 +411,45 @@ function execute() {
     output = data.map((r) => ({ t: r.t, ...compiled.run(r) }))
     for (const key of compiled.keys) $('derived').add(new Option(key, key))
     $('derived').selectedIndex = compiled.keys.length - 1
-    $('console').textContent =
-      output.length +
-      ' samples · ' +
-      compiled.keys.length +
-      ' outputs' +
-      (data.length === 1 ? ' · Record a flight for a time series' : '')
+    status(
+      'console',
+      'Up to date · ' +
+        output.length +
+        ' samples · ' +
+        compiled.keys.length +
+        ' outputs' +
+        (data.length === 1 ? ' · Record a flight for a time series' : ''),
+      'ok'
+    )
     $('resultCsv').disabled = false
+    delete $('execute').dataset.stale
     drawOutput()
   } catch (err) {
-    $('console').textContent = err.message
+    problems(err)
+  }
+}
+// List every reported line. Selecting a problem moves the caret to that line in the editor.
+function problems(err) {
+  const list = err.errors
+  if (!list) return status('console', err.message, 'error')
+  status('console', list.length + (list.length === 1 ? ' problem' : ' problems'), 'error')
+  for (const { line, message } of list) {
+    const b = add($('console'), 'button', message)
+    b.title = 'Go to line ' + line
+    b.onclick = () => {
+      const e = $('editor'),
+        lines = e.value.split('\n'),
+        from = lines.slice(0, line - 1).join('\n').length + (line > 1 ? 1 : 0)
+      e.focus()
+      e.setSelectionRange(from, from + lines[line - 1].length)
+    }
   }
 }
 $('editor').oninput = () => {
   scripts[sourceIndex] = $('editor').value
   clearResults()
-  $('console').textContent = 'Edited · run to recalculate'
+  status('console', 'Edited · run to recalculate', 'warn')
+  $('execute').dataset.stale = 'true'
 }
 $('editor').onkeydown = (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
@@ -424,7 +485,7 @@ $('logSource').onchange = async (e) => {
     $('dataset').selectedIndex = 2
     $('dataset').onchange()
   } catch (err) {
-    $('console').textContent = err.message
+    status('console', err.message, 'error')
   }
 }
 window.addEventListener('resize', () => {
@@ -476,12 +537,12 @@ $('scriptFile').onchange = async (e) => {
   e.target.value = ''
   if (!file) return
   if (file.size > 16384) {
-    $('console').textContent = 'Script too large'
+    status('console', 'Script too large', 'error')
     return
   }
   const text = await file.text()
   if (text.length > 4096) {
-    $('console').textContent = 'Maximum script length is 4096 characters'
+    status('console', 'Maximum script length is 4096 characters', 'error')
     return
   }
   $('editor').value = text

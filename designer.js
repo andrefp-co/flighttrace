@@ -305,6 +305,10 @@ const Designer = (() => {
       add(b, 'span', a.name)
       b.setAttribute('aria-pressed', i === selected)
       b.onclick = () => select(i)
+      row.oncontextmenu = (e) => {
+        e.preventDefault()
+        partMenu(i, e.clientX, e.clientY)
+      }
       const eye = add(row, 'button', a.hidden ? '○' : '◉')
       eye.title = a.hidden ? 'Show' : 'Hide'
       eye.onclick = () => {
@@ -320,6 +324,52 @@ const Designer = (() => {
     tree()
     properties()
     request()
+  }
+  function visibility(change) {
+    remember()
+    parts.forEach((a, i) => (a.hidden = change(a, i)))
+    tree()
+    request()
+  }
+  // Same actions as the toolbar and inspector, offered where the pointer is.
+  function partMenu(i, x, y) {
+    if (sketch) return
+    const on = i >= 0
+    if (on && i !== selected) select(i)
+    const views = Array.from($('camera').children)
+    ContextMenu.show(x, y, [
+      on && {
+        label: parts[i].hidden ? 'Show' : 'Hide',
+        key: 'H',
+        run: () => visibility((a, j) => (j === i ? !a.hidden : a.hidden)),
+      },
+      on && { label: 'Isolate', run: () => visibility((a, j) => j !== i) },
+      {
+        label: 'Show all',
+        disabled: !parts.some((a) => a.hidden),
+        run: () => visibility(() => false),
+      },
+      null,
+      on && { label: 'Duplicate', key: 'Ctrl D', run: () => $('duplicate').click() },
+      on && { label: 'Mirror X', run: () => $('mirror').click() },
+      on && { label: 'Delete', key: 'Del', run: () => $('deleteCAD').click() },
+      on && null,
+      { label: 'Fit view', key: 'F', run: () => views[4].click() },
+      ...views.slice(0, 4).map((b) => ({ label: b.textContent + ' view', run: () => b.click() })),
+      null,
+      {
+        label: 'Undo',
+        key: 'Ctrl Z',
+        disabled: $('undoCAD').disabled,
+        run: () => $('undoCAD').click(),
+      },
+      {
+        label: 'Redo',
+        key: 'Ctrl Y',
+        disabled: $('redoCAD').disabled,
+        run: () => $('redoCAD').click(),
+      },
+    ])
   }
   function numeric(root, label, value, lo, hi, step, update) {
     const el = add(add(root, 'label', label), 'input')
@@ -698,6 +748,9 @@ const Designer = (() => {
     dragging = {
       x,
       y,
+      id,
+      menu: e.button === 2 && [e.clientX, e.clientY],
+      moved: 0,
       type,
       axis: handle?.j,
       yaw,
@@ -714,6 +767,7 @@ const Designer = (() => {
     const d = dragging,
       dx = e.offsetX - d.x,
       dy = e.offsetY - d.y
+    d.moved = Math.max(d.moved, Math.hypot(dx, dy))
     if (d.type === 'pan') pan = [d.pan[0] + dx, d.pan[1] + dy]
     else if (d.type === 'rotate') {
       yaw = d.yaw + dx * 0.009
@@ -749,6 +803,8 @@ const Designer = (() => {
       remember(dragging.before)
       refresh()
     }
+    // A right click that did not turn into an orbit drag opens the menu.
+    if (dragging?.menu && dragging.moved < 4) partMenu(dragging.id ?? -1, ...dragging.menu)
     dragging = null
   }
   scene.onwheel = (e) => {
@@ -763,11 +819,25 @@ const Designer = (() => {
       document.querySelector('dialog[open]')
     )
       return
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+    const command = e.metaKey || e.ctrlKey,
+      letter = e.key.toLowerCase()
+    if (command && letter === 'z') {
       e.preventDefault()
       $(e.shiftKey ? 'redoCAD' : 'undoCAD').click()
     }
-    if (e.key === 'Delete' && selected >= 0) $('deleteCAD').click()
+    if (command && letter === 'y') {
+      e.preventDefault()
+      $('redoCAD').click()
+    }
+    if (command && letter === 'd' && selected >= 0) {
+      e.preventDefault()
+      $('duplicate').click()
+    }
+    if (command || e.altKey) return
+    if (letter === 'f') $('camera').children[4].click()
+    if (letter === 'h' && selected >= 0 && !sketch)
+      visibility((a, j) => (j === selected ? !a.hidden : a.hidden))
+    if ((e.key === 'Delete' || e.key === 'Backspace') && selected >= 0) $('deleteCAD').click()
     if (e.key === 'Escape') {
       sketch = null
       $('drawTools').hidden = true
@@ -851,7 +921,7 @@ const Designer = (() => {
     let worker, timer
     try {
       const buffer = await file.arrayBuffer()
-      worker = new Worker('step-worker.js?v=20')
+      worker = new Worker('step-worker.js?v=21')
       const meshes = await new Promise((resolve, reject) => {
         worker.onerror = () => reject(Error('STEP worker unavailable'))
         worker.onmessage = (e) =>

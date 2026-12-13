@@ -7,7 +7,7 @@ const Lab = (() => {
     frame,
     range,
     links = []
-  const fmt = (x) => Number(x.toPrecision(6))
+  const fmt = (x) => sig(x)
   const unit = (k) =>
     k.startsWith('i_')
       ? 'A'
@@ -59,7 +59,8 @@ const Lab = (() => {
       $(id).replaceChildren()
     canvas('motion')
     canvas('wave')
-    $('solver').textContent = 'Edited · run to recalculate'
+    status('solver', 'Edited · run to recalculate', 'warn')
+    $('solve').dataset.stale = 'true'
   }
   function restore(cfg = Circuit.presets.stage) {
     validate(cfg)
@@ -78,9 +79,9 @@ const Lab = (() => {
     if (!result) return
     const r = data()[cursor.value],
       k = probe.value
-    $('reading').textContent = fmt(r[k]) + ' ' + unit(k)
-    $('stamp').textContent = fmt(r.t) + ' s'
-    links.forEach(([b, name]) => (b.textContent = fmt(r[name])))
+    $('reading').textContent = eng(r[k], unit(k))
+    $('stamp').textContent = eng(r.t, 's')
+    links.forEach(([b, name]) => (b.textContent = eng(r[name], 'A')))
     const [c, w, h] = canvas('wave')
     graph(c, w, h, [data()], 't', k, 0, data().at(-1).t || 1, r.t)
     if (!result.motor) return
@@ -105,15 +106,15 @@ const Lab = (() => {
     m.textAlign = 'center'
     m.fillText(r.mass + ' kg', x, 47)
     m.fillStyle = 'white'
-    m.fillText(fmt(r.x * 1000) + ' mm   /   ' + fmt(r.velocity) + ' m/s', W / 2, 101)
+    m.fillText(eng(r.x, 'm') + '   /   ' + eng(r.velocity, 'm/s'), W / 2, 101)
   }
   function measure() {
     const k = probe.value,
       values = data().map((r) => r[k])
     metrics('extrema', [
-      ['Minimum', fmt(Math.min(...values))],
-      ['Maximum', fmt(Math.max(...values))],
-      ['Final', fmt(values.at(-1))],
+      ['Minimum', eng(Math.min(...values), unit(k))],
+      ['Maximum', eng(Math.max(...values), unit(k))],
+      ['Final', eng(values.at(-1), unit(k))],
     ])
     update()
   }
@@ -124,11 +125,15 @@ const Lab = (() => {
       result = Circuit.run(save(), dc)
       const { motor, parts, nodes, rows, dt } = result
       $('motion').hidden = !motor
-      $('solver').textContent =
-        (dc ? 'DC operating point' : rows.length + ' samples · Δt ' + fmt(dt * 1000) + ' ms') +
-        ' · ' +
-        nodes.length +
-        ' nodes'
+      status(
+        'solver',
+        (dc ? 'DC operating point' : rows.length + ' samples · Δt ' + eng(dt, 's')) +
+          ' · ' +
+          nodes.length +
+          ' nodes',
+        'ok'
+      )
+      delete $('solve').dataset.stale
       for (const k of Object.keys(rows[0])) {
         if (k === 't' || (!motor && ['x', 'velocity', 'current', 'mass'].includes(k))) continue
         probe.add(new Option(k + '  /  ' + unit(k), k))
@@ -160,7 +165,7 @@ const Lab = (() => {
       measure()
     } catch (e) {
       clear()
-      $('solver').textContent = e.message
+      status('solver', e.message, 'error')
     }
   }
   $('solve').onclick = () => run()

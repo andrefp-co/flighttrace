@@ -26,10 +26,28 @@ const Compute = (() => {
     if (typeof source !== 'string' || source.length > 4096)
       throw Error('Script limit is 4096 characters')
     const steps = [],
+      errors = [],
       symbols = new Map(names.map((key, i) => [key, 'v' + i]))
+    // Report every faulty line in one pass. A failed line still reserves its name so
+    // later lines that use it are not reported a second time.
     for (const [number, line] of source.split('\n').entries()) {
       const src = line.split('//')[0].trim()
       if (!src) continue
+      const name = src.match(/^[A-Za-z][A-Za-z0-9_]{0,39}(?=\s*=)/)?.[0]
+      try {
+        statement(number, src)
+      } catch (e) {
+        errors.push({ line: number + 1, message: e.message })
+        if (name && !symbols.has(name) && !(name in Object.prototype))
+          symbols.set(name, 'v' + symbols.size)
+      }
+    }
+    if (errors.length) {
+      const error = Error(errors.map((e) => e.message).join('\n'))
+      error.errors = errors
+      throw error
+    }
+    function statement(number, src) {
       function fail(msg) {
         throw Error('Line ' + (number + 1) + ' · ' + msg)
       }
