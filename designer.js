@@ -1,0 +1,394 @@
+'use strict'
+const Designer=(()=>{
+  const A=Assembly,scene=$('scene'),pick=$('properties'),history=[],future=[]
+  const axes=['X','Y','Z'],snap=v=>+$('snap').value?Math.round(v/+$('snap').value)*+$('snap').value:v
+  let parts,params,selected=-1,built,geometry,flight,frame,hit,dragging=null,rotate=false,spread=false
+  let handles=[],station=7
+  let yaw=2.53,tilt=.56,zoom=1,center=[0,0,0],radius=6,pan=[0,0],scale=1,sketch=null,token=0
+  const hint='Drag a part to move it. Drag the background to orbit. Shift + drag pans. Scroll to zoom.'
+  function message(text){$('cadMessage').textContent=text}
+  function snapshot(){
+    return {parts:parts.map(a=>({...a,pos:[...a.pos],scale:[...a.scale],rot:[...a.rot]})),params:{...params},selected}
+  }
+  function validate(state){
+    A.check(state.parts);Aero.check(state.params)
+    if(!Number.isInteger(state.selected)||state.selected< -1||state.selected>=state.parts.length)throw Error('Invalid selection')
+  }
+  function buttons(){
+    $('undoCAD').disabled=!history.length;$('redoCAD').disabled=!future.length
+  }
+  function remember(state=snapshot()){
+    history.push(state);if(history.length>40)history.shift()
+    future.length=0;buttons()
+  }
+  function set(state){
+    parts=state.parts;selected=state.selected;params=state.params
+    sketch=null;$('drawTools').hidden=true
+  }
+  function restore(state){
+    token++;history.length=future.length=0
+    if(!state){
+      const base=p||Aero.defaults
+      const list=base.assembly||A.initial()
+      set({parts:structuredClone(list),selected:-1,params:Object.fromEntries(Object.keys(Aero.defaults).map(k=>[k,base[k]]))})
+      if(!base.assembly)for(const item of parts)item.mass*=base.mass/930
+    }else set(state)
+    built=null;buttons()
+  }
+  function save(){return parts?snapshot():null}
+  function back(stack,other){
+    if(!stack.length)return
+    other.push(snapshot());set(stack.pop());refresh(true);buttons()
+  }
+  $('undoCAD').onclick=()=>back(history,future)
+  $('redoCAD').onclick=()=>back(future,history)
+  function rebuild(){
+    built=A.build(parts,params)
+    geometry=A.measure(built)
+    flight=null
+    let t,d,reason=''
+    try{
+      const g=A.solve(geometry,params)
+      const a={...params,mass:g.mass,geometry:g}
+      t=Aero.trim(a);d=Aero.design(a)
+      Aero.start(a)
+      flight=a
+    }catch(e){reason=e.message}
+    $('send').disabled=!flight
+    const m=geometry,show=v=>Number.isFinite(v)?v.toFixed(2):'·'
+    metrics('geometry',[
+      ['Wing area · m²',show(m.wing.area)],['Span · m',show(m.wing.span)],['Mass · kg',show(m.mass)],['CG y · m',show(m.cg)],
+      ['Tail lift · %',show(100*m.share)],['Aspect ratio',show(d?.ar)],['Stall · m/s',show(t?.stall)],['Trim power · %',show(t?.throttle*100)]
+    ])
+    message(reason||hint)
+  }
+  function refresh(fit=false){
+    rebuild()
+    if(fit)fitView()
+    tree();properties();request()
+  }
+  function open(){
+    if(!parts)restore(null)
+    refresh(!built)
+  }
+  function fitView(){
+    center=[0,0,0];radius=6;pan=[0,0];zoom=1
+    if(built.faces.length){
+      const box=A.bounds(built.faces)
+      center=box.center;radius=Math.max(.01,...box.size.map(v=>v/2))
+    }
+  }
+  function request(){
+    if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(!$('designer').hidden)paint()})
+  }
+  function paint(){
+    const [c,w,h]=canvas('scene')
+    if(!w||!h)return
+    const cx=w/2+pan[0],cy=h/2+pan[1],ca=Math.cos(yaw),sa=Math.sin(yaw),ce=Math.cos(tilt),se=Math.sin(tilt)
+    scale=Math.min(w*.415,h*.54)/radius*zoom*(spread?.75:1)
+    const bg=c.createRadialGradient(w*.45,h*.35,0,w*.5,h*.5,Math.max(w,h)*.82)
+    bg.addColorStop(0,'#4a4a4a');bg.addColorStop(.6,'#272727');bg.addColorStop(1,'#151515')
+    c.fillStyle=bg;c.fillRect(0,0,w,h)
+    const project=([x,y,z])=>{
+      x-=center[0];y-=center[1];z-=center[2]
+      return [cx+scale*(ca*x-sa*y),cy-scale*(se*(sa*x+ca*y)+ce*z)]
+    }
+    function segment(a,b){c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke()}
+    let spacing=10**Math.floor(Math.log10(90/scale))
+    if(spacing*scale<18)spacing*=5
+    else if(spacing*scale<40)spacing*=2
+    const range=Math.max(radius*2,Math.max(w,h)/scale)*2
+    const floor=sketch?0:center[2]-(tilt===Math.PI/2?0:radius*.24)
+    const R=Math.min(110,Math.ceil(range/spacing))
+    for(let j=-R;j<=R;j++){
+      c.strokeStyle=j===0?'#ffffff36':j%5?'#ffffff0b':'#ffffff19'
+      const x=j*spacing
+      segment(project([x,-range,floor]),project([x,range,floor]))
+      segment(project([-range,x,floor]),project([range,x,floor]))
+    }
+    $('scaleMark').textContent='GRID  '+Number((spacing*1000).toPrecision(4))+' mm'
+    const hidden=new Set(parts.flatMap((a,i)=>a.hidden?[i]:[]))
+    Airframe.draw(c,built.faces,cx,cy,scale,yaw,tilt,0,0,{cad:true,ortho:true,shadow:true,hidden,selected,center,explode:spread,
+      pick:(ids,W,H)=>{hit=(x,y)=>ids[Math.floor(y*H/h)*W+Math.floor(x*W/w)]-1}})
+    c.lineWidth=1;c.strokeStyle='#eee';c.fillStyle='#fff';c.font='11px monospace'
+    handles=[]
+    if(selected>=0&&!hidden.has(selected)&&!sketch&&!spread){
+      const box=built.components[selected],o=project(box.center)
+      c.beginPath();c.arc(...o,4,0,Math.PI*2);c.fill()
+      for(let j=0;j<3;j++){
+        const v=box.center.slice();v[j]+=56/scale
+        const u=project(v)
+        if(Math.hypot(u[0]-o[0],u[1]-o[1])<9)continue
+        handles.push({u,j});c.strokeStyle='#111';c.lineWidth=3;segment(o,u);c.strokeStyle='white';c.lineWidth=1;segment(o,u)
+        c.fillStyle='#111';c.fillRect(u[0]-8,u[1]-8,16,16);c.fillStyle='white';c.fillText(axes[j],u[0]-3,u[1]+4)
+      }
+      if(tilt===Math.PI/2&&yaw===0){
+        const y=box.hi[1]+26/scale
+        const l=project([box.lo[0],y,0]),r=project([box.hi[0],y,0])
+        segment(l,r)
+        for(const v of [l,r])segment([v[0],v[1]-5],[v[0],v[1]+5])
+        c.fillText((box.size[0]*1000).toFixed(1)+' mm',(l[0]+r[0])/2-26,l[1]-7)
+      }
+    }
+    if(sketch){
+      c.beginPath()
+      for(const [x,y] of sketch){const t=project([x,y,0]);c.lineTo(...t);c.fillRect(t[0]-3,t[1]-3,6,6)}
+      c.closePath();c.fillStyle='#ffffff29';c.fill();c.stroke()
+    }
+    const anchor=[51,h-51]
+    c.fillStyle='#eee'
+    for(const [i,[x,y]] of [[ca,sa*se],[-sa,ca*se],[0,ce]].entries()){
+      if(Math.hypot(x,y)<.15)continue
+      segment(anchor,[51+24*x,h-51-24*y]);c.fillText(axes[i],48+34*x,h-48-34*y)
+    }
+    $('empty').hidden=!!parts.length||!!sketch
+  }
+  function tree(){
+    $('count').textContent=parts.length+(parts.length===1?' part':' parts')
+    $('nodes').replaceChildren()
+    for(const [i,a] of parts.entries()){
+      const row=add($('nodes'),'div')
+      const b=add(row,'button');add(b,'small',String(i+1).padStart(2,'0'));add(b,'span',a.name)
+      b.setAttribute('aria-pressed',i===selected);b.onclick=()=>select(i)
+      const eye=add(row,'button',a.hidden?'○':'◉')
+      eye.title=a.hidden?'Show':'Hide'
+      eye.onclick=()=>{remember();a.hidden=!a.hidden;tree();request()}
+    }
+  }
+  function select(i){selected=i;tree();properties();request()}
+  function numeric(root,label,value,lo,hi,step,update){
+    const el=add(add(root,'label',label),'input')
+    Object.assign(el,{type:'number',min:lo,max:hi,step,value:+value.toFixed(5)})
+    el.onchange=()=>{
+      const v=el.valueAsNumber
+      if(!Number.isFinite(v)||v<lo||v>hi){el.value=value;message('Range '+lo+' to '+hi);return}
+      remember();update(v);refresh()
+    }
+    return el
+  }
+  function properties(){
+    pick.replaceChildren()
+    const a=parts[selected]
+    $('editActions').hidden=!a
+    $('kind').textContent=a?A.types[a.type]:''
+    $('conditions').replaceChildren()
+    for(const [key,title] of [['speed','Speed · m/s'],['height','Altitude · m'],['power','Power · kW'],['heading','Heading · °'],['cd0','Base CD₀'],['e','Efficiency'],['clmax','Peak CL']]){
+      numeric($('conditions'),title,params[key],...Aero.limits[key],key==='cd0'?.001:key==='e'||key==='clmax'?.01:1,v=>params[key]=v)
+    }
+    if(!a){
+      add(pick,'p','Select a component in the assembly or click its surface. Add components from the left panel.')
+      add(pick,'h3','Project dimensions')
+      if(built.faces.length)for(const [i,v] of A.bounds(built.faces).size.entries())add(pick,'p',axes[i]+'   '+(v*1000).toFixed(1)+' mm')
+      return
+    }
+    const name=add(pick,'input');name.value=a.name;name.maxLength=70;name.setAttribute('aria-label','Component name')
+    name.onchange=()=>{remember();a.name=name.value.trim()||A.types[a.type];tree()}
+    const role=add(add(pick,'label','Flight role'),'select')
+    A.roles.forEach(r=>role.add(new Option(r,r)))
+    role.selectedIndex=a.role;role.onchange=()=>{remember();a.role=role.selectedIndex;refresh()}
+    numeric(pick,'Mass · kg',a.mass,0,10000,1,v=>a.mass=v)
+    numeric(pick,'CG offset Y · m',a.offset,-100,100,.05,v=>a.offset=v)
+    if(a.type===0){
+      const rings=a.stations||Airframe.stations
+      station=Math.min(station,rings.length-1)
+      add(pick,'h3','Fuselage loft')
+      const which=add(add(pick,'label','Section'),'select')
+      rings.forEach((r,i)=>which.add(new Option((i+1)+' / '+rings.length,i)))
+      which.selectedIndex=station
+      which.onchange=()=>{station=which.selectedIndex;properties()}
+      const r=rings[station]
+      for(const [j,label] of ['Y position · m','Half width · m','Half height · m','Z center · m'].entries()){
+        const limits=[[station?rings[station-1][0]+.001:-30,station+1<rings.length?rings[station+1][0]-.001:30],[.001,5],[.001,5],[-10,10]]
+        numeric(pick,label,r[j],...limits[j],.01,v=>{a.stations=structuredClone(rings);a.stations[station][j]=v})
+      }
+      const bar=add(pick,'div');bar.className='buttons'
+      const insert=add(bar,'button','Insert after'),remove=add(bar,'button','Remove')
+      insert.disabled=station===rings.length-1||rings.length>=32||rings[station+1][0]-r[0]<.002
+      remove.disabled=rings.length<=3
+      insert.onclick=()=>{remember();a.stations=structuredClone(rings);a.stations.splice(station+1,0,r.map((x,i)=>(x+rings[station+1][i])/2));station++;refresh()}
+      remove.onclick=()=>{remember();a.stations=structuredClone(rings);a.stations.splice(station,1);refresh()}
+    }
+    if(a.type===2||a.type===3){
+      add(pick,'h3','Shape')
+      const keys=a.type===2?['span','root','taper','sweep','dihedral','thickness']:['tailSpan']
+      const captions=['Span · m','Root chord · m','Taper','Sweep · °','Dihedral · °','Thickness · %']
+      keys.forEach((k,i)=>numeric(pick,captions[i],a.params?.[k]??params[k],...Aero.limits[k],i<3?.05:1,v=>a.params={...a.params,[k]:v}))
+    }
+    for(const [key,title,lo,hi,step] of [['pos','Translation · m',-100,100,.05],['rot','Rotation · °',-360,360,5],['scale','Scale',-100,100,.05]]){
+      add(pick,'h3',title)
+      const group=add(pick,'div');group.className='xyz'
+      axes.forEach((label,i)=>numeric(group,label,a[key][i],lo,hi,step,v=>{if(key!=='scale'||Math.abs(v)>=.001)a[key][i]=v}).id='pos'+key+i)
+    }
+    const {size}=built.components[selected]
+    add(pick,'p','Bounds in mm\n'+size.map(x=>(1000*x).toFixed(1)).join(' × '))
+  }
+  function insert(list){
+    A.check([...parts,...list]);remember()
+    selected=parts.length;parts.push(...list);refresh(true)
+  }
+  for(let i=0;i<6;i++){
+    const b=add($('library'),'button',A.types[i])
+    b.onclick=()=>{try{insert([A.make(i)])}catch(e){message(e.message)}}
+  }
+  $('duplicate').onclick=()=>{try{const a=structuredClone(parts[selected]);a.name=(a.name+' copy').slice(0,70);a.pos[0]+=1;insert([a])}catch(e){message(e.message)}}
+  $('deleteCAD').onclick=()=>{remember();parts.splice(selected,1);selected=Math.min(selected,parts.length-1);refresh()}
+  $('mirror').onclick=()=>{
+    remember()
+    const a=parts[selected],delta=built.components[selected].center[0]*2
+    if(Math.abs(a.pos[0]-delta)>100){message('Mirror outside translation range');return}
+    a.pos[0]-=delta;a.scale[0]*=-1;a.rot[1]*=-1;a.rot[2]*=-1;refresh()
+  }
+  function reset(list){
+    token++;remember();set({parts:list,params:{...Aero.defaults},selected:-1});spread=false;$('spread').textContent='Explode';refresh(true)
+  }
+  $('blank').onclick=()=>reset([])
+  $('factory').onclick=()=>reset(A.initial())
+  $('wingDxf').onclick=()=>{
+    const lines=[0,'SECTION',2,'HEADER',9,'$INSUNITS',70,4,0,'ENDSEC',0,'SECTION',2,'ENTITIES']
+    const line=(a,b)=>lines.push(0,'LINE',8,'WING',10,a[0]*1000,20,a[1]*1000,11,b[0]*1000,21,b[1]*1000)
+    for(const c of built.components.filter(c=>c.part.role===1)){
+      const points=[]
+      A.planform(c.mesh,points)
+      const ring=points.map(([x,y])=>[x,y]).concat(points.reverse().map(([x,,y])=>[x,y]))
+      for(let i=0;i<ring.length;i++)line(ring[i],ring[(i+1)%ring.length])
+    }
+    if(!geometry.wing.area){message('Assign a wing before drawing its projected outline.');return}
+    downloadText('wing-outline-mm.dxf',[...lines,0,'ENDSEC',0,'EOF'].join('\r\n')+'\r\n')
+  }
+  function loadSettings(base){
+    if(parts)remember()
+    const list=structuredClone(base.assembly||A.initial())
+    if(!base.assembly)for(const a of list)a.mass*=base.mass/930
+    set({parts:list,params:Object.fromEntries(Object.keys(Aero.defaults).map(k=>[k,base[k]])),selected:-1})
+    setView(3);refresh(true)
+  }
+  $('editActive').onclick=$('fromFlight').onclick=()=>loadSettings(p)
+  $('surface').onclick=()=>downloadText('draft.obj',Airframe.obj(built.faces))
+  $('send').onclick=()=>{
+    if(!flight)return
+    const model={...flight,assembly:snapshot().parts}
+    try{
+      launch(model);$('preset').selectedIndex=3;populate(model);setView(0)
+    }catch(err){message(err.message)}
+  }
+  function tool(r){
+    rotate=r
+    $('moveCAD').setAttribute('aria-pressed',!rotate);$('orbitCAD').setAttribute('aria-pressed',rotate)
+  }
+  $('moveCAD').onclick=()=>tool(false);$('orbitCAD').onclick=()=>tool(true)
+  function camera(i){
+    if(i<4)[yaw,tilt]=[[2.53,.56],[0,Math.PI/2],[Math.PI,0],[Math.PI/2,0]][i]
+    if(i===4)fitView()
+    request()
+  }
+  Array.from($('camera').children).slice(0,5).forEach((b,i)=>b.onclick=()=>{if(!sketch)camera(i)})
+  $('spread').onclick=()=>{spread=!spread;$('spread').textContent=spread?'Assemble':'Explode';request()}
+  scene.oncontextmenu=e=>e.preventDefault()
+  scene.onpointerdown=e=>{
+    if(!built)return
+    const x=e.offsetX,y=e.offsetY
+    if(sketch){
+      if(sketch.length>=64)return
+      sketch.push([snap(center[0]+(x-scene.clientWidth/2-pan[0])/scale),snap(center[1]-(y-scene.clientHeight/2-pan[1])/scale)])
+      request();return
+    }
+    const handle=handles.find(({u})=>Math.hypot(u[0]-x,u[1]-y)<12)
+    const id=handle?selected:hit?.(x,y)
+    const type=e.shiftKey||e.button===1?'pan':rotate||e.button===2||!(id>=0)||spread?'rotate':'move'
+    if(type==='move')select(id)
+    dragging={x,y,type,axis:handle?.j,yaw,tilt,pan:[...pan],before:snapshot(),base:parts[id]?.pos.slice(),changed:false}
+    scene.setPointerCapture(e.pointerId)
+  }
+  scene.onpointermove=e=>{
+    if(!dragging)return
+    const d=dragging,dx=e.offsetX-d.x,dy=e.offsetY-d.y
+    if(d.type==='pan')pan=[d.pan[0]+dx,d.pan[1]+dy]
+    else if(d.type==='rotate'){
+      yaw=d.yaw+dx*.009;tilt=clamp(d.tilt+dy*.008,-Math.PI/2,Math.PI/2)
+    }else{
+      if(!d.changed&&Math.hypot(dx,dy)<2)return
+      d.changed=true
+      const ca=Math.cos(yaw),sa=Math.sin(yaw),ce=Math.cos(tilt),se=Math.sin(tilt)
+      const vec=[[ca,-sa*se],[-sa,-ca*se],[0,-ce]],lock=d.axis??($('axis').selectedIndex-1)
+      const part=parts[selected]
+      part.pos=d.base.map((v,j)=>{
+        if(lock>=0&&j!==lock)return v
+        const [a,b]=vec[j],len=a*a+b*b
+        if(lock===j&&len<.005)return v
+        return clamp(snap(v+(dx*a+dy*b)/scale/(lock<0?1:len)),-100,100)
+      })
+      for(let j=0;j<3;j++)$('pospos'+j).value=+part.pos[j].toFixed(4)
+      built=A.build(parts,params)
+    }
+    request()
+  }
+  scene.onlostpointercapture=()=>{
+    if(dragging?.changed){remember(dragging.before);refresh()}
+    dragging=null
+  }
+  scene.onwheel=e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.08,20);request()}
+  window.addEventListener('keydown',e=>{
+    if($('designer').hidden||e.target.matches('input,select,textarea')||document.querySelector('dialog[open]'))return
+    if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$(e.shiftKey?'redoCAD':'undoCAD').click()}
+    if(e.key==='Delete'&&selected>=0)$('deleteCAD').click()
+    if(e.key==='Escape'){sketch=null;$('drawTools').hidden=true;select(-1);message(hint)}
+    if(['x','y','z'].includes(e.key))$('axis').selectedIndex=axes.indexOf(e.key.toUpperCase())+1
+  })
+  $('sketch').onclick=()=>{
+    camera(1);sketch=[];$('drawTools').hidden=false
+    message('Click the vertices of a convex outline in order. Finish to extrude 100 mm along Z. Adjust thickness with Scale Z.')
+  }
+  $('removeVertex').onclick=()=>{sketch.pop();request()}
+  $('cancelDraw').onclick=()=>{sketch=null;$('drawTools').hidden=true;message(hint);request()}
+  $('extrude').onclick=()=>{
+    const n=sketch.length,points=[],index=[]
+    if(n<3){message('Place at least three points');return}
+    let sign=0
+    for(let i=0;i<n;i++){
+      const [x,y]=sketch[i],[u,v]=sketch[(i+1)%n]
+      for(let j=0;j<n;j++){
+        if(j===i||j===(i+1)%n)continue
+        const [a,b]=sketch[j],d=Math.sign((u-x)*(b-y)-(v-y)*(a-x))
+        if(!d||sign&&sign!==d){message('Use a convex outline without repeated or collinear vertices');return}
+        sign=d
+      }
+    }
+    if(sign<0)sketch.reverse()
+    for(const z of [0,.1])for(const [x,y] of sketch)points.push(x,y,z)
+    for(let i=0;i<n;i++){
+      const j=(i+1)%n
+      index.push(i,j,j+n,i,j+n,i+n)
+      if(i>0&&i<n-1)index.push(0,j,i,n,n+i,n+j)
+    }
+    try{
+      insert([{...A.make(7),shape:{points,index}}]);$('cancelDraw').click()
+    }catch(err){message(err.message)}
+  }
+  $('stepIn').onclick=()=>$('stepFile').click()
+  $('stepFile').onchange=async e=>{
+    const file=e.target.files[0];e.target.value=''
+    if(!file)return
+    if(file.size>24000000){message('STEP file exceeds 24 MB');return}
+    if(location.protocol==='file:'){message('Run the local HTTP server or open the hosted site for STEP import.');return}
+    const id=++token
+    $('stepIn').disabled=true;message('Loading Open Cascade from cache, local installation or CDN. STEP data stays local.')
+    let worker,timer
+    try{
+      const buffer=await file.arrayBuffer()
+      worker=new Worker('step-worker.js')
+      const meshes=await new Promise((resolve,reject)=>{
+        worker.onerror=()=>reject(Error('STEP worker unavailable'))
+        worker.onmessage=e=>e.data.error?reject(Error(e.data.error)):resolve(e.data.meshes)
+        timer=setTimeout(()=>reject(Error('Import exceeded 90 seconds. Check connectivity or simplify the STEP model.')),90000)
+        worker.postMessage(buffer,[buffer])
+      })
+      if(token!==id)return
+      const list=meshes.map(({points,index,name},i)=>({...A.make(6),name:String(name||file.name+' '+(i+1)).slice(0,70),shape:{points,index}}))
+      insert(list);camera(0)
+      message('Imported '+list.length+(list.length===1?' body':' bodies')+' in metres. Check orientation, assign roles and enter masses. Original coordinates retained.')
+    }catch(err){message('STEP import failed. '+err.message)}
+    finally{clearTimeout(timer);worker?.terminate();$('stepIn').disabled=false}
+  }
+  window.addEventListener('resize',()=>{if(!$('designer').hidden)request()})
+  return {open,restore,save,validate,loadSettings}
+})()

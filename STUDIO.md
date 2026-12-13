@@ -83,3 +83,51 @@ The worksheet uses a bounded assignment language. Write one arithmetic expressio
 For real CSV and ULog inputs up to 32 MB, use **Code → Open CSV or PX4 ULog**. The first referenced channel in signal-list order sets the sample grid. The grid is subsampled to at most 20,000 candidate times. Each of up to twelve channels must have a nearest reading within 125 ms. Unmatched times are excluded and the accepted count is reported. Curves can span gaps, so inspect original sample timing in Log analysis. External recordings stay separate from project exports. Reopen the same log to restore their channel mapping. The bundled PX4 excerpt is credited in [PX4-LICENSE.md](PX4-LICENSE.md).
 
 For regression checks run `node compute.test.cjs` and `node dynamics.test.cjs`. The example's 601 samples are generated with a 60-second bank profile with two opposing turns. It uses the applied aircraft's initial trim and caps requested bank at 28 degrees. It is a repeatable test case, not an operational flight procedure.
+
+## Assembly editor
+
+[Open CAD](https://andrefp-co.github.io/flighttrace/#cad). The assembly is a separate draft until **Test in flight** starts a new simulation. Switching to Flight by itself returns to the existing run. Use **From flight** to replace the draft with the current aircraft. **New** clears the assembly. **Touring** restores the six-part starter. Undo restores the previous design. Export project JSON before leaving the page.
+
+### Build and edit
+
+1. Choose New and add a fuselage, wing, stabilizer, fin, canopy and propeller, or start from a sketch. Library components start at their nominal assembly locations.
+2. Click an object or a tree entry. Drag a surface to move it in the viewing plane. Drag the X, Y or Z labels to move along an axis. The axis selector constrains subsequent drags. A nearly end-on axis cannot be dragged. Rotate the view first or enter a value.
+3. Drag the background to orbit, Shift-drag to pan, and scroll to zoom. Fit recenters the assembly. Explode is an inspection view. Return to Assemble to drag parts.
+4. Edit translation in metres, sequential X/Y/Z rotations in degrees and local scale factors. Rotation and scaling pivot about the bounding-box center. Mirror reflects the selected part through X = 0. Duplicate first to keep the original. A hidden object still contributes to the flight model and exports.
+5. Edit wing span, root, taper, sweep, dihedral and thickness per wing. For a fuselage, insert or remove elliptical sections, then edit Y station, half-width, half-height and vertical center. The surface loft connects successive sections. Custom lofts omit stock cowl details.
+6. Sketch uses the top plane at Z = 0. Click three to 64 convex vertices in order. Finish generates a 100 mm extrusion. Change Z scale to alter thickness. Convex sketches do not support holes or constraints.
+7. Set the component role and mass. Body contributes surface drag and mass. Detail contributes mass only. Wing supplies the main reference area. Tail supplies a horizontal trim surface. Fin is normally Body. Positions use right X, forward Y and up Z. CG offset is a longitudinal mass offset from the transformed bounding-box center. Starting component masses and offsets are assumptions.
+8. Review the live measurements and select Test in flight. Pin the existing flight first to compare it with the new run. The Flight sidebar uses the assembly geometry until a preset replaces it. To modify shape, return to CAD. The earlier scalar preset model is retained for legacy projects.
+
+### STEP interchange
+
+Import STEP accepts .stp and .step through [occt-import-js 0.0.23](https://github.com/kovacsv/occt-import-js), an Open Cascade WebAssembly importer. It tessellates in metres and preserves mesh coordinates. Each returned mesh becomes an independently editable component. Assembly constraints, original parametric history, materials and analytic B-rep editing are unavailable. This is a mesh workflow. Set axes, scale, roles and masses before testing. Imported parts default to zero mass and Body. The app does not identify aircraft parts automatically.
+
+The worker runs locally. On a cache miss it tries a local package, then jsDelivr and unpkg for the version-pinned kernel. SHA-256 checks cover the JavaScript and WebAssembly before use. Model bytes never go to the CDN. Use HTTPS or localhost. For a local copy run these commands from the repository directory before opening http://localhost:8000/#cad.
+
+```sh
+npm install --no-save --ignore-scripts occt-import-js@0.0.23
+python -m http.server 8000
+```
+
+The worker accepts files up to 24 MB and at most 40 bodies per import. Assemblies allow 48 components and 40,000 imported or extruded triangles in total. The worker times out after 90 seconds. Saved JSON retains tessellated parts. Original STEP source bytes are excluded. OBJ exports the current draft from CAD or the applied aircraft from the project export menu. DXF approximates each wing's projected outer outline in millimetres from strip samples. Slots, holes and disconnected regions within a mesh can be bridged in DXF. No manufacturing tolerances are implied.
+
+### Geometry coupling
+
+For CAD assemblies the model intersects projected triangles with 320 evenly spaced spanwise strips. Overlapping chord intervals are unioned in each strip. The integral estimates projected area and the area-weighted quarter-chord Y coordinate. Aspect ratio uses the full projected span squared divided by area. The same method is applied separately to horizontal tails. Very narrow features can be missed. The full span can overstate performance for disjoint wings.
+
+Total mass is the sum of entered component masses. The longitudinal CG is their mass-weighted mean position. For a horizontal tail with resolvable area and lever arm the estimated tail lift fraction f is (CG − wing quarter chord) / (tail quarter chord − wing quarter chord). Positive lift acts upward. This assumes zero intrinsic pitching moment. The model rejects large trim fractions above 45% in magnitude and arms below 0.1 m. Without a resolved tail the model uses zero tail lift and provides no pitch balance assessment.
+
+The induced coefficient factor becomes (1 − f)² / (π e AR) + f² S / (π × 0.8 × tail span²), dropping the last term without a tail. The model limits total lift using the wing coefficient limit divided by (1 − f) and a tail coefficient limit of 1.1 scaled by tail area and load fraction. A preliminary skin adjustment adds 0.0035 × (non-detail triangle surface area − 2S) / S to the entered zero-lift drag coefficient. Surfaces include internal overlaps and can be open. These are uncalibrated proxies. The flight model does not solve flow, six-axis stability, control authority, structural integrity or propulsion placement. A successful numerical run cannot establish airworthiness.
+
+### Reproducible comparison
+
+Start with Touring, 930 kg, 3,130 m MSL and 56 m/s. Select Wing, change Scale X to 1.2 and then Translation Y to −0.52 m. These are model outputs rounded for display.
+
+| Applied geometry | Area (m²) | Span (m) | Estimated stall (m/s) | Trim power |
+|---|---:|---:|---:|---:|
+| Starter | 16.42 | 11.20 | 27.89 | 50.73% |
+| Wider wing | 19.71 | 13.44 | 25.46 | 54.96% |
+| Wider wing moved aft | 19.71 | 13.44 | 27.06 | 57.52% |
+
+Run `node assembly.test.cjs` for the numerical comparison, overlap, transform and invalid-input checks. The projected-area and trim tests establish internal consistency. They do not measure agreement with a real airframe.

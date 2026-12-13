@@ -15,13 +15,15 @@ function csvText(data){
 function desk(next){
   if(next!=='fly')setRunning(false)
   mode=next
-  $('sim').hidden=!['model','fly'].includes(mode)
-  $('bench').hidden=!$('sim').hidden
+  $('sim').hidden=mode!=='fly'
+  $('designer').hidden=mode!=='model'
+  if(mode==='model'&&ready)requestAnimationFrame(()=>Designer.open())
+  $('bench').hidden=mode==='model'||mode==='fly'
   for(const k of ['power','code'])$(k+'Desk').hidden=k!==next
   for(const k of ['model','fly','power','code'])$(k+'Tab').setAttribute('aria-pressed',k===mode)
   document.body.classList.toggle('model',mode==='model')
-  $('purpose').textContent={fly:'Fly the design and compare recorded runs.',model:'Shape the aircraft. Apply changes to test them in flight.',power:'Size the accessory supply and test monitor logic against the run.',code:'Turn recorded signals into new measurements.'}[mode]
-  $('scope').textContent=mode==='fly'?'LOCAL PROJECT':rows.length+(rows.length===1?' FLIGHT SAMPLE':' FLIGHT SAMPLES')
+  $('purpose').textContent={fly:'Fly the design and compare recorded runs.',model:'Aircraft assembly',power:'Size the accessory supply and test monitor logic against the run.',code:'Turn recorded signals into new measurements.'}[mode]
+  $('scope').textContent=mode==='model'?'X RIGHT   /   Y FORWARD   /   Z UP':mode==='fly'?'LOCAL PROJECT':rows.length+(rows.length===1?' FLIGHT SAMPLE':' FLIGHT SAMPLES')
   if(mode==='power')testPower()
   if(mode==='code')loadSource()
   if(!$('sim').hidden)requestAnimationFrame(()=>{previewSettings();dirty=true})
@@ -42,10 +44,11 @@ $('firmware').value=Compute.firmware
 $('editor').value=Compute.script
 function projectState(){
   scripts[sourceIndex]=$('editor').value
-  return {name:$('projectName').value,bus:busValues(),monitor:$('firmware').value,scripts,draft:Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value]))}
+  return {design:Designer.save(),name:$('projectName').value,bus:busValues(),monitor:$('firmware').value,scripts,draft:Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value]))}
 }
 function validateProject(raw){
   if(raw==null)return {name:'Imported flight',monitor:Compute.firmware,bus:Compute.defaults,scripts:[Compute.script,'','']}
+  if(raw.design)Designer.validate(raw.design)
   const {name,bus,monitor,scripts,draft}=raw
   if(typeof name!=='string'||name.length>60||!Array.isArray(scripts)||scripts.length!==3||
     [monitor,...scripts].some(v=>typeof v!=='string'||v.length>4096))throw Error('Invalid project source')
@@ -54,31 +57,10 @@ function validateProject(raw){
   return raw
 }
 function restoreProject(data){
+  Designer.restore(data.design)
   $('projectName').value=data.name;setBus(data.bus);$('firmware').value=data.monitor
   scripts.splice(0,3,...data.scripts);$('dataset').selectedIndex=sourceIndex=0;$('editor').value=scripts[0]
   $('dataset').options.length=2;external=null
-  for(const input of $('parts').querySelectorAll('input'))input.checked=true
-  cad.hidden.clear();cad.explode=false;$('explode').textContent='Explode'
-}
-Airframe.parts.forEach((name,i)=>{
-  const box=add(add($('parts'),'label',name),'input')
-  box.type='checkbox';box.checked=true
-  box.onchange=()=>{if(box.checked)cad.hidden.delete(i);else cad.hidden.add(i);dirty=true}
-})
-for(const [id,a,b] of [['iso',2.48,.58],['plan',0,Math.PI/2],['front',Math.PI,0],['side',Math.PI/2,0]]){
-  $(id).onclick=()=>{orbit=a;elev=b;zoom=1;cad.ortho=id!=='iso';dirty=true}
-}
-$('explode').onclick=()=>{cad.explode=!cad.explode;$('explode').textContent=cad.explode?'Assemble':'Explode';dirty=true}
-$('drawing').onclick=()=>{
-  try{
-    const d=read(),lines=[0,'SECTION',2,'HEADER',9,'$INSUNITS',70,4,0,'ENDSEC',0,'SECTION',2,'ENTITIES']
-    for(const sign of [-1,1]){
-      const x=sign*d.span/2,y=-Math.abs(x)*Math.tan(d.sweep*rad)
-      const ring=[[0,0],[x,y],[x,y-d.root*d.taper],[0,-d.root],[0,0]]
-      for(let i=1;i<ring.length;i++)lines.push(0,'LINE',8,'WING',10,1000*ring[i-1][0],20,1000*ring[i-1][1],11,1000*ring[i][0],21,1000*ring[i][1])
-    }
-    downloadText('wing-plan-mm.dxf',[...lines,0,'ENDSEC',0,'EOF'].join('\r\n')+'\r\n')
-  }catch(err){$('error').textContent=err.message}
 }
 function metrics(id,items){
   $(id).replaceChildren()

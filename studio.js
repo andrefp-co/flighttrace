@@ -4,9 +4,8 @@ const {rad,clamp}=Aero
 const presets=[Aero.defaults,{mass:520,span:9.1,root:1.51,taper:.75,power:80,speed:45},{mass:670,span:17.6,root:1.34,taper:.35,power:70,cd0:.019,e:.9,speed:39}]
 const inputs={},levers={},held=new Set()
 const channels={h:'Altitude · m',v:'Airspeed · m/s',climb:'Climb · m/s',n:'Load · g',q:'Dynamic pressure · Pa',lift:'Lift · N',drag:'Drag · N',cl:'Lift coefficient',cd:'Drag coefficient',thrust:'Thrust · N',alpha:'Angle of attack · °',bank:'Bank · °',agl:'Clearance · m'}
-let p,rows=[],pin=null,index=0,s,commands={},faces,preview,view=0,running=false,ready=false,dirty=true,hud=true
+let cameraCenter,p,rows=[],pin=null,index=0,s,commands={},faces,preview,view=0,running=false,ready=false,dirty=true,hud=true
 let replay=false,orbit=.49,elev=.24,zoom=1,drag=null,tick=0,last=0,elapsed=0
-const cad={hidden:new Set(),explode:false,ortho:false,cad:true}
 const fields=[
   ['Airframe',['mass','Mass · kg'],['span','Span · m'],['root','Root chord · m'],['taper','Taper ratio'],['sweep','LE sweep · °']],
   ['Surface geometry',['dihedral','Dihedral · °'],['thickness','Thickness · %'],['tailSpan','Tail span · m']],
@@ -54,17 +53,24 @@ function canvas(id){
   ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h)
   return [ctx,w,h]
 }
-function read(){return Aero.check(Object.fromEntries(Object.keys(inputs).map(k=>[k,inputs[k].valueAsNumber])))}
+function read(){
+  const a=Aero.check(Object.fromEntries(Object.keys(inputs).map(k=>[k,inputs[k].valueAsNumber])))
+  if(p?.assembly&&$('preset').selectedIndex===3){
+    const metrics=Assembly.measure(Assembly.build(p.assembly,a))
+    a.geometry=Assembly.solve(metrics,a);a.assembly=p.assembly;a.mass=metrics.mass
+  }
+  return a
+}
 function populate(a){
   for(const k in inputs)inputs[k].value=a[k]
   previewSettings()
 }
 function previewSettings(){
   try{
-    const a=read(),d=Aero.design(a),t=Aero.trim(a);$('preset').value=Object.keys(inputs).every(k=>a[k]===Aero.defaults[k])?$('preset').options[0].value:$('preset').value
-    preview=Airframe.mesh(a);$('dimensions').textContent='Span '+a.span.toFixed(2)+' m   /   Root '+a.root.toFixed(2)+' m   /   Tip '+(a.root*a.taper).toFixed(2)+' m   /   Wing loading '+d.loading.toFixed(1)+' N/m²'
+    const a=read(),d=Aero.design(a),t=Aero.trim(a);$('preset').value=!a.assembly&&Object.keys(inputs).every(k=>a[k]===Aero.defaults[k])?$('preset').options[0].value:$('preset').value
+    preview=a.assembly?Assembly.build(a.assembly,a).faces:Airframe.mesh(a)
     const [ctx,w,h]=canvas('blueprint')
-    Airframe.draw(ctx,preview,w/2,h*.54,Math.min(w*.86/a.span,h/8),0,Math.PI/2)
+    Airframe.draw(ctx,preview,w/2,h*.54,Math.min(w*.86/(a.geometry?.span||a.span),h/8),0,Math.PI/2,0,0,{center:a.assembly?Assembly.bounds(preview).center:null,ortho:true})
     $('spec').replaceChildren()
     for(const [label,value] of [['Area · m²',d.area],['Aspect',d.ar],['Peak L/D',d.ld]])add(add($('spec'),'span',label),'b',value.toFixed(2))
     $('error').textContent=t.ok?'':'Level trim unavailable. Check speed, mass and power.'
@@ -87,7 +93,11 @@ function seek(i){
 function launch(a,record){
   const initial=Aero.start(a)
   if(Scenery.ground(initial)>=initial.h)throw Error('Initial altitude is below terrain.')
-  p={...a};faces=Airframe.mesh(p);rows=record||[capture(initial)]
+  $('editActive').hidden=!a.assembly
+  $('settings').children[0].hidden=$('settings').children[1].hidden=!!a.assembly
+  $('preset').options[3].textContent=a.assembly?'CAD assembly · '+a.assembly.length+' parts':'Custom aircraft'
+  p={...a};faces=p.assembly?Assembly.build(p.assembly,p).faces:Airframe.mesh(p);rows=record||[capture(initial)]
+  cameraCenter=p.assembly?Assembly.bounds(faces).center:null
   seek(record?record.length-1:0);$('error').textContent=''
 }
 function apply(){
@@ -126,7 +136,6 @@ function trim(){
 }
 function setView(i){
   if(typeof desk==='function')desk(i===3?'model':'fly')
-  cad.ortho=false
   if(i>=3)setRunning(false)
   view=i;orbit=i===3?2.48:i===0?.49:0;elev=i===3?.58:.24;zoom=1;dirty=true
   Array.from($('views').children).forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
@@ -257,25 +266,7 @@ function render(){
   $('coords').textContent=view>=3?'':lat.toFixed(4)+'° N   '+Math.abs(lon).toFixed(4)+'° W'
   $('tag').textContent=['TETON RANGE  /  WY','FLIGHT PATH','GROUND TRACK','CONCEPT SURFACE','LEVEL FLIGHT  /  LIFT TO DRAG'][view]
   $('hint').textContent=['Drag to orbit  ·  Scroll to zoom','T  Level trim   /   W S  Power','North up  ·  Scroll to zoom','Preview  /  Drag to orbit  ·  Scroll to zoom',''][view]
-  if(view===3){
-    const bg=c.createRadialGradient(w*.5,h*.42,0,w*.5,h*.4,w*.69)
-    bg.addColorStop(0,'#3e3e3e');bg.addColorStop(1,'#131313');c.fillStyle=bg;c.fillRect(0,0,w,h)
-    c.fillStyle='#ffffff19'
-    for(let i=0;i<w;i+=24)for(let j=0;j<h;j+=24)c.fillRect(i,j,1.3,1.3)
-    const span=clamp(+inputs.span.value||11,7,19)
-    const scale=zoom*Math.min(w*.8/span,h/11)*(cad.explode?.74:1)
-    Airframe.draw(c,preview,w/2,h*.5,scale,orbit,elev,0,0,cad)
-    if(cad.ortho&&orbit===0&&elev===Math.PI/2&&!cad.explode&&!cad.hidden.has(2)){
-      const y=h/2-3.24*scale,l=w/2-span*scale/2,r=w-l
-      const tipY=h/2-(1.05-span/2*Math.tan(+inputs.sweep.value*rad))*scale
-      c.strokeStyle='#bbb';c.lineWidth=1;c.fillStyle='#eee';c.font='12px monospace';c.textAlign='center'
-      c.beginPath();c.moveTo(l,y);c.lineTo(r,y)
-      for(const x of [l,r]){
-        c.moveTo(x,y-7);c.lineTo(x,tipY-5);c.moveTo(x-4,y+4);c.lineTo(x+4,y-4)
-      }
-      c.stroke();c.fillText((span*1000).toFixed(1)+' mm',w/2,y-8)
-    }
-  }else if(view===4){
+  if(view===4){
     const curve=Aero.polar(p),best=curve.reduce((a,b)=>a.ld>b.ld?a:b)
     const lines=[curve]
     if(pin)lines.push(Aero.polar(pin.p))
@@ -284,7 +275,7 @@ function render(){
   }else if(view===2)Scenery.plan(c,w,h,s,rows.slice(0,index+1),zoom)
   else{
     Scenery.landscape(c,w,h,s,s.psi+orbit,view===1?Math.tan(s.gamma):-elev*.76)
-    if(view===0)Airframe.draw(c,faces,w/2,h*.59,Math.min(w*.55/p.span,h*.128)*zoom,orbit,elev,s.bank*rad,s.gamma+s.alpha*rad,{phase:s.t*44})
+    if(view===0)Airframe.draw(c,faces,w/2,h*.59,Math.min(w*.55/(p.geometry?.span||p.span),h*.128)*zoom,orbit,elev,s.bank*rad,s.gamma+s.alpha*rad,{phase:s.t*44,center:cameraCenter})
     if(hud)instrument(c,w,h)
   }
   $('alert').textContent=boundary?'Terrain boundary':Aero.stop(s,Scenery.ground(s))||(s.t>=1800?'30 minute limit':a.stall?'Beyond peak lift':'')
@@ -321,6 +312,10 @@ function pack(run){
 }
 function unpack(run){
   const params={...Aero.defaults,...Object.fromEntries(Object.keys(inputs).filter(k=>Object.hasOwn(run.p,k)).map(k=>[k,run.p[k]]))}
+  if(run.p.assembly){
+    params.assembly=Assembly.check(run.p.assembly)
+    params.geometry=Assembly.solve(Assembly.measure(Assembly.build(params.assembly,params)),params)
+  }
   Aero.start(params)
   if(!Array.isArray(run.rows)||!run.rows.length||run.rows.length>20000)throw Error('Invalid run length')
   const clean=pack(run).rows
@@ -339,7 +334,7 @@ $('file').onchange=async e=>{
   if(!file)return
   e.target.value=''
   try{
-    if(file.size>16000000)throw Error('Project too large')
+    if(file.size>64000000)throw Error('Project too large')
     const data=JSON.parse(await file.text())
     if(data.version!=='SWORT-1')throw Error('Expected a FlightTrace project')
     const run=unpack(data),base=data.pin?unpack(data.pin):null
@@ -367,5 +362,5 @@ option('Performance   /   Speed sweep CSV','performance.csv','text/csv',()=>['ta
 populate(Aero.defaults)
 $('alert').textContent='Loading elevation grid'
 Scenery.load().then(()=>{
-  ready=true;launch(Aero.defaults);if(location.hash==='#bus-study')busStudy();requestAnimationFrame(loop)
+  ready=true;launch(Aero.defaults);if(location.hash==='#bus-study')busStudy();else if(location.hash==='#cad'||mode==='model')setView(3);requestAnimationFrame(loop)
 }).catch(err=>{$('alert').textContent='Terrain unavailable. Reload the page.';console.error(err)})

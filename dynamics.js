@@ -11,6 +11,10 @@ const Aero=(()=>{
     return p
   }
   function design(p){
+    if(p.geometry){
+      const {area,span,k,cd0}=p.geometry,ar=span**2/area
+      return {area,ar,k,slope:2*Math.PI/(1+2/(p.e*ar)),loading:p.mass*g/area,ld:1/(2*Math.sqrt(k*cd0))}
+    }
     const area=p.span*p.root*(1+p.taper)/2,ar=p.span**2/area,k=1/(Math.PI*p.e*ar)
     return {area,ar,k,slope:2*Math.PI/(1+2/(p.e*ar)),loading:p.mass*g/area,ld:1/(2*Math.sqrt(k*p.cd0))}
   }
@@ -19,9 +23,9 @@ const Aero=(()=>{
     const {area,k,slope}=design(p),rho=density(h),q=.5*rho*v*v
     const cl=p.mass*g/(q*area*Math.cos(bank*rad))
     const alpha=(cl-.2)/slope/rad
-    const throttle=q*area*(p.cd0+k*cl*cl)*v/(800*p.power)
-    const stall=Math.sqrt(2*p.mass*g/(rho*area*p.clmax*Math.cos(bank*rad)))
-    return {alpha,throttle,stall,ok:cl<=p.clmax&&throttle<=1&&alpha<=23&&alpha>=-7}
+    const throttle=q*area*((p.geometry?.cd0??p.cd0)+k*cl*cl)*v/(800*p.power)
+    const stall=Math.sqrt(2*p.mass*g/(rho*area*(p.geometry?.max??p.clmax)*Math.cos(bank*rad)))
+    return {alpha,throttle,stall,ok:cl<=(p.geometry?.max??p.clmax)&&throttle<=1&&alpha<=23&&alpha>=-7}
   }
   function start(p){
     check(p)
@@ -31,9 +35,9 @@ const Aero=(()=>{
   }
   function loads(p,s){
     const {area,k,slope}=design(p),rho=density(s.h),q=.5*rho*s.v*s.v
-    const linear=.2+slope*s.alpha*rad,excess=Math.max(0,linear-p.clmax)
-    const cl=Math.min(linear,p.clmax)*Math.exp(-excess*.75)
-    const cd=p.cd0+k*cl*cl+.4*excess
+    const linear=.2+slope*s.alpha*rad,excess=Math.max(0,linear-(p.geometry?.max??p.clmax))
+    const cl=Math.min(linear,(p.geometry?.max??p.clmax))*Math.exp(-excess*.75)
+    const cd=(p.geometry?.cd0??p.cd0)+k*cl*cl+.4*excess
     const lift=q*area*cl,drag=q*area*cd,thrust=800*p.power*s.throttle/Math.max(15,s.v)
     return {rho,q,cl,cd,lift,drag,thrust,n:lift/(p.mass*g),climb:s.v*Math.sin(s.gamma),stall:excess>0}
   }

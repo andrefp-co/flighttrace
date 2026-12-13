@@ -6,6 +6,9 @@ const Airframe=(()=>{
   const sub=(a,b)=>a.map((x,i)=>x-b[i])
   const cross=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x]
   const unit=a=>{const l=Math.hypot(...a)||1;return a.map(x=>x/l)}
+  const stations=[[-4.38,.008,.02,.36],[-4.24,.09,.115,.35],[-3.65,.16,.19,.29],[-2.65,.245,.26,.20],
+      [-1.72,.36,.37,.12],[-1,.49,.46,.085],[-.45,.556,.513,.04],[.25,.58,.55,.01],[1,.558,.54,0],
+      [1.55,.51,.50,0],[1.59,.507,.494,0],[2.04,.48,.45,0],[2.29,.446,.41,.01],[2.4,.385,.36,.015],[2.44,.18,.18,.01]]
   function mesh(p){
     const faces=[]
     let part=0
@@ -28,10 +31,21 @@ const Airframe=(()=>{
         return [r*cos(t),y,z+h*sin(t)]
       })),paint,true)
     }
-    tube([[-4.38,.008,.02,.36],[-4.24,.09,.115,.35],[-3.65,.16,.19,.29],[-2.65,.245,.26,.20],
-      [-1.72,.36,.37,.12],[-1,.49,.46,.085],[-.45,.556,.513,.04],[.25,.58,.55,.01],[1,.558,.54,0],
-      [1.55,.51,.50,0],[1.59,.507,.494,0],[2.04,.48,.45,0],[2.29,.446,.41,.01],[2.4,.385,.36,.015],[2.44,.18,.18,.01]],
+    tube(p.stations||stations,
       (i,j)=>i===9?85:i===12&&(j===1||j===18||j===19||j===0)?20:[0,19,39,20].includes(j)&&i<12?32:[37,22].includes(j)&&i<12?75:j>20?163:231)
+    // Twin recessed cowl openings, with a dark lip and inset face.
+    if(!p.stations)for(const sign of [-1,1]){
+      const rim=[[2.335,1.12],[2.41,1.04],[2.422,.86],[2.42,.01]]
+      patch(rim.map(([y,r])=>Array.from({length:18},(_,i)=>{
+        const t=2*Math.PI*i/18
+        return [sign*(.286+.084*r*cos(t)),y-.02*cos(t),.105+.068*r*sin(t)]
+      })),i=>[183,73,13][i],true)
+      for(const y of [1.68,1.79,1.90,2.01]){
+        patch([0,.024].map(z=>[0,.045,.18,.21].map(v=>[
+          sign*(.53-.07*(y-1.6)-.24*v*v*4),y+z+.25*v,.09+v
+        ])),()=>46)
+      }
+    }
     part=1
     tube([[-1.48,.04,.03,.51],[-1.24,.225,.115,.508],[-.85,.35,.235,.49],[-.36,.42,.346,.485],
       [-.31,.427,.355,.485],[.12,.46,.42,.47],[.45,.46,.435,.465],[.49,.46,.433,.465],
@@ -54,7 +68,7 @@ const Airframe=(()=>{
           surfaces.push(surface)
           patch(surface,(i,j)=>{
             if(j===9||((i===4||i===6||i===12)&&j>9))return 86
-            if(id===4)return i>9||i===8?32:221
+            if(id===4)return i>9||i===8?32:j>9?170:221
             if(id===2&&(i===8||i===10||i>=13))return 35
             return j>9?196:228
           })
@@ -78,7 +92,7 @@ const Airframe=(()=>{
   }
 
   // Subpixel sampling and per-pixel depth keep intersecting surfaces correctly occluded.
-  let buffer,pixels,depth,raw
+  let buffer,pixels,depth,raw,ids
   function draw(ctx,faces,cx,cy,scale,az,el,bank=0,pitch=0,options={}){
     const w=ctx.canvas.clientWidth,h=ctx.canvas.clientHeight
     if(!w||!h||!faces)return
@@ -88,9 +102,9 @@ const Airframe=(()=>{
     const b=buffer.getContext('2d')
     if(buffer.width!==W||buffer.height!==H||!pixels){
       buffer.width=W;buffer.height=H
-      pixels=b.createImageData(W,H);depth=new Float32Array(W*H);raw=new Uint32Array(pixels.data.buffer)
+      pixels=b.createImageData(W,H);depth=new Float32Array(W*H);ids=new Uint16Array(W*H);raw=new Uint32Array(pixels.data.buffer)
     }
-    raw.fill(0);depth.fill(Infinity)
+    raw.fill(0);ids.fill(0);depth.fill(Infinity)
     const cb=cos(bank),sb=sin(bank),cp=cos(pitch),sp=sin(pitch),ca=cos(az),sa=sin(az),ce=cos(el),se=sin(el)
     const spn=sin(options.phase||0),cpn=cos(options.phase||0)
     function rotate([x,y,z],prop){
@@ -99,7 +113,7 @@ const Airframe=(()=>{
       const u=y*cp-b*sp,v=y*sp+b*cp,d=u*ca+a*sa
       return [a*ca-u*sa,d*se+v*ce,d*ce-v*se]
     }
-    function triangle(A,B,C){
+    function triangle(A,B,C,id){
       const [ax,ay,az,al]=A,[bx,by,bz,bl]=B,[cx,cy,cz,cl]=C
       const minX=Math.max(0,Math.ceil(Math.min(ax,bx,cx))),maxX=Math.min(W-1,Math.floor(Math.max(ax,bx,cx)))
       const minY=Math.max(0,Math.ceil(Math.min(ay,by,cy))),maxY=Math.min(H-1,Math.floor(Math.max(ay,by,cy)))
@@ -112,7 +126,7 @@ const Airframe=(()=>{
           if(u<-.00001||v<-.00001||u+v>1.00001)continue
           const i=y*W+x,z=az+u*(bz-az)+v*(cz-az)
           if(z>=depth[i])continue
-          depth[i]=z
+          depth[i]=z;ids[i]=id+1
           const value=Math.min(255,Math.max(0,al+u*(bl-al)+v*(cl-al)))|0
           raw[i]=0xff000000|value*65793
         }
@@ -120,43 +134,67 @@ const Airframe=(()=>{
     }
     const projected=new Map(),normal=new Map()
     for(const f of faces){
-      if(options.hidden?.has(f.part))continue
+      const id=f.id??f.part
+      if(options.hidden?.has(id))continue
       const q=[]
       for(let i=0;i<4;i++){
         const v=f.v[i],n=f.n[i]
         let point=projected.get(v),light=normal.get(n)
         if(!point){
-          const shift=options.explode?[[0,0,0],[0,0,1.15],[Math.sign(v[0]||f.v[1][0])*1.13,0,-.55],[0,-1,-.6],[0,-1,1.1],[0,1.1,0]][f.part]:null
-          const [x,y,z]=rotate(shift?v.map((a,j)=>a+shift[j]):v,f.part===5)
-          const k=scale*factor/(options.ortho?1:1+z*.027)
+          const shift=options.explode?[[0,0,0],[0,0,1.15],[Math.sign(v[0]||f.v[1][0])*1.13,0,-.55],[0,-1,-.6],[0,-1,1.1],[0,1.1,0]][f.part]||[0,0,.5]:null
+          let rel=options.center?v.map((a,j)=>a-options.center[j]):v
+          if(f.spin&&options.phase){
+            const [px,,pz]=f.spin
+            const x=v[0]-px,z=v[2]-pz
+            rel=[rel[0]-x+x*cpn-z*spn,rel[1],rel[2]-z+z*cpn+x*spn]
+          }
+          const [x,y,z]=rotate(shift?rel.map((a,j)=>a+shift[j]):rel,f.part===5&&f.id==null)
+          const k=scale*factor/(options.ortho?1:Math.max(.35,1+z*(options.perspective??.027)))
           point=[cx*factor+x*k,cy*factor-y*k,z];projected.set(v,point)
         }
         if(!light){
-          let [x,y,z]=rotate(n,f.part===5)
+          let [x,y,z]=rotate(n,f.part===5&&(f.id==null||f.spin))
           if(z>0){x=-x;y=-y;z=-z}
           const sun=Math.max(0,-.42*x+.77*y-.48*z)
           const glint=Math.pow(Math.max(0,-.25*x+.45*y-.857*z),42)
-          const env=Math.tanh(14*(-2*y*z-.17))
-          light=[.42+.57*sun+.09*y,glint*78,35+env*22+60*(1+z)**3+glint*180]
+          const reflection=-2*y*z,env=Math.tanh(14*(reflection-.17))
+          const strip=80*Math.exp(-Math.pow((reflection-.64)*16,2))*Math.max(0,.6-x)
+          const rim=24*(1+z)**3
+          light=[.38+.6*sun+.12*y,glint*84+rim+strip*.22,46+env*29+rim*2+glint*180+strip]
           normal.set(n,light)
         }
         q.push([...point,f.color<0?light[2]:f.color*light[0]+light[1]])
       }
-      triangle(q[0],q[1],q[2]);triangle(q[0],q[2],q[3])
+      triangle(q[0],q[1],q[2],id);triangle(q[0],q[2],q[3],id)
+    }
+    if(options.pick){
+      const selected=options.selected+1
+      for(let i=W;i<raw.length-W;i++){
+        const id=ids[i]
+        if(!id)continue
+        const edge=ids[i-1]!==id||ids[i+1]!==id||ids[i-W]!==id||ids[i+W]!==id
+        const val=raw[i]&255
+        if(id===selected&&edge)raw[i]=0xffffffff
+        else if(edge)raw[i]=0xff000000|(val*.56|0)*65793
+        else if(depth[i]-Math.min(depth[i-1],depth[i+1],depth[i-W],depth[i+W])>3/scale)
+          raw[i]=0xff000000|(val*.68|0)*65793
+      }
+      options.pick(ids.slice(),W,H)
     }
     b.putImageData(pixels,0,0)
-    ctx.save();ctx.imageSmoothingQuality='high';ctx.drawImage(buffer,0,0,w,h);ctx.restore()
+    ctx.save();ctx.imageSmoothingQuality='high';if(options.shadow){ctx.shadowColor='#0009';ctx.shadowBlur=24;ctx.shadowOffsetY=26}ctx.drawImage(buffer,0,0,w,h);ctx.restore()
   }
   function obj(faces){
     let n=1,lines=['# SWORT concept surface, metres. X right, Y forward, Z up.']
     let active=-1
-    for(const {part,v} of faces){
-      if(active!==part){active=part;lines.push("g "+parts[part])}
-      for(const p of v)lines.push('v '+p.join(' '))
-      lines.push('f '+v.map(()=>n++).join(' '))
+    for(const {part,v,id,label} of faces){
+      if(active!==(id??part)){active=id??part;lines.push("g "+(label||parts[part]).replace(/[^a-z0-9_-]/gi,'_'))}
+      const poly=v[2]===v[3]?v.slice(0,3):v
+      for(const p of poly)lines.push('v '+p.join(' '))
+      lines.push('f '+poly.map(()=>n++).join(' '))
     }
     return lines.join('\n')
   }
-  return {mesh,draw,obj,parts}
+  return {mesh,draw,obj,parts,stations}
 })()
 if(typeof module!=='undefined')module.exports=Airframe

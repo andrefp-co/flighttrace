@@ -5,8 +5,8 @@
 <meta name="description" content="Design a light aircraft, simulate a flight, test accessory power and analyze real PX4 telemetry in one local project.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
 <title>SWORT FlightTrace | Aircraft engineering studio</title>
-<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="studio.css?v=15">
-</head>
+<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="studio.css?v=18">
+<link rel="stylesheet" href="designer.css"></head>
 <body>
 <header>
 <a class="logo" href="./"><img src="favicon.svg" width="33" alt="">SWORT</a><span class="product">FlightTrace</span>
@@ -56,25 +56,56 @@ speed_kmh = v * 3.6</pre>
 <p>Press Ctrl + Enter or ⌘ + Enter to run. This numeric language runs locally. It accepts neither MATLAB files nor arbitrary C++.</p><p>Project JSON keeps the scripts. Reopen external telemetry separately.</p></div>
 </div>
 </div>
+<div id="designer" hidden>
+<div id="ribbon">
+<button id="blank">＋ New</button><button id="factory">Touring</button><button id="fromFlight">From flight</button>
+<button id="stepIn">Import STEP</button><input type="file" hidden id="stepFile" accept=".stp,.step"><button id="sketch">Sketch</button>
+<i></i><button id="undoCAD" title="Undo (Ctrl Z)">↶</button><button id="redoCAD" title="Redo (Ctrl Shift Z)">↷</button>
+<i></i><button id="moveCAD" aria-pressed="true">Move</button><button id="orbitCAD">Orbit</button><select id="axis" aria-label="Drag constraint"><option>Free</option><option>X</option><option>Y</option><option>Z</option></select>
+<select id="snap" aria-label="Snap increment"><option value="0">No snap</option><option value=".01" selected>10 mm</option><option value=".1">100 mm</option><option value=".5">500 mm</option></select>
+<span class="flexCAD"></span><button id="wingDxf">DXF ↓</button><button id="surface">OBJ ↓</button><button id="send" class="white">Test in flight →</button>
+</div>
+<div class="board">
+<div class="cadrail tree">
+<div class="cadhead">Assembly <output id="count"></output></div>
+<div id="nodes"></div>
+<div class="cadhead">Add component</div><div id="library"></div>
+<details><summary>Flight conditions</summary><div id="conditions"></div></details>
+<details><summary>Model assumptions</summary><p>Wing and tail areas use the top projection. Assign roles and masses to STEP bodies. Detail parts contribute mass only. Eye controls affect the view only. Deleting a part removes its contribution.</p><a href="https://github.com/andrefp-co/flighttrace/blob/main/STUDIO.md#assembly-editor" target="_blank" rel="noopener">Read equations ↗</a></details>
+</div>
+<div id="viewport">
+<canvas id="scene" aria-label="Aircraft assembly. Drag a part to move it. Drag empty space to orbit."></canvas>
+<div id="camera"><button>ISO</button><button>Top</button><button>Front</button><button>Side</button><button>Fit</button><button id="spread">Explode</button></div>
+<div id="scaleMark"></div><div id="empty">Start with a component or import STEP</div>
+<div id="drawTools" hidden><button id="extrude" class="white">Finish extrusion</button><button id="removeVertex">Back</button><button id="cancelDraw">Cancel</button></div>
+</div>
+<div class="cadrail inspector">
+<div class="cadhead">Properties<span id="kind"></span></div>
+<div id="properties"></div>
+<div id="editActions"><button id="duplicate">Duplicate</button><button id="mirror">Mirror X</button><button id="deleteCAD">Delete</button></div>
+</div>
+</div>
+<div id="cadMessage" role="status"></div>
+<div id="geometry"></div>
+</div>
 <main id="sim">
 <aside>
 <div class="title"><h1>Aircraft</h1><button id="study">Trade study</button><button id="restore" title="Restore factory settings">Reset</button></div>
 <select aria-label="Aircraft preset" id="preset"><option>01 &nbsp; Touring single</option><option>02 &nbsp; Light sport</option><option>03 &nbsp; Motor glider</option><option disabled>Custom aircraft</option></select>
 <canvas id="blueprint" aria-label="Aircraft geometry preview"></canvas>
 <div id="spec"></div>
-<details class="cadOnly" open><summary>Assembly visibility</summary><div id="parts"></div></details><div id="settings"></div>
+<button id="editActive" hidden>Open assembly in CAD</button><div id="settings"></div>
 <div class="apply"><p id="error" role="status"></p><button class="white" id="apply">Apply &amp; restart</button></div>
 </aside>
 <article>
 <div class="top"><div class="views" id="views"><button aria-pressed="true">Chase</button><button>Forward</button><button>Map</button><button>Design</button><button>Performance</button></div>
 <div class="right"><button id="hud" aria-pressed="true">HUD</button><button id="full" aria-label="Fullscreen">⛶</button></div></div>
-<div class="cadOnly cadtools"><button id="iso">Isometric</button><button id="plan">Top</button><button id="side">Side</button><button id="front">Front</button><button id="explode">Explode</button><button id="drawing">Planform DXF ↓</button></div>
 <div class="stage" id="stage">
 <canvas id="display" aria-label="Flight viewport, drag to rotate and use the wheel to zoom"></canvas>
 <div class="tag" id="tag">TETON RANGE &nbsp; / &nbsp; WY</div><div class="tag" id="coords"></div>
 <div id="alert" role="status"></div><div class="tag" id="hint"></div>
 </div>
-<div class="cadOnly" id="dimensions"></div><div class="transport"><button id="play" class="white">▷ Fly</button><button id="restart" title="Restart flight" aria-label="Restart flight">↺</button>
+<div class="transport"><button id="play" class="white">▷ Fly</button><button id="restart" title="Restart flight" aria-label="Restart flight">↺</button>
 <output id="clock">00:00.0</output><input type="range" id="time" aria-label="Replay time" min="0" max="0" step="1" value="0">
 <select id="rate" aria-label="Time scale"><option>0.5×</option><option selected>1×</option><option>2×</option><option>5×</option><option>10×</option></select>
 <button id="replay">Replay</button><button id="batch">+60 s</button><button id="pin">Pin run</button></div>
@@ -94,12 +125,12 @@ speed_kmh = v * 3.6</pre>
 <p id="studyNote" role="status"></p>
 <div class="table"><table><thead><tr><th>Input</th><th>Area m²</th><th>Stall m/s</th><th>Peak L/D</th><th>Power %</th><th>Level trim</th></tr></thead><tbody id="cases"></tbody></table></div>
 <button id="saveStudy">Download study CSV</button></dialog>
-<dialog id="guide"><form method="dialog"><button>Close</button></form><h2>Project workflow</h2><p>Start with an example flight or edit the aircraft in CAD. Apply the design, record a flight, then inspect the accessory bus in Electrical or calculate new channels in Code. Export a source ZIP for the geometry, telemetry and a runnable C++ monitor test.</p><h2>Flight controls</h2>
+<dialog id="guide"><form method="dialog"><button>Close</button></form><h2>Project workflow</h2><p>In CAD, select New to start empty or From flight to load the current design. Drag a part to translate, drag space to orbit, and use X, Y or Z to lock an axis. Sketch a convex polygon in Top view to extrude a solid-looking surface. Assign a wing role and enter component masses. STEP loads a verified Open Cascade kernel online and parses the file locally. Apply the design, record a flight, then inspect the accessory bus in Electrical or calculate new channels in Code. Export a source ZIP for the geometry, telemetry and a runnable C++ monitor test.</p><h2>Flight controls</h2>
 <p>Start in level cruise over Wyoming. Press <kbd>Space</kbd> to fly or pause. Hold <kbd>←</kbd> <kbd>→</kbd> to set bank, <kbd>↑</kbd> <kbd>↓</kbd> to increase or decrease angle of attack, and <kbd>W</kbd> <kbd>S</kbd> for power. Commands persist when released. <kbd>T</kbd> selects level trim for the current speed and altitude. Bank trim targets the selected bank. Neither trim button holds altitude automatically.</p>
 <p>Drag in Chase or Design to orbit, scroll to zoom. In Map, scroll to change scale. Double-click to reset the camera. Forward looks along the flight path.</p>
 <p>Use +60 s for a fast run. Replay plays recorded states without changing the run. Scrub to review or fly from an earlier frame to replace the rest. Pin a run before changing the aircraft to overlay its history and performance. Export a project to preserve both runs.</p>
 <p>Coordinated point-mass dynamics with an illustrative stall curve. Ground contact ends the run. No runway, systems or certified aircraft model. Terrain courtesy of Mapzen and USGS. For educational comparisons only.</p></dialog>
-<dialog id="files"><form method="dialog"><button>Close</button></form><h2>Export</h2><p>Project JSON includes the applied run, editor settings, electrical model and code. Geometry and flight exports use the applied aircraft.</p>
+<dialog id="files"><form method="dialog"><button>Close</button></form><h2>Export</h2><p>Save JSON to preserve CAD edits. Project JSON includes the applied run, editor settings, electrical model and code. Geometry and flight exports use the applied aircraft.</p>
 <div id="formats"></div></dialog>
-<script src="engine.js"></script><script src="fixture.js"></script><script src="compute.js"></script><script src="dynamics.js?v=15"></script><script src="airframe.js?v=15"></script><script src="tetons.js"></script><script src="scenery.js"></script><script src="studio.js?v=15"></script><script src="study.js?v=15"></script><script src="workbench.js"></script><script src="bundle.js"></script>
-</body></html>
+<script src="engine.js"></script><script src="fixture.js"></script><script src="compute.js"></script><script src="dynamics.js?v=18"></script><script src="airframe.js?v=18"></script><script src="assembly.js"></script><script src="tetons.js"></script><script src="scenery.js"></script><script src="studio.js?v=18"></script><script src="study.js?v=18"></script><script src="workbench.js?v=18"></script><script src="bundle.js"></script>
+<script src="designer.js"></script></body></html>

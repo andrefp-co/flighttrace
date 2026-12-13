@@ -2,9 +2,15 @@
 
 **Design a light aircraft, fly a repeatable test and check how the onboard electronics respond.** FlightTrace connects an aircraft editor, a flight simulator, a DC power model and a numerical worksheet. Everything runs in the browser.
 
-[Open FlightTrace](https://andrefp-co.github.io/flighttrace/) · [Try the bus margin study](https://andrefp-co.github.io/flighttrace/#bus-study) · [Analyze a flight](https://andrefp-co.github.io/flighttrace/analyzer.html) · [ALFA and NASA research](https://andrefp-co.github.io/flighttrace/research.html) · [Working paper](PAPER.md)
+[Open aircraft CAD](https://andrefp-co.github.io/flighttrace/#cad) · [Open FlightTrace](https://andrefp-co.github.io/flighttrace/) · [Try the bus margin study](https://andrefp-co.github.io/flighttrace/#bus-study) · [Analyze a flight](https://andrefp-co.github.io/flighttrace/analyzer.html) · [ALFA and NASA research](https://andrefp-co.github.io/flighttrace/research.html) · [Working paper](PAPER.md)
 
-[![FlightTrace aircraft design workspace](studio.jpg)](https://andrefp-co.github.io/flighttrace/)
+[![FlightTrace aircraft design workspace](studio.jpg)](https://andrefp-co.github.io/flighttrace/#cad)
+
+## Start an aircraft
+
+Choose **CAD → New** to assemble parts, extrude a convex sketch or import STEP. Select an object to edit its dimensions and mass. Drag it to move it, or drag empty space to orbit. Choose **Test in flight** to apply the measured shape and mass distribution. Save the draft and applied flight together as project JSON.
+
+[Assembly handbook, import requirements and worked example](STUDIO.md#assembly-editor)
 
 ## Reproduce a design question
 
@@ -83,7 +89,7 @@ JSON includes `summary.track_m`, `summary.charge` (mAh and covered seconds), cha
 
 No analytics, log uploads, API keys or third-party scripts. Grid mode works offline. Streets requests visible tiles from OpenStreetMap only after confirmation on the HTTPS site. This reveals your IP address and approximate viewing area. Avoid this option for private locations. GitHub Pages serves the application files. The browser reads your recording in memory. Exports can contain sensitive coordinates or event text, so inspect them before sharing.
 
-For offline use, download the repository ZIP, extract it and open index.html. Local file mode parses on the main thread. For background parsing run the following from the extracted folder and visit http://127.0.0.1:8000.
+For basic offline use, download the repository ZIP, extract it and open index.html. STEP import requires HTTPS or a local server and the [geometry kernel](STUDIO.md#step-interchange). Local file mode parses on the main thread. For background parsing run the following from the extracted folder and visit http://127.0.0.1:8000.
 
     python3 -m http.server 8000 --bind 127.0.0.1
 
