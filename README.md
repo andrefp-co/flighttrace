@@ -4,6 +4,8 @@ Inspect a PX4 flight log without uploading it. Replay the ground track, compare 
 
 **[Open FlightTrace](https://andrefp-co.github.io/flighttrace/)** · [Download example CSV](example.csv) · [Report a problem](https://github.com/andrefp-co/flighttrace/issues)
 
+[![FlightTrace demo showing three synchronized charts and the ground track](preview.jpg)](https://andrefp-co.github.io/flighttrace/)
+
 ## Try it in a minute
 
 1. Start the synthetic Ridgeline survey and click **Voltage dip**. The orange marker on the track follows the playback cursor.
