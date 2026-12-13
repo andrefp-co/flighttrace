@@ -111,6 +111,17 @@ const Atlas = (() => {
       return
     }
     const [x,y]=xy(points[i])
+    // The fading trail is based on recorded times, independent of replay speed.
+    let newer=i
+    for(let k=i-1;k>=0 && p.t-times[k]<=6 && k>=i-600;k--){
+      if(times[k+1]-times[k]>gap)break
+      const [ax,ay]=xy(points[k]),[bx,by]=xy(points[newer])
+      if(Math.hypot(ax-bx,ay-by)<1)continue
+      c.globalAlpha=Math.max(.1,1-(p.t-times[k])/6)
+      line(c,ax,ay,bx,by,'#ff982e',4)
+      newer=k
+    }
+    c.globalAlpha=1
     dot(c,x,y,15,'#ff913d44');dot(c,x,y,8,'#12283d');dot(c,x,y,5,'#ffab54')
     el('geoInfo').textContent=(demo?'Sim · ':'')+p.lat.toFixed(6)+', '+p.lon.toFixed(6)+' · '+p.t.toFixed(3)+' s'
   }

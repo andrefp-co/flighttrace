@@ -44,7 +44,11 @@
     if(!list.children.length)node('p','No matches. Try a channel name or elapsed seconds.',list)
   }
   $('term').oninput=matches
-  $('term').onkeydown=e=>{if(e.key==='Enter')$('matches').querySelector('button')?.click()}
+  $('term').onkeydown=e=>{if(e.key==='Enter'){
+      e.preventDefault()
+      e.stopPropagation()
+      $('matches').querySelector('button')?.click()
+    }}
   let report
   $('joint').onclick=()=>{
     modal('ai')
