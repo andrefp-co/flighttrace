@@ -60,7 +60,7 @@ const Designer=(()=>{
       ['Wing area · m²',show(m.wing.area)],['Span · m',show(m.wing.span)],['Mass · kg',show(m.mass)],['CG y · m',show(m.cg)],
       ['Tail lift · %',show(100*m.share)],['Aspect ratio',show(d?.ar)],['Stall · m/s',show(t?.stall)],['Trim power · %',show(t?.throttle*100)]
     ])
-    message(reason||hint)
+    message(parts.length&&!m.wing.area?'General assembly · Set masses in the inspector. Transfer the load to Bench.':reason||hint)
   }
   function refresh(fit=false){
     rebuild()
@@ -81,10 +81,12 @@ const Designer=(()=>{
   function request(){
     if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(!$('designer').hidden)paint()})
   }
-  function paint(){
-    const [c,w,h]=canvas('scene')
+  function paint(target){
+    const [c,w,h]=target?[target.getContext('2d'),target.width,target.height]:canvas('scene')
+    const oldScale=scale
     if(!w||!h)return
-    const cx=w/2+pan[0],cy=h/2+pan[1],ca=Math.cos(yaw),sa=Math.sin(yaw),ce=Math.cos(tilt),se=Math.sin(tilt)
+    const ratio=target?Math.min(w/$('scene').clientWidth,h/$('scene').clientHeight):1
+    const cx=w/2+pan[0]*ratio,cy=h/2+pan[1]*ratio,ca=Math.cos(yaw),sa=Math.sin(yaw),ce=Math.cos(tilt),se=Math.sin(tilt)
     scale=Math.min(w*.415,h*.54)/radius*zoom*(spread?.75:1)
     const bg=c.createRadialGradient(w*.45,h*.35,0,w*.5,h*.5,Math.max(w,h)*.82)
     bg.addColorStop(0,'#4a4a4a');bg.addColorStop(.6,'#272727');bg.addColorStop(1,'#151515')
@@ -108,9 +110,10 @@ const Designer=(()=>{
     }
     $('scaleMark').textContent='GRID  '+Number((spacing*1000).toPrecision(4))+' mm'
     const hidden=new Set(parts.flatMap((a,i)=>a.hidden?[i]:[]))
-    Airframe.draw(c,built.faces,cx,cy,scale,yaw,tilt,0,0,{cad:true,ortho:true,shadow:true,hidden,selected,center,explode:spread,
-      pick:(ids,W,H)=>{hit=(x,y)=>ids[Math.floor(y*H/h)*W+Math.floor(x*W/w)]-1}})
+    Airframe.draw(c,built.faces,cx,cy,scale,yaw,tilt,0,0,{cad:true,ortho:true,shadow:true,hidden,selected:target?-1:selected,center,explode:spread,
+      pick:target?null:(ids,W,H)=>{hit=(x,y)=>ids[Math.floor(y*H/h)*W+Math.floor(x*W/w)]-1}})
     c.lineWidth=1;c.strokeStyle='#eee';c.fillStyle='#fff';c.font='11px monospace'
+    if(target){scale=oldScale;request();return}
     handles=[]
     if(selected>=0&&!hidden.has(selected)&&!sketch&&!spread){
       const box=built.components[selected],o=project(box.center)
@@ -188,6 +191,18 @@ const Designer=(()=>{
     role.selectedIndex=a.role;role.onchange=()=>{remember();a.role=role.selectedIndex;refresh()}
     numeric(pick,'Mass · kg',a.mass,0,10000,1,v=>a.mass=v)
     numeric(pick,'CG offset Y · m',a.offset,-100,100,.05,v=>a.offset=v)
+    if(a.type>=6){
+      add(pick,'h3','Local dimensions · mm')
+      const dims=add(pick,'div');dims.className='xyz'
+      axes.forEach((label,i)=>{
+        let lo=Infinity,hi=-Infinity
+        for(let j=i;j<a.shape.points.length;j+=3){
+          lo=Math.min(lo,a.shape.points[j]);hi=Math.max(hi,a.shape.points[j])
+        }
+        const mm=(hi-lo)*1000
+        if(mm>1e-6)numeric(dims,label,mm*Math.abs(a.scale[i]),mm*.001,mm*100,.1,v=>a.scale[i]=Math.sign(a.scale[i])*v/mm).id='dim'+i
+      })
+    }
     if(a.type===0){
       const rings=a.stations||Airframe.stations
       station=Math.min(station,rings.length-1)
@@ -390,5 +405,23 @@ const Designer=(()=>{
     finally{clearTimeout(timer);worker?.terminate();$('stepIn').disabled=false}
   }
   window.addEventListener('resize',()=>{if(!$('designer').hidden)request()})
-  return {open,restore,save,validate,loadSettings}
+  for(const [name,n] of [['Block',4],['Cylinder',64],['Hex bar',6],['Tube',64]]){
+    add($('library'),'button',name).onclick=()=>{
+      const points=[],index=[],tube=name==='Tube'
+      for(const z of [-.05,.05])for(const r of [name==='Block'?Math.SQRT2*.1:.1,tube?.074:0]){
+        for(let j=0;j<n;j++){
+          const a=Math.PI*(2*j+1)/n
+          points.push(r*Math.cos(a),r*Math.sin(a),z)
+        }
+      }
+      for(let i=0;i<n;i++){
+        const j=(i+1)%n,k=i+2*n,l=j+2*n
+        index.push(i,j,l,i,l,k,i+n,j,i,k,l,k+n)
+        if(tube)index.push(i+n,j+n,j,k+n,l,l+n,i+n,k+n,l+n,i+n,l+n,j+n)
+      }
+      try{insert([{...A.make(7),shape:{points,index},name,mass:1}])}catch(e){message(e.message)}
+    }
+  }
+  $('toLab').onclick=()=>{if(geometry.mass>0){desk('lab');Lab.payload(geometry.mass)}else message('Enter a positive part mass first.')}
+  return {open,restore,save,validate,loadSettings,paint}
 })()

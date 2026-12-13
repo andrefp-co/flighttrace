@@ -35,6 +35,10 @@ function bundle(){
     const b=busValues(),ws=projectState(),{monitor,data}=Compute.circuit(b,rows,ws.monitor)
     const table=data.map(r=>({t:r.t,bus_v:r.bus_v,current:r.current,remaining_ah:r.remaining_ah,threshold:b.threshold,limit:b.limit,...Object.fromEntries(Object.entries(r.values).map(([k,v])=>['expected_'+k,v]))}))
     const files={
+      'bench/circuit.txt':ws.lab.net,
+      'bench/controller.ft':ws.lab.code,
+      'bench/setup.json':JSON.stringify(ws.lab,null,2),
+      'analysis/bench.ft':ws.scripts[3]||'work_j = energy_j',
       'project.json':saveProject(),
       'aircraft/parameters.json':JSON.stringify(p,null,2),
       'aircraft/assembly.obj':Airframe.obj(faces),
@@ -51,6 +55,10 @@ function bundle(){
         'Use the applied geometry and SI settings in aircraft/. The OBJ is a visual surface model.',
         'The separate source files are editable snapshots. Edits outside FlightTrace do not change project.json.',
         'No external logs are bundled. Analysis scripts use FlightTrace syntax.','','## Check the accessory monitor with a C++17 compiler','','    cd electrical','    c++ -std=c++17 check.cpp -o check','    ./check','','The check compares the generated pure function against recorded browser results in cases.csv. No hardware access.'].join('\n')
+    }
+    if(Lab.result()){
+      files['bench/controller.hpp']=Lab.result().controller.header().replace('namespace swort {','namespace swort_bench {')
+      files['bench/results.csv']=csvText(Lab.data())
     }
     const link=document.createElement('a')
     link.href=URL.createObjectURL(archive(files));link.download='swort-project.zip';link.click()

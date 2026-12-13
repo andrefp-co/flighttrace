@@ -233,15 +233,17 @@ function graph(c,w,h,lines,x,y,minX,maxX,mark){
   const pad=Math.max(.01,(hi-lo)*.13,Math.abs(hi)*.001)
   lo-=pad;hi+=pad
   const X=t=>49+(w-60)*(t-minX)/(maxX-minX||1),Y=v=>h-22-(h-36)*(v-lo)/(hi-lo)
+    const bg=c.createRadialGradient(w*.5,h*.42,0,w*.5,h*.4,w*.69)
+    bg.addColorStop(0,'#3e3e3e');bg.addColorStop(1,'#131313');c.fillStyle=bg;c.fillRect(0,0,w,h)
   c.font='10px monospace';c.fillStyle='#aaa';c.textAlign='right'
   for(let j=0;j<=3;j++){
     const v=lo+(hi-lo)*j/3
     c.fillText(v.toFixed(hi-lo<5?2:1),45,Y(v)+3)
-    const bg=c.createRadialGradient(w*.5,h*.42,0,w*.5,h*.4,w*.69)
-    bg.addColorStop(0,'#3e3e3e');bg.addColorStop(1,'#131313');c.fillStyle=bg;c.fillRect(0,0,w,h)
+
+
     c.fillStyle='#ffffff19';c.fillRect(49,Y(v),w-60,1);c.fillStyle='#aaa'
     const t=minX+(maxX-minX)*j/3
-    c.fillText(t.toFixed(1)+(x==='t'?'s':' m/s'),X(t)+7,h-3)
+    c.fillText(t.toFixed(maxX<.1?4:maxX<1?3:1)+(x==='t'?'s':' m/s'),X(t)+7,h-3)
   }
   lines.forEach((line,i)=>{
     c.beginPath();c.strokeStyle=i?'#aaa':'#fff';c.lineWidth=1.6;c.setLineDash(i?[5,4]:[])
@@ -264,20 +266,9 @@ function render(){
   const [c,w,h]=canvas('display'),a=Aero.loads(p,s)
   const [lon,lat]=Scenery.geo(s)
   $('coords').textContent=view>=3?'':lat.toFixed(4)+'° N   '+Math.abs(lon).toFixed(4)+'° W'
-  $('tag').textContent=['TETON RANGE  /  WY','FLIGHT PATH','GROUND TRACK','CONCEPT SURFACE','LEVEL FLIGHT  /  LIFT TO DRAG'][view]
+  $('tag').textContent=['TETON RANGE','FLIGHT PATH','GROUND TRACK','CONCEPT SURFACE','LEVEL FLIGHT  /  LIFT TO DRAG'][view]+(view<=2&&Scenery.available()?' · USDA / USGS':'')
   $('hint').textContent=['Drag to orbit  ·  Scroll to zoom','T  Level trim   /   W S  Power','North up  ·  Scroll to zoom','Preview  /  Drag to orbit  ·  Scroll to zoom',''][view]
-  if(view===4){
-    const curve=Aero.polar(p),best=curve.reduce((a,b)=>a.ld>b.ld?a:b)
-    const lines=[curve]
-    if(pin)lines.push(Aero.polar(pin.p))
-    c.save();c.translate(10,50);graph(c,w-20,h-115,lines,'v','ld',15,110,best.v);c.restore()
-    $('hint').textContent='Peak L/D '+best.ld.toFixed(2)+' at '+best.v+' m/s · '+p.height+' m MSL'+(pin?' · Dashed reference':'')
-  }else if(view===2)Scenery.plan(c,w,h,s,rows.slice(0,index+1),zoom)
-  else{
-    Scenery.landscape(c,w,h,s,s.psi+orbit,view===1?Math.tan(s.gamma):-elev*.76)
-    if(view===0)Airframe.draw(c,faces,w/2,h*.59,Math.min(w*.55/(p.geometry?.span||p.span),h*.128)*zoom,orbit,elev,s.bank*rad,s.gamma+s.alpha*rad,{phase:s.t*44,center:cameraCenter})
-    if(hud)instrument(c,w,h)
-  }
+  drawFlight(c,w,h)
   $('alert').textContent=boundary?'Terrain boundary':Aero.stop(s,Scenery.ground(s))||(s.t>=1800?'30 minute limit':a.stall?'Beyond peak lift':'')
   $('clock').value=time(s.t);$('time').max=rows.length-1;$('time').value=index
   $('pin').textContent=pin?'Unpin':'Pin run';$('ref').textContent=pin?'-- Reference':''
@@ -362,5 +353,20 @@ option('Performance   /   Speed sweep CSV','performance.csv','text/csv',()=>['ta
 populate(Aero.defaults)
 $('alert').textContent='Loading elevation grid'
 Scenery.load().then(()=>{
-  ready=true;launch(Aero.defaults);if(location.hash==='#bus-study')busStudy();else if(location.hash==='#cad'||mode==='model')setView(3);requestAnimationFrame(loop)
+  ready=true;launch(Aero.defaults);if(location.hash==='#bench')desk('lab');else if(location.hash==='#bus-study')busStudy();else if(location.hash==='#cad'||mode==='model')setView(3);requestAnimationFrame(loop)
 }).catch(err=>{$('alert').textContent='Terrain unavailable. Reload the page.';console.error(err)})
+
+function drawFlight(c,w,h,print=false){
+  if(view===4){
+    const curve=Aero.polar(p),best=curve.reduce((a,b)=>a.ld>b.ld?a:b)
+    const lines=[curve]
+    if(pin)lines.push(Aero.polar(pin.p))
+    c.save();c.translate(10,50);graph(c,w-20,h-115,lines,'v','ld',15,110,best.v);c.restore()
+    $('hint').textContent='Peak L/D '+best.ld.toFixed(2)+' at '+best.v+' m/s · '+p.height+' m MSL'+(pin?' · Dashed reference':'')
+  }else if(view===2)Scenery.plan(c,w,h,s,rows.slice(0,index+1),zoom)
+  else{
+    Scenery.landscape(c,w,h,s,s.psi+orbit,view===1?Math.tan(s.gamma):-elev*.32)
+    if(view===0)Airframe.draw(c,faces,w/2,h*.59,Math.min(w*.55/(p.geometry?.span||p.span),h*.128)*zoom,orbit,elev,s.bank*rad,s.gamma+s.alpha*rad,{aerial:Scenery.available(),phase:s.t*44,center:cameraCenter})
+    if(hud&&!print)instrument(c,w,h)
+  }
+}

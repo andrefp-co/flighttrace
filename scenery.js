@@ -6,7 +6,22 @@ const Scenery=(()=>{
   const map=document.createElement('canvas'),screen=document.createElement('canvas')
   map.width=map.height=size
   const ctx=map.getContext('2d',{willReadFrequently:true}),c=screen.getContext('2d')
-  let pixels
+  let pixels,atlas,photo,aerial=true
+  async function imagery(){
+    const tiles=await Promise.all([0,1,2,3].map(async i=>{
+      const tile=new Image()
+      tile.src='ortho'+i+'.webp'
+      await tile.decode()
+      return tile
+    }))
+    const sheet=document.createElement('canvas')
+    sheet.width=sheet.height=4096
+    const brush=sheet.getContext('2d')
+    tiles.forEach((tile,i)=>brush.drawImage(tile,i%2*2048,(i>>1)*2048))
+    photo=brush.getImageData(0,0,4096,4096).data
+    atlas=sheet
+    dirty=true
+  }
   async function load(){
     const img=new Image()
     img.src=reliefPNG
@@ -30,6 +45,7 @@ const Scenery=(()=>{
       }
     }
     ctx.putImageData(frame,0,0)
+    imagery().catch(()=>console.warn("Using shaded relief"))
   }
   const geo=s=>[lon+s.x/(111319.4908*cos),lat+s.y/111319.4908,s.h]
   function sample(x,y){
@@ -40,7 +56,7 @@ const Scenery=(()=>{
   const ground=s=>sample(mid+s.x/m,mid-s.y/m)
   // Front-to-back height-field projection with a separate horizon for each ray.
   function landscape(ctx,w,h,s,yaw,pitch){
-    const W=Math.min(w,1050),H=Math.round(h*W/w)
+    const W=w===3840?w:Math.min(w,1280),H=Math.round(h*W/w)
     if(!pixels||W!==screen.width||H!==screen.height){
       screen.width=W;screen.height=H;pixels=c.createImageData(W,H)
     }
@@ -48,22 +64,35 @@ const Scenery=(()=>{
     const sx=mid+s.x/m,sy=mid-s.y/m,sin=Math.sin(yaw),cos=Math.cos(yaw)
     for(let j=0;j<H;j++){
       const v=Math.floor(120+100*Math.exp(-Math.max(0,horizon-j)/(.22*W)))
-      a.fill((255<<24)|v*65793,j*W,(j+1)*W)
+      const f=Math.exp(-Math.max(0,horizon-j)/(.125*W))
+      const sky=(255<<24)|((159+86*f)<<16)|((104+130*f)<<8)|(53+172*f)|0
+      a.fill(aerial?sky:(255<<24)|v*65793,j*W,(j+1)*W)
     }
     for(let x=0;x<W;x++){
       const r=(x-W/2)/focus,dx=(sin+r*cos)/m,dy=(-cos+r*sin)/m
-      let top=H
-      for(let z=5;z<46000&&top>0;z+=Math.min(48,6+z*.007)){
+      let top=H,prev=5,prevY=1e10
+      for(let z=5;z<46000&&top>0;z+=Math.min(W===3840?15:42,4+z*.006)){
         const u=sx+dx*z,v=sy+dy*z
         if(u<0||v<0||u>=1023||v>=1023)break
         const i=(v|0)*1024+(u|0),f=u%1,g=v%1
         const height=(dem[i]*(1-f)+dem[i+1]*f)*(1-g)+(dem[i+1024]*(1-f)+dem[i+1025]*f)*g
         const y=Math.max(0,Math.round(horizon+(s.h-height)*focus/z))
-        if(y>=top)continue
+        if(y>=top){prev=z;prevY=y;continue}
         const light=(shade[i]*(1-f)+shade[i+1]*f)*(1-g)+(shade[i+1024]*(1-f)+shade[i+1025]*f)*g
         const fog=z/(z+14000),tone=Math.round(light*(1-fog)+210*fog)
         const color=(255<<24)|tone*65793
-        for(let j=y;j<top;j++)a[j*W+x]=color
+        if(aerial&&photo){
+          const haze=1-Math.exp(-z/20800),gain=(.83+light*.003)*(1-haze)
+          for(let j=y;j<top;j++){
+            const d=z-(z-prev)*(j-y)/(prevY-y)
+            const k=4*(Math.floor((sy+dy*d+.5)*4)*4096+Math.floor((sx+dx*d+.5)*4))
+            const R=Math.min(255,photo[k]*gain+haze*199)|0
+            const G=Math.min(255,photo[k+1]*gain+haze*218)|0
+            const B=Math.min(255,photo[k+2]*gain+haze*239)|0
+            a[j*W+x]=(255<<24)|(B<<16)|(G<<8)|R
+          }
+        }else for(let j=y;j<top;j++)a[j*W+x]=color
+        prev=z;prevY=y
         top=y
       }
     }
@@ -73,7 +102,7 @@ const Scenery=(()=>{
     const k=Math.max(w,h)*scale/1024
     const x=w/2-(mid+s.x/m)*k,y=h/2-(mid-s.y/m)*k
     ctx.fillStyle='#111';ctx.fillRect(0,0,w,h)
-    ctx.drawImage(map,x,y,1024*k,1024*k)
+    ctx.drawImage(aerial&&atlas?atlas:map,x,y,1024*k,1024*k)
     ctx.strokeStyle='#ffffff38';ctx.lineWidth=1
     const dist=scale>5?1000:5000
     for(let i=-28000;i<=28000;i+=dist){
@@ -89,5 +118,5 @@ const Scenery=(()=>{
     ctx.fillStyle='white';ctx.font='12px monospace'
     ctx.fillText('N ↑   GRID '+dist/1000+' km',22,59)
   }
-  return {load,ground,landscape,plan,geo}
+  return {toggle:()=>aerial=!aerial,available:()=>aerial&&!!photo,load,ground,landscape,plan,geo}
 })()

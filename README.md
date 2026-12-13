@@ -1,10 +1,12 @@
 # SWORT FlightTrace
 
-**Design a light aircraft, fly a repeatable test and check how the onboard electronics respond.** FlightTrace connects an aircraft editor, a flight simulator, a DC power model and a numerical worksheet. Everything runs in the browser.
+**Build a mechanism, simulate the circuit that drives it and analyze the results in one browser project.** FlightTrace also includes a flight simulator, aircraft editor, electrical bus model and log analysis tools.
+
+[Open the motor bench](https://andrefp-co.github.io/flighttrace/#bench) · [See a 3840 × 2160 flight render](teton-4k.jpg) · [Bench guide and equations](STUDIO.md#circuit-and-motion-bench)
 
 [Open aircraft CAD](https://andrefp-co.github.io/flighttrace/#cad) · [Open FlightTrace](https://andrefp-co.github.io/flighttrace/) · [Try the bus margin study](https://andrefp-co.github.io/flighttrace/#bus-study) · [Analyze a flight](https://andrefp-co.github.io/flighttrace/analyzer.html) · [ALFA and NASA research](https://andrefp-co.github.io/flighttrace/research.html) · [Working paper](PAPER.md)
 
-[![FlightTrace aircraft design workspace](studio.jpg)](https://andrefp-co.github.io/flighttrace/#cad)
+[![FlightTrace over the Teton Range](studio.jpg)](https://andrefp-co.github.io/flighttrace/)
 
 ## Start an aircraft
 

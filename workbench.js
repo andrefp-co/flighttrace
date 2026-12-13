@@ -1,6 +1,6 @@
 'use strict'
 const names={volts:'Open circuit · V',ah:'Capacity · Ah',resistance:'Pack resistance · mΩ',efficiency:'Efficiency · %',computer:'Computer · W',sensors:'Sensors · W',radio:'Radio · W',servos:'Servos peak · W',limit:'Current limit · A',threshold:'Low voltage · V'}
-const busInputs={},scripts=[Compute.script,'','']
+const busInputs={},scripts=[Compute.script,'','','']
 let mode='fly',power,output,external,sourceIndex=0,columns,worksheet
 const sampleNames={t:'Time · s',v:'True airspeed · m/s',h:'Altitude · m',mass:'Mass · kg',bank:'Bank · deg',alpha:'AoA · deg',lift:'Lift · N',drag:'Drag · N',thrust:'Thrust · N',climb:'Climb · m/s',n:'Load · g',q:'Pressure · Pa',bus_v:'Bus · V',current:'Bus · A',remaining_ah:'Charge · Ah',warning:'Monitor flag'}
 function downloadText(filename,text){
@@ -19,11 +19,14 @@ function desk(next){
   $('designer').hidden=mode!=='model'
   if(mode==='model'&&ready)requestAnimationFrame(()=>Designer.open())
   $('bench').hidden=mode==='model'||mode==='fly'
-  for(const k of ['power','code'])$(k+'Desk').hidden=k!==next
-  for(const k of ['model','fly','power','code'])$(k+'Tab').setAttribute('aria-pressed',k===mode)
+  for(const k of ['power','code','lab'])$(k+'Desk').hidden=k!==next
+  for(const k of ['model','fly','power','code','lab'])$(k+'Tab').setAttribute('aria-pressed',k===mode)
   document.body.classList.toggle('model',mode==='model')
-  $('purpose').textContent={fly:'Fly the design and compare recorded runs.',model:'Aircraft assembly',power:'Size the accessory supply and test monitor logic against the run.',code:'Turn recorded signals into new measurements.'}[mode]
+  $('purpose').textContent={fly:'Fly the design and compare recorded runs.',model:'Assembly',lab:'Test circuits and motion.',power:'Size the accessory supply and test monitor logic against the run.',code:'Turn recorded signals into new measurements.'}[mode]
   $('scope').textContent=mode==='model'?'X RIGHT   /   Y FORWARD   /   Z UP':mode==='fly'?'LOCAL PROJECT':rows.length+(rows.length===1?' FLIGHT SAMPLE':' FLIGHT SAMPLES')
+  $('relief').hidden=mode!=='fly'
+  $('demoRun').hidden=mode==='lab'
+  if(mode==='lab'){$('scope').textContent='';Lab.open()}
   if(mode==='power')testPower()
   if(mode==='code')loadSource()
   if(!$('sim').hidden)requestAnimationFrame(()=>{previewSettings();dirty=true})
@@ -44,23 +47,24 @@ $('firmware').value=Compute.firmware
 $('editor').value=Compute.script
 function projectState(){
   scripts[sourceIndex]=$('editor').value
-  return {design:Designer.save(),name:$('projectName').value,bus:busValues(),monitor:$('firmware').value,scripts,draft:Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value]))}
+  return {lab:Lab.save(),design:Designer.save(),name:$('projectName').value,bus:busValues(),monitor:$('firmware').value,scripts,draft:Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value]))}
 }
 function validateProject(raw){
   if(raw==null)return {name:'Imported flight',monitor:Compute.firmware,bus:Compute.defaults,scripts:[Compute.script,'','']}
   if(raw.design)Designer.validate(raw.design)
   const {name,bus,monitor,scripts,draft}=raw
-  if(typeof name!=='string'||name.length>60||!Array.isArray(scripts)||scripts.length!==3||
+  if(typeof name!=='string'||name.length>60||!Array.isArray(scripts)||![3,4].includes(scripts.length)||
     [monitor,...scripts].some(v=>typeof v!=='string'||v.length>4096))throw Error('Invalid project source')
   for(const k in inputs)if(typeof draft?.[k]!=='string'||draft[k].length>80)throw Error('Invalid aircraft editor value')
   for(const k in busInputs)if(bus?.[k]!==null&&!Number.isFinite(bus?.[k]))throw Error('Invalid electrical value')
+  if(raw.lab)Lab.validate(raw.lab)
   return raw
 }
 function restoreProject(data){
   Designer.restore(data.design)
   $('projectName').value=data.name;setBus(data.bus);$('firmware').value=data.monitor
-  scripts.splice(0,3,...data.scripts);$('dataset').selectedIndex=sourceIndex=0;$('editor').value=scripts[0]
-  $('dataset').options.length=2;external=null
+  Lab.restore(data.lab);scripts.splice(0,4,...data.scripts.slice(0,3),data.scripts[3]||"");$('dataset').selectedIndex=sourceIndex=0;$('editor').value=scripts[0]
+  $('dataset').options[2]=new Option('Imported log');$('dataset').options[2].disabled=true;external=null
 }
 function metrics(id,items){
   $(id).replaceChildren()
@@ -109,6 +113,7 @@ function clearResults(){
   canvas('result');output=null
 }
 function activeData(){
+  if(sourceIndex===3)return Lab.data().map(r=>({...r}))
   if(!sourceIndex){
     const bus=Compute.circuit(busValues(),rows,$('firmware').value).data
     return rows.map((r,i)=>({...r,mass:p.mass,bus_v:bus[i].bus_v,current:bus[i].current,remaining_ah:bus[i].remaining_ah,warning:bus[i].values.warning}))
@@ -137,13 +142,14 @@ function activeData(){
   return data
 }
 function example(){
+  if(sourceIndex===3)return 'work_j = energy_j\nkinetic_j = 0.5 * mass * velocity * velocity'
   if(!sourceIndex)return Compute.script
   return '// Square the first recorded channel\nsquared = x1 * x1'
 }
 function loadSource(){
   const log=sourceIndex===1?px4Sample:external
-  columns=sourceIndex?{t:'Time · s',...Object.fromEntries(Object.keys(log.signals).map((label,i)=>['x'+(i+1),label]))}:sampleNames
-  $('sourceInfo').textContent=sourceIndex?'Nearest samples within 125 ms':rows.length+' frames · applied flight'
+  columns=sourceIndex===3?Object.fromEntries(Object.keys(Lab.result()?.rows[0]||{}).map(k=>[k,Lab.unit(k)])):sourceIndex?{t:'Time · s',...Object.fromEntries(Object.keys(log.signals).map((label,i)=>['x'+(i+1),label]))}:sampleNames
+  $('sourceInfo').textContent=sourceIndex===3?'Last Bench solution':sourceIndex?'Nearest samples within 125 ms':rows.length+' frames · applied flight'
   $('symbols').replaceChildren()
   for(const [key,label] of Object.entries(columns)){
     const b=add($('symbols'),'button',key);add(b,'small',label)
@@ -185,7 +191,7 @@ $('logSource').onchange=async e=>{
   try{
     if(file.size>32000000)throw Error('Use a log under 32 MB')
     external=/\.u?log$|\.ulg$/i.test(file.name)?Flight.ulog(await file.arrayBuffer()):Flight.csv(await file.text())
-    $('dataset').options.length=2;$('dataset').add(new Option(file.name));$('dataset').selectedIndex=2;$('dataset').onchange()
+    $('dataset').options[2]=new Option(file.name);$('dataset').selectedIndex=2;$('dataset').onchange()
   }catch(err){$('console').textContent=err.message}
 }
 window.addEventListener('resize',()=>{if(mode==='code')drawOutput();if(mode==='power')testPower()})

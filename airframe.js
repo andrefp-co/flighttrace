@@ -94,9 +94,9 @@ const Airframe=(()=>{
   // Subpixel sampling and per-pixel depth keep intersecting surfaces correctly occluded.
   let buffer,pixels,depth,raw,ids
   function draw(ctx,faces,cx,cy,scale,az,el,bank=0,pitch=0,options={}){
-    const w=ctx.canvas.clientWidth,h=ctx.canvas.clientHeight
+    const w=ctx.canvas.clientWidth||ctx.canvas.width,h=ctx.canvas.clientHeight||ctx.canvas.height
     if(!w||!h||!faces)return
-    const factor=Math.min(options.cad?2.2:2,1800/w,1400/h)
+    const factor=w===3840?1:Math.min(options.cad?2.2:2,1800/w,1400/h)
     const W=Math.ceil(w*factor),H=Math.ceil(h*factor)
     if(!buffer)buffer=document.createElement('canvas')
     const b=buffer.getContext('2d')
@@ -113,7 +113,7 @@ const Airframe=(()=>{
       const u=y*cp-b*sp,v=y*sp+b*cp,d=u*ca+a*sa
       return [a*ca-u*sa,d*se+v*ce,d*ce-v*se]
     }
-    function triangle(A,B,C,id){
+    function triangle(A,B,C,id,glass){
       const [ax,ay,az,al]=A,[bx,by,bz,bl]=B,[cx,cy,cz,cl]=C
       const minX=Math.max(0,Math.ceil(Math.min(ax,bx,cx))),maxX=Math.min(W-1,Math.floor(Math.max(ax,bx,cx)))
       const minY=Math.max(0,Math.ceil(Math.min(ay,by,cy))),maxY=Math.min(H-1,Math.floor(Math.max(ay,by,cy)))
@@ -128,7 +128,11 @@ const Airframe=(()=>{
           if(z>=depth[i])continue
           depth[i]=z;ids[i]=id+1
           const value=Math.min(255,Math.max(0,al+u*(bl-al)+v*(cl-al)))|0
-          raw[i]=0xff000000|value*65793
+          if(options.aerial){
+            const blue=Math.min(255,value+(glass?27:Math.max(0,9-value*.06)))|0
+            const green=Math.min(255,value+(glass?13:1))
+            raw[i]=0xff000000|(blue<<16)|(green<<8)|value
+          }else raw[i]=0xff000000|value*65793
         }
       }
     }
@@ -165,7 +169,7 @@ const Airframe=(()=>{
         }
         q.push([...point,f.color<0?light[2]:f.color*light[0]+light[1]])
       }
-      triangle(q[0],q[1],q[2],id);triangle(q[0],q[2],q[3],id)
+      triangle(q[0],q[1],q[2],id,f.color<0);triangle(q[0],q[2],q[3],id,f.color<0)
     }
     if(options.pick){
       const selected=options.selected+1

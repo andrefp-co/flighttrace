@@ -131,3 +131,37 @@ Start with Touring, 930 kg, 3,130 m MSL and 56 m/s. Select Wing, change Scale X 
 | Wider wing moved aft | 19.71 | 13.44 | 27.06 | 57.52% |
 
 Run `node assembly.test.cjs` for the numerical comparison, overlap, transform and invalid-input checks. The projected-area and trim tests establish internal consistency. They do not measure agreement with a real airframe.
+
+## Circuit and motion bench
+
+[Open Bench](https://andrefp-co.github.io/flighttrace/#bench). Try **Motorized slide** and press **Play**. Select a branch to probe its current, click the chart to scrub, or choose a signal from the probe menu. The carriage diagram scales to each run. Compare distances numerically.
+
+1. In CAD, choose New, then add a cylinder, tube, block, hex bar, sketch extrusion or STEP body. Edit local dimensions in millimetres. Each mass is entered separately and stays fixed during scaling.
+2. Choose **Use mass in Bench**. This copies the total assigned mass, including hidden parts. Transfer again after editing. Geometry, collisions and rotational inertia are outside this single-axis model.
+3. Set up a circuit and select **Run transient**. Change one parameter at a time. The default 1.2 kg example travels about 178.44 mm in 1.5 s toward a 180 mm target. At equilibrium the spring needs a holding force. Try zero stiffness to see how the final position changes.
+4. Export CSV or choose **Open in Code**. Add an assignment such as `copper_w = 2 * i_R1 * i_R1` for the example's 2 Ω resistor. Use Ctrl + Enter to evaluate each sample. Project JSON retains inputs and scripts. Recalculate results after reopening. Choosing a preset replaces the current Bench inputs.
+5. **Assistant** retrieves local diagnostics from your current project. Free-text queries use a character and word similarity index. When a browser reports a ready on-device LanguageModel, it also receives the question and diagnostic to generate a response. No cloud key, automatic model download or automatic edits. Check generated explanations against numerical results.
+
+### Netlist and solver
+
+Each line has a unique name, positive node, negative node and value. Node 0 is ground. Names and node labels are case sensitive. For example, the following low-pass circuit uses a sine source with a 2 V peak at 100 Hz.
+
+```
+V1 vin 0 SIN 2 100
+R1 vin out 1k
+C1 out 0 1u
+```
+
+Supported elements are ideal independent voltage V and current I sources, R, C, L and one ideal linear motor M. Prefixes p, n, u, m, k, M and G are SI multipliers. M is mega. DRIVE multiplies a voltage by the controller command clamped to [-1, 1]. SIN samples the beginning of the interval, including zero at the DC operating point. Branch current flows from the first node to the second. DC opens capacitors, shorts inductors and excludes motion.
+
+The transient solver uses modified nodal analysis with pivoted LU and backward Euler from zero stored energy. At each step the controller reads prior x, velocity and motor current, time t, step dt and mass. Rows record end-of-step states. The ideal motor couples terminal voltage K v and force K i. Its implicit balance is m (v_new - v_old) / dt + b v_new + k x_new = K i_new, with x_new = x_old + dt v_new. Add external winding resistance and inductance as in the example. Source energy integrates signed delivered power. Numerical damping increases at large steps. Double the step count and compare results before interpreting a peak.
+
+This educational linear solver has no transistor models, thermal limits, arbitrary SPICE dialect support or hardware validation. The expression language is bounded. It does not execute arbitrary native programs. Run `node circuit.test.cjs` for independent DC, RC, energy, equilibrium and invalid-topology checks.
+
+### Teton aerial layer and 4K output
+
+Aerial imagery courtesy of USDA and [USGS The National Map](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer). The four local WebP quadrants combine 256 tiles at zoom 13, x 1568 to 1583 and y 2980 to 2995. Imagery covers the same region as the elevation grid above. Use a local HTTP server or the hosted site. Relief remains available while imagery loads or if browser image access fails.
+
+**4K PNG** renders a 3840 × 2160 still from the active view. Flight omits the instrument overlay. CAD omits manipulation handles. Electrical, Bench and Code draw the selected trace. The JPEG in this repository is a compact example of the same viewport. The source atlas is 4096 × 4096 over the entire region. Close-up detail is limited by source resolution. There is no worldwide streaming, 3D building inventory or video encoding.
+
+After a successful Bench solve, the source ZIP includes bench/results.csv and bench/controller.hpp. The C++17 function swort_bench::evaluate takes the six inputs listed in the header and returns expression outputs in order. Apply the command clamp separately. The header implements the controller alone.

@@ -4,18 +4,38 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Design a light aircraft, simulate a flight, test accessory power and analyze real PX4 telemetry in one local project.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
-<title>SWORT FlightTrace | Aircraft engineering studio</title>
-<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="studio.css?v=18">
-<link rel="stylesheet" href="designer.css"></head>
+<title>SWORT FlightTrace | Engineering studio</title>
+<link rel="icon" href="favicon.svg"><link rel="stylesheet" href="studio.css?v=19">
+<link rel="stylesheet" href="designer.css"><link rel="stylesheet" href="bench.css"></head>
 <body>
 <header>
 <a class="logo" href="./"><img src="favicon.svg" width="33" alt="">SWORT</a><span class="product">FlightTrace</span>
-<nav><button id="modelTab">CAD</button><button id="flyTab" aria-pressed="true">Flight</button><button id="powerTab">Electrical</button><button id="codeTab">Code</button><a href="analyzer.html">Log analysis</a><a href="research.html">Research</a></nav>
+<nav><button id="modelTab">CAD</button><button id="flyTab" aria-pressed="true">Flight</button><button id="powerTab">Electrical</button><button id="labTab">Bench</button><button id="codeTab">Code</button><a href="analyzer.html">Log analysis</a><a href="research.html">Research</a></nav>
 <div class="right"><button id="help" title="Flight controls and model limits">?</button><button id="open">Open project</button><input hidden type="file" id="file" accept=".json">
 <button class="white" id="export">Export ↑</button></div>
 </header>
-<div class="project"><input id="projectName" aria-label="Project name" maxlength="60" value="Teton 01"><span> / </span><span id="purpose">Fly the design and compare recorded runs.</span><span id="scope"></span><button id="demoRun">Example flight</button></div>
+<div class="project"><input id="projectName" aria-label="Project name" maxlength="60" value="Teton 01"><span> / </span><span id="purpose">Fly the design and compare recorded runs.</span><span id="scope"></span><button id="relief">Relief</button><button id="assistant">Assistant</button><button id="uhd">4K PNG ↓</button><button id="demoRun">Example flight</button></div>
 <div id="bench" hidden>
+<div id="labDesk" class="desk" hidden>
+<section class="rail"><h1>Circuit</h1>
+<select id="cases" aria-label="Preset"><option value="stage">Motorized slide</option><option value="rc">Capacitor charge</option><option value="ringing">RLC response</option><option value="divider">Voltage divider</option><option value="filter">Low-pass filter</option><option value="" disabled>Custom circuit</option></select>
+<h4>NETLIST &nbsp; / &nbsp; SI</h4><textarea id="net" aria-label="Netlist" maxlength="4096" spellcheck="false"></textarea>
+<div id="partsBar"></div>
+<details><summary>Syntax and units</summary><p>Name, positive node, negative node, value. Ground is 0. Use R Ω, C F, L H, I A, V V, M N/A. Suffixes include u, m, k, M. Voltage also accepts SIN peak Hz or DRIVE volts.</p></details>
+<div id="loadSettings"></div></section>
+<section class="scopeLab">
+<div class="title"><button id="solve" class="white">Run transient</button><button id="dc">Solve DC</button><button id="traceCSV">CSV ↓</button><button id="analyze">Open in Code →</button></div>
+<p id="solver" role="status"></p>
+<div class="title"><select id="probe" aria-label="Measurement"></select><b id="reading"></b></div>
+<canvas id="wave" aria-label="Probe history"></canvas>
+<div class="title"><button id="playLab">Play</button><input type="range" id="cursorLab" min="0" aria-label="Time sample"><output id="stamp"></output></div>
+<canvas id="motion" aria-label="Linear slide position"></canvas>
+<div id="extrema"></div>
+</section>
+<section class="rail"><h1>Controller</h1><textarea id="controller" aria-label="Controller" maxlength="4096" spellcheck="false"></textarea>
+<p>Set command from -1 to 1 for DRIVE. Inputs are t, dt, x, velocity, current and mass.</p>
+<h4>BRANCH CURRENTS &nbsp; / &nbsp; A</h4><div id="branchLab"></div>
+<p>Choose a branch to probe its current. Transfer an assembly from CAD to test its mass on the slide.</p></section></div>
 <div id="powerDesk" class="desk">
 <div class="rail"><h1>Accessory bus</h1><p>Model a separate DC supply for onboard equipment.</p><div id="busFields"></div><button id="resetBus">Restore supply defaults</button></div>
 <div class="work">
@@ -38,7 +58,7 @@
 <details><summary>Monitor inputs</summary><p>t, bus_v, current, remaining_ah, threshold, limit. Define warning as a numeric flag. The C++17 header implements this logic as a pure function. No hardware I/O.</p></details>
 </div></div>
 <div id="codeDesk" class="desk" hidden>
-<div class="rail"><h1>Data source</h1><select id="dataset" aria-label="Worksheet data"><option>Flight + electrical</option><option>PX4 sample</option></select>
+<div class="rail"><h1>Data source</h1><select id="dataset" aria-label="Worksheet data"><option>Flight + electrical</option><option>PX4 sample</option><option disabled>Imported log</option><option>Bench results</option></select>
 <input type="file" id="logSource" hidden accept=".ulg,.ulog,.csv,.tsv"><button id="importLog">Open CSV or PX4 ULog</button><p id="sourceInfo"></p><h2>Insert signal</h2><div id="symbols"></div></div>
 <div class="work">
 <div class="title"><h1>Analysis worksheet</h1><div class="buttons"><button id="example">Example</button><button id="execute" class="white">▷ Run</button></div></div>
@@ -69,7 +89,7 @@ speed_kmh = v * 3.6</pre>
 <div class="cadrail tree">
 <div class="cadhead">Assembly <output id="count"></output></div>
 <div id="nodes"></div>
-<div class="cadhead">Add component</div><div id="library"></div>
+<div class="cadhead">Add component</div><div id="library"></div><button id="toLab">Use mass in Bench →</button>
 <details><summary>Flight conditions</summary><div id="conditions"></div></details>
 <details><summary>Model assumptions</summary><p>Wing and tail areas use the top projection. Assign roles and masses to STEP bodies. Detail parts contribute mass only. Eye controls affect the view only. Deleting a part removes its contribution.</p><a href="https://github.com/andrefp-co/flighttrace/blob/main/STUDIO.md#assembly-editor" target="_blank" rel="noopener">Read equations ↗</a></details>
 </div>
@@ -132,5 +152,9 @@ speed_kmh = v * 3.6</pre>
 <p>Coordinated point-mass dynamics with an illustrative stall curve. Ground contact ends the run. No runway, systems or certified aircraft model. Terrain courtesy of Mapzen and USGS. For educational comparisons only.</p></dialog>
 <dialog id="files"><form method="dialog"><button>Close</button></form><h2>Export</h2><p>Save JSON to preserve CAD edits. Project JSON includes the applied run, editor settings, electrical model and code. Geometry and flight exports use the applied aircraft.</p>
 <div id="formats"></div></dialog>
-<script src="engine.js"></script><script src="fixture.js"></script><script src="compute.js"></script><script src="dynamics.js?v=18"></script><script src="airframe.js?v=18"></script><script src="assembly.js"></script><script src="tetons.js"></script><script src="scenery.js"></script><script src="studio.js?v=18"></script><script src="study.js?v=18"></script><script src="workbench.js?v=18"></script><script src="bundle.js"></script>
-<script src="designer.js"></script></body></html>
+<script src="engine.js"></script><script src="fixture.js"></script><script src="compute.js"></script><script src="dynamics.js?v=19"></script><script src="airframe.js?v=19"></script><script src="assembly.js"></script><script src="tetons.js"></script><script src="scenery.js?v=19"></script><script src="studio.js?v=19"></script><script src="study.js?v=19"></script><script src="workbench.js?v=19"></script><script src="bundle.js?v=19"></script>
+<script src="designer.js?v=19"></script><dialog id="copilot"><form method="dialog"><button style="float:right">Close</button></form>
+<h2>Project assistant</h2><small id="engineLabel">Local intent search</small>
+<p id="advice">Ask about this design or a simulation result.</p>
+<div id="topics"></div><form id="ask"><input aria-label="Question" id="question" placeholder="Why does the slide stop short?" maxlength="400" required><button class="white">Ask</button></form></dialog>
+<script src="circuit.js"></script><script src="instruments.js"></script><script src="assistant.js"></script></body></html>
