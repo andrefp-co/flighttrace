@@ -1,105 +1,206 @@
 'use strict'
 // Small expression language shared by the worksheet and monitor generator.
-const Compute=(()=>{
-  const funcs={abs:Math.abs,sqrt:Math.sqrt,sin:Math.sin,cos:Math.cos,exp:Math.exp,log:Math.log,pow:Math.pow,
-    min:(x,y)=>Math.min(x,y),max:(x,y)=>Math.max(x,y)}
-  const ops={'+':(a,b)=>a+b,'-':(a,b)=>a-b,'*':(a,b)=>a*b,'/':(a,b)=>a/b,
-    '<':(a,b)=>+(a<b),'>':(a,b)=>+(a>b),'<=':(a,b)=>+(a<=b),'>=':(a,b)=>+(a>=b)}
-  function compile(source,names){
-    if(typeof source!=='string'||source.length>4096)throw Error('Script limit is 4096 characters')
-    const steps=[],symbols=new Map(names.map((key,i)=>[key,'v'+i]))
-    for(const [number,line] of source.split('\n').entries()){
-      const src=line.split('//')[0].trim()
-      if(!src)continue
-      function fail(msg){throw Error('Line '+(number+1)+' · '+msg)}
-      const tokens=src.match(/(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|[A-Za-z_]\w*|<=|>=|\S/g)
-      if(tokens.length>128||steps.length>=24)fail('Limit of 128 tokens per line and 24 outputs')
-      let pos=0
-      const peek=()=>tokens[pos],take=()=>tokens[pos++]
-      function expect(t){if(take()!==t)fail('Expected '+t)}
-      const key=take()
-      if(!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(key)||symbols.has(key)||key in Object.prototype)fail('Choose a new channel name')
+const Compute = (() => {
+  const funcs = {
+    abs: Math.abs,
+    sqrt: Math.sqrt,
+    sin: Math.sin,
+    cos: Math.cos,
+    exp: Math.exp,
+    log: Math.log,
+    pow: Math.pow,
+    min: (x, y) => Math.min(x, y),
+    max: (x, y) => Math.max(x, y),
+  }
+  const ops = {
+    '+': (a, b) => a + b,
+    '-': (a, b) => a - b,
+    '*': (a, b) => a * b,
+    '/': (a, b) => a / b,
+    '<': (a, b) => +(a < b),
+    '>': (a, b) => +(a > b),
+    '<=': (a, b) => +(a <= b),
+    '>=': (a, b) => +(a >= b),
+  }
+  function compile(source, names) {
+    if (typeof source !== 'string' || source.length > 4096)
+      throw Error('Script limit is 4096 characters')
+    const steps = [],
+      symbols = new Map(names.map((key, i) => [key, 'v' + i]))
+    for (const [number, line] of source.split('\n').entries()) {
+      const src = line.split('//')[0].trim()
+      if (!src) continue
+      function fail(msg) {
+        throw Error('Line ' + (number + 1) + ' · ' + msg)
+      }
+      const tokens = src.match(/(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?|[A-Za-z_]\w*|<=|>=|\S/g)
+      if (tokens.length > 128 || steps.length >= 24)
+        fail('Limit of 128 tokens per line and 24 outputs')
+      let pos = 0
+      const peek = () => tokens[pos],
+        take = () => tokens[pos++]
+      function expect(t) {
+        if (take() !== t) fail('Expected ' + t)
+      }
+      const key = take()
+      if (!/^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(key) || symbols.has(key) || key in Object.prototype)
+        fail('Choose a new channel name')
       expect('=')
-      function expr(level=0){
-        if(level===3){
-          const t=take()
-          if(t==='-'){const a=expr(3);return {fn:r=>-a.fn(r),cpp:'(-'+a.cpp+')'}}
-          if(t==='('){const a=expr();expect(')');return a}
-          if(Number.isFinite(Number(t)))return {fn:()=>Number(t),cpp:Number(t).toExponential()}
-          if(symbols.has(t))return {fn:r=>r[t],cpp:symbols.get(t)}
-          if(Object.hasOwn(funcs,t)){
-            const f=funcs[t];expect('(')
-            const a=expr()
-            let b
-            if(f.length===2){expect(',');b=expr()}
-            expect(')')
-            return {fn:b?r=>f(a.fn(r),b.fn(r)):r=>f(a.fn(r)),cpp:'std::'+t+'('+a.cpp+(b?','+b.cpp:'')+')'}
+      function expr(level = 0) {
+        if (level === 3) {
+          const t = take()
+          if (t === '-') {
+            const a = expr(3)
+            return { fn: (r) => -a.fn(r), cpp: '(-' + a.cpp + ')' }
           }
-          fail('Unknown input '+(t??'at end of expression'))
+          if (t === '(') {
+            const a = expr()
+            expect(')')
+            return a
+          }
+          if (Number.isFinite(Number(t)))
+            return { fn: () => Number(t), cpp: Number(t).toExponential() }
+          if (symbols.has(t)) return { fn: (r) => r[t], cpp: symbols.get(t) }
+          if (Object.hasOwn(funcs, t)) {
+            const f = funcs[t]
+            expect('(')
+            const a = expr()
+            let b
+            if (f.length === 2) {
+              expect(',')
+              b = expr()
+            }
+            expect(')')
+            return {
+              fn: b ? (r) => f(a.fn(r), b.fn(r)) : (r) => f(a.fn(r)),
+              cpp: 'std::' + t + '(' + a.cpp + (b ? ',' + b.cpp : '') + ')',
+            }
+          }
+          fail('Unknown input ' + (t ?? 'at end of expression'))
         }
-        let left=expr(level+1)
-        while([['<','>','<=','>='],['+','-'],['*','/']][level].includes(peek())){
-          const op=take(),a=left,b=expr(level+1),f=ops[op]
-          left={fn:r=>f(a.fn(r),b.fn(r)),cpp:'double('+a.cpp+op+b.cpp+')'}
+        let left = expr(level + 1)
+        while (
+          [
+            ['<', '>', '<=', '>='],
+            ['+', '-'],
+            ['*', '/'],
+          ][level].includes(peek())
+        ) {
+          const op = take(),
+            a = left,
+            b = expr(level + 1),
+            f = ops[op]
+          left = { fn: (r) => f(a.fn(r), b.fn(r)), cpp: 'double(' + a.cpp + op + b.cpp + ')' }
         }
         return left
       }
-      const result=expr()
-      if(peek()===';')take()
-      if(peek()!=null)fail('Unexpected '+peek())
-      const id='v'+symbols.size
-      symbols.set(key,id);steps.push({key,id,...result})
+      const result = expr()
+      if (peek() === ';') take()
+      if (peek() != null) fail('Unexpected ' + peek())
+      const id = 'v' + symbols.size
+      symbols.set(key, id)
+      steps.push({ key, id, ...result })
     }
-    if(!steps.length)throw Error('Write one assignment per line')
-    return {keys:steps.map(a=>a.key),run(row){
-      const out=Object.create(null)
-      for(const step of steps){
-        const v=step.fn(row)
-        if(!Number.isFinite(v))throw Error('Invalid '+step.key+' at '+row.t+' s')
-        out[step.key]=row[step.key]=v
-      }
-      return out
-    },header(){
-      return ['#pragma once','#include <algorithm>','#include <cmath>','#include <array>','namespace swort {',
-        '// Inputs in SI units, in order: '+names.join(', '),'// Outputs: '+steps.map(s=>s.key).join(', '),
-        'inline std::array<double, '+steps.length+'> evaluate('+names.map((k,i)=>'double v'+i).join(', ')+') {',
-        ...steps.map(s=>'  const double '+s.id+' = '+s.cpp+';'),
-        '  return {'+steps.map(s=>s.id).join(', ')+'};','}','}',''].join('\n')
-    }}
+    if (!steps.length) throw Error('Write one assignment per line')
+    return {
+      keys: steps.map((a) => a.key),
+      run(row) {
+        const out = Object.create(null)
+        for (const step of steps) {
+          const v = step.fn(row)
+          if (!Number.isFinite(v)) throw Error('Invalid ' + step.key + ' at ' + row.t + ' s')
+          out[step.key] = row[step.key] = v
+        }
+        return out
+      },
+      header() {
+        return [
+          '#pragma once',
+          '#include <algorithm>',
+          '#include <cmath>',
+          '#include <array>',
+          'namespace swort {',
+          '// Inputs in SI units, in order: ' + names.join(', '),
+          '// Outputs: ' + steps.map((s) => s.key).join(', '),
+          'inline std::array<double, ' +
+            steps.length +
+            '> evaluate(' +
+            names.map((k, i) => 'double v' + i).join(', ') +
+            ') {',
+          ...steps.map((s) => '  const double ' + s.id + ' = ' + s.cpp + ';'),
+          '  return {' + steps.map((s) => s.id).join(', ') + '};',
+          '}',
+          '}',
+          '',
+        ].join('\n')
+      },
+    }
   }
-  const fields={volts:[24,6,60],ah:[6,1,100],resistance:[80,0,1000],efficiency:[92,50,100],
-    computer:[15,0,200],sensors:[8,0,200],radio:[12,0,200],servos:[35,0,300],limit:[5,.1,80],threshold:[22,1,60]}
-  const defaults=Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v[0]]))
-  const firmware='// Monitor sampled at each recorded frame\nmargin = bus_v - threshold\nlow_voltage = margin < 0\noverload = current > limit\nwarning = max(low_voltage, overload)'
-  const script='// Derived signals for each recorded sample\nkinetic_j = 0.5 * mass * v * v\npotential_j = mass * 9.80665 * h\nenergy_kj = (kinetic_j + potential_j) / 1000\npropulsive_kw = thrust * v / 1000'
-  const ports=['t','bus_v','current','remaining_ah','threshold','limit']
-  function validate(b){
-    for(const [key,[,lo,hi]] of Object.entries(fields)){
-      if(!Number.isFinite(b[key])||b[key]<lo||b[key]>hi)throw Error(key+' must be between '+lo+' and '+hi)
+  const fields = {
+    volts: [24, 6, 60],
+    ah: [6, 1, 100],
+    resistance: [80, 0, 1000],
+    efficiency: [92, 50, 100],
+    computer: [15, 0, 200],
+    sensors: [8, 0, 200],
+    radio: [12, 0, 200],
+    servos: [35, 0, 300],
+    limit: [5, 0.1, 80],
+    threshold: [22, 1, 60],
+  }
+  const defaults = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, v[0]]))
+  const firmware =
+    '// Monitor sampled at each recorded frame\nmargin = bus_v - threshold\nlow_voltage = margin < 0\noverload = current > limit\nwarning = max(low_voltage, overload)'
+  const script =
+    '// Derived signals for each recorded sample\nkinetic_j = 0.5 * mass * v * v\npotential_j = mass * 9.80665 * h\nenergy_kj = (kinetic_j + potential_j) / 1000\npropulsive_kw = thrust * v / 1000'
+  const ports = ['t', 'bus_v', 'current', 'remaining_ah', 'threshold', 'limit']
+  function validate(b) {
+    for (const [key, [, lo, hi]] of Object.entries(fields)) {
+      if (!Number.isFinite(b[key]) || b[key] < lo || b[key] > hi)
+        throw Error(key + ' must be between ' + lo + ' and ' + hi)
     }
   }
   // Isolated accessory bus. Solve (Voc - IR)I = P for the low-current root.
-  function circuit(b,rows,source){
+  function circuit(b, rows, source) {
     validate(b)
-    const monitor=compile(source,ports)
-    if(!monitor.keys.includes('warning'))throw Error('Define a warning output')
-    const R=b.resistance/1000
-    let remaining=b.ah,last=0,prev=0
-    const data=rows.map(r=>{
-      remaining=Math.max(0,remaining-(r.t-last)*prev/3600)
-      const demand=b.computer+b.sensors+b.radio+b.servos*(.15+.85*Math.abs(r.bank)/65)
-      const input=demand*100/b.efficiency
-      const disc=b.volts*b.volts-4*R*input
-      const online=disc>=0&&remaining>0
-      const current=online?2*input/(b.volts+Math.sqrt(disc)):0
-      const bus_v=online?b.volts-current*R:0
-      last=r.t;prev=current
-      const sample={t:r.t,bus_v,current,remaining_ah:remaining,threshold:b.threshold,limit:b.limit}
-      const result=monitor.run(sample)
-      return {t:r.t,bus_v,current,remaining_ah:remaining,demand_w:demand,online:+online,values:result}
+    const monitor = compile(source, ports)
+    if (!monitor.keys.includes('warning')) throw Error('Define a warning output')
+    const R = b.resistance / 1000
+    let remaining = b.ah,
+      last = 0,
+      prev = 0
+    const data = rows.map((r) => {
+      remaining = Math.max(0, remaining - ((r.t - last) * prev) / 3600)
+      const demand =
+        b.computer + b.sensors + b.radio + b.servos * (0.15 + (0.85 * Math.abs(r.bank)) / 65)
+      const input = (demand * 100) / b.efficiency
+      const disc = b.volts * b.volts - 4 * R * input
+      const online = disc >= 0 && remaining > 0
+      const current = online ? (2 * input) / (b.volts + Math.sqrt(disc)) : 0
+      const bus_v = online ? b.volts - current * R : 0
+      last = r.t
+      prev = current
+      const sample = {
+        t: r.t,
+        bus_v,
+        current,
+        remaining_ah: remaining,
+        threshold: b.threshold,
+        limit: b.limit,
+      }
+      const result = monitor.run(sample)
+      return {
+        t: r.t,
+        bus_v,
+        current,
+        remaining_ah: remaining,
+        demand_w: demand,
+        online: +online,
+        values: result,
+      }
     })
-    return {monitor,data}
+    return { monitor, data }
   }
-  return {compile,circuit,fields,ports,defaults,firmware,script,validate}
+  return { compile, circuit, fields, ports, defaults, firmware, script, validate }
 })()
-if(typeof module!=='undefined')module.exports=Compute
+if (typeof module !== 'undefined') module.exports = Compute

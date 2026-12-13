@@ -1,0 +1,156 @@
+header:has(.suiteLogo) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  background: #090909;
+  padding: 0 20px;
+  height: auto;
+  gap: 8px;
+}
+header:has(.suiteLogo) nav {
+  margin: 0;
+  width: auto;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  min-height: 54px;
+  height: auto;
+}
+header nav.suite {
+  font:
+    13px Arial,
+    sans-serif;
+  display: flex;
+  align-items: center;
+}
+header nav.suite a,
+header nav.suite button {
+  font: inherit;
+  color: #c4c4c4;
+  text-decoration: none;
+  white-space: nowrap;
+}
+header nav.suite .suiteLogo {
+  font-weight: 900;
+  font-size: 18px;
+  letter-spacing: 1px;
+  color: white;
+}
+header nav.suite [aria-current],
+header nav.suite [aria-pressed='true'] {
+  color: white;
+  border-bottom: 2px solid white;
+}
+#reviewRun {
+  color: white;
+  font-size: 12px;
+  text-align: left;
+}
+#saved,
+#units {
+  font-size: 11px;
+  white-space: nowrap;
+}
+#saved {
+  background: transparent;
+  border: 0;
+  color: #bcbcbc;
+  padding: 4px;
+}
+#demoRun {
+  background: #eee;
+  color: #111;
+  font-weight: bold;
+  padding: 6px 10px;
+}
+#chartTip {
+  position: fixed;
+  z-index: 500;
+  pointer-events: none;
+  padding: 10px 14px;
+  background: #080808f5;
+  border: 1px solid #777;
+  color: white;
+  font: 13px/1.6 monospace;
+  white-space: pre;
+  border-radius: 4px;
+}
+@media screen {
+  #events {
+    max-height: 550px;
+  }
+  .stats .scroll {
+    max-height: none;
+    overflow-x: auto;
+  }
+  .stats .scroll th {
+    position: static;
+  }
+  .layout aside {
+    position: static;
+    max-height: none;
+  }
+  .layout .signals {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+  }
+  #lanes {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  #lanes .lane {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  #lanes .lane canvas {
+    flex: 1 0 112px;
+    min-height: 112px;
+    height: 112px;
+    contain: size;
+  }
+}
+@media (max-width: 1250px) {
+  #purpose {
+    display: none;
+  }
+}
+@media (max-width: 960px) {
+  header:has(.suiteLogo) {
+    padding: 8px;
+  }
+  header:has(.suiteLogo) nav {
+    gap: 9px;
+    min-height: 30px;
+  }
+  header nav.suite {
+    gap: 9px;
+    justify-content: space-between;
+    width: 100%;
+    font-size: 12px;
+  }
+  header nav.suite .suiteLogo {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  header nav.suite {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .top {
+    flex-wrap: wrap;
+    height: auto;
+  }
+  #reviewRun {
+    max-width: 125px;
+  }
+  #saved {
+    font-size: 10px;
+  }
+}

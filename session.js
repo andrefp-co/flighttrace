@@ -1,0 +1,200 @@
+'use strict'
+;(() => {
+  const key = 'swort.flighttrace.autosave.1'
+  let active = false,
+    previous = null,
+    timer,
+    warning = false,
+    conflict = false
+  const status = $('saved')
+  function persist() {
+    if (!active) return true
+    try {
+      const value = saveProject()
+      if (conflict) throw Error('Newer project in another tab')
+      if (value !== previous) {
+        if (localStorage.getItem(key) !== previous) {
+          conflict = true
+          throw Error('Newer project in another tab')
+        }
+        localStorage.setItem(key, value)
+        previous = value
+      }
+      status.textContent = 'Saved locally'
+      warning = false
+      return true
+    } catch (e) {
+      warning = true
+      status.textContent = 'Unsaved · Export JSON'
+      status.title = e.message
+      return false
+    }
+  }
+  function queue() {
+    if (!active) return
+    clearTimeout(timer)
+    timer = setTimeout(persist, 500)
+  }
+  for (const type of ['input', 'change', 'click', 'pointerup', 'keyup'])
+    document.addEventListener(type, queue, true)
+  window.addEventListener('pagehide', persist)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) persist()
+  })
+  window.addEventListener('beforeunload', (e) => {
+    if (!persist() || warning) {
+      e.preventDefault()
+      e.returnValue = true
+    }
+  })
+  setInterval(() => {
+    if (active && running) persist()
+  }, 5000)
+  status.onclick = () => {
+    if (warning) {
+      $('export').click()
+      return
+    }
+    if (
+      confirm(
+        'Remove this browser’s saved project and stop autosaving until reload? Export JSON first to keep a copy.'
+      )
+    ) {
+      try {
+        localStorage.removeItem(key)
+        active = false
+        status.textContent = 'Autosave off'
+        status.disabled = true
+      } catch {
+        status.textContent = 'Storage unavailable'
+      }
+    }
+  }
+  $('units').onclick = () => {
+    units(!aviation)
+    try {
+      localStorage.setItem('swort.flighttrace.units', aviation ? 'aviation' : 'metric')
+    } catch {}
+  }
+  function reviewCSV() {
+    const csv = telemetryText()
+    let data
+    try {
+      data = Compute.circuit(busValues(), rows, $('firmware').value).data
+    } catch {
+      return csv
+    }
+    const lines = csv.split('\n')
+    lines[0] += ',bus_v,current_a,monitor_warning,event'
+    let flagged = false
+    for (const [i, sample] of data.entries()) {
+      const next = sample.values.warning !== 0
+      const event = flagged === next ? '' : next ? 'Monitor warning' : 'Monitor cleared'
+      lines[i + 1] += ',' + [sample.bus_v, sample.current, sample.values.warning, event].join(',')
+      flagged = next
+    }
+    return lines.join('\n')
+  }
+  $('reviewRun').onclick = () => {
+    if (rows.length < 2) return
+    setRunning(false)
+    try {
+      sessionStorage.setItem(
+        'swort.flighttrace.review',
+        JSON.stringify({ name: $('projectName').value, csv: reviewCSV() })
+      )
+      persist()
+      location.assign('analyzer.html#run')
+    } catch {
+      alert('No space for the run in this tab. Export Telemetry CSV and open it in Log analysis.')
+    }
+  }
+  // A sampled grid with an exact inset serves the first example. Gate new
+  // trajectories and high resolution captures on the complete grid.
+  for (const id of ['play', 'batch', 'demoRun', 'uhd', 'replay']) {
+    const el = $(id),
+      action = el.onclick
+    el.onclick = async (e) => {
+      if (!ready || el.disabled) return
+      if (!Scenery.detailed() && (id !== 'uhd' || mode === 'fly')) {
+        el.disabled = true
+        try {
+          await Scenery.detail()
+        } catch (err) {
+          alert(err.message)
+          return
+        } finally {
+          el.disabled = false
+        }
+      }
+      action.call(el, e)
+    }
+  }
+  function navigate() {
+    const dest = {
+      '#cad': 'model',
+      '#electrical': 'power',
+      '#bench': 'lab',
+      '#code': 'code',
+      '#flight': 'fly',
+    }[location.hash]
+    if (dest) $(dest + 'Tab').click()
+    else desk('fly')
+  }
+  async function boot() {
+    $('alert').textContent = 'Preparing the example flight'
+    await Scenery.load()
+    launch(Aero.defaults)
+    ready = true
+    let restored = false
+    try {
+      previous = localStorage.getItem(key)
+      if (previous) {
+        const saved = JSON.parse(previous)
+        if (
+          [...saved.rows, ...(saved.pin?.rows || [])].some(
+            (r) => r.x < -2400 || r.x > 7600 || r.y < -9300 || r.y > 700
+          )
+        )
+          await Scenery.detail()
+        restoreRun(saved)
+        restored = true
+      }
+      units(localStorage.getItem('swort.flighttrace.units') === 'aviation')
+    } catch (e) {
+      if (previous) {
+        conflict = true
+        alert('Could not restore the saved project. The saved copy will be preserved. ' + e.message)
+      }
+    }
+    if (
+      location.hash === '#bus-study' &&
+      (!restored || confirm('Load the bus example in place of the current project?'))
+    ) {
+      pin = null
+      populate(Aero.defaults)
+      launch(Aero.defaults)
+      await Scenery.detail()
+      busStudy()
+    } else {
+      if (!restored) {
+        busInputs.limit.value = 2.2
+        $('projectName').value = 'Teton · Banked turn'
+        exampleFlight(false)
+        seek(rows.length - 1)
+      }
+      if (rows.length > 1) $('channel').value = 'bank'
+      navigate()
+    }
+    active = true
+    activeStudio = true
+    persist()
+    window.addEventListener('hashchange', navigate)
+    requestAnimationFrame(loop)
+  }
+  populate(Aero.defaults)
+  boot().catch((e) => {
+    $('alert').textContent = 'Project unavailable. ' + e.message
+    console.error(e)
+  })
+})()

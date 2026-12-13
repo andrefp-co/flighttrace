@@ -1,78 +1,395 @@
-:root{--edge:#363636}
-body{font-family:Inter,"Segoe UI",Arial,sans-serif}
-header{background:#0d0d0d;height:54px}
-button,select,input{border-radius:4px}
-#designer{background:#101010;--bar:#1b1b1b;--grid:#333}
-#designer button,#designer select{font-size:12px;height:30px;padding:4px 10px}
-#ribbon,.cadhead,#camera,#editActions,#geometry,#drawTools{display:flex;align-items:center}
-#ribbon{height:48px;background:#1c1c1c;border-block:1px solid #353535;gap:4px;padding:0 14px}
-#ribbon i{border-left:1px solid #444;height:21px;margin:0 5px}
-#ribbon button:not(.white),#camera button{background:transparent;border-color:transparent}
-#ribbon button:not(.white):hover,#camera button:hover,#ribbon button[aria-pressed=true]{background:#404040}
-#ribbon #stepIn{border-color:#555}
-#ribbon #undoCAD,#ribbon #redoCAD{font-size:19px}
-.flexCAD{flex:1}
-.board{display:grid;grid-template-columns:220px minmax(0,1fr) 262px;height:calc(100dvh - 239px);min-height:480px}
-.cadrail{background:#171717;overflow:auto;scrollbar-width:thin;padding:0 13px 15px}
-.cadhead{color:#aaa;text-transform:uppercase;font:600 10px/1.4 var(--mono);letter-spacing:1.1px;justify-content:space-between;padding:16px 2px 11px}
-.cadhead span,.cadhead output{text-transform:none;letter-spacing:0;color:#ddd;font-weight:400}
-#nodes{border-bottom:1px solid var(--edge);min-height:90px;max-height:35vh;overflow:auto;padding-bottom:10px}
-#nodes div{display:flex;margin-bottom:2px}
-#nodes button{display:flex;align-items:center;gap:10px;height:32px;border:0;background:none;text-align:left;padding:4px 7px}
-#nodes button:first-child{flex:1}
-#nodes small{font:10px var(--mono);color:#999}
-#nodes button:last-child{color:#aaa}
-#nodes button:hover,#nodes button[aria-pressed=true]{background:#383838}
-#nodes span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#library{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:14px}
-#library button{background:#242424;border:1px solid #363636;padding:0 4px;text-align:left}
-#library button:before{content:'+';margin-right:5px;color:#aaa}
-#library button:hover{border-color:#aaa}
-#viewport{position:relative;overflow:hidden;isolation:isolate;min-height:320px}
-#scene{position:absolute;width:100%;height:100%;touch-action:none;cursor:grab}
-#scene:active{cursor:grabbing}
-#camera,#drawTools{position:absolute;top:14px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#181818ea;padding:3px;border-radius:6px;border:1px solid #494949;box-shadow:0 3px 14px #0004}
-#drawTools{top:auto;bottom:15px;gap:6px}
-#scaleMark,#empty{position:absolute;pointer-events:none}
-#scaleMark{bottom:16px;right:18px;font:10px var(--mono);letter-spacing:.7px;color:#ccc}
-#empty{top:48%;width:100%;text-align:center;color:#ddd}
-#designer p{font:12px/1.55 "Segoe UI",Arial,sans-serif;color:#bbb;white-space:pre-line;margin:10px 2px}
-#designer input,#designer select{font:12px var(--mono);background:#111;border:1px solid #414141;color:white}
-#designer input{width:88px;padding:6px}
-#properties>input{width:100%;font:600 15px "Segoe UI",Arial,sans-serif;border:none;background:#262626}
-#properties label{margin:7px 0}
-#properties h3{margin:13px 0 5px;padding-top:9px;border-top:1px solid #353535;font-size:12px;font-weight:500}
-.xyz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-#designer .xyz label{display:block;font:11px var(--mono);margin:3px 0;min-width:0}
-#designer .xyz input{margin-top:4px;width:100%}
-#editActions{gap:4px;flex-wrap:wrap}
-#editActions button{padding:4px 7px}
-#cadMessage{border-block:1px solid var(--edge);padding:8px 16px;font-size:12px;color:#ccc;background:#1b1b1b}
-#geometry{display:grid;grid-template-columns:repeat(8,1fr);padding:10px 0;background:#141414}
-#geometry div{font-size:11px;color:#aaa;padding:0 14px;border-right:1px solid #333}
-#geometry strong{display:block;font:16px var(--mono);color:white;margin-top:4px}
-@media(max-width:1060px){
-.board{grid-template-columns:183px minmax(0,1fr) 230px}
-.cadrail{padding:0 9px 12px}
-#designer button,#designer select{padding:4px 6px}
-#ribbon{height:auto;flex-wrap:wrap;padding:7px}
-#geometry div{padding:0 6px}
+:root {
+  --edge: #363636;
 }
-@media(max-width:920px){
-header{height:auto}
-.board{height:auto;grid-template-columns:40% 60%;min-height:0}
-#viewport{grid-column:1/-1;grid-row:1;height:47dvh;position:sticky;top:0;z-index:2;background:#222}
-#geometry{grid-template-columns:repeat(4,1fr);gap:8px 0}
-#ribbon i{display:none}
-#library{grid-template-columns:1fr}
-#scope{display:none}
-#conditions label{flex-wrap:wrap}
+body {
+  font-family: Inter, 'Segoe UI', Arial, sans-serif;
 }
-@media(max-width:460px){
-#designer #camera button{font-size:11px;padding:4px}
-#designer .xyz input{padding:4px;font-size:11px}
-#properties label{flex-wrap:wrap}
-#geometry strong{font-size:13px}
-#designer #library button{font-size:11px}
+header {
+  background: #0d0d0d;
+  height: 54px;
 }
-@media(max-width:480px){.project{min-width:0}.project #purpose{min-width:0;overflow-wrap:anywhere}.project #demoRun{flex:none}.project input{min-width:0}.diagram{min-width:0}.desk,.rail,.work{max-width:100%}#busFields{grid-template-columns:repeat(2,minmax(0,1fr))}#busFields label{flex-wrap:wrap}}
+button,
+select,
+input {
+  border-radius: 4px;
+}
+#designer {
+  background: #101010;
+  --bar: #1b1b1b;
+  --grid: #333;
+}
+#designer button,
+#designer select {
+  font-size: 12px;
+  height: 30px;
+  padding: 4px 10px;
+}
+#ribbon,
+.cadhead,
+#camera,
+#editActions,
+#geometry,
+#drawTools {
+  display: flex;
+  align-items: center;
+}
+#ribbon {
+  height: 48px;
+  background: #1c1c1c;
+  border-block: 1px solid #353535;
+  gap: 4px;
+  padding: 0 14px;
+}
+#ribbon i {
+  border-left: 1px solid #444;
+  height: 21px;
+  margin: 0 5px;
+}
+#ribbon button:not(.white),
+#camera button {
+  background: transparent;
+  border-color: transparent;
+}
+#ribbon button:not(.white):hover,
+#camera button:hover,
+#ribbon button[aria-pressed='true'] {
+  background: #404040;
+}
+#ribbon #stepIn {
+  border-color: #555;
+}
+#ribbon #undoCAD,
+#ribbon #redoCAD {
+  font-size: 19px;
+}
+.flexCAD {
+  flex: 1;
+}
+.board {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr) 262px;
+  height: calc(100dvh - 239px);
+  min-height: 480px;
+}
+.cadrail {
+  background: #171717;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 0 13px 15px;
+}
+.cadhead {
+  color: #aaa;
+  text-transform: uppercase;
+  font: 600 10px/1.4 var(--mono);
+  letter-spacing: 1.1px;
+  justify-content: space-between;
+  padding: 16px 2px 11px;
+}
+.cadhead span,
+.cadhead output {
+  text-transform: none;
+  letter-spacing: 0;
+  color: #ddd;
+  font-weight: 400;
+}
+#nodes {
+  border-bottom: 1px solid var(--edge);
+  min-height: 90px;
+  max-height: 35vh;
+  overflow: auto;
+  padding-bottom: 10px;
+}
+#nodes div {
+  display: flex;
+  margin-bottom: 2px;
+}
+#nodes button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  border: 0;
+  background: none;
+  text-align: left;
+  padding: 4px 7px;
+}
+#nodes button:first-child {
+  flex: 1;
+}
+#nodes small {
+  font: 10px var(--mono);
+  color: #999;
+}
+#nodes button:last-child {
+  color: #aaa;
+}
+#nodes button:hover,
+#nodes button[aria-pressed='true'] {
+  background: #383838;
+}
+#nodes span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#library {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin-bottom: 14px;
+}
+#library button {
+  background: #242424;
+  border: 1px solid #363636;
+  padding: 0 4px;
+  text-align: left;
+}
+#library button:before {
+  content: '+';
+  margin-right: 5px;
+  color: #aaa;
+}
+#library button:hover {
+  border-color: #aaa;
+}
+#viewport {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  min-height: 320px;
+}
+#scene {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+#scene:active {
+  cursor: grabbing;
+}
+#camera,
+#drawTools {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: #181818ea;
+  padding: 3px;
+  border-radius: 6px;
+  border: 1px solid #494949;
+  box-shadow: 0 3px 14px #0004;
+}
+#drawTools {
+  top: auto;
+  bottom: 15px;
+  gap: 6px;
+}
+#scaleMark,
+#empty {
+  position: absolute;
+  pointer-events: none;
+}
+#scaleMark {
+  bottom: 16px;
+  right: 18px;
+  font: 10px var(--mono);
+  letter-spacing: 0.7px;
+  color: #ccc;
+}
+#empty {
+  top: 48%;
+  width: 100%;
+  text-align: center;
+  color: #ddd;
+}
+#designer p {
+  font:
+    12px/1.55 'Segoe UI',
+    Arial,
+    sans-serif;
+  color: #bbb;
+  white-space: pre-line;
+  margin: 10px 2px;
+}
+#designer input,
+#designer select {
+  font: 12px var(--mono);
+  background: #111;
+  border: 1px solid #414141;
+  color: white;
+}
+#designer input {
+  width: 88px;
+  padding: 6px;
+}
+#properties > input {
+  width: 100%;
+  font:
+    600 15px 'Segoe UI',
+    Arial,
+    sans-serif;
+  border: none;
+  background: #262626;
+}
+#properties label {
+  margin: 7px 0;
+}
+#properties h3 {
+  margin: 13px 0 5px;
+  padding-top: 9px;
+  border-top: 1px solid #353535;
+  font-size: 12px;
+  font-weight: 500;
+}
+.xyz {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+#designer .xyz label {
+  display: block;
+  font: 11px var(--mono);
+  margin: 3px 0;
+  min-width: 0;
+}
+#designer .xyz input {
+  margin-top: 4px;
+  width: 100%;
+}
+#editActions {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+#editActions button {
+  padding: 4px 7px;
+}
+#cadMessage {
+  border-block: 1px solid var(--edge);
+  padding: 8px 16px;
+  font-size: 12px;
+  color: #ccc;
+  background: #1b1b1b;
+}
+#geometry {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  padding: 10px 0;
+  background: #141414;
+}
+#geometry div {
+  font-size: 11px;
+  color: #aaa;
+  padding: 0 14px;
+  border-right: 1px solid #333;
+}
+#geometry strong {
+  display: block;
+  font: 16px var(--mono);
+  color: white;
+  margin-top: 4px;
+}
+@media (max-width: 1060px) {
+  .board {
+    grid-template-columns: 183px minmax(0, 1fr) 230px;
+  }
+  .cadrail {
+    padding: 0 9px 12px;
+  }
+  #designer button,
+  #designer select {
+    padding: 4px 6px;
+  }
+  #ribbon {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 7px;
+  }
+  #geometry div {
+    padding: 0 6px;
+  }
+}
+@media (max-width: 920px) {
+  header {
+    height: auto;
+  }
+  .board {
+    height: auto;
+    grid-template-columns: 40% 60%;
+    min-height: 0;
+  }
+  #viewport {
+    grid-column: 1/-1;
+    grid-row: 1;
+    height: 47dvh;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #222;
+  }
+  #geometry {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px 0;
+  }
+  #ribbon i {
+    display: none;
+  }
+  #library {
+    grid-template-columns: 1fr;
+  }
+  #scope {
+    display: none;
+  }
+  #conditions label {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 460px) {
+  #designer #camera button {
+    font-size: 11px;
+    padding: 4px;
+  }
+  #designer .xyz input {
+    padding: 4px;
+    font-size: 11px;
+  }
+  #properties label {
+    flex-wrap: wrap;
+  }
+  #geometry strong {
+    font-size: 13px;
+  }
+  #designer #library button {
+    font-size: 11px;
+  }
+}
+@media (max-width: 480px) {
+  .project {
+    min-width: 0;
+  }
+  .project #purpose {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .project #demoRun {
+    flex: none;
+  }
+  .project input {
+    min-width: 0;
+  }
+  .diagram {
+    min-width: 0;
+  }
+  .desk,
+  .rail,
+  .work {
+    max-width: 100%;
+  }
+  #busFields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #busFields label {
+    flex-wrap: wrap;
+  }
+}

@@ -96,15 +96,15 @@ Freeze the primary metric, fit and evaluation code before collecting a new aircr
 Use Python 3.12, NumPy 2.3.5, pandas 2.2.3, scikit-learn 1.8.0 and Node 24. Download [processed.zip](https://ndownloader.figshare.com/files/24095870) and the mirror release NPZ and metadata CSV outside the repository. Run from a clean checkout with DATA set to that directory. Input digests are pinned in the scripts.
 
 ```sh
-python alfa.py "$DATA/processed.zip" > /tmp/alfa.json
-node alfa.cjs /tmp/alfa.json > /tmp/a.json
-python onset.py /tmp/alfa.json /tmp/a.json > alfa-results.js
-python onset.py /tmp/alfa.json /tmp/a.json motion > /tmp/motion.js
-python onset.py /tmp/alfa.json /tmp/a.json day > /tmp/day.js
-python nasa.py "$DATA/DASHlink_full_fourclass_raw_comp.npz" "$DATA/DASHlink_full_fourclass_raw_meta.csv" > /tmp/nasa.json
-printf 'const nasa = ' > nasa-results.js
-cat /tmp/nasa.json >> nasa-results.js
-node evidence.cjs /tmp/alfa.json
+python tools/alfa.py "$DATA/processed.zip" > /tmp/alfa.json
+node tools/alfa.cjs /tmp/alfa.json > /tmp/a.json
+python tools/onset.py /tmp/alfa.json /tmp/a.json > data/alfa-results.js
+python tools/onset.py /tmp/alfa.json /tmp/a.json motion > /tmp/motion.js
+python tools/onset.py /tmp/alfa.json /tmp/a.json day > /tmp/day.js
+python tools/nasa.py "$DATA/DASHlink_full_fourclass_raw_comp.npz" "$DATA/DASHlink_full_fourclass_raw_meta.csv" > /tmp/nasa.json
+printf 'const nasa = ' > data/nasa-results.js
+cat /tmp/nasa.json >> data/nasa-results.js
+node tests/evidence.cjs /tmp/alfa.json
 ```
 
-The default onset run also exports model.js, a full-data refit for new local CSV files. Its in-sample scores are excluded from every result table. The [viewer](research.html) uses held-out picks for archived clips. [ALFA results](alfa-results.js) include relative times and rounded four-channel traces derived from Keipour, Mousaei and Scherer, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [DASHlink results](nasa-results.js) contain aggregates only.
+The default onset run also exports data/model.js, a full-data refit for new local CSV files. Its in-sample scores are excluded from every result table. The [viewer](research.html) uses held-out picks for archived clips. [ALFA results](data/alfa-results.js) include relative times and rounded four-channel traces derived from Keipour, Mousaei and Scherer, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [DASHlink results](data/nasa-results.js) contain aggregates only.

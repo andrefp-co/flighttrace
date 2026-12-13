@@ -10,18 +10,18 @@ Given time for three inspections per recording, when does multichannel rarity ra
 
 ## Reproducible pilot
 
-The supplied excerpt comes from [PX4/pyulog sample_px4_events.ulg](https://github.com/PX4/pyulog/blob/main/test/sample_px4_events.ulg), distributed under the [upstream notice](PX4-LICENSE.md). Its origin is a software test fixture. It does not establish real aircraft performance. Only numeric readings, event labels, local positions and recording metadata are included. Each of 12 signal streams keeps the first available value per 100 ms bucket. Timestamps round to microseconds and values to nine significant digits. Local position retains its original rate. No geographic coordinates are bundled in the excerpt.
+The supplied excerpt comes from [PX4/pyulog sample_px4_events.ulg](https://github.com/PX4/pyulog/blob/main/test/sample_px4_events.ulg), distributed under the [upstream notice](../PX4-LICENSE.md). Its origin is a software test fixture. It does not establish real aircraft performance. Only numeric readings, event labels, local positions and recording metadata are included. Each of 12 signal streams keeps the first available value per 100 ms bucket. Timestamps round to microseconds and values to nine significant digits. Local position retains its original rate. No geographic coordinates are bundled in the excerpt.
 
 Run from the repository root with Node.js 20 or later.
 
-    node research.cjs
-    node test.cjs
-    node inspect.test.cjs
-    node checks.cjs
+    node tests/research.cjs
+    node tests/test.cjs
+    node tests/inspect.test.cjs
+    node tests/checks.cjs
 
 To rebuild the excerpt, download the linked file and run the following. The builder verifies the SHA-256 before writing.
 
-    node fixture.cjs /path/to/sample_px4_events.ulg
+    node tools/fixture.cjs /path/to/sample_px4_events.ulg
 
 | Quantity | Result |
 | --- | ---: |

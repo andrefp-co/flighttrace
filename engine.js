@@ -1,240 +1,369 @@
 'use strict'
 // All stored timestamps are elapsed seconds. Channels keep their native rates.
 const Flight = (() => {
-const finite = Number.isFinite
-// Estimate cadence using positive deltas so duplicate timestamps cannot
-// force a zero period. Use the lower median for short, uneven samples.
-function gapLimit(times, floor=.5){
-  const gaps=[]
-  for(let i=1;i<Math.min(2000,times.length);i++){
-    const dt=times[i]-times[i-1]
-    if(dt>0)gaps.push(dt)
-  }
-  gaps.sort((a,b)=>a-b)
-  return Math.max(floor,5*(gaps[(gaps.length-1)>>1]||0))
-}
-function dataset(){
-  const signals={}, events=[], path=[], notes=new Set()
-  let first=Infinity,last=-Infinity,total=0
-  function includeTime(t){
-    first=Math.min(t,first);last=Math.max(t,last)
-  }
-  function add(key,t,v){
-    if(!finite(v)||!finite(t))return
-    if(Math.abs(v)>1e100)throw Error('Numeric value outside supported range.')
-    if(++total>6000000)throw Error('More than 6 million values. Try a shorter log.')
-    const s=signals[key]??={t:[],v:[]}
-    if(t<s.t.at(-1)){notes.add('Out-of-order values omitted');return}
-    s.t.push(t);s.v.push(v)
-    includeTime(t)
-  }
-  function event(t,label){
-    if(events.length<50000)events.push({t,label})
-    else notes.add('Event list capped at 50,000')
-  }
-  function point(t,e,n){
-    if(finite(e)&&finite(n)&&!(t<path.at(-1)?.t))path.push({t,e,n})
-  }
-  const geoPath=[]
-  let origin
-  function geo(t,lat,lon,local=true){
-    if(!finite(lat)||!finite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return
-    if(t<geoPath.at(-1)?.t)return
-    geoPath.push({t,lat,lon})
-    if(!local)return
-    origin??=[lat,lon]
-    point(t,111195*((lon-origin[1]+540)%360-180)*Math.cos(origin[0]*Math.PI/180),111195*(lat-origin[0]))
-  }
-  function finish(source){
-    if(!total||!(last>first)||!finite(last-first))throw Error('Need numeric data and at least two distinct recording times.')
-    for(const s of Object.values(signals)){
-      for(let i=0;i<s.t.length;i++)s.t[i]-=first
-      s.t=Float64Array.from(s.t);s.v=Float64Array.from(s.v)
-      s.gap=gapLimit(s.t)
+  const finite = Number.isFinite
+  // Estimate cadence using positive deltas so duplicate timestamps cannot
+  // force a zero period. Use the lower median for short, uneven samples.
+  function gapLimit(times, floor = 0.5) {
+    const gaps = []
+    for (let i = 1; i < Math.min(2000, times.length); i++) {
+      const dt = times[i] - times[i - 1]
+      if (dt > 0) gaps.push(dt)
     }
-    for(const p of path)p.t-=first
-    for(const p of geoPath)p.t-=first
-    for(const e of events)e.t=Math.max(0,Math.min(last-first,e.t-first))
-    events.sort((a,b)=>a.t-b.t)
-    return {signals,path,geoPath,events,source,notes:[...notes],duration:last-first}
+    gaps.sort((a, b) => a - b)
+    return Math.max(floor, 5 * (gaps[(gaps.length - 1) >> 1] || 0))
   }
-  return {includeTime,add,event,point,geo,finish,notes,signals}
-}
-const aliases={
-  altitude_m:'Altitude · m',alt_m:'Altitude · m',height_m:'Height · m',speed_m_s:'Ground speed · m/s',
-  speed_mps:'Ground speed · m/s',groundspeed_m_s:'Ground speed · m/s',voltage_v:'Battery · V',
-  battery_v:'Battery · V',current_a:'Current · A',roll_deg:'Roll · °',pitch_deg:'Pitch · °',
-  yaw_deg:'Yaw · °',satellites:'Satellites',satellites_used:'Satellites',fix_type:'GPS fix',
-  climb_m_s:'Climb · m/s',eph:'Horizontal error · m'
-}
-function csv(text){
-  const d=dataset(),lines=text.replace(/[\r\n]+$/, '').split(/\r\n?|\n/,500002)
-  if(lines.length>500001)throw Error('CSV limit is 500,000 rows.')
-  const sep=lines[0].includes('\t')?'\t':lines[0].includes(';')?';':','
-  function split(line){
-    if(!line.includes('"'))return line.split(sep,129)
-    let quoted=false,field='',out=[]
-    for(let i=0;i<line.length;i++){
-      if(line[i]==='"'){
-        if(quoted&&line[i+1]==='"'){field+='"';i++}
-        else quoted=!quoted
-      }else if(line[i]===sep&&!quoted){out.push(field);if(out.length>128)return out;field=''}
-      else field+=line[i]
+  function dataset() {
+    const signals = {},
+      events = [],
+      path = [],
+      notes = new Set()
+    let first = Infinity,
+      last = -Infinity,
+      total = 0
+    function includeTime(t) {
+      first = Math.min(t, first)
+      last = Math.max(t, last)
     }
-    if(quoted)throw Error('Unclosed quote or multiline CSV field.')
-    return [...out,field]
-  }
-  const names=split(lines.shift()).map(s=>s.trim().toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/_+$/,''))
-  const ti=names.findIndex(n=>/^(time|timestamp|t|elapsed)(_(us|ms|s))?$/.test(n))
-  if(ti<0)throw Error('Missing time column. Use time_s, time_ms or timestamp_us.')
-  const scale=names[ti].endsWith('_ms')?1000:/_us$|^timestamp$/.test(names[ti])?1e6:1
-  const keys=names.map(n=>Object.hasOwn(aliases,n)?aliases[n]:'CSV · '+n)
-  if(names.length>128||names.some(n=>!n||n.length>80)||new Set(keys).size!==keys.length)
-    throw Error('Use up to 128 unique named columns, one per channel.')
-  const idx=(...a)=>names.findIndex(n=>a.includes(n))
-  const lat=idx('lat','latitude','lat_deg','latitude_deg'),lon=idx('lon','longitude','lon_deg','longitude_deg')
-  const east=idx('east_m'),north=idx('north_m'),ev=idx('event')
-  let prev=-Infinity,skipped=0,origin
-  for(const line of lines){
-    if(!line.trim())continue
-    const row=split(line),num=i=>row[i]?.trim()?Number(row[i]):NaN,raw=num(ti)
-    if(row.length!==names.length||!finite(raw)){skipped++;continue}
-    // Subtract in the source unit before converting epoch timestamps to seconds.
-    origin??=raw
-    const t=(raw-origin)/scale
-    if(!finite(t)||t>1e12)throw Error('CSV time span is too large.')
-    d.includeTime(t)
-    if(t<prev)throw Error('CSV time runs backwards. Sort or split the recording first.')
-    if(t-prev>2&&finite(prev))d.event(t,'Row gap · '+(t-prev).toFixed(2)+' s')
-    prev=t
-    for(let i=0;i<row.length;i++)if(i!==ti&&i!==ev)d.add(keys[i],t,num(i))
-    if(row[ev]?.trim())d.event(t,row[ev].trim().slice(0,100))
-    if(east>=0&&north>=0)d.point(t,num(east),num(north))
-    d.geo(t,num(lat),num(lon),east<0||north<0)
-  }
-  if(skipped)d.notes.add(skipped+' malformed rows skipped')
-  return d.finish('CSV')
-}
-
-// Decode only known topic instances. Offsets come from each log's F records.
-const sizes={bool:1,char:1,uint8_t:1,int8_t:1,uint16_t:2,int16_t:2,uint32_t:4,int32_t:4,
-  uint64_t:8,int64_t:8,float:4,double:8}
-const getters={bool:'Uint8',char:'Uint8',float:'Float32',double:'Float64',uint64_t:'BigUint64',int64_t:'BigInt64'}
-function layout(fmt){
-  const map=new Map()
-  let offset=0
-  for(const part of fmt.split(';')){
-    if(!part.trim())continue
-    const match=/^(\w+)(?:\[(\d+)\])?\s+(\w+)$/.exec(part.trim())
-    if(!match||!Object.hasOwn(sizes,match[1]))return null
-    const [,type,count,name]=match,size=sizes[type],length=Number(count||1)
-    const getter='get'+(getters[type]||type.replace('_t','').replace(/^./,x=>x.toUpperCase()))
-    map.set(name,{offset,size,length,getter})
-    offset+=length*size
-    if(offset>65535)return null
-  }
-  return map
-}
-function ulog(buf){
-  const b=new Uint8Array(buf),v=new DataView(buf),decoder=new TextDecoder()
-  const str=(a,z)=>decoder.decode(b.subarray(a,z)).replace(/\0+$/,'')
-  if(b.length<16||![85,76,111,103,1,18,53].every((x,i)=>x===b[i]))throw Error('Invalid PX4 ULog header.')
-  const d=dataset(),formats=new Map(),subs=new Map()
-  let clock,local=false,gpsSource,previous={},drops=0
-  const gpsPath=[]
-  const supported=['vehicle_local_position','vehicle_attitude','battery_status','vehicle_gps_position',
-    'sensor_gps','vehicle_status','vehicle_land_detected','vehicle_angular_velocity','sensor_combined','airspeed','vehicle_global_position']
-  for(let pos=16;pos<b.length;){
-    if(pos+3>b.length)throw Error('Incomplete ULog record header.')
-    const len=v.getUint16(pos,true),type=String.fromCharCode(b[pos+2]),p=pos+3
-    pos=p+len
-    if(pos>b.length)throw Error('Truncated ULog record at byte '+(p-3))
-    if(type==='B'&&len<16)throw Error('Incomplete ULog flag record.')
-    if(type==='B'&&b.subarray(p+8,p+16).some(x=>x))throw Error('Appended or incompatible ULog data. Export to CSV first.')
-    if(type==='F'){
-      const fmt=str(p,pos),k=fmt.indexOf(':'),topic=fmt.slice(0,k)
-      if(supported.includes(topic))formats.set(topic,layout(fmt.slice(k+1)))
-    }
-    if(type==='A'&&len>=3){
-      const topic=str(p+3,pos),id=v.getUint16(p+1,true),fields=formats.get(topic)
-      if(!b[p]&&fields?.has('timestamp'))subs.set(id,{topic,fields})
-      else subs.delete(id)
-    }
-    if(type==='R'&&len>=2)subs.delete(v.getUint16(p,true))
-    if(type==='O'&&len>=2){
-      drops++;d.event(clock??0,'Log dropout · '+v.getUint16(p,true)+' ms')
-    }
-    if(type!=='D'||len<10)continue
-    const sub=subs.get(v.getUint16(p,true))
-    if(!sub)continue
-    const {topic,fields}=sub
-    function get(name,i=0){
-      const f=fields.get(name)
-      if(!f||i>=f.length)return NaN
-      const a=p+2+f.offset+i*f.size
-      return a+f.size<=pos?Number(v[f.getter](a,true)):NaN
-    }
-    const t=get('timestamp')/1e6
-    if(!finite(t)||t<=0)continue
-    clock=t
-    const add=(k,x)=>d.add(k,t,x)
-    function change(key,label){
-      const x=get(key)
-      if(!finite(x))return
-      if(previous[key]!==undefined&&previous[key]!==x)d.event(t,label+' → '+x)
-      previous[key]=x
-      add(label,x)
-    }
-    switch(topic){
-      case 'vehicle_local_position':
-        if(get('xy_valid')!==0&&finite(get('x'))&&finite(get('y'))){
-          local=true;d.point(t,get('y'),get('x'))
-        }
-        if(get('z_valid')!==0)add('Local height · m',-get('z'))
-        if(get('v_xy_valid')!==0)add('Ground speed · m/s',Math.hypot(get('vx'),get('vy')))
-        if(get('v_z_valid')!==0)add('Climb · m/s',-get('vz'))
-        add('Horizontal error · m',get('eph'))
-        change('xy_reset_counter','XY reset count')
-        break
-      case 'vehicle_global_position':
-        add('MSL altitude · m',get('alt'))
-        if(finite(get('lat'))&&finite(get('lon')))gpsPath.push([t,get('lat'),get('lon')])
-        break
-      case 'vehicle_attitude':{
-        let [w,x,y,z]=[0,1,2,3].map(i=>get('q',i))
-        const norm=Math.hypot(w,x,y,z),deg=180/Math.PI
-        if(!finite(norm)||!norm)break
-        w/=norm;x/=norm;y/=norm;z/=norm
-        add('Roll · °',deg*Math.atan2(2*(w*x+y*z),1-2*(x*x+y*y)))
-        add('Pitch · °',deg*Math.asin(Math.min(1,Math.max(-1,2*(w*y-z*x)))))
-        add('Yaw · °',deg*Math.atan2(2*(w*z+x*y),1-2*(y*y+z*z)))
-        break
+    function add(key, t, v) {
+      if (!finite(v) || !finite(t)) return
+      if (Math.abs(v) > 1e100) throw Error('Numeric value outside supported range.')
+      if (++total > 6000000) throw Error('More than 6 million values. Try a shorter log.')
+      const s = (signals[key] ??= { t: [], v: [] })
+      if (t < s.t.at(-1)) {
+        notes.add('Out-of-order values omitted')
+        return
       }
-      case 'battery_status':
-        if(get('voltage_v')>0)add('Battery · V',get('voltage_v'))
-        if(get('current_a')>=0)add('Current · A',get('current_a'))
-        if(get('remaining')>=0&&get('remaining')<=1)add('Charge · %',100*get('remaining'))
-        break
-      case 'sensor_gps': case 'vehicle_gps_position':
-        gpsSource??=topic
-        if(topic!==gpsSource)break
-        add('Satellites',get('satellites_used'));change('fix_type','GPS fix')
-        add('GPS error · m',get('eph'))
-        break
-      case 'vehicle_status':change('nav_state','Nav state');change('arming_state','Arming state');change('failsafe','Failsafe');break
-      case 'vehicle_land_detected':change('landed','Landed');break
-      case 'vehicle_angular_velocity':
-        for(let i=0;i<3;i++)add(['Roll','Pitch','Yaw'][i]+' rate · °/s',get('xyz',i)*180/Math.PI)
-        break
-      case 'sensor_combined':add('Acceleration · m/s²',Math.hypot(...[0,1,2].map(i=>get('accelerometer_m_s2',i))));break
-      case 'airspeed':add('Airspeed · m/s',get('indicated_airspeed_m_s'));break
+      s.t.push(t)
+      s.v.push(v)
+      includeTime(t)
     }
+    function event(t, label) {
+      if (events.length < 50000) events.push({ t, label })
+      else notes.add('Event list capped at 50,000')
+    }
+    function point(t, e, n) {
+      if (finite(e) && finite(n) && !(t < path.at(-1)?.t)) path.push({ t, e, n })
+    }
+    const geoPath = []
+    let origin
+    function geo(t, lat, lon, local = true) {
+      if (!finite(lat) || !finite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return
+      if (t < geoPath.at(-1)?.t) return
+      geoPath.push({ t, lat, lon })
+      if (!local) return
+      origin ??= [lat, lon]
+      point(
+        t,
+        111195 * (((lon - origin[1] + 540) % 360) - 180) * Math.cos((origin[0] * Math.PI) / 180),
+        111195 * (lat - origin[0])
+      )
+    }
+    function finish(source) {
+      if (!total || !(last > first) || !finite(last - first))
+        throw Error('Need numeric data and at least two distinct recording times.')
+      for (const s of Object.values(signals)) {
+        for (let i = 0; i < s.t.length; i++) s.t[i] -= first
+        s.t = Float64Array.from(s.t)
+        s.v = Float64Array.from(s.v)
+        s.gap = gapLimit(s.t)
+      }
+      for (const p of path) p.t -= first
+      for (const p of geoPath) p.t -= first
+      for (const e of events) e.t = Math.max(0, Math.min(last - first, e.t - first))
+      events.sort((a, b) => a.t - b.t)
+      return { signals, path, geoPath, events, source, notes: [...notes], duration: last - first }
+    }
+    return { includeTime, add, event, point, geo, finish, notes, signals }
   }
-  for(const args of gpsPath)d.geo(...args,!local)
-  const data=d.finish('PX4 ULog')
-  data.dropouts=drops
-  return data
-}
-return {csv,ulog,gapLimit}
+  const aliases = {
+    altitude_m: 'Altitude · m',
+    alt_m: 'Altitude · m',
+    height_m: 'Height · m',
+    speed_m_s: 'Ground speed · m/s',
+    speed_mps: 'Ground speed · m/s',
+    groundspeed_m_s: 'Ground speed · m/s',
+    voltage_v: 'Battery · V',
+    battery_v: 'Battery · V',
+    current_a: 'Current · A',
+    roll_deg: 'Roll · °',
+    pitch_deg: 'Pitch · °',
+    yaw_deg: 'Yaw · °',
+    satellites: 'Satellites',
+    satellites_used: 'Satellites',
+    fix_type: 'GPS fix',
+    airspeed_mps: 'Airspeed · m/s',
+    climb_m_s: 'Climb · m/s',
+    eph: 'Horizontal error · m',
+  }
+  function csv(text) {
+    const d = dataset(),
+      lines = text.replace(/[\r\n]+$/, '').split(/\r\n?|\n/, 500002)
+    if (lines.length > 500001) throw Error('CSV limit is 500,000 rows.')
+    const sep = lines[0].includes('\t') ? '\t' : lines[0].includes(';') ? ';' : ','
+    function split(line) {
+      if (!line.includes('"')) return line.split(sep, 129)
+      let quoted = false,
+        field = '',
+        out = []
+      for (let i = 0; i < line.length; i++) {
+        if (line[i] === '"') {
+          if (quoted && line[i + 1] === '"') {
+            field += '"'
+            i++
+          } else quoted = !quoted
+        } else if (line[i] === sep && !quoted) {
+          out.push(field)
+          if (out.length > 128) return out
+          field = ''
+        } else field += line[i]
+      }
+      if (quoted) throw Error('Unclosed quote or multiline CSV field.')
+      return [...out, field]
+    }
+    const names = split(lines.shift()).map((s) =>
+      s
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/_+$/, '')
+    )
+    const ti = names.findIndex((n) => /^(time|timestamp|t|elapsed)(_(us|ms|s))?$/.test(n))
+    if (ti < 0) throw Error('Missing time column. Use time_s, time_ms or timestamp_us.')
+    const scale = names[ti].endsWith('_ms') ? 1000 : /_us$|^timestamp$/.test(names[ti]) ? 1e6 : 1
+    const keys = names.map((n) => (Object.hasOwn(aliases, n) ? aliases[n] : 'CSV · ' + n))
+    if (
+      names.length > 128 ||
+      names.some((n) => !n || n.length > 80) ||
+      new Set(keys).size !== keys.length
+    )
+      throw Error('Use up to 128 unique named columns, one per channel.')
+    const idx = (...a) => names.findIndex((n) => a.includes(n))
+    const lat = idx('lat', 'latitude', 'lat_deg', 'latitude_deg'),
+      lon = idx('lon', 'longitude', 'lon_deg', 'longitude_deg')
+    const east = idx('east_m'),
+      north = idx('north_m'),
+      ev = idx('event')
+    let prev = -Infinity,
+      skipped = 0,
+      origin
+    for (const line of lines) {
+      if (!line.trim()) continue
+      const row = split(line),
+        num = (i) => (row[i]?.trim() ? Number(row[i]) : NaN),
+        raw = num(ti)
+      if (row.length !== names.length || !finite(raw)) {
+        skipped++
+        continue
+      }
+      // Subtract in the source unit before converting epoch timestamps to seconds.
+      origin ??= raw
+      const t = (raw - origin) / scale
+      if (!finite(t) || t > 1e12) throw Error('CSV time span is too large.')
+      d.includeTime(t)
+      if (t < prev) throw Error('CSV time runs backwards. Sort or split the recording first.')
+      if (t - prev > 2 && finite(prev)) d.event(t, 'Row gap · ' + (t - prev).toFixed(2) + ' s')
+      prev = t
+      for (let i = 0; i < row.length; i++) if (i !== ti && i !== ev) d.add(keys[i], t, num(i))
+      if (row[ev]?.trim()) d.event(t, row[ev].trim().slice(0, 100))
+      if (east >= 0 && north >= 0) d.point(t, num(east), num(north))
+      d.geo(t, num(lat), num(lon), east < 0 || north < 0)
+    }
+    if (skipped) d.notes.add(skipped + ' malformed rows skipped')
+    return d.finish('CSV')
+  }
+
+  // Decode only known topic instances. Offsets come from each log's F records.
+  const sizes = {
+    bool: 1,
+    char: 1,
+    uint8_t: 1,
+    int8_t: 1,
+    uint16_t: 2,
+    int16_t: 2,
+    uint32_t: 4,
+    int32_t: 4,
+    uint64_t: 8,
+    int64_t: 8,
+    float: 4,
+    double: 8,
+  }
+  const getters = {
+    bool: 'Uint8',
+    char: 'Uint8',
+    float: 'Float32',
+    double: 'Float64',
+    uint64_t: 'BigUint64',
+    int64_t: 'BigInt64',
+  }
+  function layout(fmt) {
+    const map = new Map()
+    let offset = 0
+    for (const part of fmt.split(';')) {
+      if (!part.trim()) continue
+      const match = /^(\w+)(?:\[(\d+)\])?\s+(\w+)$/.exec(part.trim())
+      if (!match || !Object.hasOwn(sizes, match[1])) return null
+      const [, type, count, name] = match,
+        size = sizes[type],
+        length = Number(count || 1)
+      const getter =
+        'get' + (getters[type] || type.replace('_t', '').replace(/^./, (x) => x.toUpperCase()))
+      map.set(name, { offset, size, length, getter })
+      offset += length * size
+      if (offset > 65535) return null
+    }
+    return map
+  }
+  function ulog(buf) {
+    const b = new Uint8Array(buf),
+      v = new DataView(buf),
+      decoder = new TextDecoder()
+    const str = (a, z) => decoder.decode(b.subarray(a, z)).replace(/\0+$/, '')
+    if (b.length < 16 || ![85, 76, 111, 103, 1, 18, 53].every((x, i) => x === b[i]))
+      throw Error('Invalid PX4 ULog header.')
+    const d = dataset(),
+      formats = new Map(),
+      subs = new Map()
+    let clock,
+      local = false,
+      gpsSource,
+      previous = {},
+      drops = 0
+    const gpsPath = []
+    const supported = [
+      'vehicle_local_position',
+      'vehicle_attitude',
+      'battery_status',
+      'vehicle_gps_position',
+      'sensor_gps',
+      'vehicle_status',
+      'vehicle_land_detected',
+      'vehicle_angular_velocity',
+      'sensor_combined',
+      'airspeed',
+      'vehicle_global_position',
+    ]
+    for (let pos = 16; pos < b.length; ) {
+      if (pos + 3 > b.length) throw Error('Incomplete ULog record header.')
+      const len = v.getUint16(pos, true),
+        type = String.fromCharCode(b[pos + 2]),
+        p = pos + 3
+      pos = p + len
+      if (pos > b.length) throw Error('Truncated ULog record at byte ' + (p - 3))
+      if (type === 'B' && len < 16) throw Error('Incomplete ULog flag record.')
+      if (type === 'B' && b.subarray(p + 8, p + 16).some((x) => x))
+        throw Error('Appended or incompatible ULog data. Export to CSV first.')
+      if (type === 'F') {
+        const fmt = str(p, pos),
+          k = fmt.indexOf(':'),
+          topic = fmt.slice(0, k)
+        if (supported.includes(topic)) formats.set(topic, layout(fmt.slice(k + 1)))
+      }
+      if (type === 'A' && len >= 3) {
+        const topic = str(p + 3, pos),
+          id = v.getUint16(p + 1, true),
+          fields = formats.get(topic)
+        if (!b[p] && fields?.has('timestamp')) subs.set(id, { topic, fields })
+        else subs.delete(id)
+      }
+      if (type === 'R' && len >= 2) subs.delete(v.getUint16(p, true))
+      if (type === 'O' && len >= 2) {
+        drops++
+        d.event(clock ?? 0, 'Log dropout · ' + v.getUint16(p, true) + ' ms')
+      }
+      if (type !== 'D' || len < 10) continue
+      const sub = subs.get(v.getUint16(p, true))
+      if (!sub) continue
+      const { topic, fields } = sub
+      function get(name, i = 0) {
+        const f = fields.get(name)
+        if (!f || i >= f.length) return NaN
+        const a = p + 2 + f.offset + i * f.size
+        return a + f.size <= pos ? Number(v[f.getter](a, true)) : NaN
+      }
+      const t = get('timestamp') / 1e6
+      if (!finite(t) || t <= 0) continue
+      clock = t
+      const add = (k, x) => d.add(k, t, x)
+      function change(key, label) {
+        const x = get(key)
+        if (!finite(x)) return
+        if (previous[key] !== undefined && previous[key] !== x) d.event(t, label + ' → ' + x)
+        previous[key] = x
+        add(label, x)
+      }
+      switch (topic) {
+        case 'vehicle_local_position':
+          if (get('xy_valid') !== 0 && finite(get('x')) && finite(get('y'))) {
+            local = true
+            d.point(t, get('y'), get('x'))
+          }
+          if (get('z_valid') !== 0) add('Local height · m', -get('z'))
+          if (get('v_xy_valid') !== 0) add('Ground speed · m/s', Math.hypot(get('vx'), get('vy')))
+          if (get('v_z_valid') !== 0) add('Climb · m/s', -get('vz'))
+          add('Horizontal error · m', get('eph'))
+          change('xy_reset_counter', 'XY reset count')
+          break
+        case 'vehicle_global_position':
+          add('MSL altitude · m', get('alt'))
+          if (finite(get('lat')) && finite(get('lon'))) gpsPath.push([t, get('lat'), get('lon')])
+          break
+        case 'vehicle_attitude': {
+          let [w, x, y, z] = [0, 1, 2, 3].map((i) => get('q', i))
+          const norm = Math.hypot(w, x, y, z),
+            deg = 180 / Math.PI
+          if (!finite(norm) || !norm) break
+          w /= norm
+          x /= norm
+          y /= norm
+          z /= norm
+          add('Roll · °', deg * Math.atan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y)))
+          add('Pitch · °', deg * Math.asin(Math.min(1, Math.max(-1, 2 * (w * y - z * x)))))
+          add('Yaw · °', deg * Math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z)))
+          break
+        }
+        case 'battery_status':
+          if (get('voltage_v') > 0) add('Battery · V', get('voltage_v'))
+          if (get('current_a') >= 0) add('Current · A', get('current_a'))
+          if (get('remaining') >= 0 && get('remaining') <= 1)
+            add('Charge · %', 100 * get('remaining'))
+          break
+        case 'sensor_gps':
+        case 'vehicle_gps_position':
+          gpsSource ??= topic
+          if (topic !== gpsSource) break
+          add('Satellites', get('satellites_used'))
+          change('fix_type', 'GPS fix')
+          add('GPS error · m', get('eph'))
+          break
+        case 'vehicle_status':
+          change('nav_state', 'Nav state')
+          change('arming_state', 'Arming state')
+          change('failsafe', 'Failsafe')
+          break
+        case 'vehicle_land_detected':
+          change('landed', 'Landed')
+          break
+        case 'vehicle_angular_velocity':
+          for (let i = 0; i < 3; i++)
+            add(['Roll', 'Pitch', 'Yaw'][i] + ' rate · °/s', (get('xyz', i) * 180) / Math.PI)
+          break
+        case 'sensor_combined':
+          add(
+            'Acceleration · m/s²',
+            Math.hypot(...[0, 1, 2].map((i) => get('accelerometer_m_s2', i)))
+          )
+          break
+        case 'airspeed':
+          add('Airspeed · m/s', get('indicated_airspeed_m_s'))
+          break
+      }
+    }
+    for (const args of gpsPath) d.geo(...args, !local)
+    const data = d.finish('PX4 ULog')
+    data.dropouts = drops
+    return data
+  }
+  return { csv, ulog, gapLimit }
 })()
-if(typeof module!=='undefined')module.exports=Flight
+if (typeof module !== 'undefined') module.exports = Flight

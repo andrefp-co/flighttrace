@@ -1,149 +1,300 @@
 'use strict'
-const Lab=(()=>{
-  const fields={},cursor=$('cursorLab'),probe=$('probe')
-  let result,frame,range,links=[]
-  const fmt=x=>Number(x.toPrecision(6))
-  const unit=k=>k.startsWith('i_')?'A':k.startsWith('v_')?'V':({current:'A',velocity:'m/s',x:'m',source_w:'W',energy_j:'J',mass:'kg',t:'s'})[k]||'ratio'
-  for(const [k,label] of Object.entries({duration:'Duration · s',steps:'Steps',mass:'Load · kg',friction:'Damping · N s/m',spring:'Spring · N/m'})){
-    const el=fields[k]=add(add($('loadSettings'),'label',label),'input')
-    el.type='number';el.step=k==='steps'?1:'any'
+const Lab = (() => {
+  const fields = {},
+    cursor = $('cursorLab'),
+    probe = $('probe')
+  let result,
+    frame,
+    range,
+    links = []
+  const fmt = (x) => Number(x.toPrecision(6))
+  const unit = (k) =>
+    k.startsWith('i_')
+      ? 'A'
+      : k.startsWith('v_')
+        ? 'V'
+        : {
+            current: 'A',
+            velocity: 'm/s',
+            x: 'm',
+            source_w: 'W',
+            energy_j: 'J',
+            mass: 'kg',
+            t: 's',
+          }[k] || 'ratio'
+  for (const [k, label] of Object.entries({
+    duration: 'Duration · s',
+    steps: 'Steps',
+    mass: 'Load · kg',
+    friction: 'Damping · N s/m',
+    spring: 'Spring · N/m',
+  })) {
+    const el = (fields[k] = add(add($('loadSettings'), 'label', label), 'input'))
+    el.type = 'number'
+    el.step = k === 'steps' ? 1 : 'any'
   }
-  function save(){
-    return {net:$('net').value,code:$('controller').value,...Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,Number(v.value)]))}
+  function save() {
+    return {
+      net: $('net').value,
+      code: $('controller').value,
+      ...Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, Number(v.value)])),
+    }
   }
-  function validate(cfg){
-    for(const k of ['net','code'])if(typeof cfg[k]!=='string'||cfg[k].length>4096)throw Error('Invalid Bench text')
-    for(const k of Object.keys(fields))if(!Number.isFinite(cfg[k]))throw Error('Invalid Bench setting')
+  function validate(cfg) {
+    for (const k of ['net', 'code'])
+      if (typeof cfg[k] !== 'string' || cfg[k].length > 4096) throw Error('Invalid Bench text')
+    for (const k of Object.keys(fields))
+      if (!Number.isFinite(cfg[k])) throw Error('Invalid Bench setting')
   }
-  function stop(){cancelAnimationFrame(frame);frame=0;$('playLab').textContent='Play'}
-  function clear(){
-    stop();result=null
-    $('traceCSV').disabled=$('analyze').disabled=cursor.disabled=$('playLab').disabled=true
-    for(const id of ['solver','stamp','reading','branchLab','extrema','probe'])$(id).replaceChildren()
-    canvas('motion');canvas('wave')
-    $('solver').textContent='Edited · run to recalculate'
+  function stop() {
+    cancelAnimationFrame(frame)
+    frame = 0
+    $('playLab').textContent = 'Play'
   }
-  function restore(cfg=Circuit.presets.stage){
-    validate(cfg);clear()
-    $('net').value=cfg.net;$('controller').value=cfg.code
-    for(const k in fields)fields[k].value=cfg[k]
-    $('cases').value=Object.keys(Circuit.presets).find(k=>Circuit.presets[k].net===cfg.net)||''
+  function clear() {
+    stop()
+    result = null
+    $('traceCSV').disabled = $('analyze').disabled = cursor.disabled = $('playLab').disabled = true
+    for (const id of ['solver', 'stamp', 'reading', 'branchLab', 'extrema', 'probe'])
+      $(id).replaceChildren()
+    canvas('motion')
+    canvas('wave')
+    $('solver').textContent = 'Edited · run to recalculate'
   }
-  function data(){if(!result)throw Error('Run a circuit in Bench first.');return result.rows}
-  function update(){
-    if(!result)return
-    const r=data()[cursor.value],k=probe.value
-    $('reading').textContent=fmt(r[k])+' '+unit(k)
-    $('stamp').textContent=fmt(r.t)+' s'
-    links.forEach(([b,name])=>b.textContent=fmt(r[name]))
-    const [c,w,h]=canvas('wave')
-    graph(c,w,h,[data()],'t',k,0,data().at(-1).t||1,r.t)
-    if(result.dc){c.fillStyle='white';c.beginPath();c.arc(49,(h-8)/2,4,0,7);c.fill()}
-    if(!result.motor)return
-    const [m,W,H]=canvas('motion'),x=44+(W-88)*(r.x-range.min)/(range.max-range.min||1)
-    m.fillStyle='#505050';m.fillRect(14,62,W-28,8)
-    m.fillStyle='#999'
-    for(let i=0;i<=20;i++)m.fillRect(44+i*(W-88)/20,74,1,i%5?4:9)
-    const g=m.createLinearGradient(0,16,0,64)
-    for(const [f,color] of [[0,'#777'],[.16,'#fff'],[.8,'#aaa'],[1,'#555']])g.addColorStop(f,color)
-    m.fillStyle=g;m.fillRect(x-34,24,68,38)
-    m.fillStyle='black';m.font='11px monospace';m.textAlign='center';m.fillText(r.mass+' kg',x,47)
-    m.fillStyle='white';m.fillText(fmt(r.x*1000)+' mm   /   '+fmt(r.velocity)+' m/s',W/2,101)
+  function restore(cfg = Circuit.presets.stage) {
+    validate(cfg)
+    clear()
+    $('net').value = cfg.net
+    $('controller').value = cfg.code
+    for (const k in fields) fields[k].value = cfg[k]
+    $('cases').value =
+      Object.keys(Circuit.presets).find((k) => Circuit.presets[k].net === cfg.net) || ''
   }
-  function measure(){
-    const k=probe.value,values=data().map(r=>r[k])
-    metrics('extrema',[['Minimum',fmt(Math.min(...values))],['Maximum',fmt(Math.max(...values))],['Final',fmt(values.at(-1))]])
+  function data() {
+    if (!result) throw Error('Run a circuit in Bench first.')
+    return result.rows
+  }
+  function update() {
+    if (!result) return
+    const r = data()[cursor.value],
+      k = probe.value
+    $('reading').textContent = fmt(r[k]) + ' ' + unit(k)
+    $('stamp').textContent = fmt(r.t) + ' s'
+    links.forEach(([b, name]) => (b.textContent = fmt(r[name])))
+    const [c, w, h] = canvas('wave')
+    graph(c, w, h, [data()], 't', k, 0, data().at(-1).t || 1, r.t)
+    if (!result.motor) return
+    const [m, W, H] = canvas('motion'),
+      x = 44 + ((W - 88) * (r.x - range.min)) / (range.max - range.min || 1)
+    m.fillStyle = '#505050'
+    m.fillRect(14, 62, W - 28, 8)
+    m.fillStyle = '#999'
+    for (let i = 0; i <= 20; i++) m.fillRect(44 + (i * (W - 88)) / 20, 74, 1, i % 5 ? 4 : 9)
+    const g = m.createLinearGradient(0, 16, 0, 64)
+    for (const [f, color] of [
+      [0, '#777'],
+      [0.16, '#fff'],
+      [0.8, '#aaa'],
+      [1, '#555'],
+    ])
+      g.addColorStop(f, color)
+    m.fillStyle = g
+    m.fillRect(x - 34, 24, 68, 38)
+    m.fillStyle = 'black'
+    m.font = '11px monospace'
+    m.textAlign = 'center'
+    m.fillText(r.mass + ' kg', x, 47)
+    m.fillStyle = 'white'
+    m.fillText(fmt(r.x * 1000) + ' mm   /   ' + fmt(r.velocity) + ' m/s', W / 2, 101)
+  }
+  function measure() {
+    const k = probe.value,
+      values = data().map((r) => r[k])
+    metrics('extrema', [
+      ['Minimum', fmt(Math.min(...values))],
+      ['Maximum', fmt(Math.max(...values))],
+      ['Final', fmt(values.at(-1))],
+    ])
     update()
   }
-  function run(dc=false){
-    const key=probe.value
+  function run(dc = false) {
+    const key = probe.value
     clear()
-    try{
-      result=Circuit.run(save(),dc)
-      const {motor,parts,nodes,rows,dt}=result
-      $('motion').hidden=!motor
-      $('solver').textContent=(dc?'DC operating point':rows.length+' samples · Δt '+fmt(dt*1000)+' ms')+' · '+nodes.length+' nodes'
-      for(const k of Object.keys(rows[0])){
-        if(k==='t'||(!motor&&['x','velocity','current','mass'].includes(k)))continue
-        probe.add(new Option(k+'  /  '+unit(k),k))
+    try {
+      result = Circuit.run(save(), dc)
+      const { motor, parts, nodes, rows, dt } = result
+      $('motion').hidden = !motor
+      $('solver').textContent =
+        (dc ? 'DC operating point' : rows.length + ' samples · Δt ' + fmt(dt * 1000) + ' ms') +
+        ' · ' +
+        nodes.length +
+        ' nodes'
+      for (const k of Object.keys(rows[0])) {
+        if (k === 't' || (!motor && ['x', 'velocity', 'current', 'mass'].includes(k))) continue
+        probe.add(new Option(k + '  /  ' + unit(k), k))
       }
-      probe.value=Object.hasOwn(rows[0],key)&&[...probe.options].some(o=>o.value===key)?key:motor?'x':'v_'+nodes.at(-1)
-      links=parts.map(d=>{
-        const b=add($('branchLab'),'button',d.name+'   '+(nodes[d.a]||0)+' → '+(nodes[d.b]||0))
-        b.onclick=()=>{probe.value='i_'+d.name;measure()}
-        return [add(b,'strong'),'i_'+d.name]
+      probe.value =
+        Object.hasOwn(rows[0], key) && [...probe.options].some((o) => o.value === key)
+          ? key
+          : motor
+            ? 'x'
+            : 'v_' + nodes.at(-1)
+      links = parts.map((d) => {
+        const b = add(
+          $('branchLab'),
+          'button',
+          d.name + '   ' + (nodes[d.a] || 0) + ' → ' + (nodes[d.b] || 0)
+        )
+        b.onclick = () => {
+          probe.value = 'i_' + d.name
+          measure()
+        }
+        return [add(b, 'strong'), 'i_' + d.name]
       })
-      const xs=rows.map(r=>r.x)
-      range={min:Math.min(0,...xs),max:Math.max(0,...xs)}
-      cursor.max=rows.length-1;cursor.value=cursor.max
-      cursor.disabled=$('playLab').disabled=dc
-      $('traceCSV').disabled=$('analyze').disabled=false
+      const xs = rows.map((r) => r.x)
+      range = { min: Math.min(0, ...xs), max: Math.max(0, ...xs) }
+      cursor.max = rows.length - 1
+      cursor.value = cursor.max
+      cursor.disabled = $('playLab').disabled = dc
+      $('traceCSV').disabled = $('analyze').disabled = false
       measure()
-    }catch(e){clear();$('solver').textContent=e.message}
+    } catch (e) {
+      clear()
+      $('solver').textContent = e.message
+    }
   }
-  $('solve').onclick=()=>run()
-  $('dc').onclick=()=>run(true)
-  $('cases').onchange=e=>{restore(Circuit.presets[e.target.value]);run()}
-  for(const el of [$('net'),$('controller'),...Object.values(fields)])el.oninput=()=>{clear();$('cases').value=''}
-  for(const [k,val] of Object.entries({V:'5',I:'1m',R:'1k',C:'10u',L:'1m',M:'8'})){
-    add($('partsBar'),'button','+ '+k).onclick=()=>{
-      const el=$('net')
-      let i=1
-      while(el.value.includes(k+i+' '))i++
-      el.value+='\n'+k+i+' out 0 '+val
-      el.focus();el.setSelectionRange(el.value.length-val.length-6,el.value.length)
+  $('solve').onclick = () => run()
+  $('dc').onclick = () => run(true)
+  $('cases').onchange = (e) => {
+    restore(Circuit.presets[e.target.value])
+    run()
+  }
+  for (const el of [$('net'), $('controller'), ...Object.values(fields)])
+    el.oninput = () => {
+      clear()
+      $('cases').value = ''
+    }
+  for (const [k, val] of Object.entries({ V: '5', I: '1m', R: '1k', C: '10u', L: '1m', M: '8' })) {
+    add($('partsBar'), 'button', '+ ' + k).onclick = () => {
+      const el = $('net')
+      let i = 1
+      while (el.value.includes(k + i + ' ')) i++
+      el.value += '\n' + k + i + ' out 0 ' + val
+      el.focus()
+      el.setSelectionRange(el.value.length - val.length - 6, el.value.length)
       el.oninput()
     }
   }
-  probe.onchange=measure
-  cursor.oninput=()=>{stop();update()}
-  $('playLab').onclick=()=>{
-    if(frame)return stop()
-    const start=performance.now(),duration=Math.max(1200,data().at(-1).t*1000)
-    function tick(now){
-      if(mode!=='lab')return stop()
-      cursor.value=Math.min(1,(now-start)/duration)*cursor.max
-      update()
-      if(+cursor.value>=+cursor.max)stop()
-      else frame=requestAnimationFrame(tick)
-    }
-    $('playLab').textContent='Pause';frame=requestAnimationFrame(tick)
+  probe.onchange = measure
+  cursor.oninput = () => {
+    stop()
+    update()
   }
-  $('wave').onclick=e=>{cursor.value=cursor.max*(e.offsetX-49)/(e.target.clientWidth-60);cursor.oninput()}
-  $('traceCSV').onclick=()=>downloadText('bench.csv',[Object.keys(data()[0]),...data().map(Object.values)].join('\n'))
-  $('analyze').onclick=()=>{$('dataset').selectedIndex=3;$('dataset').onchange();desk('code')}
-  $('labTab').onclick=()=>desk('lab')
-  window.addEventListener('resize',()=>{if(mode==='lab')update()})
-  restore()
-  return {save,restore,validate,data,result:()=>result,unit,open:()=>result?update():run(),
-    payload:m=>{fields.mass.value=m;run();if(result&&!result.motor)$('solver').textContent='Load stored. Add an M branch to simulate motion.'}}
-})()
-$('relief').onclick=()=>{$('relief').textContent=Scenery.toggle()?'Relief':'Aerial';dirty=true}
-$('uhd').onclick=()=>{
-  const el=document.createElement('canvas'),b=$('uhd')
-  el.width=3840;el.height=2160
-  const c=el.getContext('2d'),name='swort-'+mode+'-3840x2160.png'
-  try{
-    if(mode==='model')Designer.paint(el)
-    else if(mode==='fly'){
-      drawFlight(c,3840,2160,true)
-      if(view<=2){c.fillStyle='#0009';c.fillRect(0,2100,820,60);c.fillStyle='white';c.font='24px monospace';c.fillText('Teton Range  /  Mapzen'+(Scenery.available()?'  /  USDA, USGS The National Map':''),20,2140)}
-    }else{
-      const data=mode==='lab'?Lab.data():mode==='code'?output:power?.data.map(r=>({...r,warning:r.values.warning}))
-      const key=$(mode==='lab'?'probe':mode==='code'?'derived':'busSignal').value
-      if(!data?.length||!Number.isFinite(data[0][key]))throw Error('Run a valid analysis first.')
-      c.scale(3,3);c.fillStyle='#111';c.fillRect(0,0,1280,720)
-      c.fillStyle='white';c.font='18px monospace';c.fillText('SWORT   /   '+key+'    ·    '+data.length+' samples',46,48)
-      c.translate(16,75);graph(c,1248,620,[data],'t',key,0,data.at(-1).t||1,null)
-      if(data.length===1)c.fillText(String(data[0][key]),200,300)
+  $('playLab').onclick = () => {
+    if (frame) return stop()
+    const start = performance.now(),
+      duration = Math.max(1200, data().at(-1).t * 1000)
+    function tick(now) {
+      if (mode !== 'lab') return stop()
+      cursor.value = Math.min(1, (now - start) / duration) * cursor.max
+      update()
+      if (+cursor.value >= +cursor.max) stop()
+      else frame = requestAnimationFrame(tick)
     }
-    b.disabled=true
-    el.toBlob(blob=>{
-      b.disabled=false
-      if(!blob)return alert('PNG encoding failed')
-      const a=document.createElement('a')
-      a.download=name;a.href=URL.createObjectURL(blob);a.click()
-      setTimeout(()=>URL.revokeObjectURL(a.href),30000)
-    },'image/png')
-  }catch(e){alert(e.message)}
+    $('playLab').textContent = 'Pause'
+    frame = requestAnimationFrame(tick)
+  }
+  $('wave').onclick = (e) => {
+    cursor.value =
+      (cursor.max * (e.offsetX - chartLeft)) / (e.target.clientWidth - chartLeft - chartRight)
+    cursor.oninput()
+  }
+  $('traceCSV').onclick = () =>
+    downloadText('bench.csv', [Object.keys(data()[0]), ...data().map(Object.values)].join('\n'))
+  $('analyze').onclick = () => {
+    $('dataset').selectedIndex = 3
+    $('dataset').onchange()
+    desk('code')
+  }
+  $('labTab').onclick = () => desk('lab')
+  window.addEventListener('resize', () => {
+    if (mode === 'lab') update()
+  })
+  restore()
+  return {
+    save,
+    restore,
+    validate,
+    data,
+    result: () => result,
+    unit,
+    open: () => (result ? update() : run()),
+    payload: (m) => {
+      fields.mass.value = m
+      run()
+      if (result && !result.motor)
+        $('solver').textContent = 'Load stored. Add an M branch to simulate motion.'
+    },
+  }
+})()
+$('relief').onclick = () => {
+  $('relief').textContent = Scenery.toggle() ? 'Relief' : 'Aerial'
+  dirty = true
+}
+$('uhd').onclick = () => {
+  const el = document.createElement('canvas'),
+    b = $('uhd')
+  el.width = 3840
+  el.height = 2160
+  const c = el.getContext('2d'),
+    name = 'swort-' + mode + '-3840x2160.png'
+  try {
+    if (mode === 'model') Designer.paint(el)
+    else if (mode === 'fly') {
+      drawFlight(c, 3840, 2160, true)
+      if (view <= 2) {
+        c.fillStyle = '#0009'
+        c.fillRect(0, 2100, 820, 60)
+        c.fillStyle = 'white'
+        c.font = '24px monospace'
+        c.fillText(
+          'Teton Range  /  Mapzen' +
+            (Scenery.available() ? '  /  USDA, USGS The National Map' : ''),
+          20,
+          2140
+        )
+      }
+    } else {
+      const data =
+        mode === 'lab'
+          ? Lab.data()
+          : mode === 'code'
+            ? output
+            : power?.data.map((r) => ({ ...r, warning: r.values.warning }))
+      const key = $(mode === 'lab' ? 'probe' : mode === 'code' ? 'derived' : 'busSignal').value
+      if (!data?.length || !Number.isFinite(data[0][key]))
+        throw Error('Run a valid analysis first.')
+      c.scale(3, 3)
+      c.fillStyle = '#111'
+      c.fillRect(0, 0, 1280, 720)
+      c.fillStyle = 'white'
+      c.font = '18px monospace'
+      c.fillText('SWORT   /   ' + key + '    ·    ' + data.length + ' samples', 46, 48)
+      c.translate(16, 75)
+      graph(c, 1248, 620, [data], 't', key, 0, data.at(-1).t || 1, null)
+      if (data.length === 1) c.fillText(String(data[0][key]), 200, 300)
+    }
+    b.disabled = true
+    el.toBlob((blob) => {
+      b.disabled = false
+      if (!blob) return alert('PNG encoding failed')
+      const a = document.createElement('a')
+      a.download = name
+      a.href = URL.createObjectURL(blob)
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+    }, 'image/png')
+  } catch (e) {
+    alert(e.message)
+  }
 }

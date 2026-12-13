@@ -42,7 +42,7 @@ if mode == 'parent':
         trees.append([[int(t.feature[i]), float(t.threshold[i]), int(t.children_right[i])]
                       if t.feature[i] >= 0 else [float(t.value[i, 0, 1])]
                       for i in range(t.node_count)])
-    with open('model.js', 'w') as f:
+    with open('data/model.js', 'w') as f:
         f.write('const onsetModel = '+json.dumps(trees, separators=(',', ':'))+'\n')
     print(model.predict_proba(X[:5])[:, 1], file=sys.stderr)
 

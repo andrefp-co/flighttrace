@@ -1,32 +1,196 @@
-#labDesk>*{min-width:0;padding:22px 18px}
-#labDesk .rail{background:#111;border-inline:1px solid #303030}
-#labDesk h4{font:11px monospace;letter-spacing:1px;color:#bbb;margin:24px 0 10px}
-#labDesk textarea,#ask input{display:block;background:#090909;color:#eee;border:1px solid #383838;border-radius:3px;padding:12px;font:13px/1.65 monospace;width:100%;resize:vertical}
-#labDesk textarea{height:174px;margin:12px 0;white-space:pre}
-#labDesk select{padding:8px;max-width:100%}
-#labDesk summary{cursor:pointer;margin:19px 0;color:#bbb;font-size:13px}
-#loadSettings label,#branchLab button{display:flex;justify-content:space-between;margin:7px 0;align-items:center;font-size:12px;width:100%}
-#loadSettings input{width:82px;background:#191919;border:1px solid #333;padding:7px;color:white;font:13px monospace}
-#branchLab button{font:12px monospace;padding:10px 5px;border-bottom:1px solid #333}
-#partsBar,#extrema,#ask,#topics{display:flex;gap:6px;flex-wrap:wrap}
-#extrema{justify-content:space-around;margin-top:24px;font-size:12px;color:#aaa}
-#extrema strong{display:block;font:18px monospace;color:white;margin-top:8px}
-#partsBar button{padding:5px;font:12px monospace}
-#labDesk .title{justify-content:flex-start}
-#reading,#stamp{font:14px monospace;margin-left:auto}
-#wave,#motion{display:block;position:static;width:100%;height:clamp(195px,32vh,460px);margin:16px 0;cursor:crosshair}
-#motion{height:116px;background:#151515;cursor:default}
-#cursorLab,#ask input{flex:1;min-width:80px}
-#copilot{width:min(540px,95vw);background:#151515;color:#eee;padding:25px;border:1px solid #555}
-#copilot p{line-height:1.6;white-space:pre-line}
-#copilot small{color:#aaa}
-#ask{margin-top:25px}
-#toLab{margin:10px}
-#uhd,#assistant,#relief{white-space:nowrap}
-@media(max-width:1230px){#scope,.product{display:none}header{padding-inline:10px;flex-wrap:wrap;height:auto}}
-@media(max-width:960px){#purpose{display:none}#labDesk{grid-template-columns:215px minmax(0,1fr)}#labDesk>.rail:last-child{grid-column:1/-1}}
-@media(max-width:720px){.project{flex-wrap:wrap;height:auto;padding:7px}.project button{font-size:11px;padding:4px}.project span{display:none}#labDesk{display:flex;flex-direction:column}}
-#labDesk section{display:block;margin:0;border-radius:0}
-#labDesk .title button{background:#252525;color:#eee;padding:8px 10px}
-#labDesk .title #solve{background:#eee;color:#111}
-#labDesk button:hover{filter:brightness(1.3)}
+#labDesk > * {
+  min-width: 0;
+  padding: 22px 18px;
+}
+#labDesk .rail {
+  background: #111;
+  border-inline: 1px solid #303030;
+}
+#labDesk h4 {
+  font: 11px monospace;
+  letter-spacing: 1px;
+  color: #bbb;
+  margin: 24px 0 10px;
+}
+#labDesk textarea,
+#ask input {
+  display: block;
+  background: #090909;
+  color: #eee;
+  border: 1px solid #383838;
+  border-radius: 3px;
+  padding: 12px;
+  font: 13px/1.65 monospace;
+  width: 100%;
+  resize: vertical;
+}
+#labDesk textarea {
+  height: 174px;
+  margin: 12px 0;
+  white-space: pre;
+}
+#labDesk select {
+  padding: 8px;
+  max-width: 100%;
+}
+#labDesk summary {
+  cursor: pointer;
+  margin: 19px 0;
+  color: #bbb;
+  font-size: 13px;
+}
+#loadSettings label,
+#branchLab button {
+  display: flex;
+  justify-content: space-between;
+  margin: 7px 0;
+  align-items: center;
+  font-size: 12px;
+  width: 100%;
+}
+#loadSettings input {
+  width: 82px;
+  background: #191919;
+  border: 1px solid #333;
+  padding: 7px;
+  color: white;
+  font: 13px monospace;
+}
+#branchLab button {
+  font: 12px monospace;
+  padding: 10px 5px;
+  border-bottom: 1px solid #333;
+}
+#partsBar,
+#extrema,
+#ask,
+#topics {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#extrema {
+  justify-content: space-around;
+  margin-top: 24px;
+  font-size: 12px;
+  color: #aaa;
+}
+#extrema strong {
+  display: block;
+  font: 18px monospace;
+  color: white;
+  margin-top: 8px;
+}
+#partsBar button {
+  padding: 5px;
+  font: 12px monospace;
+}
+#labDesk .title {
+  justify-content: flex-start;
+}
+#reading,
+#stamp {
+  font: 14px monospace;
+  margin-left: auto;
+}
+#wave,
+#motion {
+  display: block;
+  position: static;
+  width: 100%;
+  height: clamp(195px, 32vh, 460px);
+  margin: 16px 0;
+  cursor: crosshair;
+}
+#motion {
+  height: 116px;
+  background: #151515;
+  cursor: default;
+}
+#cursorLab,
+#ask input {
+  flex: 1;
+  min-width: 80px;
+}
+#copilot {
+  width: min(540px, 95vw);
+  background: #151515;
+  color: #eee;
+  padding: 25px;
+  border: 1px solid #555;
+}
+#copilot p {
+  line-height: 1.6;
+  white-space: pre-line;
+}
+#copilot small {
+  color: #aaa;
+}
+#ask {
+  margin-top: 25px;
+}
+#toLab {
+  margin: 10px;
+}
+#uhd,
+#assistant,
+#relief {
+  white-space: nowrap;
+}
+@media (max-width: 1230px) {
+  #scope,
+  .product {
+    display: none;
+  }
+  header {
+    padding-inline: 10px;
+    flex-wrap: wrap;
+    height: auto;
+  }
+}
+@media (max-width: 960px) {
+  #purpose {
+    display: none;
+  }
+  #labDesk {
+    grid-template-columns: 215px minmax(0, 1fr);
+  }
+  #labDesk > .rail:last-child {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 720px) {
+  .project {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 7px;
+  }
+  .project button {
+    font-size: 11px;
+    padding: 4px;
+  }
+  .project span {
+    display: none;
+  }
+  #labDesk {
+    display: flex;
+    flex-direction: column;
+  }
+}
+#labDesk section {
+  display: block;
+  margin: 0;
+  border-radius: 0;
+}
+#labDesk .title button {
+  background: #252525;
+  color: #eee;
+  padding: 8px 10px;
+}
+#labDesk .title #solve {
+  background: #eee;
+  color: #111;
+}
+#labDesk button:hover {
+  filter: brightness(1.3);
+}

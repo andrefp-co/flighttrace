@@ -1,36 +1,126 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
-<title>FlightTrace | Research</title><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="research.css?v=12">
-</head><body>
-<header><nav><a href="./"><img src="favicon.svg" width="30" alt=""> SWORT</a><a href="analyzer.html">Analyzer</a><b>Research</b><a href="https://github.com/andrefp-co/flighttrace/blob/main/PAPER.md">Read paper ↗</a></nav></header>
-<main>
-<div class="intro"><div><small>FLIGHT DATA &nbsp; / &nbsp; STUDY 01</small>
-<h1>Can three picks find the onset?</h1>
-<p>Compare a model trained on other flights with a simple guess based on when the clip ends. Inspect the evidence one flight at a time.</p></div>
-<a class="jump" href="#approach">NASA approaches ↓</a></div>
-<section id="alfa">
-<div class="summary"><div><small>CMU ALFA &nbsp; / &nbsp; FIRST STATUS</small><h2>Flight replay</h2></div><div id="stats"></div></div>
-<div class="tools"><label>Recording<select id="record"></select></label><label>Ranking<select id="method"></select></label>
-<button id="miss">Next miss →</button></div>
-<div class="plot"><div class="legend"><span>● Reviewer picks</span><span>▧ Reference ±2 s</span><output id="out"></output></div>
-<canvas id="chart" height="318" aria-label="Four telemetry traces with model picks and status time"></canvas>
-<input type="range" id="scrub" aria-label="Cursor time" step="0.01" min="0" value="0">
-<div id="positions"></div></div>
-<p id="detail"></p>
-<details><summary>Run the trained model on your own CSV</summary>
-<p>Use one continuous fixed-wing recording with SI speeds, fractional throttle, increasing seconds and gaps up to 0.7 s. Use these exact headers, followed by numeric rows.</p>
-<code>time_s,airspeed_mps,groundspeed_mps,throttle,climb_mps</code>
-<p>Local processing only. The model fits all 46 labeled ALFA clips for new imports. Picks use future data and can appear in healthy clips. Never use for in-flight decisions.</p>
-<input id="file" type="file" accept=".csv"><p id="error" role="status"></p></details>
-</section>
-<section id="approach"><small>NASA DASHLINK &nbsp; / &nbsp; 99,837 WINDOWS</small><h2>Approach classification</h2>
-<p>Each approach contains 160 seconds of 20 signals. Select a feature set to inspect where the model gets confused.</p>
-<div class="switch"><label>Evaluation set<select id="split"><option value="test">Seven held-out groups · 20,069</option><option value="stress">Stress group 657 · 2,527</option></select></label></div>
-<div class="compare"><div><h3>Macro F1</h3><div id="bars"></div><p id="metrics"></p></div><div><h3>Actual ↓ &nbsp; / &nbsp; Predicted →</h3><table id="matrix"></table></div></div>
-<p id="warning"></p></section>
-<footer>Exploratory research · Post-flight review only<br>Adapted HUD traces from <a href="https://doi.org/10.1184/R1/12707963.v1">Keipour, Mousaei &amp; Scherer, ALFA</a> under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Times are relative and values rounded. <a href="https://c3.ndc.nasa.gov/dashlink/resources/1018/">NASA DASHlink</a> via <a href="https://github.com/jungwoo-hong/dashlink-fourclass-mirror/releases/tag/v1">mirror</a>. <a href="https://github.com/andrefp-co/flighttrace/blob/main/PAPER.md">Methods and limitations ↗</a></footer>
-</main>
-<script src="alfa-results.js"></script><script src="nasa-results.js"></script><script src="model.js"></script><script src="predict.js"></script><script src="dashboard.js?v=12"></script>
-</body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
+    />
+    <title>FlightTrace | Research</title>
+    <link rel="icon" href="favicon.svg?v=20" />
+    <link rel="stylesheet" href="research.css?v=20" />
+    <link rel="stylesheet" href="suite.css?v=20" />
+  </head>
+  <body>
+    <header>
+      <nav class="suite"></nav>
+      <nav>
+        <a href="https://github.com/andrefp-co/flighttrace/blob/main/docs/PAPER.md"
+          >Read paper ↗</a
+        >
+      </nav>
+    </header>
+    <main>
+      <div class="intro">
+        <div>
+          <small>FLIGHT DATA &nbsp; / &nbsp; STUDY 01</small>
+          <h1>Can three picks find the onset?</h1>
+          <p>
+            Compare a model trained on other flights with a simple guess based on when the clip
+            ends. Inspect the evidence one flight at a time.
+          </p>
+        </div>
+        <a class="jump" href="#approach">NASA approaches ↓</a>
+      </div>
+      <section id="alfa">
+        <div class="summary">
+          <div>
+            <small>CMU ALFA &nbsp; / &nbsp; FIRST STATUS</small>
+            <h2>Flight replay</h2>
+          </div>
+          <div id="stats"></div>
+        </div>
+        <div class="tools">
+          <label>Recording<select id="record"></select></label
+          ><label>Ranking<select id="method"></select></label>
+          <button id="miss">Next miss →</button>
+        </div>
+        <div class="plot">
+          <div class="legend">
+            <span>● Reviewer picks</span><span>▧ Reference ±2 s</span><output id="out"></output>
+          </div>
+          <canvas
+            id="chart"
+            height="318"
+            aria-label="Four telemetry traces with model picks and status time"
+          ></canvas>
+          <input type="range" id="scrub" aria-label="Cursor time" step="0.01" min="0" value="0" />
+          <div id="positions"></div>
+        </div>
+        <p id="detail"></p>
+        <details>
+          <summary>Run the trained model on your own CSV</summary>
+          <p>
+            Use one continuous fixed-wing recording with SI speeds, fractional throttle, increasing
+            seconds and gaps up to 0.7 s. Use these exact headers, followed by numeric rows.
+          </p>
+          <code>time_s,airspeed_mps,groundspeed_mps,throttle,climb_mps</code>
+          <p>
+            Local processing only. The model fits all 46 labeled ALFA clips for new imports. Picks
+            use future data and can appear in healthy clips. Never use for in-flight decisions.
+          </p>
+          <input id="file" type="file" accept=".csv" />
+          <p id="error" role="status"></p>
+        </details>
+      </section>
+      <section id="approach">
+        <small>NASA DASHLINK &nbsp; / &nbsp; 99,837 WINDOWS</small>
+        <h2>Approach classification</h2>
+        <p>
+          Each approach contains 160 seconds of 20 signals. Select a feature set to inspect where
+          the model gets confused.
+        </p>
+        <div class="switch">
+          <label
+            >Evaluation set<select id="split">
+              <option value="test">Seven held-out groups · 20,069</option>
+              <option value="stress">Stress group 657 · 2,527</option>
+            </select></label
+          >
+        </div>
+        <div class="compare">
+          <div>
+            <h3>Macro F1</h3>
+            <div id="bars"></div>
+            <p id="metrics"></p>
+          </div>
+          <div>
+            <h3>Actual ↓ &nbsp; / &nbsp; Predicted →</h3>
+            <table id="matrix"></table>
+          </div>
+        </div>
+        <p id="warning"></p>
+      </section>
+      <footer>
+        Exploratory research · Post-flight review only<br />Adapted HUD traces from
+        <a href="https://doi.org/10.1184/R1/12707963.v1">Keipour, Mousaei &amp; Scherer, ALFA</a>
+        under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Times are
+        relative and values rounded.
+        <a href="https://c3.ndc.nasa.gov/dashlink/resources/1018/">NASA DASHlink</a> via
+        <a href="https://github.com/jungwoo-hong/dashlink-fourclass-mirror/releases/tag/v1"
+          >mirror</a
+        >.
+        <a href="https://github.com/andrefp-co/flighttrace/blob/main/docs/PAPER.md"
+          >Methods and limitations ↗</a
+        >
+      </footer>
+    </main>
+    <script src="data/alfa-results.js?v=20"></script>
+    <script src="data/nasa-results.js?v=20"></script>
+    <script src="data/model.js?v=20"></script>
+    <script src="predict.js?v=20"></script>
+    <script src="dashboard.js?v=20"></script>
+    <script src="navigation.js?v=20"></script>
+  </body>
+</html>

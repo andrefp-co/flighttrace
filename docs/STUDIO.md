@@ -4,18 +4,18 @@
 
 ## A five-minute experiment
 
-1. Start with Touring single. Press **+60 s**, then **Pin run**. Choose **Drag** in Telemetry.
+1. Select Touring single and restart to clear the sample turn. Press **+60 s**, then **Pin run**. Choose **Drag** in Telemetry.
 2. Choose **Trade study**, vary span from 9 to 14 metres and calculate. Select a row to preview its shape in Design. **Apply & restart** commits the editor values to the simulator.
 3. Press **+60 s** again. Compare the solid line against the dashed reference. Open **Performance** to compare lift-to-drag curves. See how holding root chord and taper constant also changes area.
 4. Return to Chase, set a small bank and select **Bank trim**. Press **Fly**. Drag to orbit the aircraft. Watch the ground track from **Map**. Switch to **Forward** for a flight-path view.
 5. Pause and use **Replay**. Scrub the timeline to examine earlier states. Fly or +60 s from a prior frame replaces the later trajectory. Export a project first to retain multiple branches.
-6. Export telemetry and open it in **Log analysis**. Select **3D path** in the map header. Drag to rotate the local east, north and height axes. The orbit viewer requires overlapping horizontal position and height data and displays up to about 5,000 samples. It omits detected route breaks and uses equal horizontal and vertical scales.
+6. Choose **Open run in Log analysis** in the Flight panel. Select **3D path** in the map header. Drag to rotate the local east, north and height axes. The orbit viewer requires overlapping horizontal position and height data and displays up to about 5,000 samples. It omits detected route breaks and uses equal horizontal and vertical scales.
 
 ## Controls and persistence
 
 Space toggles flight. Left and right set bank. Up increases angle of attack, down decreases it. W and S change power. Targets persist after key release. T requests level trim for the current altitude and airspeed. Bank trim calculates a steady-turn target for the commanded bank. Neither corrects deviations in closed loop. Command rate limits are 38°/s for bank, 8°/s for angle of attack and 70 percentage points per second for power. Drag to orbit and scroll to zoom in Chase or Design. Double-click restores the view. Scroll in Map to change scale. The compass in Chase reads camera bearing. The numeric heading reads aircraft heading.
 
-Changes to the editor are a preview. Apply restarts the trajectory. Preset selection and Reset also restart. **Pin run** keeps a reference in memory while changing aircraft. Only exported projects survive a reload. Project files contain sampled states, parameters and an optional pinned run. Reopening resumes at the last stored state. Playback uses recorded samples, while flying branches into the solver. The last partial 0.1 s of a paused run may be absent from exported samples.
+Changes to the editor are a preview. Apply restarts the trajectory. Preset selection and Reset also restart. **Pin run** keeps a reference in memory while changing aircraft. Browser autosave restores the latest local project. Project files contain sampled states, parameters and an optional pinned run. Reopening resumes at the last stored state. Playback uses recorded samples, while flying branches into the solver. The last partial 0.1 s of a paused run may be absent from exported samples.
 
 | File | Contents |
 | --- | --- |
@@ -46,7 +46,7 @@ The embedded Teton Range grid covers roughly 56.6 km per side. The 1,024 × 1,02
 
 Mapzen. United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. [Provider credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 
-Run `node dynamics.test.cjs` from the repository. Tests cover force balance, straight travel, analytical turn rate and chord distance, wind, trim failures, model boundaries, lift rolloff and OBJ generation. These checks establish internal consistency only.
+Run `node tests/dynamics.test.cjs` from the repository. Tests cover force balance, straight travel, analytical turn rate and chord distance, wind, trim failures, model boundaries, lift rolloff and OBJ generation. These checks establish internal consistency only.
 
 ### Engineering references
 
@@ -56,7 +56,7 @@ Run `node dynamics.test.cjs` from the repository. Tests cover force balance, str
 
 ## Working across disciplines
 
-The project name at the top is editable. **Open project** reads FlightTrace JSON, including earlier SWORT-1 exports. The browser keeps the model in memory. Save JSON or a source ZIP before leaving for Log analysis or Research. The JSON stores the applied aircraft and trajectory separately from uncommitted editor inputs. The pinned run preserves flight measurements. Electrical calculations always use the active trajectory and current supply assumptions. The sample project is synthetic.
+The project name at the top is editable. **Open project** reads FlightTrace JSON, including earlier SWORT-1 exports. Autosave uses local storage. If storage is blocked, full or another tab changed the project, export JSON before leaving. The saved copy includes imported CAD geometry. The JSON stores the applied aircraft and trajectory separately from uncommitted editor inputs. The pinned run preserves flight measurements. Electrical calculations always use the active trajectory and current supply assumptions. The sample project is synthetic.
 
 ### CAD
 
@@ -80,9 +80,9 @@ The header implements the monitor only. It includes no ADC drivers, scheduling, 
 
 The worksheet uses a bounded assignment language. Write one arithmetic expression per line. Use // for comments. Available functions include min, max, sin, cos, sqrt, log, abs, exp and pow. Comparisons produce zero or one. Up to 24 derived channels may reference earlier results. Scripts are parsed locally without evaluating arbitrary JavaScript. Save and open .ft files from Code. Ctrl or Command + Enter runs the worksheet.
 
-For real CSV and ULog inputs up to 32 MB, use **Code → Open CSV or PX4 ULog**. The first referenced channel in signal-list order sets the sample grid. The grid is subsampled to at most 20,000 candidate times. Each of up to twelve channels must have a nearest reading within 125 ms. Unmatched times are excluded and the accepted count is reported. Curves can span gaps, so inspect original sample timing in Log analysis. External recordings stay separate from project exports. Reopen the same log to restore their channel mapping. The bundled PX4 excerpt is credited in [PX4-LICENSE.md](PX4-LICENSE.md).
+For real CSV and ULog inputs up to 32 MB, use **Code → Open CSV or PX4 ULog**. The first referenced channel in signal-list order sets the sample grid. The grid is subsampled to at most 20,000 candidate times. Each of up to twelve channels must have a nearest reading within 125 ms. Unmatched times are excluded and the accepted count is reported. Curves can span gaps, so inspect original sample timing in Log analysis. External recordings stay separate from project exports. Reopen the same log to restore their channel mapping. The bundled PX4 excerpt is credited in [PX4-LICENSE.md](../PX4-LICENSE.md).
 
-For regression checks run `node compute.test.cjs` and `node dynamics.test.cjs`. The example's 601 samples are generated with a 60-second bank profile with two opposing turns. It uses the applied aircraft's initial trim and caps requested bank at 28 degrees. It is a repeatable test case, not an operational flight procedure.
+For regression checks run `node tests/compute.test.cjs` and `node tests/dynamics.test.cjs`. The example's 601 samples are generated with a 60-second bank profile with two opposing turns. It uses the applied aircraft's initial trim and caps requested bank at 28 degrees. It is a repeatable test case, not an operational flight procedure.
 
 ## Assembly editor
 
@@ -130,7 +130,7 @@ Start with Touring, 930 kg, 3,130 m MSL and 56 m/s. Select Wing, change Scale X 
 | Wider wing | 19.71 | 13.44 | 25.46 | 54.96% |
 | Wider wing moved aft | 19.71 | 13.44 | 27.06 | 57.52% |
 
-Run `node assembly.test.cjs` for the numerical comparison, overlap, transform and invalid-input checks. The projected-area and trim tests establish internal consistency. They do not measure agreement with a real airframe.
+Run `node tests/assembly.test.cjs` for the numerical comparison, overlap, transform and invalid-input checks. The projected-area and trim tests establish internal consistency. They do not measure agreement with a real airframe.
 
 ## Circuit and motion bench
 
@@ -156,7 +156,7 @@ Supported elements are ideal independent voltage V and current I sources, R, C, 
 
 The transient solver uses modified nodal analysis with pivoted LU and backward Euler from zero stored energy. At each step the controller reads prior x, velocity and motor current, time t, step dt and mass. Rows record end-of-step states. The ideal motor couples terminal voltage K v and force K i. Its implicit balance is m (v_new - v_old) / dt + b v_new + k x_new = K i_new, with x_new = x_old + dt v_new. Add external winding resistance and inductance as in the example. Source energy integrates signed delivered power. Numerical damping increases at large steps. Double the step count and compare results before interpreting a peak.
 
-This educational linear solver has no transistor models, thermal limits, arbitrary SPICE dialect support or hardware validation. The expression language is bounded. It does not execute arbitrary native programs. Run `node circuit.test.cjs` for independent DC, RC, energy, equilibrium and invalid-topology checks.
+This educational linear solver has no transistor models, thermal limits, arbitrary SPICE dialect support or hardware validation. The expression language is bounded. It does not execute arbitrary native programs. Run `node tests/circuit.test.cjs` for independent DC, RC, energy, equilibrium and invalid-topology checks.
 
 ### Teton aerial layer and 4K output
 
@@ -165,3 +165,11 @@ Aerial imagery courtesy of USDA and [USGS The National Map](https://basemap.nati
 **4K PNG** renders a 3840 × 2160 still from the active view. Flight omits the instrument overlay. CAD omits manipulation handles. Electrical, Bench and Code draw the selected trace. The JPEG in this repository is a compact example of the same viewport. The source atlas is 4096 × 4096 over the entire region. Close-up detail is limited by source resolution. There is no worldwide streaming, 3D building inventory or video encoding.
 
 After a successful Bench solve, the source ZIP includes bench/results.csv and bench/controller.hpp. The C++17 function swort_bench::evaluate takes the six inputs listed in the header and returns expression outputs in order. Apply the command clamp separately. The header implements the controller alone.
+
+## Continuity and display units
+
+The first launch uses a reduced elevation preview with an exact central inset covering the sample turn. Flying, replaying, running a new example or exporting the flight viewport requests the full elevation grid. Regenerate the preview with Python and Pillow using `python tools/terrain.py` from the repository root.
+
+Flight inputs, HUD, instrument strip and telemetry plot support knots, feet and feet per minute. Trade studies, CAD, worksheets, analyzer channels and exports retain their stated SI units. Hover the Flight, Electrical and Code charts to read the nearest sample.
+
+Autosave writes a single project on this origin after edits and at page exit. It includes controller and worksheet text, CAD parts, pinned flight and sampled states. The latest project replaces the previous project. For backups or large STEP files, use Project JSON. The analyzer link sends simulated telemetry plus current, bus voltage and warning transitions when the monitor evaluates successfully. Imported log files are excluded.

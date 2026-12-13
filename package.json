@@ -1,0 +1,9 @@
+{
+  "name": "swort-flighttrace",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.cjs",
+    "format": "npx --yes prettier@3.5.3 --write \"*.{js,html,css}\" \"{tests,tools}/*.cjs\""
+  },
+  "engines": {"node": ">=22"}
+}
