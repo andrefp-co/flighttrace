@@ -40,7 +40,7 @@ h2{font-size:17px;letter-spacing:-.02em}
 .lane strong,output,.range{font:600 14px var(--mono)}
 .range{font-size:11px;font-weight:400}
 canvas{width:100%;display:block}
-.lane canvas{height:119px;cursor:crosshair;touch-action:none}
+.lane canvas{cursor:crosshair}
 .player{padding:15px 18px 7px}
 #play{width:39px;padding:8px}
 #scrub{flex:1;min-width:30px;accent-color:var(--mint);cursor:pointer}
@@ -48,7 +48,7 @@ canvas{width:100%;display:block}
 .hint{text-align:center;padding:4px 10px 15px}
 #map{height:262px;background-color:#0c1521}
 .coords{padding:11px;text-align:center;border-top:1px solid var(--line)}
-#events{max-height:200px;overflow:auto}
+#events{overflow:auto}
 #events button{width:100%;border:0;border-radius:0;text-align:left;background:transparent;display:flex;gap:14px;padding:13px 17px;border-bottom:1px solid var(--line);font-weight:500;overflow-wrap:anywhere}
 #events button:hover,#events button.active{background:#1c3040}
 #events span{color:#ffbd81;font:13px var(--mono)}
@@ -91,7 +91,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 #pin.on{color:#f9c477;border-color:#b1854e}
 #map.seekable{cursor:crosshair}
 #scale{font-size:11px}
-#events{max-height:167px}
+
 .eventrow{border-bottom:1px solid var(--line);padding-right:12px}
 #events button{border:0}
 #events .jump{flex:1;min-width:0;display:flex;align-items:center;font-size:13px;padding:11px 14px;text-align:left}
@@ -146,8 +146,93 @@ nav{gap:6px}
 .head{gap:6px}
 #events{max-height:215px}
 }
-@media(max-width:380px){#demo{display:none}#comparison{max-width:90px}.brand{font-size:16px}}
+@media(max-width:380px){#comparison{max-width:90px}.brand{font-size:16px}}
+/* One strip for interval metrics, with the data behind the estimates nearby. */
+.overview{border:1px solid #304053;border-radius:13px;overflow:hidden;margin-bottom:16px;background:linear-gradient(105deg,#142638,#101a27 65%)}
+#metrics{gap:0;margin:0}
+.metric{border:0;border-radius:0;background:none;padding:15px 21px;position:relative}
+.metric+.metric{border-left:1px solid #2a3a4c}
+.metric div{margin-top:5px;font:600 25px/1.2 system-ui;font-variant-numeric:tabular-nums;letter-spacing:-.035em;overflow-wrap:anywhere}
+.metric button::before{content:"";position:absolute;inset:0}
+.metric:has(button:hover){background:#ffffff06}
+.metric:focus-within{outline:2px solid var(--mint);outline-offset:-3px}
+.metric label{font-size:11px;letter-spacing:1px;color:#b8c8da}
+.metric label::before,.privacy::before{content:"";display:inline-block;width:7px;height:7px;border-radius:2px;background:#9aaec5;margin-right:8px;vertical-align:1px}
+.metric:nth-child(2) label::before,.privacy::before{background:var(--mint)}
+.metric:nth-child(3) label::before{background:#73adff}
+.metric:nth-child(4) label::before{background:#ffb477}
+.privacy::before{border-radius:100%}
+.brief{padding:7px 20px;border-top:1px solid #293a4e;background:#0c1622;display:flex;align-items:center;gap:18px;flex-wrap:wrap;color:#bac9da;font-size:12px;font-variant-numeric:tabular-nums}
+.brief span:empty:not(.flex){display:none}
+#extent{font-family:var(--mono);color:#d6e5f6}
+#quality{padding:4px 0;font-size:12px;color:var(--mint);background:none;border:0}
+#quality:hover{text-decoration:underline}
+#quality.warn{color:#ffbd81}
+#gapList button{width:100%;margin-bottom:8px;text-align:left;overflow-wrap:anywhere}
+#open,#play{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+#play{height:31px;width:34px}
+#play[aria-label=Play] path+path,#play[aria-label=Pause] path:first-child{display:none}
+#tools h2{margin-right:7px}
+#tools button:is(#plus,#minus,#back){font:17px/16px system-ui;padding:6px 8px;min-width:32px}
+#map{background:radial-gradient(ellipse at center,#142637,#0a1420)}
+#events{max-height:202px}
+#events .focus{color:#c3d4e6;background:#192739}
+#events .focus:hover{background:#28524f}
+#events .jump{padding:10px 14px}
+#choices label:has(input:disabled){opacity:.6}
+#count,#scale,#interval{letter-spacing:0}
+.tablehint{margin:10px 18px;color:#bccbdb}
+tbody tr:hover{background:#192838}
+.stats td:first-child,.stats th:first-child{position:sticky;left:0;background:#132031;max-width:38vw;white-space:normal;overflow-wrap:anywhere}
+.stats th:first-child{z-index:2}
+.stats td button{white-space:inherit;overflow-wrap:anywhere}
+#lanes .lanehead strong{max-width:34%;text-overflow:ellipsis;overflow:hidden}
+#time{white-space:nowrap}
+@media(min-width:881px){
+nav{height:60px}
+.head{margin:19px 0 15px}
+.bar{height:48px}
+}
+@media(max-width:880px){
+.metric:nth-child(3){border-left:0}
+.metric:nth-child(n+3){border-top:1px solid var(--line)}
+.brief{padding:8px 14px;gap:5px 14px}
+}
+@media(max-width:650px){
+#tools{display:grid;grid-template-columns:1fr auto auto auto auto auto}
+#tools select{max-width:100%;width:100%;min-width:0}
+#tools button:is(#plus,#minus,#back){min-width:28px;padding:6px 4px}
+.metric{padding:12px}
+.metric div{font-size:20px}
+.metric label{font-size:10px;letter-spacing:.4px}
+#metrics .metric small{font-size:11px}
+.brief .flex,.privacy,.sub{display:none}
+.brief{font-size:11px;justify-content:space-between}
+#comparison{min-width:0}
+#events .focus{padding:8px 10px}
+#name{max-width:65vw}
+#type{font-size:9px;letter-spacing:.5px}
+#export{padding:8px}
+#tools h2{display:none}
+#interval{max-width:44%;overflow-wrap:anywhere;text-align:right}
+#demo{display:inline;font-size:11px}
+}
+@media(max-width:395px){
+.brand svg{display:none}
+.brand{font-size:16px}
+nav{gap:3px}
+#open svg{display:none}
+#tools{grid-template-columns:1fr auto auto auto auto}
+#tools #reset{grid-column:1/-1}
+#comparison{max-width:82px}
+}
 @media print{
+.overview,.brief,#extent,#quality{background:white;color:black}
+#events,.searchline,aside .panel+ .panel,#back{display:none}
+aside{display:block!important}
+#map{background:#101a27}
+.stats th:first-child,.stats td:first-child{background:white;position:static}
+
 body{background:white;color:black}
 nav button,nav a.docs,.actions,.compare,#tools button,#playback,.searchline,#events .focus,footer,dialog,.tablehint,.flex{display:none!important}
 header,.brand,.panel,.metric,.lane select,th,.bar,#tools select,.stats button,.stats td:first-child button{background:white;color:black}

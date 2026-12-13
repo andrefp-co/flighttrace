@@ -2,16 +2,31 @@
 // All stored timestamps are elapsed seconds. Channels keep their native rates.
 const Flight = (() => {
 const finite = Number.isFinite
+// Estimate cadence using positive deltas so duplicate timestamps cannot
+// force a zero period. Use the lower median for short, uneven samples.
+function gapLimit(times, floor=.5){
+  const gaps=[]
+  for(let i=1;i<Math.min(2000,times.length);i++){
+    const dt=times[i]-times[i-1]
+    if(dt>0)gaps.push(dt)
+  }
+  gaps.sort((a,b)=>a-b)
+  return Math.max(floor,5*(gaps[(gaps.length-1)>>1]||0))
+}
 function dataset(){
   const signals={}, events=[], path=[], notes=new Set()
   let first=Infinity,last=-Infinity,total=0
+  function includeTime(t){
+    first=Math.min(t,first);last=Math.max(t,last)
+  }
   function add(key,t,v){
     if(!finite(v)||!finite(t))return
+    if(Math.abs(v)>1e100)throw Error('Numeric value outside supported range.')
     if(++total>6000000)throw Error('More than 6 million values. Try a shorter log.')
     const s=signals[key]??={t:[],v:[]}
     if(t<s.t.at(-1)){notes.add('Out-of-order values omitted');return}
     s.t.push(t);s.v.push(v)
-    first=Math.min(t,first);last=Math.max(t,last)
+    includeTime(t)
   }
   function event(t,label){
     if(events.length<50000)events.push({t,label})
@@ -27,21 +42,18 @@ function dataset(){
     point(t,111195*((lon-origin[1]+540)%360-180)*Math.cos(origin[0]*Math.PI/180),111195*(lat-origin[0]))
   }
   function finish(source){
-    if(!(last>first))throw Error('Need numeric samples at two or more distinct times.')
+    if(!total||!(last>first)||!finite(last-first))throw Error('Need numeric data and at least two distinct recording times.')
     for(const s of Object.values(signals)){
       for(let i=0;i<s.t.length;i++)s.t[i]-=first
       s.t=Float64Array.from(s.t);s.v=Float64Array.from(s.v)
-      let gaps=[]
-      for(let i=1;i<Math.min(2000,s.t.length);i++)gaps.push(s.t[i]-s.t[i-1])
-      gaps.sort((a,b)=>a-b)
-      s.gap=Math.max(.5,5*(gaps[gaps.length>>1]||0))
+      s.gap=gapLimit(s.t)
     }
     for(const p of path)p.t-=first
     for(const e of events)e.t=Math.max(0,Math.min(last-first,e.t-first))
     events.sort((a,b)=>a.t-b.t)
     return {signals,path,events,source,notes:[...notes],duration:last-first}
   }
-  return {add,event,point,geo,finish,notes,signals}
+  return {includeTime,add,event,point,geo,finish,notes,signals}
 }
 const aliases={
   altitude_m:'Altitude · m',alt_m:'Altitude · m',height_m:'Height · m',speed_m_s:'Ground speed · m/s',
@@ -51,17 +63,17 @@ const aliases={
   climb_m_s:'Climb · m/s',eph:'Horizontal error · m'
 }
 function csv(text){
-  const d=dataset(),lines=text.trim().split(/\r?\n/)
+  const d=dataset(),lines=text.replace(/[\r\n]+$/, '').split(/\r\n?|\n/,500002)
   if(lines.length>500001)throw Error('CSV limit is 500,000 rows.')
   const sep=lines[0].includes('\t')?'\t':lines[0].includes(';')?';':','
   function split(line){
-    if(!line.includes('"'))return line.split(sep)
+    if(!line.includes('"'))return line.split(sep,129)
     let quoted=false,field='',out=[]
     for(let i=0;i<line.length;i++){
       if(line[i]==='"'){
         if(quoted&&line[i+1]==='"'){field+='"';i++}
         else quoted=!quoted
-      }else if(line[i]===sep&&!quoted){out.push(field);field=''}
+      }else if(line[i]===sep&&!quoted){out.push(field);if(out.length>128)return out;field=''}
       else field+=line[i]
     }
     if(quoted)throw Error('Unclosed quote or multiline CSV field.')
@@ -77,11 +89,16 @@ function csv(text){
   const idx=(...a)=>names.findIndex(n=>a.includes(n))
   const lat=idx('lat','latitude','lat_deg','latitude_deg'),lon=idx('lon','longitude','lon_deg','longitude_deg')
   const east=idx('east_m'),north=idx('north_m'),ev=idx('event')
-  let prev=-Infinity,skipped=0
+  let prev=-Infinity,skipped=0,origin
   for(const line of lines){
     if(!line.trim())continue
-    const row=split(line),num=i=>row[i]?.trim()?Number(row[i]):NaN,t=num(ti)/scale
-    if(row.length!==names.length||!finite(t)){skipped++;continue}
+    const row=split(line),num=i=>row[i]?.trim()?Number(row[i]):NaN,raw=num(ti)
+    if(row.length!==names.length||!finite(raw)){skipped++;continue}
+    // Subtract in the source unit before converting epoch timestamps to seconds.
+    origin??=raw
+    const t=(raw-origin)/scale
+    if(!finite(t)||t>1e12)throw Error('CSV time span is too large.')
+    d.includeTime(t)
     if(t<prev)throw Error('CSV time runs backwards. Sort or split the recording first.')
     if(t-prev>2&&finite(prev))d.event(t,'Row gap · '+(t-prev).toFixed(2)+' s')
     prev=t
@@ -127,6 +144,7 @@ function ulog(buf){
     const len=v.getUint16(pos,true),type=String.fromCharCode(b[pos+2]),p=pos+3
     pos=p+len
     if(pos>b.length)throw Error('Truncated ULog record at byte '+(p-3))
+    if(type==='B'&&len<16)throw Error('Incomplete ULog flag record.')
     if(type==='B'&&b.subarray(p+8,p+16).some(x=>x))throw Error('Appended or incompatible ULog data. Export to CSV first.')
     if(type==='F'){
       const fmt=str(p,pos),k=fmt.indexOf(':'),topic=fmt.slice(0,k)
@@ -180,7 +198,7 @@ function ulog(buf){
       case 'vehicle_attitude':{
         let [w,x,y,z]=[0,1,2,3].map(i=>get('q',i))
         const norm=Math.hypot(w,x,y,z),deg=180/Math.PI
-        if(!norm)break
+        if(!finite(norm)||!norm)break
         w/=norm;x/=norm;y/=norm;z/=norm
         add('Roll · °',deg*Math.atan2(2*(w*x+y*z),1-2*(x*x+y*y)))
         add('Pitch · °',deg*Math.asin(Math.min(1,Math.max(-1,2*(w*y-z*x)))))
@@ -190,7 +208,7 @@ function ulog(buf){
       case 'battery_status':
         if(get('voltage_v')>0)add('Battery · V',get('voltage_v'))
         if(get('current_a')>=0)add('Current · A',get('current_a'))
-        if(get('remaining')>=0)add('Charge · %',100*get('remaining'))
+        if(get('remaining')>=0&&get('remaining')<=1)add('Charge · %',100*get('remaining'))
         break
       case 'sensor_gps': case 'vehicle_gps_position':
         gpsSource??=topic
@@ -212,6 +230,6 @@ function ulog(buf){
   data.dropouts=drops
   return data
 }
-return {csv,ulog}
+return {csv,ulog,gapLimit}
 })()
 if(typeof module!=='undefined')module.exports=Flight

@@ -1,5 +1,5 @@
 'use strict'
-importScripts('engine.js')
+importScripts('engine.js?v=3')
 onmessage=async ({data:{file,binary}})=>{
   try{
     const log=binary?Flight.ulog(await file.arrayBuffer()):Flight.csv(await file.text())

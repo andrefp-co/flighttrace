@@ -6,22 +6,25 @@
 <meta name="description" content="Replay PX4 ULog and CSV flight logs locally. Inspect the same instant across sensors, isolate a time window and export the data.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>FlightTrace — Flight log analyzer</title>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <header><nav><a class="brand" href="./"><svg viewBox="0 0 38 32" width="38" fill="none" aria-hidden="true"><path d="M2 24 16 4h7L9 24zM14 24 25 8l4 6-7 10zM26 24l5-7 5 7z" fill="currentColor"/></svg>FlightTrace</a><span class="sub">Flight log analyzer</span>
 <span class="flex"></span><button id="demo">Demo</button><button id="help">Guide</button><a class="docs" href="https://github.com/andrefp-co/flighttrace" target="_blank" rel="noreferrer">GitHub</a>
-<button class="primary" id="open">＋ Open log</button><input type="file" accept=".csv,.ulg,.ulog,.tsv" hidden id="file"></nav></header>
+<button class="primary" id="open"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 19V5h7l3 3h8v11z"/></svg> Open log</button><input type="file" accept=".csv,.ulg,.ulog,.tsv" hidden id="file"></nav></header>
 <main>
 <div id="notice" role="status"></div>
 <div class="head"><div><div class="eyebrow" id="type"></div><h1 id="name"></h1></div>
-<div class="actions"><span class="privacy">● &nbsp; Local only</span><button id="export">Export ↓</button></div></div>
+<div class="actions"><span class="privacy">Processed locally</span><button id="export">Export ↗</button></div></div>
+<section class="overview" aria-label="Interval summary">
 <div id="metrics"></div>
+<div class="brief"><span id="extent"></span><span id="distance"></span><span id="charge"></span><span class="flex"></span><button id="quality"></button></div>
+</section>
 <div class="layout">
 <section class="panel signals">
-<div class="bar" id="tools"><h2>Telemetry</h2><select id="preset" aria-label="Chart preset"></select><button id="channels">Channels</button><span class="flex"></span><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">＋</button><button id="reset">Full log</button></div>
-<div id="playback"></div><div id="lanes"></div>
-<div class="player"><button class="primary" id="play" aria-label="Play">▶︎</button><output id="time"></output><input aria-label="Playback position" type="range" id="scrub" min="0" step="any"><select id="speed" aria-label="Replay speed"><option>0.5×</option><option selected>1×</option><option>2×</option><option>5×</option><option>10×</option></select></div>
+<div class="bar" id="tools"><h2>Telemetry</h2><select id="preset" aria-label="Chart preset"></select><button id="channels">Channels</button><span class="flex"></span><button id="back" title="Restore previous interval" aria-label="Undo zoom">↶</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">＋</button><button id="reset">Full log</button></div>
+<div id="playback"><div class="player"><button class="primary" id="play" aria-label="Play"><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 1L15 8 3 15Z"/><path d="M2 1h4v14H2zM10 1h4v14h-4z"/></svg></button><output id="time"></output><input aria-label="Playback position" type="range" id="scrub" min="0" step="any"><select id="speed" aria-label="Replay speed"><option>0.5×</option><option selected>1×</option><option>2×</option><option>5×</option><option>10×</option></select></div></div>
+<div id="lanes"></div>
 <div class="compare"><button id="pin">Pin reference</button><span id="comparison">Select a point to compare readings</span><span class="flex"></span><button id="rangeBtn">Set interval</button></div>
 </section>
 <aside>
@@ -31,9 +34,15 @@
 <section class="panel"><div class="bar"><h2>Events</h2><span class="flex"></span><span id="count"></span></div><div class="searchline"><input type="search" id="eventQuery" placeholder="Find an event…" aria-label="Search all events"><button id="prev" aria-label="Previous event">‹</button><button id="next" aria-label="Next event">›</button></div><div id="events"></div></section>
 </aside></div>
 <section class="panel stats"><div class="bar"><h2>Interval statistics</h2><span class="flex"></span><span id="interval"></span></div>
-<p class="tablehint">Click a channel to plot it, or a minimum or maximum to jump to that reading.</p><div class="scroll"><table><thead><tr><th>Channel</th><th>Samples</th><th>Min</th><th>Mean</th><th>Max</th><th>Peak time</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<p class="tablehint">Click a channel to plot it, or a minimum or maximum to jump to that reading.</p><div class="scroll"><table><thead><tr><th>Channel</th><th>Samples</th><th>Min</th><th>Mean</th><th>Max</th><th>Peak time</th><th>Gaps</th></tr></thead><tbody id="rows"></tbody></table></div></section>
 <footer><span>Local processing · Drop a PX4 .ulg or CSV here</span><a href="https://github.com/andrefp-co/flighttrace#csv-format" target="_blank" rel="noreferrer">CSV format & limitations ↗</a></footer>
 </main>
+<dialog id="qualityDlg">
+<div class="bar"><h2>Sampling gaps</h2><span class="flex"></span><button data-close>Close</button></div>
+<div class="inside"><p id="scope"></p><div id="gapList"></div>
+<p>Only adjacent samples inside this interval are checked. A break exceeds five typical sample periods or 0.5 s, whichever is longer. Sparse event streams can have intentional breaks.</p>
+<p>Track length sums horizontal segments. Estimated charge integrates current over the displayed coverage. Both skip long breaks. Position drift and resets can distort distance.</p></div>
+</dialog>
 <dialog id="picker">
 <div class="bar"><h2>Choose channels</h2><span class="flex"></span><button data-close>Cancel</button></div>
 <div class="inside"><input type="search" id="query" aria-label="Filter channels" placeholder="Search signals and units…">
@@ -50,16 +59,16 @@
 <div class="inside"><p id="summary"></p>
 <button id="save">Chart samples · CSV</button><p id="fields"></p>
 <button id="report">All statistics &amp; events · JSON</button><p>Includes the selected interval and any pinned comparison.</p>
-<button id="print">Print / Save PDF</button><p>Charts, track and statistics. Check location and event data before sharing.</p></div>
+<button id="print">Print / Save PDF</button><p>Charts, track and statistics for this interval. Check location and event data before sharing.</p></div>
 </dialog>
 <dialog id="guide">
 <div class="bar"><h2>FlightTrace guide</h2><span class="flex"></span><button data-close>Close</button></div>
 <div class="inside">
 <h3>Try a 15-second review</h3><p>In the demo, choose <b>Power</b>, then use the 15 s button beside <b>Voltage dip</b>. Pin a point before the dip and tap the bottom of the dip to compare current and voltage.</p>
-<h3>Navigate a log</h3><p>Tap a chart, the path or an event to seek. Drag horizontally on a chart to zoom, or use <b>Set interval</b> for exact bounds. Full log clears zoom. The white dot marks the start and orange shows your position.</p>
+<h3>Check recording quality</h3><p>Open the sampling gaps summary below the metrics to inspect the longest break on each affected channel. Undo zoom returns to your previous interval.</p><h3>Navigate a log</h3><p>Tap a chart, the path or an event to seek. Drag horizontally on a chart to zoom, or use <b>Set interval</b> for exact bounds. Full log clears zoom. The white dot marks the start and orange shows your position.</p>
 <p>With the page focused, Space plays or pauses, arrow keys step through time, P pins or clears a reading and F restores the full log.</p>
 <h3>Bring your own data</h3><p>Drop a PX4 ULog (up to 128 MiB) or CSV (up to 24 MiB). Files stay on your device. CSV time runs in ascending order. Use time_s, time_ms or timestamp_us. Bare timestamp means microseconds. Other numeric columns are selectable.</p>
 <a href="example.csv" download>Download example CSV ↓</a> · <a href="https://github.com/andrefp-co/flighttrace#csv-format" target="_blank" rel="noreferrer">Format details</a>
 </div></dialog>
-<script src="engine.js?v=2"></script><script src="app.js?v=2"></script>
+<script src="engine.js?v=3"></script><script src="analysis.js?v=3"></script><script src="app.js?v=3"></script>
 </body></html>

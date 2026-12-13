@@ -26,41 +26,17 @@ function demoCSV(){
     const h=air*(66+13*Math.sin(a*2)+4*Math.sin(a*7)+.6*Math.sin(2*t))
     const current=1+air*(6+.7*speed+11*dip+.8*Math.sin(t))
     const volts=16.72-t*.006-current*.026-.65*dip+.035*Math.sin(5*t)
-    rows.push([t,e,n,h,speed,volts,current,air*21*Math.sin(4*a),air*6*Math.cos(a*6),16+Math.round(Math.sin(a*3))]
-      .map(x=>x.toFixed(4)).join(',')+','+(events[i]||''))
+    rows.push([t,e,n,h,speed,volts,current,air*21*Math.sin(4*a),air*6*Math.cos(a*6),t>110&&t<114?null:16+Math.round(Math.sin(a*3))]
+      .map(x=>x===null?'':x.toFixed(4)).join(',')+','+(events[i]||''))
     east=e;north=n
   }
   return rows.join('\n')
 }
 let data,keys,lanes,stats,start,end,cursor,playing=false,drag=null,route,job=0,worker
-function lower(times,t,right=false){
-  let l=0,r=times.length
-  while(l<r){
-    const m=(l+r)>>>1
-    if(times[m]<t||(right&&times[m]===t))l=m+1
-    else r=m
-  }
-  return l
-}
-function nearest(times,t){
-  const i=lower(times,t)
-  if(!i)return 0
-  return i===times.length||t-times[i-1]<times[i]-t?i-1:i
-}
-function measure(s){
-  const lo=lower(s.t,start),hi=lower(s.t,end,true)
-  let min=Infinity,max=-Infinity,sum=0,peak,trough
-  for(let i=lo;i<hi;i++){
-    const v=s.v[i]
-    if(v>max){max=v;peak=s.t[i]}
-    if(v<min){min=v;trough=s.t[i]}
-    sum+=v
-  }
-  const count=hi-lo
-  return {lo,hi,count,min:count?min:null,max:count?max:null,mean:count?sum/count:null,peak,trough}
-}
+const {nearest, measure, reading} = Review
+let intervals = [], routeGap, summary
 let reference=null,groups,chosen,matching=[],lastEvent=null
-$('playback').append(document.querySelector('.player'))
+
 function show(log,name,demo=false){
   pause();data=log;drag=null
   $('name').textContent=name
@@ -88,9 +64,11 @@ function show(log,name,demo=false){
   custom.disabled=true;$('preset').add(custom)
   buildLanes(groups.get('Overview'))
   route=data.path.map(p=>p.t)
+  intervals=[]
+  routeGap=Flight.gapLimit(route,2)
   $('eventQuery').value='';listEvents()
   cursor=demo?186:0
-  windowTo(0,data.duration)
+  windowTo(0,data.duration,false)
   $('demo').textContent=demo?'Reset demo':'Demo'
 }
 function buildLanes(order){
@@ -141,18 +119,23 @@ function reveal(k,t){
     plot([...list,k])
   }
   seek(t)
-  $('tools').scrollIntoView({block:'nearest'})
+  const i=plotted().indexOf(k)
+  lanes[i].canvas.parentElement.scrollIntoView({block:'nearest'})
 }
 function listEvents(){
   const term=$('eventQuery').value.trim().toLowerCase()
   matching=data.events.filter(ev=>ev.label.toLowerCase().includes(term)||stamp(ev.t).includes(term))
-  $('events').replaceChildren()
+  $('events').replaceChildren();$('events').scrollTop=0
   $('prev').disabled=$('next').disabled=!matching.length
   $('count').textContent=matching.length+' / '+data.events.length
   if(!matching.length)node('div',data.events.length?'No matches.':'No events recorded.',$('events'),'empty')
   appendEvents(0)
 }
 function appendEvents(offset){
+  if(offset && !$('events').childElementCount){
+    const previous=node('button','Earlier events',$('events'))
+    previous.onclick=()=>{$('events').replaceChildren();appendEvents(offset-100)}
+  }
   for(const ev of matching.slice(offset,offset+100)){
     const row=node('div','',$('events'),'eventrow')
     const jump=node('button','',row,'jump')
@@ -161,7 +144,7 @@ function appendEvents(offset){
     const focus=node('button','15 s',row,'focus')
     focus.title='Show 15 seconds around this event'
     focus.setAttribute('aria-label','Focus 15 seconds around '+ev.label)
-    focus.onclick=()=>{goEvent(ev);center(15)}
+    focus.onclick=()=>{center(15,ev.t);goEvent(ev)}
     row.event=ev
     if(lastEvent===ev)row.classList.add('active')
   }
@@ -183,7 +166,7 @@ function stepEvent(dir){
     if(i<0)i=dir>0?0:matching.length-1
   }else i=(i+dir+matching.length)%matching.length
   const ev=matching[i]
-  if(i>=100||!Array.from($('events').children).some(el=>el.event===ev)){
+  if(!Array.from($('events').children).some(el=>el.event===ev)){
     $('events').replaceChildren();appendEvents(Math.floor(i/100)*100)
   }
   goEvent(ev)
@@ -194,15 +177,22 @@ $('eventQuery').oninput=listEvents
 $('prev').onclick=()=>stepEvent(-1)
 $('next').onclick=()=>stepEvent(1)
 function seek(t){
-  pause();cursor=t
+  pause()
   if(t<start||t>end)windowTo(0,data.duration)
-  else paint()
+  cursor=t
+  paint()
 }
-function windowTo(a,b){
+function windowTo(a,b,remember=true){
+  if(!(b>a))return
+  if(remember&&(start!==a||end!==b)){
+    intervals.push([start,end,cursor])
+    if(intervals.length>40)intervals.shift()
+  }
+  $('back').disabled=!intervals.length
   pause();start=a;end=b;cursor=clamp(cursor,a,b)
   $('scrub').min=start;$('scrub').max=end
-  $('interval').textContent=stamp(start)+' – '+stamp(end)
-  stats=Object.fromEntries(keys.map(k=>[k,measure(data.signals[k])]))
+  $('interval').textContent=intervalLabel()
+  stats=Object.fromEntries(keys.map(k=>[k,measure(data.signals[k],start,end)]))
   $('rows').replaceChildren()
   for(const k of keys){
     const s=stats[k],row=node('tr','',$('rows'))
@@ -210,15 +200,16 @@ function windowTo(a,b){
       const cell=node('td','',row)
       if(!s.count){cell.textContent=text;return}
       const btn=node('button',text,cell)
-      btn.title='Show '+k+' at '+stamp(t)
-      btn.onclick=()=>reveal(k,t)
+      btn.title=t===undefined?'Plot '+k:'Show '+k+' at '+stamp(t)
+      btn.onclick=()=>reveal(k,t??cursor)
     }
-    link(k,clamp(cursor,start,end))
+    link(k)
     node('td',s.count.toLocaleString(),row)
     link(fmt(s.min),s.trough)
     node('td',fmt(s.mean),row)
     link(fmt(s.max),s.peak)
     link(s.count?stamp(s.peak):'—',s.peak)
+    node('td',s.count>1?s.gaps:'—',row)
   }
   const metrics=$('metrics');metrics.replaceChildren()
   function metric(label,value,unit='',action){
@@ -228,7 +219,7 @@ function windowTo(a,b){
     node('label',label,content)
     node('small',' '+unit,node('div',value,content))
   }
-  metric('Interval',stamp(end-start))
+  metric('Duration',end-start<3?fmt(end-start)+' s':stamp(end-start))
   function best(label,options,prop='max'){
     const k=options.find(k=>stats[k]?.count)
     if(!k)return false
@@ -237,8 +228,49 @@ function windowTo(a,b){
   if(!best('Peak height',['Local height · m','Height · m'])&&!best('Peak altitude',['Altitude · m','MSL altitude · m']))metric('Channels',keys.length)
   if(!best('Top speed',['Ground speed · m/s'])&&!best('Peak roll',['Roll · °']))metric('Samples',Object.values(stats).reduce((n,s)=>n+s.count,0).toLocaleString())
   if(!best('Min battery',['Battery · V'],'min'))metric('Events',data.events.filter(e=>e.t>=start&&e.t<=end).length)
+  updateSummary()
   renderCharts();renderMap();paint()
 }
+function intervalLabel(){
+  return end-start<3 ? start.toFixed(5)+' – '+end.toFixed(5)+' s' : stamp(start)+' – '+stamp(end)
+}
+
+$('back').onclick=()=>{
+  if(!intervals.length)return
+  const [a,b,t]=intervals.pop()
+  cursor=t
+  windowTo(a,b,false)
+}
+
+function updateSummary(){
+  const meters=Review.track(data.path,start,end,routeGap)
+  const current=data.signals['Current · A']
+  const charge=current ? Review.charge(current,stats['Current · A']) : null
+  const affected=keys.filter(k=>stats[k].gaps).sort((a,b)=>stats[b].longestGap-stats[a].longestGap)
+  const checked=keys.filter(k=>stats[k].count>=2).length
+  const gaps=affected.reduce((sum,k)=>sum+stats[k].gaps,0)
+  summary={track_m:meters,charge,channels_checked:checked,channel_gaps:gaps}
+  $('extent').textContent=start===0&&end===data.duration?'Full recording':intervalLabel()
+  $('distance').textContent=meters===null?'':(meters>=1000?(meters/1000).toFixed(2)+' km':meters.toFixed(1)+' m')+' track'
+  $('charge').textContent=charge?'Est. '+fmt(charge.mAh)+' mAh over '+fmt(charge.seconds)+' s':''
+  $('quality').textContent=!checked?'Insufficient samples ›':gaps?gaps+' channel gap'+(gaps===1?'':'s')+' ›':'No sampling gaps ›'
+  $('quality').classList.toggle('warn',gaps>0)
+  $('scope').textContent=checked+' of '+keys.length+' channels have at least two samples in this interval. '+
+    (gaps?'Select a channel to inspect its longest break.':'No long breaks found among checked samples.')
+  $('gapList').replaceChildren()
+  for(const k of affected){
+    const {gapStart,longestGap,gaps}=stats[k]
+    const button=node('button',k+' · '+gaps+' total · longest '+fmt(longestGap)+' s',$('gapList'))
+    button.onclick=()=>{
+      $('qualityDlg').close()
+      const mid=gapStart+longestGap/2
+      center(Math.max(5,longestGap*1.6),mid)
+      reveal(k,mid)
+    }
+  }
+}
+$('quality').onclick=()=>modal('qualityDlg')
+
 function layer(canvas){
   const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1)
   canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)
@@ -279,7 +311,7 @@ function renderCharts(){
       const t=start+i*(end-start)/ticks,x=X(t)
       line(c,x,10,x,bottom,'#203042')
       c.textAlign=i===ticks?'right':i?'center':'left'
-      c.fillText(end-start<3?t.toFixed(2):stamp(t),x,h-6)
+      c.fillText(end-start<3?'+'+(t-start).toFixed(3):stamp(t),x,h-6)
     }
     c.fillStyle='#ffbd8155'
     for(const ev of data.events)if(ev.t>=start&&ev.t<=end)c.fillRect(X(ev.t),10,1,bottom-10)
@@ -325,7 +357,7 @@ function renderMap(){
     }
     if(time!==null)seek(time)
   }
-  const gap=Math.max(2,5*(route.at(-1)-route[0])/route.length)
+  const gap=routeGap
   for(const active of [false,true]){
     c.beginPath()
     for(let i=0;i<pts.length;i++){
@@ -341,23 +373,20 @@ function renderMap(){
   line(c,14,h-14,14+dist*scale,h-14,'#b3becd',2);c.fillStyle='#b3becd';c.fillText(fmt(dist)+' m',14,h-20)
   drawRoute=()=>{
     const ctx=restore(),p=pts[nearest(route,cursor)]
-    if(Math.abs(p.t-cursor)>gap){$('coords').textContent='No position near cursor';return}
+    const j=Review.lower(route,cursor)
+    const missing=j>0&&j<route.length&&route[j]!==cursor&&route[j]-route[j-1]>gap
+    if(missing||Math.abs(p.t-cursor)>gap){$('coords').textContent='No position near cursor';return}
     dot(ctx,X(p),Y(p),15,'#ffb47733');dot(ctx,X(p),Y(p),7,'#101a27');dot(ctx,X(p),Y(p),5,colors[2])
     $('coords').textContent='E '+p.e.toFixed(1)+' m   ·   N '+p.n.toFixed(1)+' m'
   }
 }
-function reading(s,t,a=-Infinity,b=Infinity){
-  const i=clamp(nearest(s.t,t),lower(s.t,a),lower(s.t,b,true)-1)
-  if(!(s.t[i]>=a&&s.t[i]<=b)||Math.abs(s.t[i]-t)>s.gap)return null
-  return {v:s.v[i],t:s.t[i]}
-}
 function delta(n){return (n>0?'+':'')+fmt(n)}
 function paint(){
-  $('pin').textContent=reference===null?'Pin reference':'Clear pin'
+  if($('pin').classList.contains('on')!==(reference!==null))$('pin').textContent=reference===null?'Pin reference':'Clear pin'
   $('pin').classList.toggle('on',reference!==null)
   $('comparison').textContent=reference===null?'Drag to zoom · Tap to seek':stamp(reference)+'  Δ '+delta(cursor-reference)+' s'
 
-  $('scrub').value=cursor;$('time').textContent=stamp(cursor)
+  $('scrub').value=cursor;$('time').textContent=end-start<3?cursor.toFixed(4)+' s':stamp(cursor)
   for(const {restore,s,value,range,color,X,Y,bottom,select,canvas} of lanes){
     const c=restore(),x=X(cursor)
     line(c,x,5,x,bottom,'#bcd0e2')
@@ -378,12 +407,12 @@ function paint(){
 }
 let frame
 function pause(){
-  cancelAnimationFrame(frame);playing=false;$('play').textContent='▶︎';$('play').setAttribute('aria-label','Play')
+  cancelAnimationFrame(frame);playing=false;$('play').setAttribute('aria-label','Play')
 }
 $('play').onclick=()=>{
   if(playing)return pause()
   if(cursor>=end)cursor=start
-  playing=true;$('play').textContent='Ⅱ';$('play').setAttribute('aria-label','Pause')
+  playing=true;$('play').setAttribute('aria-label','Pause')
   let then=performance.now()
   function step(now){
     cursor=Math.min(end,cursor+Math.max(0,now-then)*parseFloat($('speed').value)/1000)
@@ -396,9 +425,9 @@ $('play').onclick=()=>{
 $('scrub').oninput=e=>seek(+e.target.value)
 $('reset').onclick=()=>windowTo(0,data.duration)
 function zoom(f){center((end-start)*f)}
-function center(seconds){
+function center(seconds,at=cursor){
   const width=Math.min(data.duration,Math.max(.01,seconds))
-  const a=clamp(cursor-width/2,0,data.duration-width)
+  const a=clamp(at-width/2,0,data.duration-width)
   windowTo(a,Math.min(data.duration,a+width))
 }
 $('plus').onclick=()=>zoom(.5)
@@ -436,7 +465,7 @@ $('report').onclick=()=>download([JSON.stringify({
     const a=reading(data.signals[key],reference),b=reading(data.signals[key],cursor,start,end)
     return {key,reference:a,current:b,delta:a&&b?b.v-a.v:null}
   })},
-  statistics:stats,events:data.events.filter(e=>e.t>=start&&e.t<=end)
+  summary,statistics:stats,events:data.events.filter(e=>e.t>=start&&e.t<=end)
 },(key,v)=>key==='lo'||key==='hi'?undefined:v,2)],'json','application/json')
 function demo(){
   worker?.terminate();job++
@@ -460,9 +489,9 @@ function loadFile(file){
   if(location.protocol==='file:'||!window.Worker){
     file.arrayBuffer().then(buf=>done(binary?Flight.ulog(buf):Flight.csv(new TextDecoder().decode(buf)))).catch(e=>fail(e.message))
   }else{
-    worker=new Worker('reader.js?v=2')
+    worker=new Worker('reader.js?v=3')
     worker.onmessage=e=>done(e.data)
-    worker.onerror=()=>fail('Reader unavailable. Try reloading the page.')
+    worker.onerror=()=>{if(id===job)worker.terminate();fail('Reader unavailable. Try reloading the page.')}
     worker.postMessage({file,binary})
   }
 }
@@ -523,7 +552,7 @@ $('apply').onclick=()=>{
   plot([...chosen])
 }
 $('rangeBtn').onclick=()=>{
-  $('bounds').textContent='Elapsed seconds from 0 to '+fmt(data.duration)+'.'
+  $('bounds').textContent='Elapsed seconds from 0 to '+data.duration+'.'
   $('from').value=start;$('to').value=end
   $('to').setCustomValidity('')
   modal('windowDlg')
@@ -532,7 +561,7 @@ $('from').oninput=$('to').oninput=()=>$('to').setCustomValidity('')
 $('windowForm').onsubmit=e=>{
   e.preventDefault()
   const a=$('from').valueAsNumber,b=$('to').valueAsNumber
-  if(!(a>=0&&b>a&&a<data.duration&&b<=Math.ceil(data.duration*1000)/1000)){
+  if(!(a>=0&&b>a&&a<data.duration&&b<=data.duration)){
     $('to').setCustomValidity('Enter a later end time within the recording.')
     $('to').reportValidity();return
   }
@@ -544,7 +573,7 @@ for(const b of document.querySelectorAll('[data-width]')){
 }
 $('export').onclick=()=>{
   const count=plotted().reduce((n,k)=>n+stats[k].count,0)
-  $('summary').textContent=stamp(start)+' – '+stamp(end)+' · '+count.toLocaleString()+' chart samples'
+  $('summary').textContent=intervalLabel()+' · '+count.toLocaleString()+' chart samples'
   $('fields').textContent=plotted().join(' / ')
   $('save').disabled=!count
   modal('exports')

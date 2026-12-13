@@ -18,6 +18,15 @@ Inspect a PX4 flight log without uploading it. Replay the ground track, compare 
 
 With the page focused, Space toggles playback, arrow keys step by 1% of the visible interval, P toggles the reference and F restores the full recording.
 
+## How to read the interval summary
+
+- **Track** sums horizontal distances between consecutive recorded points inside the interval. It skips zero-time pairs and breaks longer than five typical periods or two seconds, whichever is longer. Drift and position resets can inflate distance.
+- **Estimated mAh** integrates current with the trapezoidal rule over complete sample pairs. The displayed seconds show how much time the estimate covers. Partial edges and long breaks are excluded. Signed CSV current stays signed. PX4 negative current readings are excluded.
+- **Channel gaps** counts unusually long intervals between adjacent readings per channel. Select the count to jump to the longest break for each affected channel. Try it in the demo, where the Satellites channel has a four-second break at 01:50. Undo zoom restores the previous view.
+- The typical period is the lower median of positive deltas among the first 2,000 timestamps. Only pairs inside the selected interval count. Missing edges, slow sampling and short recordings can hide gaps. Event-driven channels can have intentional pauses. This check cannot determine aircraft health.
+
+JSON includes `summary.track_m`, `summary.charge` (mAh and covered seconds), channel gap counts and per-channel gap timing. Missing estimates are null.
+
 ## Privacy and offline use
 
 No analytics, log uploads, map tiles, API keys or third-party scripts. GitHub Pages serves the application files. The browser reads your recording in memory. Exports can contain sensitive coordinates or event text, so inspect them before sharing.
@@ -28,7 +37,7 @@ For offline use, download the repository ZIP, extract it and open index.html. Lo
 
 ## CSV format
 
-Provide a header and at least two distinct times in ascending order. Comma, tab and semicolon delimiters are supported. Use decimal points. Quoted single-line fields are accepted. Blank or nonnumeric values are omitted.
+Provide a header and at least two distinct times in ascending order. Comma, tab and semicolon delimiters are supported. Use decimal points. Quoted single-line fields are accepted. Blank or nonnumeric values are omitted. Valid time rows still define the recording boundaries. The earliest valid time becomes zero.
 
     time_s,east_m,north_m,height_m,speed_m_s,battery_v,current_a,event
     0,0,0,0,0,16.7,0.6,Start
@@ -69,5 +78,10 @@ For integration checks, download [sample.ulg](https://github.com/PX4/pyulog/blob
 The first fixture checks 6,461 attitude samples, 678 height samples and four dropouts. The second checks 215 track points and 22 channels. The fixtures remain in their upstream repository.
 
 When reporting a parsing issue, include the firmware version, relevant topic names and a minimal anonymized example. Keep private logs off public issues.
+
+
+### Extended checks
+
+Run `node checks.cjs` from the project root for a simulated worker transfer, a 500,000-row CSV and 1,000 interval comparisons against a direct scan. Add the two optional .ulg paths to check worker parity for PX4 data as well. This harness uses Node's VM and structured cloning. Browser rendering and PDF layout require separate checks.
 
 Built by [Andres Peña](https://github.com/andrefp-co).
