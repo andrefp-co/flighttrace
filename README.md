@@ -4,7 +4,7 @@ Stream a bench logger over USB, paste telemetry or open a PX4 ULog. Find sustain
 
 **[Open FlightTrace](https://andrefp-co.github.io/flighttrace/index.html)** · [Download example CSV](example.csv) · [Report a problem](https://github.com/andrefp-co/flighttrace/issues)
 
-[![FlightTrace demo showing three synchronized charts and the ground track](preview.jpg)](https://andrefp-co.github.io/flighttrace/index.html)
+[![FlightTrace Live lab detecting a simulated voltage dip](preview.jpg)](https://andrefp-co.github.io/flighttrace/index.html)
 
 ## Run a live experiment
 

@@ -70,7 +70,7 @@
       result.evaluated ? 'No sustained changes in view' : 'Building local baseline…'
   }
 
-  function start(kind) {
+  function beginCapture(kind) {
     if (!saved && capture.rows.length && !confirm('Replace the unsaved capture?')) return false
     capture = new Capture()
     source = mode = kind
@@ -103,7 +103,7 @@
   }
 
   $('simulate').onclick = () => {
-    if (!start('simulator')) return
+    if (!beginCapture('simulator')) return
     tick = pulseEnd = 0
     capture.push('time_s,battery_v,current_a,temp_c\n')
     simulate(160)
@@ -114,7 +114,7 @@
   $('pulse').onclick = () => { pulseEnd = tick + 40; controls() }
 
   $('serial').onclick = async () => {
-    if (!start('serial')) return
+    if (!beginCapture('serial')) return
     let port, message
     try {
       port = await navigator.serial.requestPort()
@@ -217,7 +217,7 @@
       }
       $('evidence').disabled = false
       $('result').textContent = !scan.evaluated ? 'Too little continuous data. Expand the interval or learn a reference.' :
-        scan.total+' sustained changes · '+scan.evaluated+' bins evaluated · '+fmt(scan.width)+' s bins'+(scan.total>50?' · top 50 shown':'')
+        scan.total+(scan.total===1?' sustained change · ':' sustained changes · ')+scan.evaluated+' bins evaluated · '+fmt(scan.width)+' s bins'+(scan.total>50?' · top 50 shown':'')
       for (const e of scan.episodes) {
         const button = node('button','',$('findings'))
         node('strong',stamp(e.start)+' – '+stamp(e.end)+'  /  '+e.direction+'  /  score '+fmt(e.score),button)

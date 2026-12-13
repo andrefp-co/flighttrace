@@ -67,3 +67,26 @@ for (let trial=0; trial<40; trial++) {
 }
 console.log({tp,fp,fn})
 assert.ok(tp>=115 && fp<=2)
+
+// Exercise the UI controller's actual scan call with a minimal DOM adapter.
+// A locally scoped capture handler previously shadowed the interval start.
+const vm = require('node:vm')
+const fs = require('node:fs')
+const elements = new Map()
+function $(key) {
+  if (!elements.has(key)) elements.set(key,{replaceChildren(){}})
+  return elements.get(key)
+}
+const context = {
+  $, Capture, Inspector, start:0, end:45,
+  data:{signals:{x:flat}}, keys:['x'],
+  Option:class {}, plotted:()=>['x'], modal(){}, intervalLabel:()=>'', fmt:String, stamp:String
+}
+$('sensitivity').value='5'
+Object.defineProperty($('floor'),'valueAsNumber',{get(){return Number(this.value)}})
+vm.runInNewContext(fs.readFileSync(require.resolve('./lab.js'),'utf8'),context)
+$('inspect').onclick()
+assert.match($('result').textContent,/bins evaluated/)
+assert.equal($('evidence').disabled,false)
+$('learn').onclick()
+assert.match($('model').textContent,/Fixed reference/)
