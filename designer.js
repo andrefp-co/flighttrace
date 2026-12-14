@@ -128,7 +128,7 @@ const Designer = (() => {
     }
     $('send').disabled = !flight
     const m = geometry,
-      show = (v) => (Number.isFinite(v) ? v.toFixed(2) : '·')
+      show = (v) => (Number.isFinite(v) ? (Math.abs(v) < 0.005 ? 0 : v).toFixed(2) : '·')
     metrics('geometry', [
       ['Wing area · m²', show(m.wing.area)],
       ['Span · m', show(m.wing.span)],
@@ -655,6 +655,8 @@ const Designer = (() => {
       return
     }
     a.pos[0] -= delta
+    // A linked part takes its position from the datum, so move the offset with it.
+    if (a.datum) a.delta = [a.delta[0] - delta, a.delta[1], a.delta[2]]
     a.scale[0] *= -1
     a.rot[1] *= -1
     a.rot[2] *= -1

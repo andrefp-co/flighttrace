@@ -430,3 +430,10 @@ output,
     opacity: 0;
   }
 }
+
+/* A workspace address such as #bench also names an element. Keep the browser from
+   scrolling the navigation header out of view when it opens that address. */
+#bench,
+#schematic {
+  scroll-margin-top: 100vh;
+}
