@@ -148,7 +148,8 @@ const Diagnostics = (() => {
     const p = new Float64Array(size / 2),
       x = new Float64Array(size)
     const count = Math.min(12, Math.floor((s.v.length - size) / (size / 2)) + 1)
-    let used = 0
+    let used = 0,
+      span = 0
     for (let j = 0; j < count; j++) {
       const start = Math.round((j * (s.v.length - size)) / Math.max(1, count - 1))
       let mean = 0,
@@ -168,6 +169,7 @@ const Diagnostics = (() => {
         mean += x[i] / size
       }
       used++
+      span += duration / (size - 1)
       for (let i = 0; i < size; i++)
         x[i] = (x[i] - mean) * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (size - 1)))
       for (let k = 1; k < p.length; k++) {
@@ -189,11 +191,13 @@ const Diagnostics = (() => {
     }
     const max = Math.max(...p)
     if (!used || max < 1e-16) return null
-    const bin = 1 / (dt * size)
+    // Windows are resampled over their measured duration, so scale bins by that interval.
+    const step = span / used,
+      bin = 1 / (step * size)
     return {
       peak_hz: p.indexOf(max) * bin,
       resolution_hz: bin,
-      nyquist_hz: 0.5 / dt,
+      nyquist_hz: 0.5 / step,
       windows: used,
       relative_power: Array.from(p, (v) => v / max),
     }

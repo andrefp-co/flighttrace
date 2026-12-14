@@ -47,7 +47,10 @@ class Capture {
       else {
         if (line === this.header.join(',')) return true
         if (parts.some((x) => !x)) return false
-        cells = parts.map(Number)
+        // Decimal notation only. Number() alone would read 0x10 as 16.
+        cells = parts.map((x) =>
+          /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(x) ? Number(x) : NaN
+        )
       }
     }
     if (!this.header.length) {
