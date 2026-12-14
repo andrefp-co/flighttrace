@@ -65,14 +65,26 @@ async function visit(route, { viewport = desktop, context, init } = {}) {
 const project = (page) => page.evaluate(() => saveProject())
 const closed = (page, id) => page.waitForSelector('#' + id + ':not([open])', { state: 'attached' })
 const press = (page, id) => page.evaluate((id) => document.getElementById(id).click(), id)
+// Resolves once the import has either restored the project or reported a message,
+// and returns that message (null after a successful import).
 async function importText(page, text) {
   const file = path.join(os.tmpdir(), 'flighttrace-ui-' + process.pid + '.json')
   fs.writeFileSync(file, text)
+  await page.evaluate(() => {
+    window.importResult = undefined
+    if (window.importHooked) return
+    window.importHooked = true
+    const restore = window.restoreRun
+    window.restoreRun = (data) => {
+      restore(data)
+      window.importResult = null
+    }
+    window.alert = (message) => (window.importResult = String(message))
+  })
   try {
     await page.setInputFiles('#file', file)
-    // The file handler awaits the read and the scenery before it restores or alerts.
-    await page.evaluate(() => Scenery.detail())
-    await page.evaluate(() => new Promise((r) => setTimeout(r, 0)))
+    await page.waitForFunction(() => window.importResult !== undefined)
+    return await page.evaluate(() => window.importResult)
   } finally {
     fs.rmSync(file, { force: true })
   }
@@ -380,9 +392,8 @@ test('exported project JSON reimports to the same state', async () => {
   await page.fill('#projectName', 'Round trip')
   const saved = await project(page)
   await page.fill('#projectName', 'Something else')
-  await importText(page, saved)
+  assert.equal(await importText(page, saved), null)
   assert.equal(await project(page), saved)
-  assert.deepEqual(page.alerts, [])
 })
 
 test('an invalid, truncated or inconsistent import reports and leaves the project intact', async () => {
@@ -414,10 +425,8 @@ test('an invalid, truncated or inconsistent import reports and leaves the projec
     'bad reference run': edit((o) => (o.pin = { p: o.p, rows: [] })),
   }
   for (const [label, text] of Object.entries(bad)) {
-    const count = page.alerts.length
-    await importText(page, text)
-    assert.equal(page.alerts.length, count + 1, label + ' shows one message')
-    assert.ok(page.alerts.at(-1).length > 0)
+    const message = await importText(page, text)
+    assert.ok(message, label + ' shows a message')
     assert.equal(await project(page), saved, label + ' leaves the project intact')
   }
   assert.deepEqual(page.problems, [])
@@ -427,16 +436,14 @@ test('a project from an older schema opens with defaults for the missing parts',
   const page = await visit('index.html')
   const current = JSON.parse(await project(page))
   const bare = { version: current.version, p: current.p, rows: current.rows }
-  await importText(page, JSON.stringify(bare))
-  assert.deepEqual(page.alerts, [])
+  assert.equal(await importText(page, JSON.stringify(bare)), null)
   assert.equal(await page.inputValue('#projectName'), 'Imported flight')
   const old = structuredClone(current)
   old.workspace.name = 'Older file'
   old.workspace.scripts.length = 3
   for (const key of ['lab', 'design', 'review']) delete old.workspace[key]
   delete old.pin
-  await importText(page, JSON.stringify(old))
-  assert.deepEqual(page.alerts, [])
+  assert.equal(await importText(page, JSON.stringify(old)), null)
   const next = JSON.parse(await project(page))
   assert.equal(next.workspace.name, 'Older file')
   assert.equal(next.workspace.scripts.length, 4)
