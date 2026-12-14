@@ -149,13 +149,17 @@ const Flight = (() => {
     const east = idx('east_m'),
       north = idx('north_m'),
       ev = idx('event')
+    // Decimal notation only. Number() would also accept hex and return NaN for 11,5.
+    const decimal = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i
     let prev = -Infinity,
       skipped = 0,
+      ignored = 0,
       origin
     for (const line of lines) {
       if (!line.trim()) continue
       const row = split(line),
-        num = (i) => (row[i]?.trim() ? Number(row[i]) : NaN),
+        cell = (i) => row[i]?.trim() || '',
+        num = (i) => (decimal.test(cell(i)) ? Number(cell(i)) : NaN),
         raw = num(ti)
       if (row.length !== names.length || !finite(raw)) {
         skipped++
@@ -169,12 +173,18 @@ const Flight = (() => {
       if (t < prev) throw Error('CSV time runs backwards. Sort or split the recording first.')
       if (t - prev > 2 && finite(prev)) d.event(t, 'Row gap · ' + (t - prev).toFixed(2) + ' s')
       prev = t
-      for (let i = 0; i < row.length; i++) if (i !== ti && i !== ev) d.add(keys[i], t, num(i))
+      for (let i = 0; i < row.length; i++)
+        if (i !== ti && i !== ev) {
+          const x = num(i)
+          if (!finite(x) && cell(i) && !/^nan$/i.test(cell(i))) ignored++
+          d.add(keys[i], t, x)
+        }
       if (row[ev]?.trim()) d.event(t, row[ev].trim().slice(0, 100))
       if (east >= 0 && north >= 0) d.point(t, num(east), num(north))
       d.geo(t, num(lat), num(lon), east < 0 || north < 0)
     }
     if (skipped) d.notes.add(skipped + ' malformed rows skipped')
+    if (ignored) d.notes.add(ignored + ' non-numeric cells ignored')
     return d.finish('CSV')
   }
 
@@ -228,8 +238,10 @@ const Flight = (() => {
       throw Error('Invalid PX4 ULog header.')
     const d = dataset(),
       formats = new Map(),
-      subs = new Map()
+      subs = new Map(),
+      secondary = new Set()
     let clock,
+      origin,
       local = false,
       gpsSource,
       previous = {},
@@ -249,12 +261,15 @@ const Flight = (() => {
       'vehicle_global_position',
     ]
     for (let pos = 16; pos < b.length; ) {
-      if (pos + 3 > b.length) throw Error('Incomplete ULog record header.')
+      // A log cut by power loss keeps every complete record before the cut.
+      if (pos + 3 > b.length || pos + 3 + v.getUint16(pos, true) > b.length) {
+        d.notes.add('Incomplete ULog record at byte ' + pos + ', later data omitted')
+        break
+      }
       const len = v.getUint16(pos, true),
         type = String.fromCharCode(b[pos + 2]),
         p = pos + 3
       pos = p + len
-      if (pos > b.length) throw Error('Truncated ULog record at byte ' + (p - 3))
       if (type === 'B' && len < 16) throw Error('Incomplete ULog flag record.')
       if (type === 'B' && b.subarray(p + 8, p + 16).some((x) => x))
         throw Error('Appended or incompatible ULog data. Export to CSV first.')
@@ -268,8 +283,13 @@ const Flight = (() => {
         const topic = str(p + 3, pos),
           id = v.getUint16(p + 1, true),
           fields = formats.get(topic)
+        secondary.delete(id)
         if (!b[p] && fields?.has('timestamp')) subs.set(id, { topic, fields })
-        else subs.delete(id)
+        else {
+          subs.delete(id)
+          if (b[p] && supported.includes(topic)) secondary.add(id)
+          else if (supported.includes(topic)) d.notes.add('Unsupported layout for ' + topic)
+        }
       }
       if (type === 'R' && len >= 2) subs.delete(v.getUint16(p, true))
       if (type === 'O' && len >= 2) {
@@ -278,7 +298,10 @@ const Flight = (() => {
       }
       if (type !== 'D' || len < 10) continue
       const sub = subs.get(v.getUint16(p, true))
-      if (!sub) continue
+      if (!sub) {
+        if (secondary.has(v.getUint16(p, true))) d.notes.add('Primary topic instances only')
+        continue
+      }
       const { topic, fields } = sub
       function get(name, i = 0) {
         const f = fields.get(name)
@@ -286,8 +309,11 @@ const Flight = (() => {
         const a = p + 2 + f.offset + i * f.size
         return a + f.size <= pos ? Number(v[f.getter](a, true)) : NaN
       }
-      const t = get('timestamp') / 1e6
-      if (!finite(t) || t <= 0) continue
+      // Subtract in microseconds first. Epoch stamps near 1.7e15 lose 0.2 us as float seconds.
+      const stamp = get('timestamp')
+      if (!finite(stamp) || stamp <= 0) continue
+      origin ??= stamp
+      const t = (stamp - origin) / 1e6
       clock = t
       const add = (k, x) => d.add(k, t, x)
       function change(key, label) {
@@ -451,16 +477,35 @@ const Flight = (() => {
         (type === 'L' ? 1e-7 : 'cCeE'.includes(type) ? 0.01 : 1)
       )
     }
+    // Unit letters the channel labels assume. FMTU may state otherwise.
+    const assumed = {
+      BAT: { Volt: 'v', Curr: 'A' },
+      GPS: { Alt: 'm', Spd: 'n' },
+      ATT: { Roll: 'd', Pitch: 'd', Yaw: 'dh' },
+      BARO: { Alt: 'm', CRt: 'n' },
+      IMU: { AccX: 'o', AccY: 'o', AccZ: 'o' },
+      VIBE: { VibeX: 'o', VibeY: 'o', VibeZ: 'o' },
+    }
+    assumed.CURR = assumed.BAT
+    assumed.ACC = assumed.IMU
+    const partial = () => d.notes.add('Partial final DataFlash record omitted')
     if (u[0] !== 163 || u[1] !== 149 || u[2] !== 128)
       throw Error('Expected a binary DataFlash FMT header.')
     for (let p = 0; p < u.length; ) {
-      if (u[p] !== 163 || u[p + 1] !== 149) {
+      if (u[p] !== 163 || (u[p + 1] !== 149 && p + 1 < u.length)) {
         if (u.subarray(p).every((b) => b === 255 || b === 0)) break
         throw Error('DataFlash sync lost at byte ' + p)
       }
+      if (p + 3 > u.length) {
+        partial()
+        break
+      }
       const id = u[p + 2]
       if (id === 128) {
-        if (p + 89 > u.length) throw Error('Truncated DataFlash FMT')
+        if (p + 89 > u.length) {
+          partial()
+          break
+        }
         const len = u[p + 4],
           name = str(p + 5, 4),
           fmt = str(p + 9, 16),
@@ -473,7 +518,11 @@ const Flight = (() => {
           return entry
         })
         if (keep.has(name) && offset !== len) throw Error('Unsupported layout for ' + name)
-        formats.set(u[p + 3], { name, len, fields })
+        // Instance labels by generation: Instance, Inst, I, and IMU in VIBE.
+        const inst = ['Instance', 'Inst', 'I', name === 'VIBE' && 'IMU'].find((k) =>
+          fields.some((f) => f[0] === k)
+        )
+        formats.set(u[p + 3], { name, len, fields, inst })
         p += 89
         continue
       }
@@ -481,24 +530,55 @@ const Flight = (() => {
       if (!format) throw Error('Missing DataFlash FMT for ' + id)
       const { name, len, fields } = format
       if (p + len > u.length) {
-        d.notes.add('Partial final DataFlash record omitted')
+        partial()
         break
       }
       const start = p
       p += len
+      if (name === 'FMTU') {
+        // FMTU names the instance field with # and gives one unit and multiplier letter per field.
+        const at = (k) => start + fields.find((f) => f[0] === k)?.[1],
+          target = formats.get(u[at('FmtType')])
+        if (!target || !keep.has(target.name)) continue
+        const labels = assumed[target.name] || {}
+        const units = str(at('UnitIds'), 16),
+          mults = str(at('MultIds'), 16)
+        if (target.fields[units.indexOf('#')]) target.inst = target.fields[units.indexOf('#')][0]
+        target.fields.forEach(([key, , type], i) => {
+          if (!Object.hasOwn(labels, key)) return
+          const unit = units[i] || '-',
+            mult = mults[i] || '-'
+          if (
+            !('-?' + labels[key]).includes(unit) ||
+            !('-?0'.includes(mult) || 'cCeEL'.includes(type))
+          )
+            d.notes.add(target.name + ' ' + key + ' unit metadata differs from the channel label')
+        })
+        continue
+      }
       if (!keep.has(name)) continue
       const o = Object.create(null)
       for (const [key, off, type] of fields) o[key] = number(type, start + off)
-      if ((o.Instance ?? o.I ?? 0) !== 0) {
+      if ((o[format.inst] ?? 0) !== 0) {
         d.notes.add('Primary sensor instances only')
         continue
       }
-      const t = o.TimeUS != null ? o.TimeUS / 1e6 : o.TimeMS / 1000
-      if (!finite(t)) continue
+      // Millisecond generation GPS records put GPS time of week in TimeMS and system time in T.
+      const t =
+        o.TimeUS != null ? o.TimeUS / 1e6 : (name === 'GPS' && o.T != null ? o.T : o.TimeMS) / 1000
+      if (!finite(t)) {
+        d.notes.add('Records without a supported time field omitted')
+        continue
+      }
       const add = (k, v) => d.add(k, t, v)
       switch (name) {
         case 'BAT':
         case 'CURR':
+          // Integer Volt and Curr are scaled counts in the millisecond generation.
+          if (fields.some((f) => (f[0] === 'Volt' || f[0] === 'Curr') && 'bBhHiI'.includes(f[2]))) {
+            d.notes.add(name + ' integer Volt and Curr omitted, scale not stated in the log')
+            break
+          }
           if (o.Volt > 0) add('Battery · V', o.Volt)
           add('Current · A', o.Curr)
           break
