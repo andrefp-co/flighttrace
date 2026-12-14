@@ -84,3 +84,28 @@ test('a 30 s climbing turn agrees with a fine-step fourth-order reference', () =
   assert.ok(Math.abs(model.v - reference.v) < 0.001)
   assert.ok(reference.h - start.h > 50, 'the manoeuvre must actually climb')
 })
+
+test('accessory bus current matches the closed-form solution', () => {
+  // Constant-power load P behind source resistance R: R I^2 - V I + P = 0, lower root.
+  const Compute = require('../compute')
+  const b = Compute.defaults,
+    { data } = Compute.circuit(
+      b,
+      [
+        { t: 0, bank: 0 },
+        { t: 10, bank: 21.5543 },
+      ],
+      Compute.firmware
+    )
+  const expected = (bank) => {
+    const watts =
+        (b.computer + b.sensors + b.radio + b.servos * (0.15 + (0.85 * Math.abs(bank)) / 65)) /
+        (b.efficiency / 100),
+      ohms = b.resistance / 1000
+    return (b.volts - Math.sqrt(b.volts ** 2 - 4 * ohms * watts)) / (2 * ohms)
+  }
+  assert.ok(Math.abs(data[0].current - expected(0)) < 1e-9)
+  assert.ok(Math.abs(data[1].current - expected(21.5543)) < 1e-9)
+  assert.ok(Math.abs(data[0].bus_v - (b.volts - (expected(0) * b.resistance) / 1000)) < 1e-9)
+  assert.ok(Math.abs(data[1].remaining_ah - (b.ah - (expected(0) * 10) / 3600)) < 1e-9)
+})

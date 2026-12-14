@@ -182,7 +182,9 @@ function graph(c, w, h, lines, x, y, minX, maxX, mark, factor = 1, options = {})
   hi += pad
   const width = w - chartLeft - chartRight
   const X = (t) => chartLeft + (width * (t - minX)) / (maxX - minX || 1),
-    Y = (v) => h - 23 - ((h - 38) * (v - lo)) / (hi - lo)
+    // A legend needs its own strip above the plot area, clear of the top gridline.
+    top = traces.length > 1 ? 26 : 15,
+    Y = (v) => h - 23 - ((h - 23 - top) * (v - lo)) / (hi - lo)
   const compact = (v) => sig(v, 5)
   c.save()
   c.fillStyle = '#141414'
