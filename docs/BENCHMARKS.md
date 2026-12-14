@@ -43,6 +43,108 @@ Run `node tools/benchmark.cjs` without external files. The versioned, preprocess
 
 This is weak localization performance. Use the queue to inspect changes manually. It cannot rule out a fault. The separate [research ranker and endpoint baseline](PAPER.md) have different features and evaluation constraints. This screen has no calibrated probability, field accuracy or independence guarantee across clips.
 
+### What the 6 / 36 and 1 / 10 figures do and do not measure
+
+An independent re-run reproduced both counts. Reading the code and the traces showed these limits. None of them is a label leak: the rule never reads the onset, the clip name or the clip end.
+
+- The rule is retrospective. Each score compares a bin with the 24 bins before it, but the three picks are the strongest scores over the whole clip, so a pick is not an alarm that could have been raised at that moment.
+- The rule is blind most of the time on this data. Its bin width equals the median sample interval (about 0.4 s), sampling jitter leaves empty bins, and an empty bin clears the 24-bin history. Only 1,749 of 11,041 bins (16%) are scored. Two of the ten controls have no scored bin at all, and only 12 of 36 event clips have a scored bin within two seconds of the onset. The low control count partly reflects not looking.
+- Picks far from the onset on event clips are not counted as false alarms. 19 of 36 event clips have at least one pick more than two seconds before the onset.
+- Controls average 55 s and event clips 115 s, so a per-clip control rate understates false picks per unit time.
+- The onset label is the first failure-status message. In all 23 engine clips the throttle reading steps to exactly 0 within 0.41 s of the label, and in 11 of them the step comes up to 0.37 s before it. A method that reads throttle sees the commanded cut itself.
+- Airspeed reads 0 for every sample in 33 of 46 clips (all clips from 2018-09-11 onward), so most clips have three live channels.
+- Parent identifiers are not reliably separate flights. Four 2018-10-18 identifiers start within 38 s of each other while each clip lasts over 100 s.
+
+### Causal and retrospective methods under one frozen protocol
+
+Run `node tools/onset-eval.cjs --holdout`. The protocol is the header of that file. It was committed before the causal detector existed, and the holdout part was evaluated once, after the detector and its settings were committed. Only the versioned traces were used. The raw ALFA archive was not re-read.
+
+Split by recording day, earliest days first: development is 2018-07-18, 2018-07-30 and 2018-09-11 (29 clips, 24 events, 5 controls, 19 parent identifiers), holdout is 2018-10-05 and 2018-10-18 (17 clips, 12 events, 5 controls, 11 parent identifiers). Holdout has 9 engine and 3 aileron clips and no rudder or elevator clip.
+
+Methods. Only the last one is causal.
+
+- **Shipped rule** (retrospective): the rule above, with three picks as shipped and with its first pick only.
+- **End-of-clip clock** (non-causal, no telemetry): picks are the clip end minus offsets learned from other clips' labels, as in the working paper's baseline. It needs the clip end, which is unknown during a flight.
+- **Start clock control** (no telemetry): one pick at the modal onset-from-start offset of other clips. It shows what clip layout alone gives a method that counts elapsed time.
+- **Causal online detector** (onset.js): a two-sided CUSUM on throttle rate, standardised against the trailing 40 s. At each sample it has seen only earlier samples. It raises at most one alarm per clip, after a 10 s warm-up. Settings were chosen on development from a predeclared 60-point grid by a predeclared objective. Energy-rate and climb streams were in the grid and were not selected. There was one design and no revision.
+
+Columns. R2: a pick within plus or minus 2 s of the label. D5: a pick from 0 to +5 s after the label. Early false: an event clip with a pick more than 2 s before the label. False per hour: false picks per nominal hour (controls, and event clips up to 2 s before the label), censored at the alarm for one-alarm methods. For multi-pick retrospective methods this is not an online alarm rate. Latency: earliest pick at or after 2 s before the label, minus the label, in seconds. Intervals are 95 percent percentile intervals from 2,000 resamples of parent identifiers within a part. They do not include day-to-day variation, because a part has only two or three days. With 24 and 12 event clips and 5 controls per part, every interval is wide and no rate here is precise.
+
+#### Development: 29 clips, 19 flights (bootstrap units)
+
+| Method | Kind | Coverage | Armed at onset | R2 hits | R2 95% | D5 hits | D5 95% | Controls flagged | Early false, event clips | False per hour | False per hour 95% | Latency median (IQR), n |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Shipped rule, 3 picks | retrospective | 28 / 29 (97%) | 9 / 24 (38%) | 3 / 24 (13%) | 0 to 28 | 3 / 24 (13%) | 0 to 28 | 0 / 5 (0%) | 14 / 24 (58%) | 37 (25 in 0.68 h) | 23 to 53 | 6.9 (0.1 to 15.3), 6 |
+| Shipped rule, 1 pick | retrospective | 28 / 29 (97%) | 9 / 24 (38%) | 3 / 24 (13%) | 0 to 28 | 2 / 24 (8%) | 0 to 22 | 0 / 5 (0%) | 11 / 24 (46%) | 16 (11 in 0.68 h) | 11 to 22 | 7.1 (0.1 to 15.4), 6 |
+| End-of-clip clock, 3 picks | non-causal | 29 / 29 (100%) | 24 / 24 (100%) | 15 / 24 (63%) | 40 to 83 | 20 / 24 (83%) | 65 to 100 | 5 / 5 (100%) | 14 / 24 (58%) | 47 (32 in 0.68 h) | 28 to 70 | 1.6 (0.2 to 3.0), 24 |
+| End-of-clip clock, 1 pick | non-causal | 29 / 29 (100%) | 24 / 24 (100%) | 10 / 24 (42%) | 21 to 63 | 11 / 24 (46%) | 23 to 68 | 5 / 5 (100%) | 3 / 24 (13%) | 12 (8 in 0.68 h) | 6 to 19 | 2.9 (1.0 to 8.0), 21 |
+| Start clock control, 1 pick | no telemetry | 29 / 29 (100%) | 24 / 24 (100%) | 6 / 24 (25%) | 11 to 38 | 4 / 24 (17%) | 0 to 36 | 2 / 5 (40%) | 14 / 24 (58%) | 27 (16 in 0.59 h) | 16 to 39 | 0.1 (-1.2 to 2.8), 10 |
+| Causal online detector | causal | 29 / 29 (100%) | 18 / 24 (75%) | 9 / 24 (38%) | 17 to 62 | 7 / 24 (29%) | 13 to 52 | 1 / 5 (20%) | 6 / 24 (25%) | 12 (7 in 0.58 h) | 3 to 25 | 0.1 (-0.0 to 0.2), 10 |
+
+Paired difference against the shipped rule with 3 picks, percentage points:
+
+| Method | R2 difference 95% | D5 difference 95% |
+|---|---:|---:|
+| Shipped rule, 1 pick | 0 to 0 | -13 to 0 |
+| End-of-clip clock, 3 picks | 25 to 74 | 50 to 89 |
+| End-of-clip clock, 1 pick | 5 to 53 | 9 to 56 |
+| Start clock control, 1 pick | -10 to 31 | -21 to 29 |
+| Causal online detector | 0 to 52 | -5 to 41 |
+
+Per fault family, R2 hits / D5 hits / clips with an early false pick / n:
+
+| Method | aileron | elevator | engine | rudder | rudder+aileron |
+|---|---:|---:|---:|---:|---:|
+| Shipped rule, 3 picks | 0 / 0 / 2 / 4 | 0 / 0 / 2 / 2 | 3 / 3 / 8 / 14 | 0 / 0 / 1 / 3 | 0 / 0 / 1 / 1 |
+| Shipped rule, 1 pick | 0 / 0 / 2 / 4 | 0 / 0 / 2 / 2 | 3 / 2 / 5 / 14 | 0 / 0 / 1 / 3 | 0 / 0 / 1 / 1 |
+| End-of-clip clock, 3 picks | 0 / 1 / 0 / 4 | 1 / 2 / 2 / 2 | 12 / 14 / 9 / 14 | 2 / 3 / 3 / 3 | 0 / 0 / 0 / 1 |
+| End-of-clip clock, 1 pick | 0 / 0 / 0 / 4 | 1 / 0 / 1 / 2 | 8 / 9 / 1 / 14 | 1 / 2 / 1 / 3 | 0 / 0 / 0 / 1 |
+| Start clock control, 1 pick | 1 / 2 / 1 / 4 | 0 / 0 / 2 / 2 | 4 / 2 / 8 / 14 | 0 / 0 / 3 / 3 | 1 / 0 / 0 / 1 |
+| Causal online detector | 0 / 0 / 1 / 4 | 0 / 1 / 1 / 2 | 9 / 6 / 4 / 14 | 0 / 0 / 0 / 3 | 0 / 0 / 0 / 1 |
+
+#### Holdout (evaluated once): 17 clips, 11 flights (bootstrap units)
+
+| Method | Kind | Coverage | Armed at onset | R2 hits | R2 95% | D5 hits | D5 95% | Controls flagged | Early false, event clips | False per hour | False per hour 95% | Latency median (IQR), n |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Shipped rule, 3 picks | retrospective | 16 / 17 (94%) | 5 / 12 (42%) | 3 / 12 (25%) | 7 to 50 | 4 / 12 (33%) | 8 to 60 | 1 / 5 (20%) | 5 / 12 (42%) | 33 (13 in 0.39 h) | 13 to 58 | 0.3 (0.1 to 4.1), 5 |
+| Shipped rule, 1 pick | retrospective | 16 / 17 (94%) | 5 / 12 (42%) | 3 / 12 (25%) | 7 to 50 | 3 / 12 (25%) | 0 to 50 | 1 / 5 (20%) | 5 / 12 (42%) | 15 (6 in 0.39 h) | 7 to 25 | 0.3 (0.1 to 4.5), 5 |
+| End-of-clip clock, 3 picks | non-causal | 17 / 17 (100%) | 12 / 12 (100%) | 7 / 12 (58%) | 25 to 90 | 7 / 12 (58%) | 31 to 89 | 5 / 5 (100%) | 9 / 12 (75%) | 71 (28 in 0.39 h) | 47 to 102 | 1.5 (-0.4 to 3.1), 12 |
+| End-of-clip clock, 1 pick | non-causal | 17 / 17 (100%) | 12 / 12 (100%) | 4 / 12 (33%) | 8 to 62 | 2 / 12 (17%) | 0 to 42 | 5 / 5 (100%) | 4 / 12 (33%) | 23 (9 in 0.39 h) | 12 to 34 | 2.3 (-0.2 to 6.2), 8 |
+| Start clock control, 1 pick | no telemetry | 17 / 17 (100%) | 12 / 12 (100%) | 1 / 12 (8%) | 0 to 29 | 2 / 12 (17%) | 0 to 44 | 3 / 5 (60%) | 6 / 12 (50%) | 29 (9 in 0.31 h) | 17 to 42 | 11.7 (5.6 to 15.8), 6 |
+| Causal online detector | causal | 17 / 17 (100%) | 10 / 12 (83%) | 9 / 12 (75%) | 44 to 100 | 3 / 12 (25%) | 0 to 57 | 1 / 5 (20%) | 2 / 12 (17%) | 8 (3 in 0.36 h) | 0 to 17 | -0.1 (-0.2 to 0.1), 10 |
+
+Paired difference against the shipped rule with 3 picks, percentage points:
+
+| Method | R2 difference 95% | D5 difference 95% |
+|---|---:|---:|
+| Shipped rule, 1 pick | 0 to 0 | -27 to 0 |
+| End-of-clip clock, 3 picks | 0 to 69 | -8 to 60 |
+| End-of-clip clock, 1 pick | -20 to 38 | -46 to 17 |
+| Start clock control, 1 pick | -46 to 17 | -46 to 17 |
+| Causal online detector | 10 to 85 | -50 to 27 |
+
+Per fault family, R2 hits / D5 hits / clips with an early false pick / n:
+
+| Method | aileron | engine |
+|---|---:|---:|
+| Shipped rule, 3 picks | 0 / 0 / 1 / 3 | 3 / 4 / 4 / 9 |
+| Shipped rule, 1 pick | 0 / 0 / 1 / 3 | 3 / 3 / 4 / 9 |
+| End-of-clip clock, 3 picks | 1 / 2 / 1 / 3 | 6 / 5 / 8 / 9 |
+| End-of-clip clock, 1 pick | 0 / 0 / 1 / 3 | 4 / 2 / 3 / 9 |
+| Start clock control, 1 pick | 0 / 0 / 2 / 3 | 1 / 2 / 4 / 9 |
+| Causal online detector | 1 / 1 / 1 / 3 | 8 / 2 / 1 / 9 |
+
+### Reading the result
+
+- The causal detector is not clearly better than the shipped rule. The predeclared test was the paired D5 interval excluding zero on both parts. It includes zero on development (-5 to 41 points) and on holdout (-50 to 27 points), and on holdout the D5 count is lower (3 / 12 against 4 / 12). Product behaviour is unchanged. The detector stays a research tool and is not offered in the app or API.
+- Within plus or minus 2 s the causal detector located more labels (9 / 24 and 9 / 12 against 3 / 24 and 3 / 12, paired intervals 0 to 52 and 10 to 85 points). Most of its alarms land within 0.4 s of the label, and those that land just before it count for R2 and not for D5. Post hoc, not part of the protocol: widening D5 to start 0.5 s before the label gives 10 / 24 and 9 / 12 for the causal detector and 3 / 24 and 4 / 12 for the shipped rule. Treat this as a description of label timing, not as a result.
+- Almost all causal hits are engine clips, where the throttle reading itself drops to 0. That is the experimental intervention showing in a command channel. It is not evidence of detecting an engine failure from aircraft response. On the 13 control-surface clips across both parts (10 development, 3 holdout) the causal detector had 1 R2 hit and 2 D5 hits, and the shipped rule had none of either.
+- The causal detector flagged 1 of 5 controls in each part and raised an early false alarm on 6 / 24 and 2 / 12 event clips. An early alarm also ends its chance to detect, because it raises one alarm per clip.
+- The end-of-clip clock with three picks beat every telemetry method on development (D5 20 / 24) while reading no telemetry. It is non-causal, and it shows how much the clip layout reveals. On holdout it fell to 7 / 12.
+- These are counts on one small public dataset with curated clips, 2.5 Hz traces and labels that include logging latency. They say nothing about field accuracy, safety or airworthiness.
+
+`npm test` runs tests/onset.test.cjs: causality under truncation and under appended future samples, a time-and-signal-arrays-only signature, determinism, and the development numbers above as fixed values.
+
 ## Linear circuit cross-check
 
 With ngspice on PATH, run `node tools/spice.cjs`. The local tool generates a linear deck from Circuit.parse, uses zero initial conditions and interpolates the ngspice trace to the sampled model times. The following values are absolute voltage differences at node out with ngspice 44.2. The browser uses backward Euler and the simulator uses its own adaptive time grid.
