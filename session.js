@@ -138,7 +138,10 @@
       '#code': 'code',
       '#flight': 'fly',
     }[location.hash]
-    if (dest) $(dest + 'Tab').click()
+    if (location.hash === '#review') {
+      $('labTab').click()
+      $('openReview').click()
+    } else if (dest) $(dest + 'Tab').click()
     else desk('fly')
   }
   async function boot() {

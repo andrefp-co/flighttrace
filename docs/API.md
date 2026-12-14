@@ -1,6 +1,6 @@
 # FlightTrace API
 
-The studio's models also run without a browser. One library, one command line and one local HTTP server share the same seven commands, with plain JSON in and out. Nothing is installed and nothing leaves your computer.
+The studio's models also run without a browser. One library, one command line and one local HTTP server share the same eight commands, with plain JSON in and out. Nothing is installed and nothing leaves your computer.
 
 | File | What it is |
 | --- | --- |
@@ -107,3 +107,20 @@ Point the agent at `skills/flighttrace/SKILL.md`. In Claude Code, copy or link t
 - The accessory loads in `bus` are assumed values. The servo load that follows bank angle is illustrative.
 - `scan` reports statistical outliers. It does not diagnose faults. With fewer than about 12 time bins of history it evaluates nothing and says so in `note`.
 - Results are simulations and post-flight statistics. They are not for operational decisions.
+
+## Review a proposed change
+
+Run `node api/cli.cjs review` or POST JSON to `http://127.0.0.1:8787/v1/review` from a native client. The server accepts loopback host names only and rejects requests with an Origin header. The web app runs the same module in the browser.
+
+```json
+{
+  "request": "Set payload to 5 kg, R1 to 3 ohm",
+  "limits": {"peakA": 5.5, "travelMm": 60, "atMs": 100}
+}
+```
+
+By default the baseline is the Motorized slide. Pass the complete Bench configuration in `base` to replace it. Supported absolute edits include mass (kg or g), damping (N s/m), spring stiffness (N/m), resistor values (ohms) and voltage magnitudes (V). No circuit topology or controller text changes are accepted. The optional on-device browser interpreter can translate other phrasing into this restricted grammar. Review the interpreted edits before applying.
+
+Travel is signed position interpolated at the check time. Peak current is the largest absolute sampled motor current. Energy is the signed net energy from all sources over the complete run. Limits are inclusive. A second simulation doubles the step count up to 10,000 steps. A change in verdict is labeled step sensitive. Above 5,000 original steps the verdict is unconfirmed. Agreement at two resolutions cannot establish hardware performance.
+
+Exported JSON contains both configurations, including controller source. Only share it with trusted recipients. Open review checks the baseline and recalculates the proposal locally. Undo lasts until the next applied proposal, a conflicting edit or page reload. The review acts on the Bench mass copy, leaving the CAD draft unchanged.
