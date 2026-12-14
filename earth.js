@@ -28,7 +28,7 @@ const Earth = (() => {
     if (pending) return pending
     pending = new Promise((ok, fail) => {
       const script = document.createElement('script')
-      script.src = 'data/relief.js?v=28'
+      script.src = 'data/relief.js?v=29'
       script.onerror = () => fail(Error('Elevation download failed. Retry when online.'))
       script.onload = async () => {
         try {

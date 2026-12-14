@@ -301,8 +301,11 @@ const commands = {
   board: {
     run: (input) => {
       const H = require('../hardware'),
-        { devices, tracks, errors, deck, sketch } = H.compile({ ...H.initial, ...input })
-      return { devices, tracks, errors, deck, sketch }
+        { devices, tracks, errors, warnings, deck, sketch } = H.compile({
+          ...H.initial,
+          ...input,
+        })
+      return { devices, tracks, errors, warnings, deck, sketch }
     },
     summary: 'Route a through-hole test board and generate firmware',
     input: {

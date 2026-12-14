@@ -71,6 +71,41 @@ const Ecad = (() => {
       footprint: 'Capacitor_THT:CP_Radial_D10.0mm_P5.00mm',
     },
   ]
+  // Through-hole classes for the hardware editor's board: 7.62 mm axial parts and 5 mm
+  // radial capacitors. The board's own capacitor pitch is 5.08 mm, which these leads fit.
+  const leaded = {
+    resistors: [
+      {
+        text: 'Metal film axial resistor',
+        pkg: 'Axial 0.25 W',
+        watts: 0.25,
+        volts: 250,
+        tol: 1,
+        footprint: 'Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal',
+      },
+    ],
+    capacitors: [
+      {
+        kind: 'X7R leaded ceramic',
+        pkg: 'Radial 5 mm pitch',
+        max: 1e-6,
+        volts: 50,
+        tol: 10,
+        use: 0.5,
+        footprint: 'Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm',
+      },
+      {
+        kind: 'Aluminium electrolytic',
+        pkg: 'Radial 10 mm, 5 mm pitch',
+        max: 2200e-6,
+        volts: 25,
+        tol: 20,
+        use: 0.8,
+        polar: true,
+        footprint: 'Capacitor_THT:CP_Radial_D10.0mm_P5.00mm',
+      },
+    ],
+  }
   // Diode types with their standard ratings. IS and N are commonly published SPICE values
   // for the type, not a manufacturer guarantee. Series resistance is not simulated.
   const diodes = {
@@ -91,6 +126,7 @@ const Ecad = (() => {
       amps: 1,
       pkg: 'DO-41',
       footprint: 'Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal',
+      leaded: 'Diode_THT:D_DO-41_SOD81_P7.62mm_Horizontal',
     },
     '1N5819': {
       text: 'Schottky rectifier',
@@ -100,6 +136,7 @@ const Ecad = (() => {
       amps: 1,
       pkg: 'DO-41',
       footprint: 'Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal',
+      leaded: 'Diode_THT:D_DO-41_SOD81_P7.62mm_Horizontal',
     },
   }
   const header = 'Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical'
@@ -183,7 +220,9 @@ const Ecad = (() => {
   }
   // Parsed values carry rounding, so 100n must still fit a 100 nF ceiling.
   const holds = (c, v) => v <= c.max * (1 + 1e-9)
-  function choose(p, note, s) {
+  function choose(p, note, s, mount) {
+    const rs = mount === 'tht' ? leaded.resistors : resistors,
+      cs = mount === 'tht' ? leaded.capacitors : capacitors
     const issues = [],
       base = {
         ref: p.name,
@@ -200,12 +239,12 @@ const Ecad = (() => {
       if (Math.abs(pref.offPercent) > 1)
         issues.push('Not a standard E24 value. Nearest is ' + eng(pref.value, 'Ohm') + '.')
       const carries = (r) => !s || (s.watts * 2 <= r.watts && s.vPeak <= r.volts),
-        smallest = resistors.find(carries)
-      const pinned = resistors.find((r) => r.pkg === note.pkg)
+        smallest = rs.find(carries)
+      const pinned = rs.find((r) => r.pkg === note.pkg)
       let fit = pinned ? (carries(pinned) ? pinned : null) : smallest
-      if (note.pkg && !resistors.some((r) => r.pkg === note.pkg))
+      if (note.pkg && !rs.some((r) => r.pkg === note.pkg))
         issues.push(
-          'Unknown package ' + note.pkg + '. Use ' + resistors.map((r) => r.pkg).join(', ') + '.'
+          'Unknown package ' + note.pkg + '. Use ' + rs.map((r) => r.pkg).join(', ') + '.'
         )
       if (!fit && s) {
         issues.push(
@@ -216,7 +255,9 @@ const Ecad = (() => {
             ' peak. ' +
             (pinned && smallest
               ? 'Package ' + note.pkg + ' is too small. ' + smallest.pkg + ' fits.'
-              : 'No chip resistor in the library carries this with 50 percent derating.' +
+              : 'No ' +
+                (mount === 'tht' ? 'leaded' : 'chip') +
+                ' resistor in the library carries this with 50 percent derating.' +
                 ' Choose a power resistor, or treat this value as a winding or wiring resistance.')
         )
         return done({
@@ -233,16 +274,16 @@ const Ecad = (() => {
           text2: eng(p.v, 'Ohm'),
         })
       }
-      fit ||= resistors[1]
+      fit ||= rs[Math.min(1, rs.length - 1)]
       if (!s) issues.push('Not stress checked. Run the circuit first.')
       return done({
-        text: 'Thick film chip resistor',
+        text: rs[0].text || 'Thick film chip resistor',
         symbol: 'Device:R',
         text2: eng(p.v, 'Ohm'),
         short: short(p.v),
         package: fit.pkg,
         footprint: fit.footprint,
-        tolerance: '1%',
+        tolerance: (fit.tol || 1) + '%',
         rating: fit.watts + ' W, ' + fit.volts + ' V',
       })
     }
@@ -250,10 +291,10 @@ const Ecad = (() => {
       const pref = preferred(p.v, e12)
       if (Math.abs(pref.offPercent) > 1)
         issues.push('Not a standard E12 value. Nearest is ' + eng(pref.value, 'F') + '.')
-      const fit = capacitors.find((c) => holds(c, p.v) && (!s || s.vPeak <= c.volts * c.use))
+      const fit = cs.find((c) => holds(c, p.v) && (!s || s.vPeak <= c.volts * c.use))
       if (!fit) {
         issues.push(
-          s && capacitors.some((c) => holds(c, p.v))
+          s && cs.some((c) => holds(c, p.v))
             ? 'Sees ' +
                 eng(s.vPeak, 'V') +
                 ' peak. No library capacitor of this value carries that with derating.'
@@ -369,7 +410,7 @@ const Ecad = (() => {
         symbol: 'Device:D',
         text2: name,
         package: d.pkg,
-        footprint: d.footprint,
+        footprint: (mount === 'tht' && d.leaded) || d.footprint,
         rating: d.vrrm + ' V reverse, ' + d.amps + ' A average',
         status,
       })
@@ -404,14 +445,15 @@ const Ecad = (() => {
     })
   }
   // cfg: { net }. result: an optional Circuit.run result for the same netlist.
-  function plan(cfg, result) {
+  // mount 'tht' picks from the through-hole classes the hardware editor's board uses.
+  function plan(cfg, result, { mount = 'smd' } = {}) {
     const { parts, nodes } = Solver.parse(cfg.net),
       note = notes(cfg.net),
       load = stress(result)
     const net = (n) => (n < 0 ? 'GND' : nodes[n])
     const rows = parts.map((p) => {
       const s = load[p.name],
-        row = choose(p, note[p.name] || {}, s)
+        row = choose(p, note[p.name] || {}, s, mount)
       // KiCad pin 1 of a diode is the cathode. Every other part puts the first node on pin 1.
       row.pins = p.type === 'D' ? [net(p.b), net(p.a)] : [net(p.a), net(p.b)]
       row.nodes = [net(p.a), net(p.b)]
@@ -598,7 +640,7 @@ const Ecad = (() => {
     stress,
     preferred,
     tolerance,
-    library: { resistors, capacitors, diodes, lines },
+    library: { resistors, capacitors, leaded, diodes, lines },
   }
 })()
 if (typeof module !== 'undefined') module.exports = Ecad

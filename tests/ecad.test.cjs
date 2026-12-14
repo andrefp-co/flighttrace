@@ -230,3 +230,49 @@ test('more than six toleranced parts fall back to one at a time and say so', () 
   const api = ft.run('ecad', { net, tolerance: 'v_n3', check: false })
   assert.equal(api.tolerance.runs, 15)
 })
+
+test('the hardware editor takes its parts from the same library, through-hole', () => {
+  const H = require('../hardware')
+  const net = 'V1 in 0 5\nR1 in out 1k\nD1 out 0 ' + Ecad.library.lines['1N4148'] + '\nR2 in 0 47'
+  const board = H.compile({ ...H.initial, net })
+  assert.deepEqual(board.errors, [])
+  const by = Object.fromEntries(board.devices.map((d) => [d.ref, d]))
+  assert.equal(by.R1.part.package, 'Axial 0.25 W')
+  assert.match(by.R1.part.footprint, /P7\.62mm/)
+  assert.equal(by.D1.part.text2, '1N4148')
+  assert.equal(by.D1.part.footprint, Ecad.library.diodes['1N4148'].footprint)
+  // 5 V across 47 ohm for half of each cycle is about 266 mW: over a 0.25 W part at 50 percent.
+  assert.equal(by.R2.part.status, 'over')
+  assert.ok(Math.abs(by.R2.part.stress.averageW - (25 / 47) * 0.5) < 0.01)
+  assert.equal(board.warnings.length, 1)
+  assert.match(board.warnings[0], /^R2: Dissipates/)
+  // A rating warning is reported everywhere and does not block the export.
+  const files = H.files({ ...H.initial, net })
+  assert.match(files['README.txt'], /Rating warnings: R2/)
+  const rows = files['bom.csv'].split('\n')
+  assert.ok(rows[0].endsWith('Status,Notes'))
+  assert.match(rows[3], /^D1,1N4148,,7\.62,0,out,/)
+  assert.match(H.files(H.initial)['README.txt'], /No rating warnings/)
+})
+
+test('both exports put the diode cathode on pin 1', () => {
+  const H = require('../hardware')
+  const net = 'V1 in 0 5\nR1 in out 1k\nD1 out 0 ' + Ecad.library.lines['1N4148']
+  // Bench netlist: D1 anode is out, cathode is ground.
+  const plan = Ecad.plan({ net })
+  assert.deepEqual(part(plan, 'D1').pins, ['GND', 'out'])
+  // Board file: the pad at the footprint origin is the anode and is numbered 2.
+  const board = H.files({ ...H.initial, net })['board.kicad_pcb']
+  const d1 = board.slice(board.indexOf('reference "D1"'))
+  const pads = [...d1.matchAll(/\(pad "(\d)" [^\n]*\(net \d+ "(\w+)"\)\)/g)].slice(0, 2)
+  assert.deepEqual(
+    pads.map((m) => [m[1], m[2]]),
+    [
+      ['2', 'out'],
+      ['1', '0'],
+    ]
+  )
+  // Every other part keeps the first node on pin 1.
+  const r1 = board.slice(board.indexOf('reference "R1"'))
+  assert.match(r1, /\(pad "1" [^\n]*"in"\)\)\n\(pad "2" [^\n]*"out"\)\)/)
+})

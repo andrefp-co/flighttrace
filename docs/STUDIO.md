@@ -168,6 +168,8 @@ Run the circuit first. Without a run the parts are marked unchecked, never passe
 
 A comment on a netlist line chooses the part. `R1 out 0 1k // pkg=1206` pins the package (0603, 0805, 1206 or 2512). **+ D** inserts a library diode (1N4148, 1N4007 or 1N5819) with its model values and a `// part=` note. The solver ignores comments.
 
+The hardware editor uses the same library with its through-hole classes (0.25 W axial resistor, 5 mm pitch leaded ceramic and electrolytic capacitors, the same three diodes), so the two parts lists agree and both put a diode's cathode on pin 1.
+
 These are generic part classes with ratings that are usual for the package, meant as a starting point. They are not qualified components. Confirm every choice against a manufacturer datasheet, and read the [limits of this export](BENCHMARKS.md#electrical-cad-export).
 
 ### Teton aerial layer and 4K output

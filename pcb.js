@@ -22,7 +22,7 @@
   const demos = [
     H.initial.net,
     'V1 in 0 3.3\nR1 in out 1k\nR2 out 0 2k',
-    'V1 in 0 5\nR1 in out 1k\nD1 out 0 1p',
+    'V1 in 0 5\nR1 in out 1k\nD1 out 0 ' + Ecad.library.lines['1N4148'],
     'V1 in 0 5\nR1 in a 100\nL1 a out 10m\nC1 out 0 1u',
   ]
   function status(msg, bad = false) {
@@ -133,7 +133,11 @@
       $(id).disabled = !pass && ['pcKi', 'pcPack', 'pcCad', 'pcBom'].includes(id)
     status(
       pass
-        ? b.devices.length + ' parts   /   ' + b.tracks.length + ' routes   /   Basic checks passed'
+        ? b.devices.length +
+            ' parts   /   ' +
+            b.tracks.length +
+            ' routes   /   Basic checks passed' +
+            (b.warnings.length ? '   /   Rating: ' + b.warnings.join(' ') : '')
         : b.errors.join(' · '),
       !pass
     )
@@ -254,7 +258,12 @@
       const k = v.textContent.at(-1)
       let n = 1
       while (new RegExp('\\b' + k + n + '\\b').test($('pcNet').value)) n++
-      $('pcNet').value += '\n' + k + n + ' out 0 ' + { R: '10k', C: '1u', L: '1m', D: '1p' }[k]
+      $('pcNet').value +=
+        '\n' +
+        k +
+        n +
+        ' out 0 ' +
+        { R: '10k', C: '1u', L: '1m', D: Ecad.library.lines['1N4148'] }[k]
       stale()
       $('pcNet').focus()
     }

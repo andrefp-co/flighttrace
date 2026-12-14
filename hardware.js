@@ -2,6 +2,7 @@
 const Hardware = (() => {
   const C = typeof module === 'undefined' ? Circuit : require('./circuit')
   const A = typeof module === 'undefined' ? Assembly : require('./assembly')
+  const E = typeof module === 'undefined' ? Ecad : require('./ecad')
   const grid = 0.635,
     W = 80,
     H = 60
@@ -158,7 +159,20 @@ const Hardware = (() => {
       .map((s, i) => (i === src.line ? 'V1 ' + nodes[src.a] + ' 0 DRIVE ' + src.v : s))
       .join('\n')
     const cfg = { ...C.presets.rc, net, duration, steps, code: 'command = t < ' + on / 1000 }
-    const { rows } = C.run(cfg)
+    const solved = C.run(cfg),
+      { rows } = solved
+    // Parts come from the shared library, checked against this pulse. A part outside its
+    // rating is a warning: the board still routes, and the BOM and README carry the note.
+    const plan = E.plan(cfg, solved, { mount: 'tht' })
+    for (const d of devices) {
+      d.part = plan.parts.find((r) => r.ref === d.name)
+      // Pin 1 of a diode is the cathode, as in the KiCad standard diode. Other parts keep
+      // the first node on pin 1. Pad positions do not move.
+      d.pin = d.type === 'D' ? [2, 1] : [1, 2]
+    }
+    const warnings = plan.issues
+      .filter((i) => i.status === 'over' || i.status === 'select')
+      .map((i) => (i.ref === 'V1' ? 'J1' : i.ref) + ': ' + i.text)
     const deck = C.spice({ ...cfg, net: p.net }).replace(
       /^V1 .+$/m,
       'V1 ' + nodes[src.a] + ' 0 PULSE(0 ' + src.v + ' 0 1n 1n ' + on + 'm ' + (on + off) + 'm)'
@@ -176,7 +190,7 @@ const Hardware = (() => {
       '}',
       '',
     ].join('\n')
-    return { devices, rows, deck, sketch, cfg, ...route(devices, p.returnLayer) }
+    return { devices, rows, deck, sketch, cfg, warnings, ...route(devices, p.returnLayer) }
   }
   function route(devices, returnLayer) {
     const errors = [],
@@ -276,7 +290,7 @@ const Hardware = (() => {
       for (const [idx, n] of [d.a, d.b].entries())
         lines.push(
           '(pad "' +
-            (idx + 1) +
+            d.pin[idx] +
             '" thru_hole circle (at ' +
             mm(d.pitch * idx) +
             ' 0) (size 1.8 1.8) (drill 1) (layers "*.Cu" "*.Mask") (net ' +
@@ -310,7 +324,7 @@ const Hardware = (() => {
     return lines.concat(')', '').join('\n')
   }
   function files(p) {
-    const { devices, tracks, pads, errors, deck, sketch } = compile(p)
+    const { devices, tracks, pads, errors, deck, sketch, warnings } = compile(p)
     if (errors.length) throw Error(errors.join(', '))
     const pt = ([x, y]) => 'X' + Math.round(x * grid * 1e6) + 'Y' + Math.round(y * grid * 1e6)
     const layer = (diam, body) =>
@@ -338,20 +352,34 @@ const Hardware = (() => {
       'M30',
       '',
     ].join('\n')
+    const cell = (v) => (/[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v)
+    // Pin1 and Pin2 follow the pad numbers on the board. X1 and Y1 locate the first node's pad.
     const bom = [
-      'Ref,Value,Unit,Pitch_mm,Pin1,Pin2,X1_mm,Y1_mm,Rotation_deg',
+      'Ref,Value,Unit,Pitch_mm,Pin1,Pin2,X1_mm,Y1_mm,Rotation_deg,Description,Package,Tolerance,Rating,Peak_V,Peak_A,Average_W,Status,Notes',
       ...devices.map((d) =>
         [
           d.ref,
-          d.v,
-          d.unit,
+          // A library diode is named by its type. Model values stay in the netlist.
+          d.type === 'D' && d.part.status !== 'select' ? d.part.text2 : d.v,
+          d.type === 'D' && d.part.status !== 'select' ? '' : d.unit,
           (d.pitch * grid).toFixed(2),
-          d.a,
-          d.b,
+          d.pin[0] === 1 ? d.a : d.b,
+          d.pin[0] === 1 ? d.b : d.a,
           (d.x * grid).toFixed(3),
           (d.y * grid).toFixed(3),
           90 * d.r,
-        ].join(',')
+          d.part.text,
+          d.part.package,
+          d.part.tolerance,
+          d.part.rating,
+          d.part.stress?.peakV ?? '',
+          d.part.stress?.peakA ?? '',
+          d.part.stress?.averageW ?? '',
+          d.part.status,
+          d.part.issues.join(' '),
+        ]
+          .map(cell)
+          .join(',')
       ),
     ].join('\n')
     return {
@@ -390,7 +418,10 @@ const Hardware = (() => {
       'pulse.cir': deck,
       'project.json': JSON.stringify(p, null, 2),
       'README.txt':
-        'Prototype only. Verify all layers, component envelopes, polarity, power, clearances and drill fits independently. Board 50.8 x 38.1 mm, 1.6 mm substrate. All holes plated. J1 is an external buffered input, not a power supply. Diode pin 1 is anode. No silkscreen. BOM values are simulation parameters, not purchasing codes.',
+        'Prototype only. Verify all layers, component envelopes, polarity, power, clearances and drill fits independently. Board 50.8 x 38.1 mm, 1.6 mm substrate. All holes plated. J1 is an external buffered input, not a power supply. Diode pin 1 is the cathode, as in the KiCad standard diode, and the netlist line names the anode first. No silkscreen, so mark polarity yourself. BOM parts are generic classes with usual ratings, checked against one simulated pulse only. They are not purchasing codes.' +
+        (warnings.length
+          ? ' Rating warnings: ' + warnings.join(' ')
+          : ' No rating warnings for this pulse.'),
     }
   }
   // ZIP STORE, UTF-8, deterministic timestamp.
