@@ -151,7 +151,7 @@ function graph(c, w, h, lines, x, y, minX, maxX, mark, factor = 1, options = {})
     key: y,
     color: i ? palette.reference : palette.accent,
     dash: i > 0,
-    label: i ? 'Reference' : title,
+    label: i ? (options.referenceLabel || 'Reference') : title,
   }))
   for (const [i, s] of (options.series || []).entries())
     traces.push({

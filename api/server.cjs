@@ -20,7 +20,12 @@ function send(res, code, body) {
 }
 function create() {
   return http.createServer((req, res) => {
-    const path = new URL(req.url, 'http://local').pathname.replace(/\/+$/, '')
+    if (
+      req.headers.origin ||
+      !/^(?:localhost|127[.]0[.]0[.]1)(?::[0-9]+)?$/i.test(req.headers.host || '')
+    )
+      return send(res, 403, { error: 'Use the local command line or a native client.' })
+    const path = req.url.split('?')[0].replace(/\/+$/, '')
     if (req.method === 'GET' && (path === '/v1' || path === ''))
       return send(res, 200, ft.describe())
     const name = path.match(/^\/v1\/([a-z]+)$/)?.[1]

@@ -1,0 +1,177 @@
+#reviewWindow {
+  width: min(730px, 96vw);
+  padding: 22px;
+  background: #141516;
+  border: 1px solid #45474a;
+  max-height: 94dvh;
+  overflow-y: auto;
+}
+#reviewWindow small,
+#reviewWindow a {
+  font: 11px/1.5 monospace;
+  color: #b5bfcd;
+}
+#reviewWindow h2 {
+  font: 600 23px/1.3 Arial;
+  margin: 8px 0;
+  color: #fff;
+}
+#reviewWindow p {
+  margin: 9px 0 14px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+#reviewWindow .revRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+}
+#reviewWindow input {
+  padding: 9px;
+  background: #090a0c;
+  font: 14px monospace;
+}
+#proposal {
+  flex: 1;
+  min-width: 140px;
+}
+#reviewWindow label {
+  flex: 1;
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  color: #ccc;
+  min-width: 90px;
+}
+#revExamples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 15px;
+}
+#revExamples button {
+  padding: 4px 6px;
+  font-size: 11px;
+  background: transparent;
+}
+#reviewWindow table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 13px/1.45 monospace;
+}
+#reviewWindow td,
+#reviewWindow th {
+  text-align: right;
+  border-bottom: 1px solid #303336;
+  padding: 6px;
+}
+#reviewWindow th:first-child,
+#reviewWindow td:first-child {
+  text-align: left;
+  font-family: Arial;
+}
+#revCanvas {
+  height: 135px;
+  margin: 10px 0 3px;
+}
+#reviewWindow [data-pass='true'] {
+  color: #8ae8bf;
+}
+#reviewWindow [data-pass='false'] {
+  color: #ffb884;
+}
+.revBottom {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #353535;
+}
+@media (max-width: 540px) {
+  #reviewWindow {
+    padding: 13px;
+  }
+  #reviewWindow td,
+  #reviewWindow th {
+    padding: 4px;
+    font-size: 11px;
+  }
+  #reviewWindow label {
+    font-size: 11px;
+  }
+  #reviewWindow button {
+    font-size: 12px;
+  }
+  #limits input {
+    width: 100%;
+  }
+}
+@media print {
+  body:has(#reviewWindow[open]) > *:not(#reviewWindow) {
+    display: none !important;
+  }
+  #reviewWindow[open] {
+    display: block;
+    position: static;
+    max-height: none;
+    width: 100%;
+    overflow: visible;
+    background: white;
+    color: black;
+    border: 0;
+  }
+  #reviewWindow[open] * {
+    color: black !important;
+    background: white !important;
+  }
+  #reviewWindow[open] button,
+  #reviewWindow[open] .revBottom {
+    display: none;
+  }
+  #reviewWindow::backdrop {
+    background: none;
+  }
+}
+@media (min-width: 650px) {
+  #reviewWindow {
+    padding: 16px 20px;
+  }
+  #reviewWindow p {
+    margin: 6px 0 10px;
+  }
+  #reviewWindow td,
+  #reviewWindow th {
+    padding: 4px 6px;
+  }
+  #revExamples {
+    margin: 6px 0 9px;
+  }
+  #revCanvas {
+    height: 120px;
+  }
+}
+#revModel {
+  display: none;
+}
+@media print {
+  html:has(#reviewWindow[open]),
+  body:has(#reviewWindow[open]) {
+    background: white !important;
+    color-scheme: light;
+    overflow: visible;
+    height: auto;
+  }
+  #reviewWindow[open] {
+    margin: 0 auto;
+    border-radius: 0;
+  }
+  #reviewWindow[open] #revModel {
+    display: block;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font: 12px/1.5 monospace;
+  }
+  #reviewWindow[open] h2 {
+    margin-bottom: 16px;
+  }
+}

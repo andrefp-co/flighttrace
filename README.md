@@ -25,6 +25,14 @@
 
 **Build a mechanism, simulate the circuit that drives it and analyze the results in one browser project.** FlightTrace also includes a flight simulator, aircraft editor, electrical bus model and log analysis tools. There is nothing to install and no account.
 
+## Can the same motor handle a heavier payload?
+
+[Example PDF report](docs/slide-review.pdf) · [Reproducible JSON review](docs/slide-review.json)
+
+[Run the interactive comparison](https://andrefp-co.github.io/flighttrace/#review) or type `node api/cli.cjs review`. Start with the Motorized slide. Try **Set payload to 5 kg**. Inspect the current and travel margins, compare two time steps and export the evidence. The simulator leaves your original configuration unchanged until you apply the proposal.
+
+**Working on a real linear stage?** [Request a pilot](https://github.com/andrefp-co/flighttrace/issues/new?title=Design%20review%20pilot&body=Please%20describe%20your%20workflow%20and%20acceptance%20criteria.%20Public%20issue%20-%20no%20confidential%20data.) Describe one decision, the measurements you can collect and what a useful report would need to show. Issues are public. Keep private logs and designs off GitHub.
+
 ## Contents
 
 - [Workspaces](#workspaces)
@@ -118,7 +126,7 @@ Run `python3 -m http.server 8000 --bind 127.0.0.1` and open [localhost](http://1
 
 ## Use it from code or an AI agent
 
-The same models run without the browser. Seven commands (`aircraft`, `simulate`, `bus`, `worksheet`, `circuit`, `log`, `scan`) take JSON and return JSON through a Node library, a command line and a local HTTP server.
+The same models run without the browser. Eight commands (`review`, `aircraft`, `simulate`, `bus`, `worksheet`, `circuit`, `log`, `scan`) take JSON and return JSON through a Node library, a command line and a local HTTP server.
 
 ```bash
 node api/cli.cjs

@@ -260,6 +260,15 @@ function scan(input) {
 }
 // The catalogue is the contract: names, what each does and the inputs it reads.
 const commands = {
+  review: {
+    run: require('../review').run,
+    summary: 'Compare a motorized slide change with its baseline at two step sizes.',
+    input: {
+      base: 'Bench configuration, defaults to stage',
+      request: 'Absolute edits such as Mass 5 kg, R1 3 ohm',
+      limits: 'peakA, travelMm and atMs',
+    },
+  },
   aircraft: {
     run: aircraft,
     summary: 'Check an aircraft definition and return area, stall speed, trim and peak L/D.',

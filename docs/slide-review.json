@@ -1,0 +1,77 @@
+{
+  "schema": "flighttrace-review-1",
+  "request": "Set payload to 5 kg",
+  "limits": {
+    "peakA": 5.5,
+    "travelMm": 60,
+    "atMs": 100
+  },
+  "edits": [
+    {
+      "key": "mass",
+      "before": 1.2,
+      "after": 5,
+      "units": "kg"
+    }
+  ],
+  "baseline": {
+    "config": {
+      "net": "V1 vin 0 DRIVE 12\nR1 vin arm 2\nL1 arm motor 3m\nM1 motor 0 8",
+      "code": "// position in metres, velocity in m/s\nerror = 0.18 - x\ncommand = 24 * error - 3 * velocity",
+      "duration": 1.5,
+      "steps": 1500,
+      "mass": 1.2,
+      "friction": 1.8,
+      "spring": 10
+    },
+    "nominal": {
+      "travelMm": 74.34775403753979,
+      "peakA": 5.216661793066162,
+      "peakMs": 6,
+      "energyJ": 1.7129792636631118,
+      "currentMarginA": 0.2833382069338377,
+      "travelMarginMm": 14.347754037539787,
+      "passed": true
+    },
+    "refined": {
+      "travelMm": 74.28595925099411,
+      "peakA": 5.3145110652921375,
+      "peakMs": 5.5,
+      "energyJ": 1.7107262192494732,
+      "currentMarginA": 0.18548893470786254,
+      "travelMarginMm": 14.285959250994111,
+      "passed": true
+    },
+    "verdict": "Pass"
+  },
+  "candidate": {
+    "config": {
+      "net": "V1 vin 0 DRIVE 12\nR1 vin arm 2\nL1 arm motor 3m\nM1 motor 0 8",
+      "code": "// position in metres, velocity in m/s\nerror = 0.18 - x\ncommand = 24 * error - 3 * velocity",
+      "duration": 1.5,
+      "steps": 1500,
+      "mass": 5,
+      "friction": 1.8,
+      "spring": 10
+    },
+    "nominal": {
+      "travelMm": 38.22459077787379,
+      "peakA": 5.710457869758649,
+      "peakMs": 9.000000000000002,
+      "energyJ": 5.960846813838456,
+      "currentMarginA": -0.210457869758649,
+      "travelMarginMm": -21.775409222126207,
+      "passed": false
+    },
+    "refined": {
+      "travelMm": 38.103039861680365,
+      "peakA": 5.747285901066832,
+      "peakMs": 8,
+      "energyJ": 5.958001911264126,
+      "currentMarginA": -0.24728590106683157,
+      "travelMarginMm": -21.896960138319635,
+      "passed": false
+    },
+    "verdict": "Fail"
+  }
+}

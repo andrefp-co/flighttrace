@@ -12,17 +12,18 @@
       content="default-src 'self'; connect-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
     />
     <title>SWORT FlightTrace | Engineering studio</title>
-    <link rel="icon" href="favicon.svg?v=22" />
-    <link rel="stylesheet" href="studio.css?v=22" />
-    <link rel="stylesheet" href="designer.css?v=22" />
-    <link rel="stylesheet" href="bench.css?v=22" />
-    <link rel="stylesheet" href="suite.css?v=22" />
-    <link rel="stylesheet" href="shell.css?v=22" />
+    <link rel="icon" href="favicon.svg?v=23" />
+    <link rel="stylesheet" href="studio.css?v=23" />
+    <link rel="stylesheet" href="designer.css?v=23" />
+    <link rel="stylesheet" href="bench.css?v=23" />
+    <link rel="stylesheet" href="suite.css?v=23" />
+    <link rel="stylesheet" href="shell.css?v=23" />
+    <link rel="stylesheet" href="review.css?v=23" />
   </head>
   <body>
     <output id="chartTip" hidden></output>
     <header>
-      <a class="logo" href="./"><img src="favicon.svg?v=22" width="33" alt="" />SWORT</a
+      <a class="logo" href="./"><img src="favicon.svg?v=23" width="33" alt="" />SWORT</a
       ><span class="product">FlightTrace</span>
       <nav class="suite">
         <button id="modelTab">CAD</button><button id="flyTab" aria-pressed="true">Flight</button
@@ -71,7 +72,8 @@
         </section>
         <section class="scopeLab">
           <div class="title">
-            <button id="solve" class="white">Run transient</button><button id="dc">Solve DC</button
+            <button id="openReview">Design review</button
+            ><button id="solve" class="white">Run transient</button><button id="dc">Solve DC</button
             ><button id="traceCSV">CSV ↓</button><button id="analyze">Open in Code →</button>
           </div>
           <p id="solver" role="status"></p>
@@ -490,20 +492,20 @@ speed_kmh = v * 3.6</pre
       </p>
       <div id="formats"></div>
     </dialog>
-    <script src="engine.js?v=22"></script>
-    <script src="data/fixture.js?v=22"></script>
-    <script src="compute.js?v=22"></script>
-    <script src="dynamics.js?v=22"></script>
-    <script src="airframe.js?v=22"></script>
-    <script src="assembly.js?v=22"></script>
-    <script src="data/overview.js?v=22"></script>
-    <script src="scenery.js?v=22"></script>
-    <script src="charts.js?v=22"></script>
-    <script src="studio.js?v=22"></script>
-    <script src="study.js?v=22"></script>
-    <script src="workbench.js?v=22"></script>
-    <script src="bundle.js?v=22"></script>
-    <script src="designer.js?v=22"></script>
+    <script src="engine.js?v=23"></script>
+    <script src="data/fixture.js?v=23"></script>
+    <script src="compute.js?v=23"></script>
+    <script src="dynamics.js?v=23"></script>
+    <script src="airframe.js?v=23"></script>
+    <script src="assembly.js?v=23"></script>
+    <script src="data/overview.js?v=23"></script>
+    <script src="scenery.js?v=23"></script>
+    <script src="charts.js?v=23"></script>
+    <script src="studio.js?v=23"></script>
+    <script src="study.js?v=23"></script>
+    <script src="workbench.js?v=23"></script>
+    <script src="bundle.js?v=23"></script>
+    <script src="designer.js?v=23"></script>
     <dialog id="copilot">
       <form method="dialog"><button style="float: right">Close</button></form>
       <h2>Project assistant</h2>
@@ -520,14 +522,78 @@ speed_kmh = v * 3.6</pre
         /><button class="white">Ask</button>
       </form>
     </dialog>
-    <script src="circuit.js?v=22"></script>
-    <script src="instruments.js?v=22"></script>
-    <script src="assistant.js?v=22"></script>
-    <script src="session.js?v=22"></script>
-    <script src="navigation.js?v=22"></script>
-    <script src="commands.js?v=22"></script>
-    <script src="editor.js?v=22"></script>
-    <script src="shell.js?v=22"></script>
-    <script src="frame.js?v=22"></script>
+    <script src="circuit.js?v=23"></script>
+    <script src="instruments.js?v=23"></script>
+    <script src="assistant.js?v=23"></script>
+    <script src="navigation.js?v=23"></script>
+    <script src="commands.js?v=23"></script>
+    <script src="editor.js?v=23"></script>
+    <script src="shell.js?v=23"></script>
+    <script src="frame.js?v=23"></script>
+    <dialog id="reviewWindow" aria-labelledby="reviewTitle">
+      <div class="revRow">
+        <small>SWORT &nbsp; / &nbsp; BENCH &nbsp; / &nbsp; SIMULATION</small
+        ><button id="revClose">Close</button>
+      </div>
+      <h2 id="reviewTitle">Compare a design change</h2>
+      <p>
+        Preview changes to one motorized slide. Your current setup stays intact until you apply.
+      </p>
+      <div class="revRow">
+        <input
+          id="proposal"
+          aria-label="Proposed change"
+          maxlength="400"
+          value="Set payload to 5 kg"
+        /><button id="evaluate" class="white">Compare</button>
+      </div>
+      <div id="revExamples">
+        <button>Mass 1 kg</button><button>Mass 2 kg, R1 3 ohm</button><button>V1 10 V</button>
+      </div>
+      <div class="revRow" id="limits">
+        <label>Peak limit · A<input id="peakA" type="number" step="any" value="5.5" /></label>
+        <label>Travel min · mm<input id="travelMm" type="number" step="any" value="60" /></label>
+        <label>Check at · ms<input id="atMs" type="number" step="any" value="100" /></label>
+      </div>
+      <p id="revStatus" role="status"></p>
+      <div id="revOutput" hidden>
+        <table>
+          <thead>
+            <tr>
+              <th>Measurement</th>
+              <th>Current</th>
+              <th>Proposed</th>
+            </tr>
+          </thead>
+          <tbody id="revTable"></tbody>
+        </table>
+        <canvas
+          id="revCanvas"
+          aria-label="Position in millimetres versus seconds. Solid current and dashed proposed."
+        ></canvas>
+        <small
+          >Position · mm &nbsp; / &nbsp; Time · s &nbsp; / &nbsp; Solid current · Dashed
+          proposed</small
+        >
+        <p id="revDetail"></p>
+        <p id="revModel"></p>
+        <div class="revRow">
+          <button id="revApply" class="white">Apply to Bench</button
+          ><button id="revDownload">Export JSON</button><button id="revPrint">Print / PDF</button>
+        </div>
+      </div>
+      <div class="revRow revBottom">
+        <button id="revUndo">Undo last change</button><button id="revImport">Open review</button
+        ><input type="file" id="reviewFile" hidden accept=".json" /><a
+          href="https://github.com/andrefp-co/flighttrace/issues/new?title=Design%20review%20pilot&amp;body=Describe%20your%20workflow%20and%20acceptance%20criteria.%20This%20is%20public.%20Do%20not%20include%20private%20data."
+          target="_blank"
+          rel="noopener"
+          >Request a pilot · public issue ↗</a
+        >
+      </div>
+    </dialog>
+    <script src="review.js?v=23"></script>
+    <script src="review-ui.js?v=23"></script>
+    <script src="session.js?v=23"></script>
   </body>
 </html>

@@ -5,7 +5,7 @@ description: Run SWORT FlightTrace models without the browser. Use for light air
 
 # FlightTrace skill
 
-FlightTrace exposes its browser models as seven commands with JSON in and JSON out. Use the command line when you have a shell in a checkout of the repository. Use the HTTP server when you only have HTTP access to a machine that runs it.
+FlightTrace exposes its browser models as eight commands with JSON in and JSON out. Use the command line when you have a shell in a checkout of the repository. Use the HTTP server when you only have HTTP access to a machine that runs it.
 
 ## Setup
 
@@ -94,3 +94,7 @@ For logs, call `log` first to get the exact channel names, then `scan` with one 
 - `rows`: up to 100000 samples, each with a numeric `t`.
 - HTTP bodies: up to 32 MB. The server keeps no state and writes no files.
 - Worksheet and monitor scripts are one assignment per line. Functions and channel names are listed in `docs/STUDIO.md`.
+
+## Compare an electromechanical design
+
+Run `node api/cli.cjs review` for the default motorized slide comparison. For custom reviews use a JSON input containing request, limits and optionally a full base configuration. Follow docs/API.md. Report the exact baseline, changed fields, nominal and refined results, and failed margins. Do not claim validation against hardware. Keep proprietary configurations and logs local.
