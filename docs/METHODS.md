@@ -93,7 +93,7 @@ JSON includes `summary.track_m`, `summary.charge` (mAh and covered seconds), cha
 
 ## CSV format
 
-Provide a header and at least two distinct times in ascending order. Comma, tab and semicolon delimiters are supported. Use decimal points. Quoted single-line fields are accepted. Blank or nonnumeric values are omitted. Valid time rows still define the recording boundaries. The earliest valid time becomes zero.
+Provide a header and at least two distinct times in ascending order. Comma, tab and semicolon delimiters are supported. Use decimal points. Quoted single-line fields are accepted. Blank and NaN cells are omitted. Any other cell that is not a plain decimal number, such as 11,5 or 0x10, is omitted and counted in a note. Valid time rows still define the recording boundaries. The earliest valid time becomes zero.
 
     time_s,east_m,north_m,height_m,speed_m_s,battery_v,current_a,event
     0,0,0,0,0,16.7,0.6,Start
@@ -113,13 +113,19 @@ The interval export uses long format (time_s, channel, value) grouped by channel
 
 The reader uses [ULog format records](https://docs.px4.io/main/en/dev_log/ulog_file_format) to resolve fields by name, including arrays. It reads instance 0 of selected position, attitude, angular velocity, battery, GPS, vehicle status, land detection, airspeed and combined sensor topics. Euler angles use scalar-first quaternions. Local height is negative NED z relative to the local origin. Ground speed is the magnitude of the horizontal velocity vector. The route map displays valid geographic points when available. Distance uses local positions when available and falls back to the approximate geographic projection. A white point marks the start. Estimator resets may shift the track.
 
+Timestamps are differenced in integer microseconds before conversion to seconds. A file that ends inside a record keeps every complete record before the cut and adds a note. Data from a second instance of a supported topic, or a supported topic with a nested layout, is left out and named in a note.
+
 Events include raw state changes and logger dropouts. Dropout times are approximate, anchored to the previous decoded timestamp. A dropout indicates missing log data and does not establish a sensor fault. For state IDs consult the message definitions for your firmware version.
+
+## ArduPilot DataFlash support
+
+The reader takes each record layout from the FMT packets in the file and reads BAT or CURR, GPS, ATT, BARO, IMU, ACC, VIBE, CTUN, MODE and ERR. Only sensor instance 0 is shown. The instance field is the one FMTU marks with #, or else a field named Instance, Inst or I, or IMU in VIBE. Other instances add a note. Values are shown as logged after the fixed scaling of the c, C, e, E and L field types. FMTU multipliers are never applied. If FMTU states a unit or multiplier that contradicts a channel label, a note names the field. Logs from the millisecond generation use the system time T for GPS records. Integer Volt and Curr in CURR records are left out with a note because the log does not state their scale. A file that ends inside a record keeps the complete records and adds a note. Corrupt bytes in the middle of a file stop the import with an error. Separate record names such as IMU2, BAT2 or GPS2 and buffered IMU batches are not read.
 
 ## Scope and limits
 
 - The interval is elapsed log time, including ground time. Statistics are sample-weighted over the inclusive window, with no interpolation. Peak time is the first maximum. Cursor values show nearby samples. A gap over five typical sample periods or 0.5 seconds, whichever is larger, breaks a trace.
 - Up to 128 MiB ULog or 24 MiB CSV, 500,000 CSV rows, 128 columns and 6 million numeric readings. Search covers all retained events, displayed in batches of 100. Reports include up to 50,000. Large files may need a desktop browser.
-- No native ArduPilot BIN, DJI proprietary formats, appended ULogs, nested message schemas or multi-instance comparisons. Missing data stays missing. Validate findings against the original log before making operational decisions.
+- No DJI proprietary formats, appended ULogs, nested message schemas or multi-instance comparisons. Missing data stays missing. Validate findings against the original log before making operational decisions.
 
 ## Development
 

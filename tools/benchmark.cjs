@@ -30,16 +30,19 @@ if (process.argv[2]) {
     const buf = fs.readFileSync(require('path').join(process.argv[2], file)),
       log = Flight.binary(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length))
     let total = 0,
-      max = 0
+      max = 0,
+      clock = 0
     for (const [key, ref] of Object.entries(refs[file])) {
-      const values = log.signals[key].v
-      assert.equal(values.length, ref.length, key)
-      ref.forEach((v, i) => {
+      const { t, v: values } = log.signals[key]
+      assert.equal(values.length, ref.v.length, key)
+      ref.v.forEach((v, i) => {
         max = Math.max(max, Math.abs(v - values[i]))
+        // Elapsed seconds since the channel's first reading, from integer microseconds.
+        clock = Math.max(clock, Math.abs((ref.t[i] - ref.t[0]) / 1e6 - (t[i] - t[0])))
         total++
       })
     }
-    console.log(file, { total, max, seconds: log.duration })
-    assert.ok(max < 1e-6)
+    console.log(file, { total, max, clock, seconds: log.duration, notes: log.notes })
+    assert.ok(max < 1e-6 && clock < 1e-9)
   }
 }
