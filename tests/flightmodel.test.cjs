@@ -1,0 +1,86 @@
+'use strict'
+// Independent checks of the point-mass flight model against textbook results and a
+// separately written fourth-order reference integrator. These hold the numerical accuracy
+// the handbook describes. They test the model equations, not any real aircraft.
+const assert = require('node:assert/strict')
+const { test } = require('node:test')
+const A = require('../dynamics')
+const p = A.defaults,
+  g = 9.80665,
+  level = A.start(p)
+
+test('phugoid period matches the Lanchester estimate within 1 percent', () => {
+  let s = { ...level, gamma: 2 * A.rad },
+    previous = s
+  const crossings = []
+  for (let i = 0; i < 6000; i++) {
+    s = A.step(p, s, level)
+    if (previous.gamma < 0 && s.gamma >= 0)
+      crossings.push(s.t - (A.dt * s.gamma) / (s.gamma - previous.gamma))
+    previous = s
+  }
+  const period = crossings[1] - crossings[0],
+    lanchester = (Math.PI * Math.SQRT2 * p.speed) / g
+  assert.ok(Math.abs(period / lanchester - 1) < 0.01, period + ' s against ' + lanchester + ' s')
+})
+
+test('change in mechanical energy equals the work of thrust minus drag', () => {
+  const energy = (s) => 0.5 * p.mass * s.v ** 2 + p.mass * g * s.h,
+    power = (s) => {
+      const a = A.loads(p, s)
+      return (a.thrust - a.drag) * s.v
+    }
+  let s = { ...level, gamma: 2 * A.rad },
+    work = 0
+  const before = energy(s)
+  for (let i = 0; i < 3000; i++) {
+    const a = power(s)
+    s = A.step(p, s, { alpha: level.alpha, bank: 25, throttle: 0.6 })
+    work += ((a + power(s)) / 2) * A.dt
+  }
+  assert.ok(Math.abs((energy(s) - before - work) / work) < 1e-3)
+})
+
+test('a 30 s climbing turn agrees with a fine-step fourth-order reference', () => {
+  // The reference derivative is written out here from the handbook equations, without wind.
+  const rate = (s) => {
+    const a = A.loads(p, s),
+      c = Math.cos(s.gamma),
+      b = s.bank * A.rad
+    return {
+      x: s.v * c * Math.sin(s.psi),
+      y: s.v * c * Math.cos(s.psi),
+      h: s.v * Math.sin(s.gamma),
+      v: (a.thrust - a.drag) / p.mass - g * Math.sin(s.gamma),
+      psi: (a.lift * Math.sin(b)) / (p.mass * s.v * c),
+      gamma: ((a.lift * Math.cos(b)) / p.mass - g * c) / s.v,
+    }
+  }
+  const add = (s, k, f) => {
+    const out = { ...s }
+    for (const key in k) out[key] += k[key] * f
+    return out
+  }
+  const rk4 = (s, h) => {
+    const k1 = rate(s),
+      k2 = rate(add(s, k1, h / 2)),
+      k3 = rate(add(s, k2, h / 2)),
+      k4 = rate(add(s, k3, h))
+    let out = add(s, k1, h / 6)
+    out = add(out, k2, h / 3)
+    out = add(out, k3, h / 3)
+    return add(out, k4, h / 6)
+  }
+  const start = { ...level, bank: 30, alpha: level.alpha + 1.5, throttle: 0.7, gamma: A.rad }
+  let model = start,
+    reference = start
+  for (let i = 0; i < 1500; i++) {
+    model = A.step(p, model, start)
+    for (let j = 0; j < 20; j++) reference = rk4(reference, A.dt / 20)
+  }
+  // Measured differences are about 0.3 mm in position and height over 971 m of travel.
+  assert.ok(Math.hypot(model.x - reference.x, model.y - reference.y) < 0.005)
+  assert.ok(Math.abs(model.h - reference.h) < 0.005)
+  assert.ok(Math.abs(model.v - reference.v) < 0.001)
+  assert.ok(reference.h - start.h > 50, 'the manoeuvre must actually climb')
+})
