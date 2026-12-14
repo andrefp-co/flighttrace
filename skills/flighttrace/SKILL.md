@@ -98,3 +98,9 @@ For logs, call `log` first to get the exact channel names, then `scan` with one 
 ## Compare an electromechanical design
 
 Run `node api/cli.cjs review` for the default motorized slide comparison. For custom reviews use a JSON input containing request, limits and optionally a full base configuration. Follow docs/API.md. Report the exact baseline, changed fields, nominal and refined results, and failed margins. Do not claim validation against hardware. Keep proprietary configurations and logs local.
+
+## Evidence and design review
+
+Use `node api/cli.cjs diagnose flight.BIN` for selected DataFlash channels, PX4 ULog or time-series CSV. Use only recordings the user selected. Optional minV and maxA come from the user. Report missing measurements, integration coverage and skew. No threshold or anomaly result establishes safe operation. See docs/BENCHMARKS.md for the low onset recall.
+
+Use `review` with a request such as “Increase payload by 30%” and optional tune set to true. Report assumptions, both resolutions and all failed checks. Keep proposals separate until accepted. See docs/API.md.

@@ -12,18 +12,19 @@
       content="default-src 'self'; connect-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
     />
     <title>SWORT FlightTrace | Engineering studio</title>
-    <link rel="icon" href="favicon.svg?v=23" />
-    <link rel="stylesheet" href="studio.css?v=23" />
-    <link rel="stylesheet" href="designer.css?v=23" />
-    <link rel="stylesheet" href="bench.css?v=23" />
-    <link rel="stylesheet" href="suite.css?v=23" />
-    <link rel="stylesheet" href="shell.css?v=23" />
-    <link rel="stylesheet" href="review.css?v=23" />
+    <link rel="icon" href="favicon.svg?v=24" />
+    <link rel="stylesheet" href="studio.css?v=24" />
+    <link rel="stylesheet" href="designer.css?v=24" />
+    <link rel="stylesheet" href="bench.css?v=24" />
+    <link rel="stylesheet" href="suite.css?v=24" />
+    <link rel="stylesheet" href="shell.css?v=24" />
+    <link rel="stylesheet" href="review.css?v=24" />
+    <link rel="stylesheet" href="systems.css?v=24" />
   </head>
   <body>
     <output id="chartTip" hidden></output>
     <header>
-      <a class="logo" href="./"><img src="favicon.svg?v=23" width="33" alt="" />SWORT</a
+      <a class="logo" href="./"><img src="favicon.svg?v=24" width="33" alt="" />SWORT</a
       ><span class="product">FlightTrace</span>
       <nav class="suite">
         <button id="modelTab">CAD</button><button id="flyTab" aria-pressed="true">Flight</button
@@ -42,6 +43,7 @@
       <input id="projectName" aria-label="Project name" maxlength="60" value="Teton 01" /><span>
         / </span
       ><span id="purpose">Fly the design and compare recorded runs.</span><span id="scope"></span
+      ><button id="versions">Projects</button
       ><button id="saved" title="Autosave settings">Local</button><button id="relief">Relief</button
       ><button id="assistant">Assistant</button><button id="uhd">4K PNG ↓</button
       ><button id="demoRun">Example flight</button>
@@ -69,10 +71,11 @@
             </p>
           </details>
           <div id="loadSettings"></div>
+          <button id="unlinkMass" hidden>CAD mass linked · Unlink</button>
         </section>
         <section class="scopeLab">
           <div class="title">
-            <button id="openReview">Design review</button
+            <button id="schematic">Schematic</button><button id="openReview">Design review</button
             ><button id="solve" class="white">Run transient</button><button id="dc">Solve DC</button
             ><button id="traceCSV">CSV ↓</button><button id="analyze">Open in Code →</button>
           </div>
@@ -185,7 +188,7 @@
             <option disabled>Imported log</option>
             <option>Bench results</option>
           </select>
-          <input type="file" id="logSource" hidden accept=".ulg,.ulog,.csv,.tsv" /><button
+          <input type="file" id="logSource" hidden accept=".ulg,.ulog,.bin,.csv,.tsv" /><button
             id="importLog"
           >
             Open CSV or PX4 ULog
@@ -275,7 +278,8 @@ speed_kmh = v * 3.6</pre
           <div id="nodes"></div>
           <div class="cadhead">Add component</div>
           <div id="library"></div>
-          <button id="toLab">Use mass in Bench →</button>
+          <button id="linkLab">Link mass to Bench</button
+          ><button id="toLab">Use mass in Bench →</button>
           <details>
             <summary>Flight conditions</summary>
             <div id="conditions"></div>
@@ -492,20 +496,21 @@ speed_kmh = v * 3.6</pre
       </p>
       <div id="formats"></div>
     </dialog>
-    <script src="engine.js?v=23"></script>
-    <script src="data/fixture.js?v=23"></script>
-    <script src="compute.js?v=23"></script>
-    <script src="dynamics.js?v=23"></script>
-    <script src="airframe.js?v=23"></script>
-    <script src="assembly.js?v=23"></script>
-    <script src="data/overview.js?v=23"></script>
-    <script src="scenery.js?v=23"></script>
-    <script src="charts.js?v=23"></script>
-    <script src="studio.js?v=23"></script>
-    <script src="study.js?v=23"></script>
-    <script src="workbench.js?v=23"></script>
-    <script src="bundle.js?v=23"></script>
-    <script src="designer.js?v=23"></script>
+    <script src="engine.js?v=24"></script>
+    <script src="data/fixture.js?v=24"></script>
+    <script src="compute.js?v=24"></script>
+    <script src="dynamics.js?v=24"></script>
+    <script src="airframe.js?v=24"></script>
+    <script src="assembly.js?v=24"></script>
+    <script src="data/overview.js?v=24"></script>
+    <script src="scenery.js?v=24"></script>
+    <script src="charts.js?v=24"></script>
+    <script src="studio.js?v=24"></script>
+    <script src="study.js?v=24"></script>
+    <script src="workbench.js?v=24"></script>
+    <script src="bundle.js?v=24"></script>
+    <script src="components.js?v=24"></script>
+    <script src="designer.js?v=24"></script>
     <dialog id="copilot">
       <form method="dialog"><button style="float: right">Close</button></form>
       <h2>Project assistant</h2>
@@ -522,14 +527,14 @@ speed_kmh = v * 3.6</pre
         /><button class="white">Ask</button>
       </form>
     </dialog>
-    <script src="circuit.js?v=23"></script>
-    <script src="instruments.js?v=23"></script>
-    <script src="assistant.js?v=23"></script>
-    <script src="navigation.js?v=23"></script>
-    <script src="commands.js?v=23"></script>
-    <script src="editor.js?v=23"></script>
-    <script src="shell.js?v=23"></script>
-    <script src="frame.js?v=23"></script>
+    <script src="circuit.js?v=24"></script>
+    <script src="instruments.js?v=24"></script>
+    <script src="assistant.js?v=24"></script>
+    <script src="navigation.js?v=24"></script>
+    <script src="commands.js?v=24"></script>
+    <script src="editor.js?v=24"></script>
+    <script src="shell.js?v=24"></script>
+    <script src="frame.js?v=24"></script>
     <dialog id="reviewWindow" aria-labelledby="reviewTitle">
       <div class="revRow">
         <small>SWORT &nbsp; / &nbsp; BENCH &nbsp; / &nbsp; SIMULATION</small
@@ -548,13 +553,31 @@ speed_kmh = v * 3.6</pre
         /><button id="evaluate" class="white">Compare</button>
       </div>
       <div id="revExamples">
-        <button>Mass 1 kg</button><button>Mass 2 kg, R1 3 ohm</button><button>V1 10 V</button>
+        <button>Increase payload by 30%</button><button>Mass 2 kg, R1 3 ohm</button
+        ><button>V1 10 V</button>
       </div>
       <div class="revRow" id="limits">
         <label>Peak limit · A<input id="peakA" type="number" step="any" value="5.5" /></label>
         <label>Travel min · mm<input id="travelMm" type="number" step="any" value="60" /></label>
         <label>Check at · ms<input id="atMs" type="number" step="any" value="100" /></label>
       </div>
+      <details id="assume">
+        <summary>Speed, drive, battery and thermal assumptions</summary>
+        <div class="revRow">
+          <label>Speed min · m/s<input type="number" step="any" id="minSpeed" value="0" /></label
+          ><label
+            >Pulley · mm radius<input type="number" step="any" id="radiusMm" value="10" /></label
+          ><label>Usable Wh<input type="number" step="any" id="usableWh" value="50" /></label
+          ><label
+            >Thermal · J/K<input type="number" step="any" id="heatCapacity" value="20" /></label
+          ><label>Rise limit · K<input type="number" step="any" id="maxRise" value="50" /></label>
+        </div>
+        <p>
+          Illustrative inputs. Ideal pulley. All resistors share one thermal mass without cooling.
+          Energy budget repeats this run with no regeneration or idle time. Speed and temperature
+          limits affect the verdict.
+        </p>
+      </details>
       <p id="revStatus" role="status"></p>
       <div id="revOutput" hidden>
         <table>
@@ -583,7 +606,8 @@ speed_kmh = v * 3.6</pre
         </div>
       </div>
       <div class="revRow revBottom">
-        <button id="revUndo">Undo last change</button><button id="revImport">Open review</button
+        <button id="gridStudy">Compare 9 gain settings</button
+        ><button id="revUndo">Undo last change</button><button id="revImport">Open review</button
         ><input type="file" id="reviewFile" hidden accept=".json" /><a
           href="https://github.com/andrefp-co/flighttrace/issues/new?title=Design%20review%20pilot&amp;body=Describe%20your%20workflow%20and%20acceptance%20criteria.%20This%20is%20public.%20Do%20not%20include%20private%20data."
           target="_blank"
@@ -592,8 +616,58 @@ speed_kmh = v * 3.6</pre
         >
       </div>
     </dialog>
-    <script src="review.js?v=23"></script>
-    <script src="review-ui.js?v=23"></script>
-    <script src="session.js?v=23"></script>
+    <script src="review.js?v=24"></script>
+    <script src="review-ui.js?v=24"></script>
+    <script src="session.js?v=24"></script>
+    <dialog class="labModal" id="projectHub">
+      <div class="sysbar">
+        <h2>Project history</h2>
+        <button id="closeHub">Close</button>
+      </div>
+      <p>
+        Snapshots include your CAD, Bench, code and flight. Stored on this device. Export a copy
+        before clearing browser data.
+      </p>
+      <div class="sysbar">
+        <input
+          id="revisionName"
+          maxlength="70"
+          aria-label="Revision name"
+          placeholder="Revision name"
+        /><button id="saveRevision" class="white">Save revision</button
+        ><button id="bom">Parts CSV</button>
+      </div>
+      <p id="projectMessage" role="status"></p>
+      <div id="revisions"></div>
+    </dialog>
+    <dialog class="labModal" id="wiring">
+      <div class="sysbar">
+        <h2>Circuit editor</h2>
+        <button id="closeWire">Close</button>
+      </div>
+      <p>
+        Branches connect at identical node labels. Ground is 0. Edit either terminal or change a
+        value, then test the circuit.
+      </p>
+      <div id="wiringMap"></div>
+      <div id="branchList"></div>
+      <div class="sysbar">
+        <select id="addType" aria-label="Component type">
+          <option>R</option>
+          <option>C</option>
+          <option>L</option>
+          <option>V</option>
+          <option>I</option>
+          <option>M</option></select
+        ><button id="newBranch">Add component</button><button id="spice">SPICE ↓</button
+        ><button id="compareMeasure">Compare measured CSV</button
+        ><input id="measureFile" type="file" accept=".csv,.tsv" hidden /><button id="testWire">
+          Test transient</button
+        ><button class="white" id="keepWire">Run and apply</button>
+      </div>
+      <p id="wireMessage" role="status"></p>
+    </dialog>
+    <script src="diagnostics.js?v=24"></script>
+    <script src="systems.js?v=24"></script>
   </body>
 </html>

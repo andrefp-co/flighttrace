@@ -138,7 +138,12 @@
       '#code': 'code',
       '#flight': 'fly',
     }[location.hash]
-    if (location.hash === '#review') {
+    if (location.hash === '#schematic') {
+      $('labTab').click()
+      $('schematic').click()
+    } else if (location.hash === '#projects') {
+      $('versions').click()
+    } else if (location.hash === '#review') {
       $('labTab').click()
       $('openReview').click()
     } else if (dest) $(dest + 'Tab').click()

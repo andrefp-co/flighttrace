@@ -118,6 +118,7 @@ function projectState() {
   scripts[sourceIndex] = $('editor').value
   return {
     lab: Lab.save(),
+    review: globalThis.ReviewSettings?.save(),
     design: Designer.save(),
     name: $('projectName').value,
     bus: busValues(),
@@ -158,6 +159,9 @@ function restoreProject(data) {
   setBus(data.bus)
   $('firmware').value = data.monitor
   Lab.restore(data.lab)
+  globalThis.ReviewSettings?.restore(data.review)
+  if (data.lab?.linkedMass)
+    Lab.syncMass(Designer.save().parts.reduce((total, p) => total + p.mass, 0))
   scripts.splice(0, 4, ...data.scripts.slice(0, 3), data.scripts[3] || '')
   $('dataset').selectedIndex = sourceIndex = 0
   $('editor').value = scripts[0]
@@ -508,8 +512,8 @@ $('logSource').onchange = async (e) => {
   if (!file) return
   try {
     if (file.size > 32000000) throw Error('Use a log under 32 MB')
-    external = /\.u?log$|\.ulg$/i.test(file.name)
-      ? Flight.ulog(await file.arrayBuffer())
+    external = /\.(ulog|ulg|bin)$/i.test(file.name)
+      ? Flight.binary(await file.arrayBuffer())
       : Flight.csv(await file.text())
     $('dataset').options[2] = new Option(file.name)
     $('dataset').selectedIndex = 2

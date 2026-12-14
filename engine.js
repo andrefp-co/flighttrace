@@ -83,8 +83,13 @@ const Flight = (() => {
     speed_m_s: 'Ground speed · m/s',
     speed_mps: 'Ground speed · m/s',
     groundspeed_m_s: 'Ground speed · m/s',
+    bus_v: 'Bus · V',
+    accel_x: 'IMU X · m/s²',
+    accel_y: 'IMU Y · m/s²',
+    accel_z: 'IMU Z · m/s²',
     voltage_v: 'Battery · V',
     battery_v: 'Battery · V',
+    amps: 'Current · A',
     current_a: 'Current · A',
     roll_deg: 'Roll · °',
     pitch_deg: 'Pitch · °',
@@ -364,6 +369,179 @@ const Flight = (() => {
     data.dropouts = drops
     return data
   }
-  return { csv, ulog, gapLimit }
+  // DataFlash records carry their own little-endian layout in FMT packets.
+  function dataflash(buffer) {
+    const u = new Uint8Array(buffer),
+      dv = new DataView(buffer),
+      d = dataset(),
+      decoder = new TextDecoder()
+    const str = (i, n) =>
+      decoder
+        .decode(u.subarray(i, i + n))
+        .split('\0')[0]
+        .trim()
+    const sizes = {
+      a: 64,
+      b: 1,
+      B: 1,
+      M: 1,
+      g: 2,
+      h: 2,
+      H: 2,
+      i: 4,
+      I: 4,
+      f: 4,
+      n: 4,
+      N: 16,
+      Z: 64,
+      c: 2,
+      C: 2,
+      e: 4,
+      E: 4,
+      L: 4,
+      d: 8,
+      q: 8,
+      Q: 8,
+    }
+    const formats = new Map(),
+      keep = new Set([
+        'BAT',
+        'CURR',
+        'GPS',
+        'ATT',
+        'BARO',
+        'IMU',
+        'ACC',
+        'VIBE',
+        'CTUN',
+        'MODE',
+        'ERR',
+      ])
+    function number(type, pos) {
+      const methods = {
+        B: 'Uint8',
+        M: 'Uint8',
+        b: 'Int8',
+        I: 'Uint32',
+        i: 'Int32',
+        H: 'Uint16',
+        h: 'Int16',
+        f: 'Float32',
+        d: 'Float64',
+        q: 'BigInt64',
+        Q: 'BigUint64',
+        c: 'Int16',
+        C: 'Uint16',
+        e: 'Int32',
+        E: 'Uint32',
+        L: 'Int32',
+      }
+      if (type === 'g') {
+        const bits = dv.getUint16(pos, true),
+          exp = (bits >> 10) & 31
+        return exp === 31
+          ? NaN
+          : (bits & 32768 ? -1 : 1) *
+              (exp ? 1 + (bits & 1023) / 1024 : (bits & 1023) / 1024) *
+              2 ** ((exp || 1) - 15)
+      }
+      if (!methods[type]) return NaN
+      return (
+        Number(dv['get' + methods[type]](pos, true)) *
+        (type === 'L' ? 1e-7 : 'cCeE'.includes(type) ? 0.01 : 1)
+      )
+    }
+    if (u[0] !== 163 || u[1] !== 149 || u[2] !== 128)
+      throw Error('Expected a binary DataFlash FMT header.')
+    for (let p = 0; p < u.length; ) {
+      if (u[p] !== 163 || u[p + 1] !== 149) {
+        if (u.subarray(p).every((b) => b === 255 || b === 0)) break
+        throw Error('DataFlash sync lost at byte ' + p)
+      }
+      const id = u[p + 2]
+      if (id === 128) {
+        if (p + 89 > u.length) throw Error('Truncated DataFlash FMT')
+        const len = u[p + 4],
+          name = str(p + 5, 4),
+          fmt = str(p + 9, 16),
+          names = str(p + 25, 64).split(',')
+        if (len < 3) throw Error('Invalid DataFlash record length')
+        let offset = 3
+        const fields = Array.from(fmt, (type, i) => {
+          const entry = [names[i]?.trim(), offset, type]
+          offset += sizes[type]
+          return entry
+        })
+        if (keep.has(name) && offset !== len) throw Error('Unsupported layout for ' + name)
+        formats.set(u[p + 3], { name, len, fields })
+        p += 89
+        continue
+      }
+      const format = formats.get(id)
+      if (!format) throw Error('Missing DataFlash FMT for ' + id)
+      const { name, len, fields } = format
+      if (p + len > u.length) {
+        d.notes.add('Partial final DataFlash record omitted')
+        break
+      }
+      const start = p
+      p += len
+      if (!keep.has(name)) continue
+      const o = Object.create(null)
+      for (const [key, off, type] of fields) o[key] = number(type, start + off)
+      if ((o.Instance ?? o.I ?? 0) !== 0) {
+        d.notes.add('Primary sensor instances only')
+        continue
+      }
+      const t = o.TimeUS != null ? o.TimeUS / 1e6 : o.TimeMS / 1000
+      if (!finite(t)) continue
+      const add = (k, v) => d.add(k, t, v)
+      switch (name) {
+        case 'BAT':
+        case 'CURR':
+          if (o.Volt > 0) add('Battery · V', o.Volt)
+          add('Current · A', o.Curr)
+          break
+        case 'GPS':
+          add('GPS fix', o.Status)
+          add('Satellites', o.NSats)
+          if (o.Status >= 3) {
+            d.geo(t, o.Lat, o.Lng)
+            add('MSL altitude · m', o.Alt)
+            add('Ground speed · m/s', o.Spd)
+          }
+          break
+        case 'ATT':
+          for (const k of ['Roll', 'Pitch', 'Yaw']) add(k + ' · °', o[k])
+          break
+        case 'BARO':
+          add('Height · m', o.Alt)
+          add('Climb · m/s', o.CRt)
+          break
+        case 'IMU':
+        case 'ACC':
+          for (const a of 'XYZ') add(name + ' ' + a + ' · m/s²', o['Acc' + a])
+          if (name === 'IMU') add('Acceleration · m/s²', Math.hypot(o.AccX, o.AccY, o.AccZ))
+          break
+        case 'VIBE':
+          for (const a of 'XYZ') add('Vibe ' + a + ' · m/s²', o['Vibe' + a])
+          break
+        case 'CTUN':
+          add('Throttle', o.ThO)
+          break
+        case 'MODE':
+          d.event(t, 'Mode ' + o.Mode)
+          break
+        case 'ERR':
+          d.event(t, 'Subsystem ' + o.Subsys + ' code ' + o.ECode)
+          break
+      }
+    }
+    return d.finish('ArduPilot DataFlash')
+  }
+  function binary(buffer) {
+    return new Uint8Array(buffer)[0] === 163 ? dataflash(buffer) : ulog(buffer)
+  }
+  return { csv, ulog, binary, dataflash, gapLimit }
 })()
 if (typeof module !== 'undefined') module.exports = Flight

@@ -1,0 +1,304 @@
+dialog.labModal {
+  box-sizing: border-box;
+  width: min(970px, 96vw);
+  max-width: 96vw;
+  max-height: 92dvh;
+  height: auto;
+  margin: auto;
+  inset: 0;
+  padding: clamp(14px, 3vw, 30px);
+  background: #111316;
+  color: #f1f3f5;
+  border: 1px solid #43464b;
+  border-radius: 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  font: 14px/1.5 system-ui;
+  box-shadow: 0 24px 100px #0009;
+  color-scheme: dark;
+}
+.labModal::backdrop {
+  background: #050609ba;
+  backdrop-filter: blur(5px);
+}
+.labModal h2 {
+  font: 550 24px/1.2 system-ui;
+  letter-spacing: -0.6px;
+  margin: 5px 0 10px;
+}
+.labModal h3 {
+  font: 550 16px/1.3 system-ui;
+  color: #fff;
+  letter-spacing: -0.2px;
+  text-transform: none;
+  margin: 26px 0 12px;
+}
+.labModal small {
+  display: block;
+  font: 11px/1.6 monospace;
+  letter-spacing: 1px;
+  color: #abb4c1;
+}
+.labModal p,
+#assume p {
+  font: 13px/1.55 system-ui;
+  color: #b6bec9;
+  overflow-wrap: anywhere;
+  margin: 14px 0;
+}
+.labModal button,
+.labModal select,
+.labModal input {
+  min-width: 0;
+  height: auto;
+  padding: 9px 12px;
+  background: #22262b;
+  color: #eef0f2;
+  border: 1px solid #393e45;
+  border-radius: 6px;
+  font: 500 13px/1.3 system-ui;
+}
+.labModal button:hover {
+  border-color: #c6d0dc;
+  background: #30353b;
+}
+.labModal :is(button, input, select):focus-visible {
+  outline: 2px solid #95c8ff;
+  outline-offset: 2px;
+}
+.labModal button:is(.primary, .white),
+#diagnose {
+  background: #eaf0f5;
+  color: #101216;
+}
+.labModal label {
+  display: grid;
+  gap: 4px;
+  color: #bcc5d0;
+  font: 12px system-ui;
+}
+.labModal input:not([hidden]) {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  background: #0b0d10;
+  font-family: monospace;
+}
+.sysbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.sysbar > div:first-child,
+.sysbar > #revisionName {
+  flex: 1;
+  min-width: 140px;
+  overflow-wrap: anywhere;
+}
+.sysbar.noPrint {
+  align-items: end;
+  border-block: 1px solid #34383d;
+  padding: 14px 0;
+}
+.sysbar label {
+  width: 110px;
+}
+.sysCards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+.sysCards div {
+  padding: 16px;
+  background: #1b1e23;
+  border: 1px solid #30343b;
+  border-radius: 8px;
+}
+.sysCards strong {
+  font: 500 clamp(18px, 2vw, 27px) / 1.5 monospace;
+}
+.labModal .sysFinding {
+  display: grid;
+  text-align: left;
+  white-space: normal;
+  width: 100%;
+  gap: 5px;
+  margin: 6px 0;
+  background: #191c20;
+  padding: 13px 16px;
+  border-left: 3px solid #a7c3df;
+}
+.sysFinding span {
+  font-weight: 400;
+  color: #bec6cf;
+  line-height: 1.45;
+}
+.sysScrollable {
+  overflow: auto;
+}
+.sysScrollable table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 12px/1.4 monospace;
+}
+.sysScrollable :is(td, th) {
+  position: static;
+  padding: 9px 8px;
+  border-bottom: 1px solid #303339;
+  color: #e2e5ea;
+  text-align: right;
+  white-space: nowrap;
+}
+.sysScrollable th {
+  background: #202328;
+  color: #bfc9d4;
+}
+.sysScrollable :is(th, td):first-child {
+  text-align: left;
+}
+.labModal .freq {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #090b0d;
+}
+.branchRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.7fr 1fr 2fr auto;
+  gap: 10px;
+  align-items: end;
+  padding: 10px 0;
+  border-top: 1px solid #33373c;
+}
+.branchRow code {
+  padding-bottom: 7px;
+  text-align: center;
+  white-space: nowrap;
+}
+#branchList {
+  margin-bottom: 20px;
+}
+#revisions .sysbar {
+  border-top: 1px solid #373b40;
+  padding-top: 15px;
+}
+#assume {
+  padding: 10px 0;
+  color: #cacdd1;
+}
+#assume summary {
+  cursor: pointer;
+}
+#assume .revRow,
+#labDesk .title,
+.head .actions {
+  flex-wrap: wrap;
+}
+#versions,
+#schematic {
+  border: 1px solid #636970;
+  color: #f8f9fa;
+}
+@media (max-width: 690px) {
+  .sysCards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .sysCards div {
+    padding: 10px;
+  }
+  .branchRow {
+    grid-template-columns: 1fr 1fr 52px 1fr;
+  }
+  .branchRow label:last-of-type,
+  .branchRow button {
+    grid-column: span 2;
+  }
+  .labModal button {
+    min-height: 41px;
+  }
+  .sysbar label {
+    width: 45%;
+  }
+}
+@media print {
+  html:has(#evidenceDesk[open]),
+  body:has(#evidenceDesk[open]) {
+    height: auto !important;
+    overflow: visible !important;
+    display: block !important;
+    background: white !important;
+  }
+  body:has(#evidenceDesk[open]) > *:not(#evidenceDesk),
+  #evidenceDesk .noPrint,
+  #exitDx,
+  #evidenceDesk::backdrop {
+    display: none !important;
+  }
+  #evidenceDesk[open] {
+    display: block !important;
+    position: static !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    max-width: none !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none;
+    border: 0;
+  }
+  #evidenceDesk[open],
+  #evidenceDesk[open] * {
+    background: white !important;
+    color: #111 !important;
+    border-color: #bbb !important;
+  }
+  #evidenceDesk .sysScrollable {
+    overflow: visible;
+  }
+  #evidenceDesk :is(th, td) {
+    font-size: 9pt;
+    white-space: normal;
+    padding: 5px;
+    overflow-wrap: anywhere;
+  }
+  #evidenceDesk :is(.sysCards, .sysFinding, tr, canvas) {
+    break-inside: avoid;
+  }
+  #evidenceDesk h3 {
+    break-after: avoid;
+  }
+  #evidenceDesk .sysFinding {
+    display: block !important;
+  }
+  #evidenceDesk .sysFinding strong {
+    display: block;
+  }
+}
+#wiringMap {
+  background: #0c0e10;
+  border: 1px solid #2b3036;
+  border-radius: 7px;
+  overflow: auto;
+  max-height: 34vh;
+  font: 11px monospace;
+  color: #f4ae89;
+}
+#wiringMap svg {
+  display: block;
+  margin: auto;
+  background: radial-gradient(#26292c 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+#wiringMap g[role] {
+  cursor: pointer;
+}
+#wiringMap g[role]:hover,
+#wiringMap g[role]:focus {
+  stroke: #89c4ff;
+}
+.sysbar h2 {
+  flex: 1;
+}

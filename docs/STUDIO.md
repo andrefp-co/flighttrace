@@ -173,3 +173,27 @@ The first launch uses a reduced elevation preview with an exact central inset co
 Flight inputs, HUD, instrument strip and telemetry plot support knots, feet and feet per minute. Trade studies, CAD, worksheets, analyzer channels and exports retain their stated SI units. Hover the Flight, Electrical and Code charts to read the nearest sample.
 
 Autosave writes a single project on this origin after edits and at page exit. It includes controller and worksheet text, CAD parts, pinned flight and sampled states. The latest project replaces the previous project. For backups or large STEP files, use Project JSON. The analyzer link sends simulated telemetry plus current, bus voltage and warning transitions when the monitor evaluates successfully. Imported log files are excluded.
+
+## Linked projects and physical assumptions
+
+Use **Projects** to name an IndexedDB snapshot, restore it or download project JSON and a component CSV. Restore writes a recovery snapshot first. Snapshots include CAD part identities, the Bench netlist and controller, review request and limits, scripts, replay and reference. Imported log files and temporary analyzer reports are excluded. Browser data is local to the current origin and profile. Export JSON for backup or transfer.
+
+In CAD, **Follow translation** preserves the current displacement from another part. It constrains translation only. Unlink to move independently. Closed, consistently oriented triangular solids accept a density preset. The signed tetrahedral volume is multiplied by the absolute scale determinant and the illustrative density. Check material grade, units, cavities, winding and self-intersections independently. Edge checks alone cannot validate a solid. Built-in aircraft skins use manual mass.
+
+**Link mass to Bench** uses total CAD mass and invalidates the previous calculation when that mass changes. A disabled Bench mass input indicates a link. Unlink before applying a load override. **Use mass in Bench** copies once. **Test in flight** still requires the flight model's airframe assumptions.
+
+In **Bench > Schematic**, horizontal rails represent nodes. Dots mark connections. Click a branch to edit it and use **Test transient** before applying. **SPICE** exports a linear transient deck for R, L, C, I and fixed or sine V. DRIVE and M are specific to this solver. For a local ngspice cross-check, pass a Bench configuration JSON and an output node to `node tools/spice.cjs bench.json out`. No external simulator runs on the hosted page.
+
+**Compare measured CSV** accepts time_s and matching SI columns such as v_out, i_R1, x, velocity or current. It aligns first samples. Inspect start offsets and probe polarity before interpreting bias and RMSE. Compare equivalent signals only.
+
+**Design review** accepts “Increase payload by 30%”. Open the assumptions before comparing. Peak torque is motor force times ideal pulley radius. Reflected inertia is mass times squared radius. Temperature rise divides total integrated resistor losses by a single assumed thermal capacity with no cooling. The energy budget divides usable Wh by mean positive source power, discarding regeneration and assuming a repeated duty profile. None of these estimates models a real pack discharge curve, motor temperature or mechanical losses beyond the Bench equations.
+
+## Diagnostic review
+
+Choose **Diagnostics** for the full recording. Set optional thresholds in volts and absolute amps. Click a timestamped finding to return to its evidence. **Compare logs** adds up to four files totaling 48 MB. JSON includes each analysis. Print includes the primary analysis and comparative summaries. Use the browser PDF destination for a file.
+
+- One-to-one nearest pairs use half the slower median sample interval capped at 125 ms. Correlations require 12 pairs and nonconstant data. Up to ten focus channels enter the pair and change screens. The table keeps the ten strongest absolute correlations.
+- Net charge and energy use trapezoids over pairs, excluding intervals over five nominal slow periods. Peak current in the power card is measured among paired samples. Threshold counts use each channel independently.
+- Apparent resistance uses the median negative voltage change divided by current change. Current steps must be at least 1 A, no longer than 0.5 s, at least 0.5 s apart and paired within 20 percent of step time. Require four steps, 75 percent positive estimates and median absolute deviation at most half the positive median. Sensor delay, wiring, temperature and state of charge can bias it.
+- Acceleration spectra average up to 12 demeaned Hann-windowed transforms of 128, 256 or 512 points. Windows reject interval deviations above 40 percent or average cadence deviations above five percent before linear resampling. The plot uses relative amplitude. Frequency bins use nominal median cadence. Magnitude channels can suppress signals or introduce harmonics. This is no calibrated vibration severity measure.
+- Departure scores compare bin means with the preceding 24 populated bins. Empty bins reset history. Scale is the largest of 1.4826 times median absolute deviation, 0.5 percent of absolute baseline and 0.01 in channel units. Scores of six or more qualify. Review [measured limits](BENCHMARKS.md) before interpreting findings.

@@ -214,7 +214,7 @@ const Circuit = (() => {
               ? 0
               : v *
                 (d.mode === 'SIN'
-                  ? Math.sin(2 * Math.PI * d.hz * t)
+                  ? Math.sin(2 * Math.PI * d.hz * (dc ? 0 : t + dt))
                   : d.mode === 'DRIVE'
                     ? command
                     : 1)
@@ -242,6 +242,35 @@ const Circuit = (() => {
     }
     return { rows, nodes, parts, motor, controller, dc, dt }
   }
-  return { parse, run, presets, ports, number }
+  function spice(cfg) {
+    const { parts, nodes } = parse(cfg.net)
+    if (parts.some((p) => p.mode === 'DRIVE' || p.type === 'M'))
+      throw Error(
+        'SPICE export accepts R, L, C, I and fixed or sine V. Choose an electrical preset.'
+      )
+    if (
+      [parts.map((p) => p.name), nodes].some(
+        (a) => new Set(a.map((s) => s.toLowerCase())).size !== a.length
+      )
+    )
+      throw Error('SPICE names must differ beyond letter case.')
+    const deck = parts.map((p) =>
+      [
+        p.name,
+        nodes[p.a] || 0,
+        nodes[p.b] || 0,
+        p.mode === 'SIN' ? 'SIN(0 ' + p.v + ' ' + p.hz + ')' : p.v,
+      ].join(' ')
+    )
+    run(cfg)
+    return [
+      'FlightTrace linear transient',
+      ...deck,
+      '.tran ' + cfg.duration / cfg.steps + ' ' + cfg.duration + ' uic',
+      '.end',
+      '',
+    ].join('\n')
+  }
+  return { parse, run, presets, ports, number, spice }
 })()
 if (typeof module !== 'undefined') module.exports = Circuit
