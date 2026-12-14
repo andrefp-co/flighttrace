@@ -1,0 +1,252 @@
+#pcb {
+  background: #101113;
+  color: #e6e7ec;
+  inset: 0;
+  margin: auto;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: none;
+  padding: 0;
+  border-radius: 0;
+  font: 13px/1.4 system-ui;
+}
+#pcb[open] {
+  display: flex;
+  flex-direction: column;
+}
+#pcb button,
+#pcb select,
+#pcb input,
+#pcb textarea {
+  padding: 7px 9px;
+  height: auto;
+  margin: 0;
+  min-width: 0;
+  font-size: 12px;
+}
+#pcb button[aria-pressed='true'] {
+  background: #343940;
+  color: white;
+  border-color: #818a96;
+}
+.pcTop,
+.pcLine,
+#pcTabs,
+#pcAdd {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.pcTop {
+  padding: 12px 16px;
+  border-bottom: 1px solid #343538;
+  flex-wrap: wrap;
+}
+.pcTop b {
+  font-size: 16px;
+  letter-spacing: 0.02em;
+  margin-right: 22px;
+}
+.pcTop span {
+  font-weight: 400;
+  color: #aaa;
+}
+#pcPack {
+  margin-left: auto !important;
+}
+.pcGrid {
+  display: grid;
+  grid-template-columns: 249px minmax(0, 1fr) 238px;
+  flex: 1;
+  min-height: 0;
+}
+#pcb aside {
+  background: #191a1c;
+  overflow: auto;
+  padding: 16px;
+  display: block;
+  width: auto;
+  border: 0;
+}
+#pcb h3 {
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #d8dbe1;
+  margin: 18px 0 12px;
+}
+#pcb h3:first-child {
+  margin-top: 0;
+}
+#pcb p {
+  line-height: 1.5;
+  font-size: 12px;
+  color: #a8abb3;
+  margin: 11px 0;
+}
+#pcNet {
+  width: 100%;
+  height: 166px !important;
+  font: 13px/1.7 monospace !important;
+  resize: vertical;
+  color: #e4e8ed;
+  background: #0f1011;
+}
+#pcDemo,
+#pcTime {
+  flex: 1;
+}
+#pcb label {
+  display: block;
+  min-width: 0;
+  font: 11px monospace;
+  color: #abb4bb;
+}
+#pcb label input {
+  width: 100%;
+  display: block;
+  margin-top: 5px;
+}
+#pcb #pcRun {
+  width: 100%;
+  margin-top: 14px;
+}
+#pcMain {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+#pcMain .pcLine {
+  padding: 10px 14px;
+  min-height: 51px;
+  flex-wrap: wrap;
+}
+#pcLabel {
+  margin-right: auto;
+  font-size: 12px;
+  font-weight: 500;
+  color: #bec6cf;
+}
+#pcStage {
+  position: relative;
+  flex: 1;
+  background: #0d0f12;
+  overflow: auto;
+}
+#pcCanvas,
+#pcText {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+#pcText {
+  font: 14px/2 monospace;
+  padding: 22px;
+  overflow: auto;
+  white-space: pre;
+  color: #b8dce3;
+}
+#pcState {
+  background: #202428;
+  padding: 9px 14px;
+  color: #96e5cf;
+}
+#pcState.bad {
+  color: #ffb399;
+}
+#pcReadout,
+#pcInfo {
+  font: 12px monospace;
+}
+#pcParts button {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  font-family: monospace;
+  margin-bottom: 3px;
+}
+#pcScope {
+  width: 100%;
+  height: 130px;
+  margin: 14px 0 6px;
+}
+#pcOpen {
+  font-weight: 600;
+}
+#ribbon {
+  overflow-x: auto;
+  white-space: nowrap;
+}
+#ribbon > * {
+  flex-shrink: 0;
+}
+@media (max-width: 1030px) {
+  .pcGrid {
+    grid-template-columns: 215px minmax(0, 1fr);
+  }
+  #pcb aside:last-child {
+    grid-column: 1/-1;
+    max-height: 205px;
+  }
+  #pcScope {
+    height: 95px;
+  }
+}
+@media (max-width: 720px) {
+  #pcb[open] {
+    display: block;
+    overflow: auto;
+  }
+  .pcGrid {
+    display: flex;
+    flex-direction: column;
+  }
+  #pcMain {
+    order: -1;
+    height: 65vh;
+    min-height: 440px;
+  }
+  #pcTabs {
+    order: 5;
+    overflow: auto;
+    width: 100%;
+  }
+  #pcTabs button {
+    white-space: nowrap;
+  }
+  .pcTop b {
+    font-size: 13px;
+    margin-right: 0;
+  }
+  #pcb aside:last-child {
+    max-height: none;
+  }
+  #pcb button {
+    padding: 7px 6px;
+  }
+}
+:is(#features, #studyPanel) label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 13px 0;
+}
+:is(#features, #studyPanel) select,
+:is(#features, #studyPanel) input {
+  width: 52%;
+  padding: 7px;
+}
+:is(#features, #studyPanel) .pcLine {
+  justify-content: space-between;
+}
+#sResults {
+  font: 13px/1.6 monospace;
+  white-space: pre-wrap;
+  color: #9fe0d9;
+}

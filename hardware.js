@@ -1,0 +1,406 @@
+'use strict'
+const Hardware = (() => {
+  const C = typeof module === 'undefined' ? Circuit : require('./circuit')
+  const A = typeof module === 'undefined' ? Assembly : require('./assembly')
+  const grid = 0.635,
+    W = 80,
+    H = 60
+  function solid(kind, x, y, h, bore = 0) {
+    if (
+      ![x, y, h, bore].every(Number.isFinite) ||
+      Math.min(x, y, h) < 0.01 ||
+      Math.max(x, y, h) > 10000 ||
+      bore < 0 ||
+      bore >= Math.min(x, y)
+    )
+      throw Error('Check dimensions and bore in mm')
+    const points = [],
+      index = [],
+      n = kind === 'Block' ? 4 : kind === 'Hex' ? 6 : 72
+    function vertex(...v) {
+      points.push(...v.map((t) => t / 1000))
+      return points.length / 3 - 1
+    }
+    function ring(d, z) {
+      return Array.from({ length: n }, (_, i) => {
+        const t = (i * Math.PI * 2) / n
+        return kind === 'Block'
+          ? vertex(((i === 0 || i === 3 ? -1 : 1) * x) / 2, ((i < 2 ? -1 : 1) * y) / 2, z)
+          : vertex((d * Math.cos(t)) / 2, (d * Math.sin(t)) / 2, z)
+      })
+    }
+    function link(a, b) {
+      for (let i = 0; i < n; i++) {
+        const j = (i + 1) % n
+        index.push(a[i], a[j], b[j], a[i], b[j], b[i])
+      }
+    }
+    const low = ring(x, 0),
+      high = ring(kind === 'Taper' ? y : x, h)
+    link(low, high)
+    if (bore && kind !== 'Block') {
+      const top = ring(bore, h),
+        bottom = ring(bore, 0)
+      link(high, top)
+      link(top, bottom)
+      link(bottom, low)
+    } else
+      for (let i = 1; i < n - 1; i++)
+        index.push(low[0], low[i + 1], low[i], high[0], high[i], high[i + 1])
+    return { points, index }
+  }
+  const initial = {
+    net: 'V1 in 0 5\nR1 in out 1k\nC1 out 0 1u\nR2 out 0 10k',
+    pin: 8,
+    on: 5,
+    off: 5,
+    layout: {},
+  }
+  function compile(p) {
+    const { on, off, pin } = p
+    if (
+      ![on, off, pin].every(Number.isInteger) ||
+      pin < 2 ||
+      pin > 12 ||
+      Math.min(on, off) < 1 ||
+      Math.max(on, off) > 1000
+    )
+      throw Error('D2 to D12, 1 to 1000 ms per phase')
+    const { parts, nodes } = C.parse(p.net)
+    if (
+      parts.length > 12 ||
+      parts.filter((d) => d.type === 'V').length !== 1 ||
+      parts.some((d) => !['R', 'L', 'C', 'D', 'V'].includes(d.type) || d.mode !== 'fixed')
+    )
+      throw Error('Use one DC source and up to 11 R, L, C or D parts')
+    const src = parts.find((d) => d.type === 'V')
+    if (src.name !== 'V1' || src.b !== -1 || ![3.3, 5].includes(src.v))
+      throw Error('Use V1 in 0 5 or V1 in 0 3.3')
+    const devices = parts.map((d, i) => {
+      const pitch = d.type === 'V' ? 4 : d.type === 'C' ? 8 : 12
+      const [x, y, r] = p.layout?.[d.name] ?? [
+        parts.length <= 4 ? [9, 34, 59, 34][i] : 9 + 24 * (i % 3),
+        parts.length <= 4 ? [30, 42, 30, 14][i] : 51 - Math.floor(i / 3) * 14,
+        parts.length <= 4 ? [3, 0, 3, 2][i] : 0,
+      ]
+      if (![x, y, r].every(Number.isInteger) || x < 0 || x > W || y < 0 || y > H || r < 0 || r > 3)
+        throw Error('Invalid placement')
+      const dx = [1, 0, -1, 0][r] * pitch,
+        dy = [0, 1, 0, -1][r] * pitch
+      const a = nodes[d.a] || '0',
+        b = nodes[d.b] || '0'
+      return {
+        ...d,
+        x,
+        y,
+        r,
+        dx,
+        dy,
+        pitch,
+        a,
+        b,
+        pads: [
+          [x, y, a],
+          [x + dx, y + dy, b],
+        ],
+        ref: d.type === 'V' ? 'J1' : d.name,
+        unit: { R: 'ohm', C: 'F', L: 'H', V: 'V', D: 'A Is' }[d.type],
+      }
+    })
+    const duration = (on + off) / 1000,
+      steps = 2 * (on + off) * Math.max(1, Math.ceil(400 / (on + off)))
+    const net = p.net
+      .split('\n')
+      .map((s, i) => (i === src.line ? 'V1 ' + nodes[src.a] + ' 0 DRIVE ' + src.v : s))
+      .join('\n')
+    const cfg = { ...C.presets.rc, net, duration, steps, code: 'command = t < ' + on / 1000 }
+    const { rows } = C.run(cfg)
+    const deck = C.spice({ ...cfg, net: p.net }).replace(
+      /^V1 .+$/m,
+      'V1 ' + nodes[src.a] + ' 0 PULSE(0 ' + src.v + ' 0 1n 1n ' + on + 'm ' + (on + off) + 'm)'
+    )
+    const sketch = [
+      '// External buffered logic source to J1 pin 1, common ground pin 2.',
+      '// Verify interface voltage, load and protection before connecting.',
+      'constexpr int drivePin = ' + pin + ';',
+      'void setup() { pinMode(drivePin, OUTPUT); }',
+      'void loop() {',
+      '  digitalWrite(drivePin, HIGH);',
+      '  delay(' + on + ');',
+      '  digitalWrite(drivePin, LOW);',
+      '  delay(' + off + ');',
+      '}',
+      '',
+    ].join('\n')
+    return { devices, rows, deck, sketch, cfg, ...route(devices) }
+  }
+  function route(devices) {
+    const errors = [],
+      tracks = [],
+      pads = devices.flatMap((d) => d.pads)
+    devices.forEach((d, i) => {
+      const l = Math.min(d.x, d.x + d.dx) - 2,
+        r = Math.max(d.x, d.x + d.dx) + 2,
+        b = Math.min(d.y, d.y + d.dy) - 2,
+        t = Math.max(d.y, d.y + d.dy) + 2
+      if (l < 1 || b < 1 || r > W - 1 || t > H - 1) errors.push(d.ref + ' at edge')
+      for (const e of devices.slice(0, i))
+        if (
+          l <= Math.max(e.x, e.x + e.dx) + 2 &&
+          r >= Math.min(e.x, e.x + e.dx) - 2 &&
+          b <= Math.max(e.y, e.y + e.dy) + 2 &&
+          t >= Math.min(e.y, e.y + e.dy) - 2
+        )
+          errors.push(d.ref + ' overlaps ' + e.ref)
+    })
+    if (errors.length) return { errors, tracks, pads }
+    for (const net of new Set(pads.map((a) => a[2]))) {
+      const group = pads.filter((a) => a[2] === net)
+      if (group.length < 2) errors.push('Unconnected ' + net)
+      const id = ([x, y]) => y * W + x,
+        xy = (i) => [i % W, Math.floor(i / W)]
+      const blocked = new Set()
+      for (const [x, y, n] of pads)
+        if (net !== n)
+          for (let u = -2; u <= 2; u++)
+            for (let v = -2; v <= 2; v++) if (u * u + v * v <= 4) blocked.add(id([x + u, y + v]))
+      for (const t of tracks) for (const a of t.path) blocked.add(id(a))
+      for (let j = 1; j < group.length; j++) {
+        const start = id(group[j - 1]),
+          end = id(group[j]),
+          q = [start],
+          prev = new Map([[start, null]])
+        for (let k = 0; k < q.length && !prev.has(end); k++)
+          for (const step of [1, -1, W, -W]) {
+            const v = q[k] + step,
+              [x, y] = xy(v)
+            if (x < 2 || x >= W - 1 || y < 2 || y >= H - 1 || blocked.has(v) || prev.has(v))
+              continue
+            prev.set(v, q[k])
+            q.push(v)
+          }
+        if (!prev.has(end)) {
+          errors.push('Unrouted ' + net)
+          continue
+        }
+        const path = []
+        for (let i = end; i !== null; i = prev.get(i)) path.push(xy(i))
+        tracks.push({ net, path })
+      }
+    }
+    return { tracks, pads, errors }
+  }
+  function files(p) {
+    const { devices, tracks, pads, errors, deck, sketch } = compile(p)
+    if (errors.length) throw Error(errors.join(', '))
+    const pt = ([x, y]) => 'X' + Math.round(x * grid * 1e6) + 'Y' + Math.round(y * grid * 1e6)
+    const layer = (diam, body) =>
+      [
+        'G04 FlightTrace engineering preview*',
+        '%FSLAX46Y46*%',
+        '%MOMM*%',
+        ...diam.map((d, i) => '%ADD' + (10 + i) + 'C,' + d + '*%'),
+        'G01*',
+        'D10*',
+        ...body,
+        'M02*',
+        '',
+      ].join('\n')
+    const line = (path) => path.map((v, i) => pt(v) + (i ? 'D01*' : 'D02*'))
+    const flashes = pads.map((p) => pt(p) + 'D03*')
+    const drill = [
+      'M48',
+      'METRIC',
+      'T01C1.000',
+      'G90',
+      '%',
+      'T01',
+      ...pads.map(([x, y]) => 'X' + (x * grid).toFixed(3) + 'Y' + (y * grid).toFixed(3)),
+      'M30',
+      '',
+    ].join('\n')
+    const bom = [
+      'Ref,Value,Unit,Pitch_mm,Pin1,Pin2,X1_mm,Y1_mm,Rotation_deg',
+      ...devices.map((d) =>
+        [
+          d.ref,
+          d.v,
+          d.unit,
+          (d.pitch * grid).toFixed(2),
+          d.a,
+          d.b,
+          (d.x * grid).toFixed(3),
+          (d.y * grid).toFixed(3),
+          90 * d.r,
+        ].join(',')
+      ),
+    ].join('\n')
+    return {
+      'board-F_Cu.gbr': layer(
+        [1.8, 0.32],
+        [...flashes, 'D11*', ...tracks.flatMap((t) => line(t.path))]
+      ),
+      'board-B_Cu.gbr': layer([1.8], flashes),
+      'board-F_Mask.gbr': layer([1.94], flashes),
+      'board-B_Mask.gbr': layer([1.94], flashes),
+      'board-Edge_Cuts.gbr': layer(
+        [0.1],
+        line([
+          [0, 0],
+          [W, 0],
+          [W, H],
+          [0, H],
+          [0, 0],
+        ])
+      ),
+      'board-PTH.drl': drill,
+      'bom.csv': bom,
+      'drive/drive.ino': sketch,
+      'pulse.cir': deck,
+      'project.json': JSON.stringify(p, null, 2),
+      'README.txt':
+        'Prototype only. Verify all layers, component envelopes, polarity, power, clearances and drill fits independently. Board 50.8 x 38.1 mm, 1.6 mm substrate. All holes plated. J1 is an external buffered input, not a power supply. Diode pin 1 is anode. No silkscreen. BOM values are simulation parameters, not purchasing codes.',
+    }
+  }
+  // ZIP STORE, UTF-8, deterministic timestamp.
+  function zip(entries) {
+    const out = [],
+      directory = [],
+      enc = new TextEncoder()
+    const le = (n, k = 2) => Array.from({ length: k }, (_, i) => (n >>> (i * 8)) & 255)
+    for (const [name, text] of Object.entries(entries)) {
+      const data = enc.encode(text),
+        key = enc.encode(name),
+        offset = out.length
+      let crc = -1
+      for (const b of data) {
+        crc ^= b
+        for (let i = 0; i < 8; i++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0)
+      }
+      const header = [
+        20,
+        0,
+        0,
+        8,
+        0,
+        0,
+        0,
+        0,
+        33,
+        0,
+        ...le(~crc, 4),
+        ...le(data.length, 4),
+        ...le(data.length, 4),
+        ...le(key.length),
+        0,
+        0,
+      ]
+      out.push(80, 75, 3, 4, ...header, ...key)
+      for (const b of data) out.push(b)
+      directory.push(80, 75, 1, 2, 20, 0, ...header, ...Array(10).fill(0), ...le(offset, 4), ...key)
+    }
+    const n = Object.keys(entries).length
+    return Uint8Array.from([
+      ...out,
+      ...directory,
+      80,
+      75,
+      5,
+      6,
+      0,
+      0,
+      0,
+      0,
+      ...le(n),
+      ...le(n),
+      ...le(directory.length, 4),
+      ...le(out.length, 4),
+      0,
+      0,
+    ])
+  }
+  function models(board) {
+    function part(name, kind, x, y, h, u, v, z, r = 0) {
+      return {
+        ...A.make(7),
+        name,
+        role: 3,
+        shape: solid(kind, x, y, h),
+        rot: [0, 0, r],
+        pos: [((u - 40) * grid) / 1000, ((v - 30) * grid) / 1000, z / 1000],
+      }
+    }
+    return [
+      part('PCB • 50.8 × 38.1', 'Block', 50.8, 38.1, 1.6, 40, 30, 0),
+      ...board.devices.map((d) =>
+        part(
+          d.ref + ' • ' + d.v + ' ' + d.unit,
+          'Block',
+          d.pitch * grid - (d.type === 'V' ? -2.54 : 1.8),
+          2.5,
+          d.type === 'V' ? 5 : 2.5,
+          d.x + d.dx / 2,
+          d.y + d.dy / 2,
+          1.6,
+          d.r * 90
+        )
+      ),
+      ...board.pads.map(([x, y, n], i) =>
+        part('Pad ' + (i + 1) + ' • ' + n, 'Cylinder', 1.8, 1.8, 0.07, x, y, 1.6)
+      ),
+    ]
+  }
+  function preview(board) {
+    const faces = A.build(models(board), Aero.defaults).faces
+    const parts = []
+    function addBox(w, h, x, y, z, depth = 0.035) {
+      parts.push({
+        ...A.make(7),
+        shape: solid('Block', w, h, depth),
+        pos: [((x - 40) * grid) / 1000, ((y - 30) * grid) / 1000, z / 1000],
+      })
+    }
+    for (const { path } of board.tracks) {
+      let start = path[0]
+      for (let i = 1; i < path.length; i++) {
+        const [x, y] = path[i]
+        if (
+          i + 1 < path.length &&
+          x - path[i - 1][0] === path[i + 1][0] - x &&
+          y - path[i - 1][1] === path[i + 1][1] - y
+        )
+          continue
+        addBox(
+          Math.abs(x - start[0]) * grid + 0.32,
+          Math.abs(y - start[1]) * grid + 0.32,
+          (x + start[0]) / 2,
+          (y + start[1]) / 2,
+          1.602
+        )
+        start = path[i]
+      }
+    }
+    for (const d of board.devices)
+      for (const [x, y] of d.pads) {
+        const pin = d.type === 'V'
+        addBox(0.55, 0.55, x, y, -0.8, pin ? 12 : 3.6)
+        if (!pin)
+          addBox(
+            d.dx ? 2 : 0.55,
+            d.dy ? 2 : 0.55,
+            x + (x === d.x ? 1 : -1) * Math.sign(d.dx),
+            y + (y === d.y ? 1 : -1) * Math.sign(d.dy),
+            2.45,
+            0.55
+          )
+      }
+    while (parts.length)
+      for (const f of A.build(parts.splice(0, 48), Aero.defaults).faces) {
+        f.id = board.devices.length + 1
+        faces.push(f)
+      }
+    return faces
+  }
+  return { initial, compile, files, zip, models, solid, grid, W, H, preview }
+})()
+if (typeof module !== 'undefined') module.exports = Hardware

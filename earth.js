@@ -28,7 +28,7 @@ const Earth = (() => {
     if (pending) return pending
     pending = new Promise((ok, fail) => {
       const script = document.createElement('script')
-      script.src = 'data/relief.js?v=26'
+      script.src = 'data/relief.js?v=27'
       script.onerror = () => fail(Error('Elevation download failed. Retry when online.'))
       script.onload = async () => {
         try {
@@ -100,9 +100,64 @@ const Earth = (() => {
     ctx.fill()
     ctx.restore()
   }
+  // NASA GIBS Blue Marble, EPSG:4326 level 7, 160 by 80 tiles.
+  const imagery = new Map()
+  let tileEpoch = 0,
+    centerKey = -1
+  function clearImages() {
+    tileEpoch++
+    imagery.clear()
+    centerKey = -1
+  }
+  async function images(state, notify) {
+    const x = Math.floor((180 + state.lon) / 2.25) % 160,
+      y = Math.min(79, Math.floor((90 - state.lat) / 2.25))
+    if (centerKey === x + 160 * y) return
+    centerKey = x + 160 * y
+    const epoch = ++tileEpoch,
+      near = new Set()
+    for (let j = Math.max(0, y - 1); j <= Math.min(79, y + 1); j++)
+      for (let i = x - 1; i <= x + 1; i++) near.add(j * 160 + ((i + 160) % 160))
+    for (const k of imagery.keys()) if (!near.has(k)) imagery.delete(k)
+    notify('Loading NASA Blue Marble…')
+    await Promise.all(
+      [...near].map(async (k) => {
+        if (imagery.has(k)) return
+        try {
+          const url =
+            'https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/BlueMarble_ShadedRelief_Bathymetry/default/500m/7/' +
+            Math.floor(k / 160) +
+            '/' +
+            (k % 160) +
+            '.jpeg'
+          const r = await fetch(url, {
+            credentials: 'omit',
+            referrerPolicy: 'no-referrer',
+            signal: AbortSignal.timeout(12000),
+          })
+          if (!r.ok || epoch !== tileEpoch) return
+          const img = await createImageBitmap(await r.blob()),
+            c = document.createElement('canvas')
+          c.width = c.height = 512
+          const ctx = c.getContext('2d')
+          ctx.drawImage(img, 0, 0)
+          img.close()
+          if (epoch === tileEpoch) imagery.set(k, ctx.getImageData(0, 0, 512, 512).data)
+        } catch {
+          /* Offline relief remains available. */
+        }
+      })
+    )
+    if (epoch === tileEpoch)
+      notify(
+        imagery.size
+          ? 'NASA GIBS · Blue Marble · ' + imagery.size + '/' + near.size + ' tiles'
+          : 'Imagery unavailable · offline relief'
+      )
+  }
   function render(ctx, w, h, state, yaw, dip, light, high = false, cloud = 0) {
     if (!grid) return
-    const W = high ? w : Math.min(940, w),
+    const W = high ? w : Math.min(1440, w),
       H = Math.round((h * W) / w),
       f = 0.84 * W
     if (!buf || buf.width !== W || buf.height !== H) {
@@ -147,7 +202,11 @@ const Earth = (() => {
         dx = (sin + ratio * cos) * lonScale,
         dy = (cos - ratio * sin) * k
       let top = H
-      for (let d = 10; d < depth && top > 0; d += Math.max(55, Math.min(3900, d * 0.026))) {
+      for (
+        let d = 10;
+        d < depth && top > 0;
+        d += Math.max(high ? 12 : 29, Math.min(2400, d * (high ? 0.005 : 0.012)))
+      ) {
         const x = ox + d * dx,
           y = oy + d * dy,
           v = height(x, y),
@@ -176,6 +235,34 @@ const Earth = (() => {
           r = (70 + stone * 62 + dry * 87) * t + snow * 231
           g = (102 + stone * 17 + dry * 32) * t + snow * 238
           b = (73 + stone * 37 + dry * 12) * t + snow * 244
+        }
+        if (imagery.size) {
+          const tx = x / 13.5,
+            ty = (1080 - y) / 13.5,
+            ix = Math.floor(tx),
+            iy = Math.floor(ty)
+          const img = imagery.get(160 * iy + (((ix % 160) + 160) % 160))
+          if (img) {
+            const ax = (tx - ix) * 511,
+              ay = (ty - iy) * 511,
+              q = 4 * (512 * Math.floor(ay) + Math.floor(ax)),
+              fx = ax % 1,
+              fy = ay % 1
+            const sample = (i) =>
+              (img[i] * (1 - fx) + img[i + 4] * fx) * (1 - fy) +
+              (img[i + 2048] * (1 - fx) + img[i + 2052] * fx) * fy
+            r = sample(q) * 1.21
+            g = sample(q + 1) * 1.19
+            b = sample(q + 2) * 1.14
+          }
+        }
+        if (v < 0.55 && !imagery.size) {
+          const shimmer =
+            Math.pow(Math.max(0, Math.cos(yaw + ratio - 5.28)), 85) *
+            (0.3 + noise(x * 610, y * 300))
+          r += shimmer * 148
+          g += shimmer * 121
+          b += shimmer * 88
         }
         r = Math.min(255, r * a * haze + horizonR * (1 - haze))
         g = Math.min(255, g * a * haze + horizonG * (1 - haze))
@@ -214,6 +301,41 @@ const Earth = (() => {
     }
     buf.getContext('2d').putImageData(px, 0, 0)
     ctx.drawImage(buf, 0, 0, w, h)
+    ctx.save()
+    const angle = 5.28 - yaw
+    if (!night && Math.cos(angle) > 0.6) {
+      const sx = w * (0.5 + 0.84 * Math.tan(angle)),
+        sy = ((base - W * (dawn ? 0.047 : 0.31)) * w) / W
+      const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, w * 0.44)
+      glow.addColorStop(0, '#fffff6')
+      glow.addColorStop(0.023, '#fffde9')
+      glow.addColorStop(0.035, '#fff4cdbb')
+      glow.addColorStop(0.13, dawn ? '#ffb56977' : '#fff4df60')
+      glow.addColorStop(1, '#ffdcb500')
+      ctx.globalCompositeOperation = 'screen'
+      ctx.fillStyle = glow
+      ctx.fillRect(0, 0, w, h)
+    }
+    ctx.globalCompositeOperation = 'source-over'
+    const vignette = ctx.createRadialGradient(
+      w / 2,
+      h * 0.42,
+      0,
+      w / 2,
+      h * 0.42,
+      Math.hypot(w, h) * 0.59
+    )
+    vignette.addColorStop(0.36, '#06142500')
+    vignette.addColorStop(1, '#06142568')
+    ctx.fillStyle = vignette
+    ctx.fillRect(0, 0, w, h)
+    if (imagery.size) {
+      ctx.fillStyle = '#fffd'
+      ctx.font = Math.max(11, w / 220) + 'px system-ui'
+      ctx.textAlign = 'right'
+      ctx.fillText('NASA GIBS  /  Blue Marble', w - 16, h - 18)
+    }
+    ctx.restore()
   }
-  return { load, render, ground, inset, ready: () => !!grid }
+  return { images, clearImages, load, render, ground, inset, ready: () => !!grid }
 })()

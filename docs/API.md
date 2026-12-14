@@ -163,3 +163,14 @@ echo '{"altitude":35000,"speed":1750}' | node api/cli.cjs atmosphere -
 Geometric altitude in metres and true airspeed in m/s give Mach 5.67630 and dynamic pressure 12959.51 Pa for this example. Density is kg/m³ and sound speed is m/s. See [assumptions](STUDIO.md#aircraft-references-and-world).
 
 For circuit analysis, `D1 in out 1e-12` sets the anode, cathode and saturation current in amperes. The exponential model uses ideality 1 at 27 °C with bounded Newton iterations. Reverse breakdown, junction capacitance and series resistance are excluded.
+
+## Hardware and verification
+
+```sh
+node api/cli.cjs board
+echo '{"pin":6,"on":7,"off":3}' | node api/cli.cjs board -
+echo '{"kind":"beam","length":0.25,"depth":0.005,"width":0.025,"E":69000000000,"force":10}' | node api/cli.cjs study -
+echo '{"kind":"channel","n":32}' | node api/cli.cjs study -
+```
+
+Board placement coordinates are in 0.635 mm grid units. The third entry is a quarter-turn count from zero to three. Study uses SI and returns the profile, computed and analytical values and relative error. See [hardware notes](HARDWARE.md).

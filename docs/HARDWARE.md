@@ -1,0 +1,42 @@
+# Hardware and verification
+
+[Open PCB](https://andrefp-co.github.io/flighttrace/#pcb) and load the RC pulse. The schematic, placement, 3D preview, waveform, firmware and fabrication package share one netlist. Changes stay local until you explicitly share a revision. The board has its own single autosave slot. Save JSON before replacing it. Only rebuilt drafts persist.
+
+1. Choose **Wire pins**. Pick a source terminal, then a destination terminal to assign the destination to that net. Ground is 0. Edit the text for new nodes or to split a net. Rebuild before exporting. The active trace remains the previous computation while you edit.
+2. Try **Set R1 to 2k** in Edit proposal. Preview peak branch current, accept and undo. Free-form requests need a compatible local browser language model. Only one parsed passive value can change. Check the proposed reference and units.
+3. Drag parts in PCB layout or rotate about pin 1. Routes run on the top layer. A greedy grid search may fail on routable boards. Reposition components and retry. The square in the preview identifies pin 1. Physical pads are round.
+4. Inspect the assembly in 3D. Opening it in CAD replaces the draft with independent board, package and pad envelopes. Undo restores the previous assembly. Traces and pins are preview details. CAD edits do not update copper. The substrate is solid with no drill cutouts.
+5. The example uses an external buffered logic input at J1. The Arduino sketch toggles a digital pin. The browser models one ideal cold-start pulse with no GPIO impedance, board parasitics, clock jitter or repeated-cycle settling. Verify a suitable interface, ratings and protection independently. No firmware is uploaded.
+6. **Gerbers ZIP** includes top and bottom copper, both mask openings, outline, plated drills, BOM with pin locations, ngspice deck, sketch and JSON. The BOM gives modeled values, not part numbers. Nominal R/L/D pitch is 7.62 mm, C 5.08 mm, J1 2.54 mm. D uses saturation current and pin 1 is anode. Maximum 12 parts including one 3.3 or 5 V input. No solder paste, silk, arbitrary footprints, net classes or production DRC. Check the package in a separate CAM viewer and verify the design before ordering.
+7. Peer review sends whole snapshots on demand. Use a local room across two tabs. Direct WebRTC between browsers is experimental and requires a reachable peer. Offer and answer text may expose network addresses. Only exchange with trusted collaborators. There is no signaling server, cloud login, persistent room or automatic merge. Loading a received revision replaces the local board. Use JSON if connection fails.
+
+## Mechanical studies
+
+Open CAD > Features for bores, tapers, blocks, hex profiles, patterns and bounding-plane alignment. Pattern copies follow translation. Mates lock the initial offset and must be reapplied after rotation or resizing. Sketch extrusion takes a depth in mm.
+
+Open CAD > FEA / Flow. Beam mode uses cubic Hermite Euler-Bernoulli elements with displacement and rotation per node. The fixed end has zero displacement and rotation. A CAD selection supplies sorted world bounding lengths only. Verify these and set modulus manually. A hollow, tapered, rotated or composite part can be particularly poorly represented by a solid rectangular beam. Root stress uses the analytical bending moment. Compare the tip with FL³/(3EI). See [TU Delft](https://teachbooks.tudelft.nl/mechanics/slender_structures/EB_K_Feq.html).
+
+Channel mode solves the steady one-dimensional momentum equation by centered differences with no-slip walls. It compares a trapezoidal mean to the exact pressure gradient times gap squared divided by 12 times dynamic viscosity. Export the independent 2D OpenFOAM case, unpack in a new directory, run blockMesh and icoFoam with OpenFOAM v1912 and inspect the final U field. This example does not mesh the CAD selection for external flow.
+
+## Optional local execution
+
+The native driver is an opt-in Docker adapter for reviewed files on your own computer. The web app never launches it. Review the images and commands before installing. The wrapper has no host execution fallback, allows no host volume mounts and limits memory, time, processes, network and output. Container isolation alone is insufficient for running hostile code. No multi-tenant service is provided.
+
+```sh
+docker pull python:3.12-slim
+docker pull gcc:14
+docker build -t flighttrace-tools:local -f tools/Dockerfile tools
+node tools/native.cjs python example.py
+node tools/native.cjs cpp example.cpp
+node tools/native.cjs surface draft.stl
+node tools/native.cjs spice pulse.cir
+```
+
+The wrapper returns console output only. To keep raw waveforms, use your own ngspice installation with a reviewed deck. The browser solver supports a smaller set of elements. The Docker runtime was unavailable during initial verification. The argument tests cover launch policy only.
+
+## Verification notes
+
+- On the default pulse board, Gerbonara 1.6.3 parsed five Gerber layers and eight drill hits. ngspice 44.2 ran the pulse deck. A host C++ harness checked pin setup and a 5 ms high, 5 ms low cycle. Physical validation remains open.
+- At 10 N, 250 × 25 × 5 mm and 69 GPa, the 16-element beam deflected 2.89855 mm at its tip.
+- For a 4 mm gap, 50 Pa/m gradient, 0.001 Pa s viscosity and 1000 kg/m³, the analytical mean is 0.06666667 m/s. The browser gives 0.06640625 m/s with 16 intervals. OpenFOAM v1912 averaged 0.06718747 and 0.06679685 m/s across 16 × 16 and 16 × 32 uniform cells at 24 s. These results test one simple problem.
+- OpenFOAM surfaceCheck reported a single closed surface with no illegal triangles for the 787-9 pressure shell exported separately. This does not qualify the entire assembly for CFD.

@@ -682,7 +682,141 @@ const Designer = (() => {
     a.rot[2] *= -1
     refresh()
   }
+  $('featuresOpen').onclick = () => {
+    featureFields()
+    $('features').showModal()
+  }
+  $('ftClose').onclick = () => $('features').close()
+  function featureFields() {
+    const op = $('ftOp').value,
+      root = $('ftFields')
+    root.replaceChildren()
+    function field(title, id, defaultVal, choices) {
+      const node = add(add(root, 'label', title), choices ? 'select' : 'input')
+      node.id = 'ft' + id
+      if (choices) for (const [k, v] of choices.entries()) node.add(new Option(v, k))
+      else {
+        node.type = 'number'
+        node.step = 'any'
+      }
+      node.value = defaultVal
+    }
+    const axes = ['X', 'Y', 'Z']
+    if (op.includes('pattern')) {
+      field('Total instances', 'N', 4)
+      field('Axis', 'Axis', op === 'Linear pattern' ? 0 : 2, axes)
+      field(op === 'Linear pattern' ? 'Spacing · mm' : 'Radius · mm', 'Gap', 100)
+      $('ftNote').textContent =
+        'Select a part first. Copies follow its translation. Circular patterns keep orientation and use the selected part as the first point on the ring.'
+    } else if (op === 'Mate bounds') {
+      field(
+        'Reference part',
+        'Ref',
+        selected === 0 ? 1 : 0,
+        parts.map((a, i) => i + 1 + ' · ' + a.name)
+      )
+      field('Axis', 'Axis', 2, axes)
+      field('Alignment', 'Side', 0, [
+        'Minimum to maximum',
+        'Maximum to minimum',
+        'Center to center',
+        'Minimum to minimum',
+        'Maximum to maximum',
+      ])
+      field('Signed offset · mm', 'Gap', 0)
+      $('ftNote').textContent =
+        'Align world bounding planes and lock the translation offset. Reapply after resizing or rotating.'
+    } else {
+      field(
+        op === 'Block' ? 'Width · mm' : op === 'Hex' ? 'Across corners · mm' : 'Base diameter · mm',
+        'X',
+        50
+      )
+      if (op === 'Block' || op === 'Taper')
+        field(op === 'Block' ? 'Depth · mm' : 'Top diameter · mm', 'Y', 30)
+      field('Height · mm', 'H', 12)
+      if (op !== 'Block') field('Through bore Ø · mm', 'Bore', 0)
+      $('ftNote').textContent =
+        'Creates a closed solid on XY at the origin. Choose a material in Properties.'
+    }
+  }
+  $('ftOp').onchange = featureFields
+  $('ftMake').onclick = () => {
+    try {
+      const op = $('ftOp').value,
+        a = parts[selected]
+      function num(k) {
+        const v = $('ft' + k).valueAsNumber
+        if (!Number.isFinite(v)) throw Error('Enter a finite dimension')
+        return v
+      }
+      if (op.includes('pattern') || op === 'Mate bounds') {
+        if (!a) throw Error('Select a component first')
+        const j = +$('ftAxis').value,
+          g = num('Gap') / 1000
+        if (op === 'Mate bounds') {
+          const i = +$('ftRef').value,
+            q = parts[i]
+          if (!q || q === a) throw Error('Choose another component')
+          const [s, r] = [
+            ['lo', 'hi'],
+            ['hi', 'lo'],
+            ['center', 'center'],
+            ['lo', 'lo'],
+            ['hi', 'hi'],
+          ][+$('ftSide').value]
+          const delta = a.pos.map((v, k) => v - q.pos[k])
+          delta[j] += built.components[i][r][j] - built.components[selected][s][j] + g
+          const next = structuredClone(parts)
+          Object.assign(next[selected], { datum: q.uid, delta })
+          Components.resolve(next)
+          remember()
+          parts = next
+          refresh(true)
+        } else {
+          const n = num('N')
+          if (!Number.isInteger(n) || n < 2 || n + parts.length > 49 || Math.abs(g) < 1e-6)
+            throw Error('Use 2 or more instances, up to 48 total parts, with nonzero spacing.')
+          const list = []
+          for (let i = 1; i < n; i++) {
+            const copy = structuredClone(a),
+              t = (i * 2 * Math.PI) / n
+            delete copy.uid
+            copy.datum = a.uid
+            copy.delta = [0, 0, 0]
+            copy.name = (a.name + ' · ' + (i + 1)).slice(0, 70)
+            if (op === 'Linear pattern') copy.delta[j] = g * i
+            else {
+              copy.delta[(j + 1) % 3] = g * (Math.cos(t) - 1)
+              copy.delta[(j + 2) % 3] = g * Math.sin(t)
+            }
+            list.push(copy)
+          }
+          Components.resolve([...parts, ...list])
+          insert(list)
+        }
+      } else {
+        const x = num('X'),
+          y = $('ftY') ? num('Y') : x,
+          h = num('H'),
+          bore = $('ftBore') ? num('Bore') : 0
+        if (op === 'Hex' && bore >= x * Math.cos(Math.PI / 6)) throw Error('Bore reaches the flats')
+        insert([
+          {
+            ...A.make(7),
+            name: op + ' ' + x + ' × ' + h + ' mm',
+            shape: Hardware.solid(op, x, y, h, bore),
+            role: 3,
+          },
+        ])
+      }
+      $('features').close()
+    } catch (e) {
+      $('ftNote').textContent = e.message
+    }
+  }
   function reset(list) {
+    if (!parts) restore(null)
     token++
     remember()
     set({ parts: list, params: { ...Aero.defaults }, selected: -1 })
@@ -981,7 +1115,9 @@ const Designer = (() => {
       }
     }
     if (sign < 0) sketch.reverse()
-    for (const z of [0, 0.1]) for (const [x, y] of sketch) points.push(x, y, z)
+    const depth = +$('ftDepth').value / 1000
+    if (!(depth >= 0.00001 && depth <= 100)) return message('Depth must be 0.01 to 100000 mm')
+    for (const z of [0, depth]) for (const [x, y] of sketch) points.push(x, y, z)
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n
       index.push(i, j, j + n, i, j + n, i + n)
@@ -1013,7 +1149,7 @@ const Designer = (() => {
     let worker, timer
     try {
       const buffer = await file.arrayBuffer()
-      worker = new Worker('step-worker.js?v=26')
+      worker = new Worker('step-worker.js?v=27')
       const meshes = await new Promise((resolve, reject) => {
         worker.onerror = () => reject(Error('STEP worker unavailable'))
         worker.onmessage = (e) =>

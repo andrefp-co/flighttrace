@@ -18,3 +18,7 @@ Act as an independent scientific software reviewer and implementation engineer. 
 ## Deliver
 
 Provide a severity-ranked list with file and line, a failing test before each fix, the minimal changes, exact commands and results, screenshots and residual risks. Show the before and after measurements. Identify skipped checks and why. Make local commits only. No force pushes, public uploads, deployments, credentials, spending or revisions to published research claims without Andres reviewing the evidence. Keep prose free of em dashes.
+
+## Independent hardware pass
+
+Exercise #pcb with a clean browser profile. Wire pins, modify R1, compare the preview to a direct ngspice run, drag a footprint, introduce a short, and prove stale or failed exports cannot escape. Independently reconstruct nets from Gerber copper and Excellon holes. Check the assembled dimensions against CAD. Compile drive.ino with a real Arduino core. Verify WebRTC between two separate devices as well as local room revision acceptance. Check Docker jobs on a disposable Docker host with known benign fixtures. Repeat OpenFOAM at 16, 32 and 64 cells across the gap, record mesh error and inspect boundary fluxes. Cite exact commands, versions, failures and corrections. Never order boards, flash hardware, upload designs or publish changes without approval.

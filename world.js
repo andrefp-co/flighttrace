@@ -362,12 +362,28 @@
       if (state.time - frames.at(-1)[0] >= 0.99) saveRow()
     }
   }
+  let satellite = false
+  $('wSat').onclick = () => {
+    satellite = !satellite
+    $('wSat').setAttribute('aria-pressed', satellite)
+    $('wSat').textContent = satellite ? 'Disable NASA imagery' : 'Enable NASA imagery'
+    if (!satellite) {
+      Earth.clearImages()
+      $('wTiles').textContent = 'Offline relief'
+    }
+    dirty = true
+  }
   function paint(target) {
     const [ctx, w, h] = target ? [target.getContext('2d'), 3840, 2160] : canvas('earthView')
     if (!w || !h) return
     const env = conditions(),
       a = Atmosphere.at(state.alt, state.speed, env.offset),
       v = Atmosphere.vectors(state, env)
+    if (satellite)
+      Earth.images(state, (note) => {
+        $('wTiles').textContent = note
+        dirty = true
+      })
     Earth.render(
       ctx,
       w,
@@ -381,7 +397,7 @@
     )
     const extent = Math.max(...geometry.size)
     // Reuse the shaded mesh while only scenery and instruments are changing.
-    const key = [w, h, orbit, elev, state.bank, state.path].join('/')
+    const key = [w, h, orbit, elev, state.bank, state.path, $('wLight').value].join('/')
     if (target || geometry.lastView !== key) {
       const layer = target || document.createElement('canvas')
       if (!target) {
@@ -393,12 +409,17 @@
         geometry.faces,
         w / 2,
         h * 0.52,
-        Math.min(w * 0.57, h * 0.67) / extent,
+        Math.min(w * 0.69, h * 0.8) / extent,
         orbit,
         elev,
         state.bank * rad,
         state.path * rad,
-        { center: geometry.center, aerial: true, perspective: 0.36 / extent }
+        {
+          center: geometry.center,
+          aerial: true,
+          lighting: $('wLight').value,
+          perspective: 0.36 / extent,
+        }
       )
       if (target) return
       geometry.layer = layer
