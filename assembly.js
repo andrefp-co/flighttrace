@@ -258,8 +258,13 @@ const Assembly = (() => {
       cg = 0,
       skin = 0
     for (const { part, center, mesh } of components) {
+      // The offset belongs to the part, so it turns and mirrors with it.
+      const [a, b, c] = part.rot.map((v) => v * rad)
+      const forward =
+        Math.sign(part.scale[1]) *
+        (Math.cos(a) * Math.cos(c) + Math.sin(a) * Math.sin(b) * Math.sin(c))
       mass += part.mass
-      cg += part.mass * (center[1] + part.offset)
+      cg += part.mass * (center[1] + part.offset * forward)
       if (part.role === 3) continue
       for (const f of mesh)
         for (let i = 1; i <= 2; i++)
