@@ -231,6 +231,8 @@ function ecad(input) {
     bom_csv: Ecad.bom(plan),
     spice,
     spice_note: spiceNote,
+    tolerance:
+      typeof input.tolerance === 'string' ? Ecad.tolerance(cfg, input.tolerance) : undefined,
   }
 }
 function logOf(input) {
@@ -385,6 +387,7 @@ const commands = {
       preset: Object.keys(Circuit.presets).join(', '),
       net: 'Netlist text. Optional comments pick parts: R1 a b 10k // pkg=1206, D1 a k IS=2.52e-9 N=1.752 // part=1N4148',
       check: 'false skips the transient run and the rating check',
+      tolerance: 'Optional signal such as v_out. Runs every tolerance corner and returns its span',
       duration: 'Seconds',
       steps: 'Number of time steps',
       date: 'Optional date text written into the netlist header',

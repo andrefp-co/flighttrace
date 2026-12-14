@@ -231,6 +231,7 @@ Measured limits of this diode support:
 | Netlist structure, references, values, footprints, pin to net mapping | kinparse 1.2.4, an independent KiCad netlist parser | A half wave rectifier (source, 1N4148, 100 uF, two resistors) parsed to 5 parts and 3 nets, every pin on the expected net, diode cathode on pin 1 |
 | Stress figures | Closed form | 12 V across a 1 k and 2 k divider gives 8 V, 4 mA and 32 mW on R2 to better than 1e-6 |
 | SPICE deck from the same menu | ngspice 42 | The rectifier deck ran without error |
+| Tolerance corners | Closed form | A 12 V divider of 1 k and 2 k at 1 percent spans 7.9465 to 8.0532 V, equal to 12 × 1980 / 2990 and 12 × 2020 / 3010 within 1e-9 |
 
 `node --test tests/ecad.test.cjs` repeats the structure check with its own s-expression reader and covers package selection, derating flags, polarity, preferred values and the CSV.
 
@@ -257,7 +258,17 @@ Limits, stated plainly:
 | 30 s climbing turn, 971 m of travel | Fourth-order reference at one twentieth of the step | Position 0.25 mm, height 0.33 mm, speed 0.00006 m/s | |
 | Accessory bus current at two bank angles | Closed-form lower root of R I² − V I + P = 0 | Equal within 1e-9 A | |
 
-No defect was found in the flight model. Shaft power is constant with altitude, as the handbook states, which overstates the power of a normally aspirated engine at the 3,130 m start height.
+No defect was found in the integrator. The original model held shaft power constant with altitude, which overstated a normally aspirated engine at the 3,130 m start height. Full-throttle power now follows the Gagg and Farrar relation, (σ − 0.117) / 0.883:
+
+| Default aircraft, full throttle | Constant power | With altitude lapse |
+|---|---:|---:|
+| Propulsive power available at 3,130 m | 108.0 kW | 75.3 kW |
+| Trim throttle at 56 m/s, 3,130 m | 0.442 | 0.635 |
+| Best rate of climb at sea level | 9.51 m/s | 9.51 m/s |
+| Best rate of climb at 3,130 m | not recorded | 5.52 m/s |
+| Height where level flight is no longer possible | none below 11 km | between 8 and 10.5 km |
+
+The relation is an empirical fit for piston engines, not a model of this or any specific engine. Propeller efficiency is still a constant 0.8, which is optimistic at low speed and at height.
 
 ## Rendering
 

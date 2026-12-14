@@ -501,6 +501,11 @@ test('the ECAD menu checks ratings and downloads a KiCad netlist and a parts lis
   await page.click('#solve')
   await choose('Check part ratings')
   assert.match(await page.textContent('#solver'), /R1: .*Package 0603 is too small/)
+  await choose('Tolerance corners')
+  assert.match(
+    await page.textContent('#solver'),
+    /C1 ±20%, R1 ±1% · all corners, 5 runs\. Final .* nominal, .* to .* V/
+  )
   const save = async (label) => {
     const [file] = await Promise.all([page.waitForEvent('download'), choose(label)])
     return [file.suggestedFilename(), fs.readFileSync(await file.path(), 'utf8')]

@@ -257,6 +257,39 @@ const Lab = (() => {
     }
     ContextMenu.show(box.left, box.bottom + 2, [
       { label: 'Check part ratings', run: guard(() => {}) },
+      {
+        label: 'Tolerance corners for ' + (probe.value || 'the selected signal'),
+        disabled: !result,
+        run() {
+          try {
+            const dc = result.rows.length === 1,
+              t = Ecad.tolerance(save(), probe.value, dc),
+              u = unit(probe.value),
+              band = ([lo, hi]) => fmt(lo) + ' to ' + fmt(hi) + ' ' + u
+            status(
+              'solver',
+              probe.value +
+                ' with ' +
+                t.varied.map((v) => v.ref + ' ±' + v.percent + '%').join(', ') +
+                ' · ' +
+                t.method +
+                ', ' +
+                t.runs +
+                ' runs. Final ' +
+                fmt(t.nominal.final) +
+                ' ' +
+                u +
+                ' nominal, ' +
+                band(t.span.final) +
+                (dc ? '' : '. Peak ' + band(t.span.max)) +
+                '. Tolerances are the library class values, not a measured spread.',
+              'ok'
+            )
+          } catch (err) {
+            status('solver', err.message, 'error')
+          }
+        },
+      },
       null,
       {
         label: 'KiCad netlist (.net)',

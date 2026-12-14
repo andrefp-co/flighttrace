@@ -433,6 +433,64 @@ const Ecad = (() => {
       issues: rows.flatMap((r) => r.issues.map((text) => ({ ref: r.ref, status: r.status, text }))),
     }
   }
+  // Component tolerance study. Every toleranced part is moved to both ends of its band.
+  // Up to six parts all corners are run; beyond that each part is moved alone and the
+  // result says so, because one-at-a-time changes can miss the worst combination.
+  function tolerance(cfg, probe, dc = false) {
+    const base = plan(cfg),
+      lines = cfg.net.split('\n'),
+      { parts } = Solver.parse(cfg.net)
+    const vary = parts
+      .map((p) => {
+        const row = base.parts.find((r) => r.ref === p.name),
+          tol = p.type === 'L' ? 20 : parseFloat(row.tolerance)
+        return 'RCL'.includes(p.type) && tol > 0 ? { p, tol: tol / 100 } : null
+      })
+      .filter(Boolean)
+    if (!vary.length) throw Error('No resistor, capacitor or inductor to vary.')
+    const solve = (signs) => {
+      const text = lines.slice()
+      vary.forEach(({ p, tol }, i) => {
+        const [code, ...comment] = text[p.line].split('//'),
+          t = code.trim().split(/\s+/)
+        t[3] = String(p.v * (1 + signs[i] * tol))
+        text[p.line] = [t.join(' '), ...comment].join(' //')
+      })
+      const rows = Solver.run({ ...cfg, net: text.join('\n') }, dc).rows
+      if (!(probe in rows[0])) throw Error('Unknown signal ' + probe + '.')
+      let lo = Infinity,
+        hi = -Infinity
+      for (const r of rows) {
+        lo = Math.min(lo, r[probe])
+        hi = Math.max(hi, r[probe])
+      }
+      return { final: rows.at(-1)[probe], min: lo, max: hi }
+    }
+    const full = vary.length <= 6,
+      cases = []
+    if (full)
+      for (let k = 0; k < 1 << vary.length; k++)
+        cases.push(vary.map((_, i) => ((k >> i) & 1 ? 1 : -1)))
+    else
+      for (let i = 0; i < vary.length; i++)
+        for (const s of [-1, 1]) cases.push(vary.map((_, j) => (j === i ? s : 0)))
+    const nominal = solve(vary.map(() => 0)),
+      span = {}
+    for (const key of ['final', 'min', 'max']) span[key] = [nominal[key], nominal[key]]
+    for (const signs of cases) {
+      const r = solve(signs)
+      for (const key in span)
+        span[key] = [Math.min(span[key][0], r[key]), Math.max(span[key][1], r[key])]
+    }
+    return {
+      probe,
+      method: full ? 'all corners' : 'one part at a time',
+      runs: cases.length + 1,
+      varied: vary.map(({ p, tol }) => ({ ref: p.name, percent: tol * 100 })),
+      nominal,
+      span,
+    }
+  }
   const cell = (v) => {
     const s = v == null ? '' : String(v)
     return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s
@@ -533,6 +591,14 @@ const Ecad = (() => {
   const lines = Object.fromEntries(
     Object.entries(diodes).map(([k, d]) => [k, 'IS=' + d.is + ' N=' + d.n + ' // part=' + k])
   )
-  return { plan, bom, kicad, stress, preferred, library: { resistors, capacitors, diodes, lines } }
+  return {
+    plan,
+    bom,
+    kicad,
+    stress,
+    preferred,
+    tolerance,
+    library: { resistors, capacitors, diodes, lines },
+  }
 })()
 if (typeof module !== 'undefined') module.exports = Ecad

@@ -71,7 +71,7 @@ test('a 30 s climbing turn agrees with a fine-step fourth-order reference', () =
     out = add(out, k3, h / 3)
     return add(out, k4, h / 6)
   }
-  const start = { ...level, bank: 30, alpha: level.alpha + 1.5, throttle: 0.7, gamma: A.rad }
+  const start = { ...level, bank: 30, alpha: level.alpha + 1.5, throttle: 1, gamma: A.rad }
   let model = start,
     reference = start
   for (let i = 0; i < 1500; i++) {
@@ -108,4 +108,23 @@ test('accessory bus current matches the closed-form solution', () => {
   assert.ok(Math.abs(data[1].current - expected(21.5543)) < 1e-9)
   assert.ok(Math.abs(data[0].bus_v - (b.volts - (expected(0) * b.resistance) / 1000)) < 1e-9)
   assert.ok(Math.abs(data[1].remaining_ah - (b.ah - (expected(0) * 10) / 3600)) < 1e-9)
+})
+
+test('engine power falls with altitude by the Gagg and Farrar relation', () => {
+  // Density here comes from the separate 1976 standard atmosphere module, not the flight model.
+  const Air = require('../atmosphere')
+  assert.equal(A.available(p, 0), 800 * p.power)
+  // The flight model uses a single troposphere formula, so allow 1 percent at height.
+  for (const h of [1000, 3130, 6000, 9000]) {
+    const sigma = Air.at(h).density / Air.at(0).density,
+      expected = (800 * p.power * (sigma - 0.117)) / 0.883
+    assert.ok(Math.abs(A.available(p, h) / expected - 1) < 1e-2, 'available power at ' + h + ' m')
+  }
+  // Full-throttle thrust follows the same factor, so climb margin shrinks with height.
+  const thrust = (h) => A.loads(p, { ...level, h, throttle: 1 }).thrust
+  assert.ok(Math.abs(thrust(3130) / thrust(0) - A.available(p, 3130) / A.available(p, 0)) < 1e-12)
+  const best = (h) => Math.max(...A.polar({ ...p, height: h }).map((r) => r.roc))
+  assert.ok(best(0) > best(3000) && best(3000) > best(6000))
+  // Somewhere below 11 km the aircraft can no longer hold level flight at any speed.
+  assert.ok(best(10500) < 0 || A.polar({ ...p, height: 10500 }).length === 0)
 })

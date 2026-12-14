@@ -74,13 +74,17 @@ const Aero = (() => {
     }
   }
   const density = (h) => 1.225 * (1 - 2.25577e-5 * h) ** 4.25588
+  // Propulsive power in watts at full throttle: rated shaft power in kW, 80 percent propeller
+  // efficiency, and the Gagg and Farrar lapse for a normally aspirated piston engine,
+  // (sigma - 0.117) / 0.883 with sigma the density ratio. Rated power applies at sea level.
+  const available = (p, h) => 800 * p.power * Math.max(0, (density(h) / 1.225 - 0.117) / 0.883)
   function trim(p, h = p.height, v = p.speed, bank = 0) {
     const { area, k, slope } = design(p),
       rho = density(h),
       q = 0.5 * rho * v * v
     const cl = (p.mass * g) / (q * area * Math.cos(bank * rad))
     const alpha = (cl - 0.2) / slope / rad
-    const throttle = (q * area * ((p.geometry?.cd0 ?? p.cd0) + k * cl * cl) * v) / (800 * p.power)
+    const throttle = (q * area * ((p.geometry?.cd0 ?? p.cd0) + k * cl * cl) * v) / available(p, h)
     const stall = Math.sqrt(
       (2 * p.mass * g) / (rho * area * (p.geometry?.max ?? p.clmax) * Math.cos(bank * rad))
     )
@@ -118,7 +122,7 @@ const Aero = (() => {
     const cd = (p.geometry?.cd0 ?? p.cd0) + k * cl * cl + 0.4 * excess
     const lift = q * area * cl,
       drag = q * area * cd,
-      thrust = (800 * p.power * s.throttle) / Math.max(15, s.v)
+      thrust = (available(p, s.h) * s.throttle) / Math.max(15, s.v)
     return {
       rho,
       q,
@@ -196,13 +200,13 @@ const Aero = (() => {
     for (let v = 15; v <= 110; v++) {
       const t = trim(p, p.height, v)
       if (v < t.stall) continue
-      const drag = (t.throttle * p.power * 800) / v
+      const drag = (t.throttle * available(p, p.height)) / v
       rows.push({
         v,
         drag,
         ld: (p.mass * g) / drag,
         kw: (drag * v) / 1000,
-        roc: (800 * p.power - drag * v) / (p.mass * g),
+        roc: (available(p, p.height) - drag * v) / (p.mass * g),
         alpha: t.alpha,
         area: d.area,
       })
@@ -215,6 +219,7 @@ const Aero = (() => {
     check,
     design,
     density,
+    available,
     trim,
     start,
     loads,

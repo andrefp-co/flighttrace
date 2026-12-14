@@ -196,3 +196,37 @@ test('the ecad command returns the plan, netlist, bill of materials and SPICE de
   assert.equal(ft.run('ecad', { net: rectifier, check: false }).checked, false)
   assert.throws(() => ft.run('ecad', { preset: 'warp' }), /preset must be/)
 })
+
+test('tolerance corners match the closed form for a divider and report the method', () => {
+  const cfg = { ...Circuit.presets.divider, net: 'V1 in 0 12\nR1 in out 1k\nR2 out 0 2k' }
+  const t = Ecad.tolerance(cfg, 'v_out', true)
+  assert.equal(t.method, 'all corners')
+  assert.equal(t.runs, 5)
+  // Worst cases are the two mixed corners: 12 x 1980 / 2990 and 12 x 2020 / 3010.
+  assert.ok(Math.abs(t.span.final[0] - (12 * 1980) / 2990) < 1e-9)
+  assert.ok(Math.abs(t.span.final[1] - (12 * 2020) / 3010) < 1e-9)
+  assert.equal(t.nominal.final, 8)
+  // Comments that pick parts survive the value substitution.
+  const noted = Ecad.tolerance({ ...cfg, net: cfg.net + ' // pkg=1206' }, 'v_out', true)
+  assert.deepEqual(noted.span, t.span)
+  assert.throws(() => Ecad.tolerance(cfg, 'v_nowhere', true), /Unknown signal/)
+  assert.throws(
+    () => Ecad.tolerance({ ...cfg, net: 'V1 a 0 5\nI1 a 0 1m' }, 'v_a', true),
+    /No resistor/
+  )
+})
+
+test('more than six toleranced parts fall back to one at a time and say so', () => {
+  const net =
+    'V1 n0 0 10\n' +
+    Array.from(
+      { length: 7 },
+      (_, i) => 'R' + (i + 1) + ' n' + i + ' ' + (i === 6 ? '0' : 'n' + (i + 1)) + ' 1k'
+    ).join('\n')
+  const t = Ecad.tolerance({ ...Circuit.presets.divider, net }, 'v_n3', true)
+  assert.equal(t.method, 'one part at a time')
+  assert.equal(t.runs, 15)
+  assert.ok(t.span.final[0] < t.nominal.final && t.nominal.final < t.span.final[1])
+  const api = ft.run('ecad', { net, tolerance: 'v_n3', check: false })
+  assert.equal(api.tolerance.runs, 15)
+})

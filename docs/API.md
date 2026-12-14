@@ -35,7 +35,7 @@ The first prints the catalogue of commands and inputs. The second flies the defa
 | `bus` | `bus`, `monitor`, `rows` or simulate settings, `rows_out` | Flagged frames, first flag time, peak current, minimum bus voltage, remaining capacity |
 | `worksheet` | `script`, `rows` or simulate settings, `cpp`, `rows_out` | Statistics for each output, optional C++17 header |
 | `circuit` | `preset` or `net`, `code`, `analysis`, `duration`, `steps`, `mass`, `friction`, `spring`, `rows_out` | Node list, final values, extrema, per-step rows |
-| `ecad` | `preset` or `net`, `check`, `duration`, `steps`, `date` | Library part for each line, rating check against the solved run, KiCad netlist, bill of materials CSV, SPICE deck |
+| `ecad` | `preset` or `net`, `check`, `tolerance`, `duration`, `steps`, `date` | Library part for each line, rating check against the solved run, KiCad netlist, bill of materials CSV, SPICE deck, optional tolerance span of one signal |
 | `review` | `base`, `request`, `limits`, `tune` | Two-resolution comparison and optional controller study |
 | `diagnose` | log input, optional `minV`, `maxA`, `compare` | Diagnostic evidence and matched residuals |
 | `log` | `csv`, `dataflash_base64` or `ulog_base64` | Source, duration, events and a summary of every channel |
