@@ -392,7 +392,7 @@ const Airframe = (() => {
       triangle(q[0], q[1], q[2], id, f.color < 0)
       triangle(q[0], q[2], q[3], id, f.color < 0)
     }
-    if (options.pick) {
+    if (options.pick || options.drafting) {
       const selected = options.selected + 1
       for (let i = W; i < raw.length - W; i++) {
         const id = ids[i]
@@ -400,6 +400,13 @@ const Airframe = (() => {
         const edge =
           ids[i - 1] !== id || ids[i + 1] !== id || ids[i - W] !== id || ids[i + W] !== id
         const val = raw[i] & 255
+        if (options.drafting && id !== selected) {
+          const crease =
+            Math.abs(depth[i + 1] - depth[i]) + Math.abs(depth[i + W] - depth[i]) > 5 / scale
+          const m = Math.round(94 + val * 0.56)
+          raw[i] = edge || crease ? 0xff393429 : 0xff000000 | ((m - 12) << 16) | ((m - 3) << 8) | m
+          continue
+        }
         // Accent outline and tint mark the selection. Bytes are ABGR: #4c9aff.
         if (id === selected && edge) raw[i] = 0xffff9a4c
         else if (id === selected)
@@ -415,7 +422,7 @@ const Airframe = (() => {
         )
           raw[i] = 0xff000000 | (((val * 0.68) | 0) * 65793)
       }
-      options.pick(ids.slice(), W, H)
+      options.pick?.(ids.slice(), W, H)
     }
     used = right < left ? null : [left, up, right, down]
     if (!used) return

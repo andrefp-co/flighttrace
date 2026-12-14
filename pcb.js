@@ -38,13 +38,48 @@
       }
     }
   }
+  function estimate() {
+    try {
+      $('pcZ').textContent =
+        '0.32 mm trace · ' +
+        ScopeStudy.microstrip(+$('pcDielectric').value, +$('pcEr').value).toFixed(2) +
+        ' Ω'
+    } catch (e) {
+      $('pcZ').textContent = e.message
+    }
+  }
+  $('pcDielectric').oninput = $('pcEr').oninput = estimate
+  estimate()
+  $('pcMeasure').onclick = () => $('scopeFile').click()
+  $('scopeFile').onchange = guard(async () => {
+    const file = $('scopeFile').files[0],
+      revision = b,
+      index = sel
+    $('scopeFile').value = ''
+    if (!file || file.size > 4000000 || dirty)
+      throw Error('Use a rebuilt circuit and CSV under 4 MB')
+    const d = b.devices[sel],
+      csv = await file.text()
+    if (revision !== b || index !== sel || dirty) return
+    const r = ScopeStudy.compare(b.rows, d, csv)
+    $('scopeResult').textContent =
+      d.ref +
+      ' · ' +
+      r.n +
+      ' aligned · RMS ' +
+      r.rms.toPrecision(4) +
+      ' V · peak error ' +
+      r.peak.toPrecision(4) +
+      ' V'
+  })
   function select(i) {
+    $('scopeResult').textContent = 'Selected branch · time_s,voltage_v'
     sel = i
     ;[...$('pcParts').children].forEach((v, j) => v.setAttribute('aria-pressed', i === j))
   }
   function stale() {
     dirty = true
-    for (const id of ['pcPack', 'pcCad', 'pcSend', 'pcSave', 'pcBom', 'pcIno'])
+    for (const id of ['pcKi', 'pcPack', 'pcCad', 'pcSend', 'pcSave', 'pcBom', 'pcIno'])
       $(id).disabled = true
     status('Draft changed · rebuild to refresh the last simulation', true)
   }
@@ -60,6 +95,7 @@
       throw Error('Invalid board file')
     data = {
       net: data.net,
+      returnLayer: data.returnLayer === 'B.Cu' ? 'B.Cu' : 'F.Cu',
       pin: data.pin,
       on: data.on,
       off: data.off,
@@ -79,6 +115,7 @@
     const result = H.compile(data)
     p = structuredClone(data)
     p.layout ??= {}
+    $('pcLayer').value = p.returnLayer
     b = result
     mesh = null
     dirty = false
@@ -92,8 +129,8 @@
     })
     select(Math.min(sel, b.devices.length - 1))
     const pass = !b.errors.length
-    for (const id of ['pcPack', 'pcCad', 'pcSend', 'pcSave', 'pcBom', 'pcIno'])
-      $(id).disabled = !pass && ['pcPack', 'pcCad', 'pcBom'].includes(id)
+    for (const id of ['pcKi', 'pcPack', 'pcCad', 'pcSend', 'pcSave', 'pcBom', 'pcIno'])
+      $(id).disabled = !pass && ['pcKi', 'pcPack', 'pcCad', 'pcBom'].includes(id)
     status(
       pass
         ? b.devices.length + ' parts   /   ' + b.tracks.length + ' routes   /   Basic checks passed'
@@ -136,6 +173,8 @@
     for (const [id, n] of [
       ['pcWire', 0],
       ['pcRotate', 1],
+      ['pcView', 1],
+      ['pcLayer', 1],
       ['pcCad', 2],
       ['pcIno', 3],
       ['pcBom', 4],
@@ -162,6 +201,7 @@
       off: +$('pcOff').value,
       pin: +$('pcPin').value,
       layout: p.layout,
+      returnLayer: $('pcLayer').value,
     }
   }
   for (const k of ['Net', 'On', 'Off', 'Pin']) $('pc' + k).oninput = stale
@@ -186,6 +226,15 @@
   $('pcSave').onclick = () => downloadText('board.json', JSON.stringify(p, null, 2))
   $('pcIno').onclick = () => downloadText('drive.ino', b.sketch)
   $('pcBom').onclick = guard(() => downloadText('bom.csv', H.files(p)['bom.csv']))
+  $('pcKi').onclick = guard(() => downloadText('board.kicad_pcb', H.files(p)['board.kicad_pcb']))
+  $('pcLayer').onchange = guard(() => {
+    if (dirty) {
+      $('pcLayer').value = p.returnLayer
+      throw Error('Rebuild the draft before changing layers')
+    }
+    load({ ...p, returnLayer: $('pcLayer').value })
+  })
+  $('pcView').onchange = () => (lastShape = '')
   $('pcPack').onclick = guard(() => {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([H.zip(H.files(p))], { type: 'application/zip' }))
@@ -250,35 +299,43 @@
       return
     }
     if (mode === 1) {
-      const s = Math.min((w - 38) / 80, (h - 44) / 60)
+      const s = Math.min((w - 46) / 80, (h - 80) / 60)
       c.translate(w / 2 - 40 * s, h / 2 - 30 * s)
       c.scale(s, s)
       loc = (x, y) => [40 + (x - w / 2) / s, 30 - (y - h / 2) / s]
-      c.fillStyle = '#113f35'
+      c.fillStyle = '#101929'
       c.fillRect(0, 0, 80, 60)
+      c.strokeStyle = '#e8d17b'
+      c.lineWidth = 0.14
+      c.strokeRect(0, 0, 80, 60)
+      c.font = '1.4px monospace'
+      c.fillStyle = '#a4b5cb'
+      c.fillText('50.80 mm', 40, -0.72)
+      c.fillText('F.Cu   /   B.Cu      50.8 × 38.1 mm', 40, 62.1)
       for (let x = 0; x < 80; x += 2)
         for (let y = 0; y < 60; y += 2) {
           c.fillStyle = '#ffffff26'
           c.fillRect(x, 60 - y, 0.15, 0.15)
         }
       for (const tr of b.tracks)
-        line(
-          c,
-          tr.path.map(([x, y]) => [x, 60 - y]),
-          tr.net === '0' ? '#87b69a' : '#d29c52',
-          0.32 / H.grid
-        )
+        if (!$('pcView').selectedIndex || $('pcView').value === tr.layer)
+          line(
+            c,
+            tr.path.map(([x, y]) => [x, 60 - y]),
+            tr.layer === 'B.Cu' ? '#498dff' : '#ff5757',
+            0.32 / H.grid
+          )
       b.devices.forEach((d, i) => {
         c.save()
         c.translate(d.x, 60 - d.y)
         c.rotate((-d.r * Math.PI) / 2)
-        c.fillStyle = i === sel ? '#c9e1ff' : '#172325'
+        c.fillStyle = i === sel ? '#a9caff33' : '#23315344'
         c.fillRect(1, -1.65, d.pitch - 2, 3.3)
         c.strokeStyle = '#c8dfdd'
         c.lineWidth = 0.12
         c.strokeRect(-1.9, -2, d.pitch + 3.8, 4)
         for (const x of [0, d.pitch]) {
-          c.fillStyle = '#f1c87c'
+          c.fillStyle = '#cc914e'
           c.beginPath()
           if (x) c.arc(x, 0, 1.42, 0, 7)
           else c.rect(-1.42, -1.42, 2.84, 2.84)
@@ -289,8 +346,37 @@
           c.fill()
         }
         c.fillStyle = '#f3f5ec'
-        c.font = '1.9px monospace'
-        c.fillText(d.ref, d.pitch / 2, -3.6)
+        c.font = '1.7px monospace'
+        c.save()
+        c.translate(d.pitch / 2, -3.75)
+        if (d.r === 2) c.rotate(Math.PI)
+        const prefix =
+          d.v < 1e-9
+            ? [1e12, 'p']
+            : d.v < 1e-6
+              ? [1e9, 'n']
+              : d.v < 0.001
+                ? [1e6, 'µ']
+                : d.v < 1
+                  ? [1e3, 'm']
+                  : d.v >= 1e3
+                    ? [0.001, 'k']
+                    : [1, '']
+        c.fillText(
+          d.ref +
+            '  ' +
+            Number((d.v * prefix[0]).toPrecision(4)) +
+            prefix[1] +
+            (d.type === 'R' ? 'Ω' : d.unit),
+          0,
+          0,
+          15
+        )
+        c.restore()
+        c.fillStyle = '#92c6f4'
+        c.font = '1.25px monospace'
+        c.fillText(d.a, 0, 3.3, 4)
+        c.fillText(d.b, d.pitch, 3.3, 4)
         c.restore()
       })
       if (drag) {

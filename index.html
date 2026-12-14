@@ -12,21 +12,22 @@
       content="default-src 'self'; connect-src https://api.weather.gov https://gibs.earthdata.nasa.gov; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
     />
     <title>SWORT FlightTrace | Engineering studio</title>
-    <link rel="icon" href="favicon.svg?v=26" />
-    <link rel="stylesheet" href="studio.css?v=26" />
-    <link rel="stylesheet" href="designer.css?v=26" />
-    <link rel="stylesheet" href="bench.css?v=26" />
-    <link rel="stylesheet" href="suite.css?v=26" />
-    <link rel="stylesheet" href="shell.css?v=26" />
-    <link rel="stylesheet" href="review.css?v=26" />
-    <link rel="stylesheet" href="systems.css?v=26" />
-    <link rel="stylesheet" href="world.css?v=26" />
-    <link rel="stylesheet" href="pcb.css?v=26" />
+    <link rel="icon" href="favicon.svg?v=27" />
+    <link rel="stylesheet" href="studio.css?v=27" />
+    <link rel="stylesheet" href="designer.css?v=27" />
+    <link rel="stylesheet" href="bench.css?v=27" />
+    <link rel="stylesheet" href="suite.css?v=27" />
+    <link rel="stylesheet" href="shell.css?v=27" />
+    <link rel="stylesheet" href="review.css?v=27" />
+    <link rel="stylesheet" href="systems.css?v=27" />
+    <link rel="stylesheet" href="world.css?v=27" />
+    <link rel="stylesheet" href="pcb.css?v=27" />
+    <link rel="stylesheet" href="studio27.css?v=27" />
   </head>
   <body>
     <output id="chartTip" hidden></output>
     <header>
-      <a class="logo" href="./"><img src="favicon.svg?v=26" width="33" alt="" />SWORT</a
+      <a class="logo" href="./"><img src="favicon.svg?v=27" width="33" alt="" />SWORT</a
       ><span class="product">FlightTrace</span>
       <nav class="suite">
         <button id="modelTab">CAD</button><button id="worldOpen">World</button
@@ -253,7 +254,8 @@ speed_kmh = v * 3.6</pre
     </div>
     <div id="designer" hidden>
       <div id="ribbon">
-        <button id="studiesOpen">FEA / Flow</button
+        <button id="planeToggle" aria-pressed="false">Planes</button
+        ><button id="sheet">Drawing ↓</button><button id="studiesOpen">FEA / Flow</button
         ><button id="featuresOpen" class="white">Features</button
         ><button id="fleetOpen">Aircraft</button><button id="blank">＋ New</button
         ><button id="factory">Touring</button><button id="fromFlight">From flight</button>
@@ -285,6 +287,7 @@ speed_kmh = v * 3.6</pre
       <div class="board">
         <div class="cadrail tree">
           <div class="cadhead">Assembly <output id="count"></output></div>
+          <input id="partFilter" placeholder="Filter parts…" aria-label="Filter parts" />
           <div id="nodes"></div>
           <div class="cadhead">Add component</div>
           <div id="library"></div>
@@ -318,6 +321,10 @@ speed_kmh = v * 3.6</pre
           <div id="camera">
             <button>ISO</button><button>Top</button><button>Front</button><button>Side</button
             ><button>Fit</button><button id="spread">Explode</button>
+          </div>
+          <div id="viewCube">
+            <button title="Top">Top</button><button title="Front">Front</button
+            ><button title="Right">Right</button>
           </div>
           <div id="scaleMark"></div>
           <div id="empty">Start with a component or import STEP</div>
@@ -508,25 +515,26 @@ speed_kmh = v * 3.6</pre
       </p>
       <div id="formats"></div>
     </dialog>
-    <script src="engine.js?v=26"></script>
-    <script src="data/fixture.js?v=26"></script>
-    <script src="compute.js?v=26"></script>
-    <script src="dynamics.js?v=26"></script>
-    <script src="airframe.js?v=26"></script>
-    <script src="assembly.js?v=26"></script>
-    <script src="data/overview.js?v=26"></script>
-    <script src="earth.js?v=26"></script>
-    <script src="scenery.js?v=26"></script>
-    <script src="charts.js?v=26"></script>
-    <script src="studio.js?v=26"></script>
-    <script src="study.js?v=26"></script>
-    <script src="workbench.js?v=26"></script>
-    <script src="bundle.js?v=26"></script>
-    <script src="components.js?v=26"></script>
+    <script src="engine.js?v=27"></script>
+    <script src="data/fixture.js?v=27"></script>
+    <script src="compute.js?v=27"></script>
+    <script src="dynamics.js?v=27"></script>
+    <script src="airframe.js?v=27"></script>
+    <script src="assembly.js?v=27"></script>
+    <script src="data/overview.js?v=27"></script>
+    <script src="earth.js?v=27"></script>
+    <script src="scenery.js?v=27"></script>
+    <script src="charts.js?v=27"></script>
+    <script src="studio.js?v=27"></script>
+    <script src="study.js?v=27"></script>
+    <script src="workbench.js?v=27"></script>
+    <script src="bundle.js?v=27"></script>
+    <script src="components.js?v=27"></script>
     <dialog id="features">
       <div class="pcLine"><strong>Part features</strong><button id="ftClose">Close</button></div>
       <label
         >Operation<select id="ftOp">
+          <option>Plate</option>
           <option>Block</option>
           <option>Cylinder</option>
           <option>Taper</option>
@@ -540,7 +548,7 @@ speed_kmh = v * 3.6</pre
       <p id="ftNote"></p>
       <button class="white" id="ftMake">Apply feature</button>
     </dialog>
-    <script src="designer.js?v=26"></script>
+    <script src="designer.js?v=27"></script>
     <dialog id="copilot">
       <form method="dialog"><button style="float: right">Close</button></form>
       <h2>Project assistant</h2>
@@ -557,14 +565,14 @@ speed_kmh = v * 3.6</pre
         /><button class="white">Ask</button>
       </form>
     </dialog>
-    <script src="circuit.js?v=26"></script>
-    <script src="instruments.js?v=26"></script>
-    <script src="assistant.js?v=26"></script>
-    <script src="navigation.js?v=26"></script>
-    <script src="commands.js?v=26"></script>
-    <script src="editor.js?v=26"></script>
-    <script src="shell.js?v=26"></script>
-    <script src="frame.js?v=26"></script>
+    <script src="circuit.js?v=27"></script>
+    <script src="instruments.js?v=27"></script>
+    <script src="assistant.js?v=27"></script>
+    <script src="navigation.js?v=27"></script>
+    <script src="commands.js?v=27"></script>
+    <script src="editor.js?v=27"></script>
+    <script src="shell.js?v=27"></script>
+    <script src="frame.js?v=27"></script>
     <dialog id="reviewWindow" aria-labelledby="reviewTitle">
       <div class="revRow">
         <small>SWORT &nbsp; / &nbsp; BENCH &nbsp; / &nbsp; SIMULATION</small
@@ -646,8 +654,8 @@ speed_kmh = v * 3.6</pre
         >
       </div>
     </dialog>
-    <script src="review.js?v=26"></script>
-    <script src="review-ui.js?v=26"></script>
+    <script src="review.js?v=27"></script>
+    <script src="review-ui.js?v=27"></script>
 
     <dialog class="labModal" id="projectHub">
       <div class="sysbar">
@@ -698,14 +706,21 @@ speed_kmh = v * 3.6</pre
       </div>
       <p id="wireMessage" role="status"></p>
     </dialog>
-    <script src="diagnostics.js?v=26"></script>
-    <script src="systems.js?v=26"></script>
+    <script src="diagnostics.js?v=27"></script>
+    <script src="systems.js?v=27"></script>
     <dialog id="worldLab" aria-label="World exploration">
       <div class="worldTop">
         <strong>SWORT <span> / WORLD</span></strong
         ><button id="worldPause">Fly</button><button id="worldReset">Restart</button
-        ><button id="worldLogs">Analyze</button><button id="worldCsv">CSV ↓</button
-        ><button id="worldShot">4K ↓</button><button id="worldClose">Close</button>
+        ><select id="wCamera" aria-label="Camera">
+          <option>Chase</option>
+          <option>Port side</option>
+          <option>Front quarter</option>
+          <option>Overhead</option>
+          <option>Free orbit</option></select
+        ><button id="wCinema">Cinema</button><button id="worldLogs">Analyze</button
+        ><button id="worldCsv">CSV ↓</button><button id="worldShot">4K ↓</button
+        ><button id="worldClose">Close</button>
       </div>
       <div class="worldSplit">
         <section id="globe">
@@ -724,6 +739,8 @@ speed_kmh = v * 3.6</pre
             ><button id="restoreWorld">Resume saved</button>
           </div>
           <h2>Flight conditions</h2>
+          <button id="trainerStart">Start force-based trainer</button>
+          <p id="trainerInfo"></p>
           <label>Vehicle<select id="vehicle"></select></label>
           <label>Starting region<select id="region"></select></label>
           <div class="wPair">
@@ -763,6 +780,20 @@ speed_kmh = v * 3.6</pre
               >Bank · °<input id="wBank" type="number" min="-85" max="85" step="any" value="0"
             /></label>
           </div>
+          <label
+            >Camera zoom<input
+              type="range"
+              min="0.45"
+              max="2.3"
+              step=".05"
+              value="1"
+              id="wZoom" /></label
+          ><label
+            >Renderer<select id="wRender">
+              <option>Auto</option>
+              <option>CPU</option>
+            </select></label
+          ><output id="wBackend"></output>
           <h2>Environment</h2>
           <button id="wSat" aria-pressed="false">Enable NASA imagery</button>
           <p id="wTiles">Optional · sends visible region to NASA GIBS</p>
@@ -849,9 +880,11 @@ speed_kmh = v * 3.6</pre
         supports Undo.
       </p>
     </dialog>
-    <script src="fleet.js?v=26"></script>
-    <script src="atmosphere.js?v=26"></script>
-    <script src="world.js?v=26"></script>
+    <script src="fleet.js?v=27"></script>
+    <script src="atmosphere.js?v=27"></script>
+    <script src="render.js?v=27"></script>
+    <script src="trainer.js?v=27"></script>
+    <script src="world.js?v=27"></script>
     <dialog id="pcb" aria-label="Hardware editor">
       <div class="pcTop">
         <b>SWORT <span>/ Hardware</span></b>
@@ -859,7 +892,8 @@ speed_kmh = v * 3.6</pre
           <button>Schematic</button><button>PCB layout</button><button>3D board</button
           ><button>Firmware</button><button>BOM</button>
         </div>
-        <button id="pcPack" class="white">Gerbers ZIP ↓</button><button id="pcClose">Close</button>
+        <button id="pcKi">KiCad ↓</button><button id="pcPack" class="white">Gerbers ZIP ↓</button
+        ><button id="pcClose">Close</button>
       </div>
       <div class="pcGrid">
         <aside>
@@ -937,6 +971,13 @@ speed_kmh = v * 3.6</pre
         <div id="pcMain">
           <div class="pcLine">
             <strong id="pcLabel"></strong><button id="pcWire">Wire pins</button
+            ><select id="pcLayer" aria-label="Net zero routing">
+              <option value="F.Cu">Front only</option>
+              <option value="B.Cu">Back return</option></select
+            ><select id="pcView" aria-label="Visible copper">
+              <option>Both layers</option>
+              <option>F.Cu</option>
+              <option>B.Cu</option></select
             ><button id="pcRotate">Rotate 90°</button><button id="pcCad">Open in CAD</button
             ><button id="pcIno">Arduino .ino ↓</button><button id="pcBom">BOM CSV ↓</button>
           </div>
@@ -957,14 +998,30 @@ speed_kmh = v * 3.6</pre
           <div id="pcParts"></div>
           <canvas id="pcScope"></canvas>
           <div id="pcInfo"></div>
+          <button id="pcMeasure">Compare scope CSV</button
+          ><input id="scopeFile" type="file" hidden accept=".csv" />
+          <p id="scopeResult">Selected branch · time_s,voltage_v</p>
+          <details>
+            <summary>Microstrip estimate</summary>
+            <label
+              >Dielectric height · mm<input id="pcDielectric" type="number" step=".01" value=".2"
+            /></label>
+            <label
+              >Relative permittivity<input id="pcEr" type="number" step=".1" value="4.3"
+            /></label>
+            <p id="pcZ"></p>
+            <p>
+              Assumes a continuous reference plane and zero copper thickness. The routed return is
+              not a plane.
+            </p>
+          </details>
           <p>
             One cold-start cycle, slowed for inspection. Flow markers indicate direction. Select a
             branch to probe its voltage drop.
           </p>
           <h3>Board specification</h3>
           <p>
-            50.8 × 38.1 × 1.6 mm<br />Top routing · 0.32 mm<br />Plated drill · 1 mm<br />Grid ·
-            0.635 mm
+            50.8 × 38.1 × 1.6 mm<br />Copper · 0.32 mm<br />Plated drill · 1 mm<br />Grid · 0.635 mm
           </p>
           <p>
             Prototype only. Check component fit, polarity, ratings and manufacturing rules
@@ -973,8 +1030,9 @@ speed_kmh = v * 3.6</pre
         </aside>
       </div>
     </dialog>
-    <script src="hardware.js?v=26"></script>
-    <script src="pcb.js?v=26"></script>
+    <script src="hardware.js?v=27"></script>
+    <script src="scope.js?v=27"></script>
+    <script src="pcb.js?v=27"></script>
     <dialog id="studyPanel">
       <div class="pcLine"><b>Verification studies</b><button id="sClose">Close</button></div>
       <label
@@ -990,9 +1048,9 @@ speed_kmh = v * 3.6</pre
       <pre id="sResults"></pre>
       <button id="sFoam">OpenFOAM case ZIP ↓</button><button id="sCsv">Profile CSV ↓</button>
     </dialog>
-    <script src="foam.js?v=26"></script>
-    <script src="studies.js?v=26"></script>
-    <script src="study-panel.js?v=26"></script>
-    <script src="session.js?v=26"></script>
+    <script src="foam.js?v=27"></script>
+    <script src="studies.js?v=27"></script>
+    <script src="study-panel.js?v=27"></script>
+    <script src="session.js?v=27"></script>
   </body>
 </html>

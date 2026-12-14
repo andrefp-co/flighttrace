@@ -246,3 +246,10 @@
     padding-left: 0;
   }
 }
+#worldLab.cinema :is(#worldRail, #worldRead, #worldNotice, #worldTouches) {
+  display: none;
+}
+#wBackend {
+  font-size: 11px;
+  color: #9ab6cd;
+}

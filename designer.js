@@ -203,7 +203,7 @@ const Designer = (() => {
     bg.addColorStop(0, '#4a4a4a')
     bg.addColorStop(0.6, '#272727')
     bg.addColorStop(1, '#151515')
-    c.fillStyle = bg
+    c.fillStyle = '#fafbfd'
     c.fillRect(0, 0, w, h)
     const project = ([x, y, z]) => {
       x -= center[0]
@@ -224,17 +224,48 @@ const Designer = (() => {
     const floor = sketch ? 0 : center[2] - (tilt === Math.PI / 2 ? 0 : radius * 0.24)
     const R = Math.min(110, Math.ceil(range / spacing))
     for (let j = -R; j <= R; j++) {
-      c.strokeStyle = j === 0 ? '#ffffff36' : j % 5 ? '#ffffff0b' : '#ffffff19'
+      c.strokeStyle = j === 0 ? '#94aaca88' : sketch ? '#dfe6ec' : '#e9edf155'
       const x = j * spacing
       segment(project([x, -range, floor]), project([x, range, floor]))
       segment(project([-range, x, floor]), project([range, x, floor]))
     }
     $('scaleMark').textContent = 'GRID  ' + Number((spacing * 1000).toPrecision(4)) + ' mm'
+    if (planes.getAttribute('aria-pressed') === 'true') {
+      for (const [a, b, title] of [
+        [0, 1, 'Top'],
+        [0, 2, 'Front'],
+        [1, 2, 'Right'],
+      ]) {
+        c.beginPath()
+        for (const [i, j] of [
+          [-1, 1],
+          [-1, -1],
+          [1, -1],
+          [1, 1],
+        ]) {
+          const v = [0, 0, 0]
+          v[a] = i * radius * 0.54
+          v[b] = j * radius * 0.54
+          const pt = project(v)
+          c.lineTo(...pt)
+          if (i === -1 && j === 1) {
+            c.fillStyle = '#285eaa'
+            c.fillText(title, ...pt)
+          }
+        }
+        c.closePath()
+        c.strokeStyle = '#467fcbb0'
+        c.fillStyle = '#4a92ef0d'
+        c.fill()
+        c.stroke()
+      }
+    }
     const hidden = new Set(parts.flatMap((a, i) => (a.hidden ? [i] : [])))
     Airframe.draw(c, built.faces, cx, cy, scale, yaw, tilt, 0, 0, {
       cad: true,
       ortho: true,
-      shadow: true,
+      shadow: false,
+      drafting: true,
       hidden,
       selected: target ? -1 : selected,
       center,
@@ -246,7 +277,7 @@ const Designer = (() => {
           },
     })
     c.lineWidth = 1
-    c.strokeStyle = '#eee'
+    c.strokeStyle = '#15427c'
     c.fillStyle = '#fff'
     c.font = '11px monospace'
     if (target) {
@@ -278,6 +309,7 @@ const Designer = (() => {
         c.fillStyle = 'white'
         c.fillText(axes[j], u[0] - 3, u[1] + 4)
       }
+      c.strokeStyle = c.fillStyle = '#235ba9'
       if (tilt === Math.PI / 2 && yaw === 0) {
         const y = box.hi[1] + 26 / scale
         const l = project([box.lo[0], y, 0]),
@@ -295,27 +327,41 @@ const Designer = (() => {
         c.fillRect(t[0] - 3, t[1] - 3, 6, 6)
       }
       c.closePath()
-      c.fillStyle = '#ffffff29'
+      c.fillStyle = '#267ddb27'
       c.fill()
       c.stroke()
     }
     const anchor = [51, h - 51]
-    c.fillStyle = '#eee'
+    c.fillStyle = '#23303d'
     for (const [i, [x, y]] of [
       [ca, sa * se],
       [-sa, ca * se],
       [0, ce],
     ].entries()) {
       if (Math.hypot(x, y) < 0.15) continue
+      c.strokeStyle = c.fillStyle = ['#c63c29', '#24834c', '#3264bd'][i]
       segment(anchor, [51 + 24 * x, h - 51 - 24 * y])
       c.fillText(axes[i], 48 + 34 * x, h - 48 - 34 * y)
     }
     $('empty').hidden = !!parts.length || !!sketch
   }
+  $('partFilter').oninput = tree
+  const planes = $('planeToggle')
+  planes.onclick = () => {
+    planes.setAttribute('aria-pressed', planes.getAttribute('aria-pressed') !== 'true')
+    request()
+  }
+  ;[...$('viewCube').children].forEach(
+    (b, i) =>
+      (b.onclick = () => {
+        if (!sketch) camera(i + 1)
+      })
+  )
   function tree() {
     $('count').textContent = parts.length + (parts.length === 1 ? ' part' : ' parts')
     $('nodes').replaceChildren()
     for (const [i, a] of parts.entries()) {
+      if (!a.name.toLowerCase().includes($('partFilter').value.trim().toLowerCase())) continue
       const row = add($('nodes'), 'div')
       const b = add(row, 'button')
       add(b, 'small', String(i + 1).padStart(2, '0'))
@@ -439,6 +485,20 @@ const Designer = (() => {
         for (const [i, v] of A.bounds(built.faces).size.entries())
           add(pick, 'p', axes[i] + '   ' + (v * 1000).toFixed(1) + ' mm')
       return
+    }
+    if (a.recipe && ['Plate', 'Block', 'Hex', 'Cylinder', 'Taper'].includes(a.recipe.op)) {
+      const edit = add(pick, 'button', 'Edit ' + a.recipe.op + ' dimensions')
+      edit.id = 'rebuildPart'
+      edit.onclick = () => {
+        editing = a
+        $('ftOp').value = a.recipe.op
+        $('ftOp').disabled = true
+        featureFields()
+        for (const k of ['X', 'Y', 'H', 'Bore', 'Radius'])
+          if ($('ft' + k)) $('ft' + k).value = a.recipe[k]
+        $('ftMake').textContent = 'Rebuild part'
+        $('features').showModal()
+      }
     }
     const mate = add(add(pick, 'label', 'Follow translation'), 'select')
     mate.add(new Option('Free', ''))
@@ -680,7 +740,11 @@ const Designer = (() => {
     a.rot[2] *= -1
     refresh()
   }
+  let editing = null
   $('featuresOpen').onclick = () => {
+    editing = null
+    $('ftOp').disabled = false
+    $('ftMake').textContent = 'Create feature'
     featureFields()
     $('features').showModal()
   }
@@ -726,13 +790,18 @@ const Designer = (() => {
         'Align world bounding planes and lock the translation offset. Reapply after resizing or rotating.'
     } else {
       field(
-        op === 'Block' ? 'Width · mm' : op === 'Hex' ? 'Across corners · mm' : 'Base diameter · mm',
+        ['Block', 'Plate'].includes(op)
+          ? 'Width · mm'
+          : op === 'Hex'
+            ? 'Across corners · mm'
+            : 'Base diameter · mm',
         'X',
         50
       )
-      if (op === 'Block' || op === 'Taper')
-        field(op === 'Block' ? 'Depth · mm' : 'Top diameter · mm', 'Y', 30)
+      if (['Block', 'Plate', 'Taper'].includes(op))
+        field(['Block', 'Plate'].includes(op) ? 'Depth · mm' : 'Top diameter · mm', 'Y', 30)
       field('Height · mm', 'H', 12)
+      if (op === 'Plate') field('Corner radius · mm', 'Radius', 3)
       if (op !== 'Block') field('Through bore Ø · mm', 'Bore', 0)
       $('ftNote').textContent =
         'Creates a closed solid on XY at the origin. Choose a material in Properties.'
@@ -799,14 +868,18 @@ const Designer = (() => {
           h = num('H'),
           bore = $('ftBore') ? num('Bore') : 0
         if (op === 'Hex' && bore >= x * Math.cos(Math.PI / 6)) throw Error('Bore reaches the flats')
-        insert([
-          {
-            ...A.make(7),
-            name: op + ' ' + x + ' × ' + h + ' mm',
-            shape: Hardware.solid(op, x, y, h, bore),
-            role: 3,
-          },
-        ])
+        const r = $('ftRadius') ? num('Radius') : 0
+        const recipe = { op, X: x, Y: y, H: h, Bore: bore, Radius: r },
+          shape = Hardware.solid(op, x, y, h, bore, r)
+        if (editing) {
+          const list = parts.map((a) => (a === editing ? { ...a, shape, recipe } : a))
+          A.check(list)
+          Components.resolve(list)
+          remember()
+          parts = list
+          refresh(true)
+        } else
+          insert([{ ...A.make(7), name: op + ' ' + (parts.length + 1), recipe, shape, role: 3 }])
       }
       $('features').close()
     } catch (e) {
@@ -894,6 +967,64 @@ const Designer = (() => {
     } catch (e) {
       message(e.message)
     }
+  }
+  $('sheet').onclick = () => {
+    const items = built.components.filter((item, i) =>
+      selected >= 0 ? i === selected : !parts[i].hidden
+    )
+    const faces = items.flatMap((item) => item.mesh)
+    if (!faces.length) return message('Select a part or show the assembly first')
+    const canvas = document.createElement('canvas')
+    canvas.width = 2400
+    canvas.height = 1700
+    const ctx = canvas.getContext('2d'),
+      box = A.bounds(faces)
+    ctx.fillStyle = 'white'
+    ctx.fillRect(0, 0, 2400, 1700)
+    ctx.strokeStyle = '#26374b'
+    ctx.strokeRect(36, 36, 2328, 1628)
+    ctx.fillStyle = '#182b44'
+    ctx.font = 'bold 32px system-ui'
+    ctx.fillText(
+      'SWORT   /   ' + (selected >= 0 ? parts[selected].name : 'Visible assembly'),
+      78,
+      100
+    )
+    ctx.font = '23px monospace'
+    ctx.fillText('REFERENCE ONLY    /    WORLD BOUNDS IN MM    /    NOT TO SCALE', 78, 1620)
+    const sizes = box.size.map((v) => (v * 1000).toFixed(3))
+    for (const [i, [title, yaw, tilt, u, v]] of [
+      ['TOP', 0, Math.PI / 2, 0, 1],
+      ['ISOMETRIC', 2.53, 0.56, 0, 1],
+      ['FRONT', Math.PI, 0, 0, 2],
+      ['SIDE', Math.PI / 2, 0, 1, 2],
+    ].entries()) {
+      const x = 620 + 1160 * (i % 2),
+        y = 460 + 700 * Math.floor(i / 2)
+      const scale =
+        i === 1
+          ? 560 / Math.hypot(...box.size)
+          : Math.min(940 / box.size[u], 530 / box.size[v], 1e8)
+      Airframe.draw(ctx, faces, x, y, scale, yaw, tilt, 0, 0, {
+        cad: true,
+        drafting: true,
+        ortho: true,
+        center: box.center,
+        selected: -1,
+      })
+      ctx.fillText(
+        title + (i === 1 ? '' : '    ' + sizes[u] + ' × ' + sizes[v] + ' mm'),
+        x - 495,
+        y + 326
+      )
+    }
+    canvas.toBlob((blob) => {
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = 'reference-views.png'
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+    })
   }
   $('surface').onclick = () => downloadText('draft.obj', Airframe.obj(built.faces))
   $('send').onclick = () => {
@@ -1147,7 +1278,7 @@ const Designer = (() => {
     let worker, timer
     try {
       const buffer = await file.arrayBuffer()
-      worker = new Worker('step-worker.js?v=26')
+      worker = new Worker('step-worker.js?v=27')
       const meshes = await new Promise((resolve, reject) => {
         worker.onerror = () => reject(Error('STEP worker unavailable'))
         worker.onmessage = (e) =>

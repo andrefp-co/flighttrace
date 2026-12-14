@@ -110,7 +110,7 @@ const Aero = (() => {
   }
   function loads(p, s) {
     const { area, k, slope } = design(p),
-      rho = density(s.h),
+      rho = (p.densityAt ?? density)(s.h),
       q = 0.5 * rho * s.v * s.v
     const linear = 0.2 + slope * s.alpha * rad,
       excess = Math.max(0, linear - (p.geometry?.max ?? p.clmax))

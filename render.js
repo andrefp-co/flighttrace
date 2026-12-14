@@ -1,0 +1,305 @@
+'use strict'
+// WebGL2 overlay. Coordinates use metres in model space and kilometres for the cloud deck.
+const Renderer = (() => {
+  let device,
+    failed = false
+  const vertex = `#version 300 es
+layout(location=0) in vec3 p;
+layout(location=1) in vec3 n;
+layout(location=2) in vec2 material;
+uniform vec4 pose;
+uniform vec4 jet;
+uniform float time;
+uniform vec3 center;
+uniform vec3 scale;
+out vec3 normal,local,viewPos;
+flat out vec2 mat;
+mat2 spin(float t){return mat2(cos(t),sin(t),-sin(t),cos(t));}
+vec3 rotate(vec3 v){
+ v.xz=spin(-pose.z)*v.xz;
+ v.yz=spin(pose.w)*v.yz;
+ v.xy=spin(pose.x)*v.xy;
+ v.yz=spin(pose.y)*v.yz;
+ return v.xzy;
+}
+void main(){
+ local=p;mat=material;
+ vec3 norm=n;
+ if(jet.w>0.&&material.x==jet.w){
+   mat2 rot=spin(time*30.);
+   local.xz=rot*(local.xz-vec2(0.,1.12946))+vec2(0.,1.12946);
+   norm.xz=rot*norm.xz;
+ }
+ normal=rotate(norm);
+ vec3 pos=rotate(local-center)*scale.z;
+ float depth=1.+pos.z*.46;
+ viewPos=pos+vec3(0,0,1./.46);
+ gl_Position=vec4(pos.xy*scale.xy-vec2(0,.04)*depth,pos.z*.73,depth);
+}`
+  const surface = `#version 300 es
+precision highp float;
+in vec3 normal,local,viewPos;
+flat in vec2 mat;
+uniform vec4 light;
+uniform vec4 jet;
+uniform float time;
+uniform sampler2D mark;
+out vec4 frag;
+float panel(float x){float a=max(.0001,fwidth(x));return 1.-smoothstep(0.,a,abs(fract(x+.5)-.5));}
+void main(){
+ vec3 N=normalize(normal),V=normalize(viewPos);
+ if(dot(N,V)>0.)N=-N;
+ vec3 L=normalize(light.xyz),R=reflect(V,N);
+ float dusk=light.w,night=max(0.,dusk-1.);
+ float id=mat.x,tone=mat.y;
+ float x=abs(local.x),y=jet.x*.5-local.y,z=local.z;
+ vec3 paint=vec3(max(tone,0.)/255.);
+ float gloss=.32,shine=0.,ao=1.;
+ if(jet.w>0.&&id==0.){
+ float d=abs(z-1.16+.065*local.y);
+ paint=mix(vec3(.024,.094,.19),vec3(.93,.945,.96),smoothstep(.082,.09,d));
+ if(abs(d-.125)<.011) paint=vec3(.55,.36,.12);
+ }
+ if(jet.x>1.){
+ if(id==0.){
+ float stripe=z-.0025*pow(max(0.,y-jet.x*.53),2.);
+ float radius=length(vec2(local.x,z-5.34));
+ float mask=smoothstep(2.15,2.55,radius);
+ if(stripe<4.55)paint=mix(paint,vec3(.065,.093,.136),mask);
+ if(abs(stripe-4.74)<.052) paint=vec3(.25,.43,.54);
+ if(y>6.&&y<jet.x-12.){
+ paint*=1.-.07*panel(y/3.2);
+ float door=min(abs(y-9.8),min(abs(y-jet.y-.6),abs(y-jet.x+19.)));
+ vec2 box=abs(vec2(door,z-5.38))-vec2(.4,.91);
+ float trim=length(max(box,0.))+min(max(box.x,box.y),0.)-.105;
+ paint*=.54+.46*smoothstep(.012,.045+fwidth(trim),abs(trim));
+ }
+ vec2 uv=vec2((y-10.9)/8.,(z-6.18)/1.42);
+ if(local.x>0.)uv.x=1.-uv.x;
+ if(all(greaterThan(uv,vec2(0)))&&all(lessThan(uv,vec2(1))))paint=mix(paint,vec3(.045,.07,.11),texture(mark,uv).a);
+ ao*=1.-.38*exp(-abs(z-4.)*1.4)*smoothstep(0.,1.,y-jet.y)*smoothstep(0.,2.,jet.y+15.-y);
+ }
+ if(id==1.||id==2.||id==9.){paint=vec3(.018,.052,.09);gloss=.92;shine=.07+.7*night;}
+ if(id==3.||id==10.||id==4.||id==11.){
+ float u=y-jet.y-.66*x;
+ float seam=panel(x/3.4)*.13+panel(u/1.7)*.075;
+ paint*=1.-seam;
+ if(x>27.)paint=mix(paint,vec3(.06,.12,.18),smoothstep(27.,27.1,x));
+ ao*=1.-.34*exp(-abs(x-2.9));
+ }
+ if(id==6.||id==13.){
+ float s=y-jet.y;
+ paint=s<.34?vec3(.58,.62,.68):vec3(.095,.165,.25);
+ if(s<.34)gloss=.96;
+ paint*=1.-.38*panel((s-.33)/2.06);
+ }
+ if(id==7.||id==14.){
+ float a=atan(z-2.87,x-jet.z);
+ paint=vec3(.065+.046*sin(18.*a+time*19.+length(vec2(z-2.87,x-jet.z))*4.));
+ }
+ if(id==16.){
+ float s=y-jet.x+.62*z;
+ paint=vec3(.04,.085,.145);
+ if(abs(s-3.5)<.38||abs(s-4.53)<.16)paint=vec3(.78,.88,.93);
+ if(abs(s-5.)<.09)paint=vec3(.38,.68,.81);
+ }
+ }else if(tone<0.){paint=vec3(.03,.07,.13);gloss=.95;}
+ float fres=pow(1.-max(0.,-dot(N,V)),4.);
+ float ndl=max(0.,dot(N,L));
+ vec3 sky=mix(vec3(.48,.67,.91),vec3(1.,.59,.36),min(1.,dusk));
+ vec3 sun=mix(vec3(1.,.965,.89),vec3(1.,.65,.36),min(1.,dusk));
+ vec3 env=mix(vec3(.17,.21,.25),sky,smoothstep(-.12,.22,R.y));
+ float spec=pow(max(0.,dot(R,L)),mix(26.,190.,gloss));
+ vec3 color=paint*(vec3(.43,.47,.54)+.18*N.y+sun*ndl*.76)*ao;
+ color+=env*(.09+.34*fres)*gloss+sun*spec*gloss*1.3+vec3(.095,.105,.118)*fres;
+ color*=mix(vec3(1.),vec3(.16,.25,.41),night);
+ color+=shine*vec3(1.,.79,.48)*(.85+.15*sin(y*37.));
+ frag=vec4(color,1.);
+}`
+  const quad = `#version 300 es
+void main(){gl_Position=vec4(vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.,0.,1.);}`
+  const clouds = `#version 300 es
+precision highp float;
+uniform sampler2D rnd;
+uniform vec4 cam,weather,sky;
+out vec4 frag;
+float field(vec2 p){
+ return .51*texture(rnd,p).r+.245*texture(rnd,p*2.19).r+.135*texture(rnd,p*5.12).r+.073*texture(rnd,p*12.7).r+.037*texture(rnd,p*33.).r;
+}
+void main(){
+ vec2 uv=(gl_FragCoord.xy-vec2(cam.x*.5,cam.y*.57-cam.x*.84*cam.z))/(.84*cam.x);
+ vec2 dir=mat2(cos(cam.w),-sin(cam.w),sin(cam.w),cos(cam.w))*vec2(uv.x,1.);
+ float delta=weather.z-3.1;
+ if(abs(delta)<.01||uv.y*delta>=0.)discard;
+ float d=-delta/uv.y;
+ if(d>190.)discard;
+ float alpha=0.,lum=0.;
+ float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+ for(int j=0;j<20;j++){
+ float f=(float(j)+jitter)/20.;
+ float z=(.5-f)*min(2.85,abs(delta)*1.8)*sign(delta);
+ vec2 p=(weather.xy+dir*((z-delta)/uv.y))/930.;
+ float bulk=field(p);
+ float detail=field(p*4.7+vec2(.003*z,.002*z));
+ float density=bulk*.82+detail*.18-weather.w+.07-.31*pow(abs(f-.5)*2.,2.);
+ if(density<=0.)continue;
+ float shade=clamp(.93-f*.97+2.9*(bulk-field(p+vec2(-.00064,.00046)))+.38*(detail-.5),.04,1.);
+ float a=(1.-alpha)*min(.96,density*3.4);
+ alpha+=a;lum+=a*shade;
+ if(alpha>.985)break;
+ }
+ if(alpha<.001)discard;
+ vec3 tint=mix(vec3(.32,.42,.56),vec3(1.,.993,.976),lum/alpha);
+ tint=mix(tint,mix(vec3(.32,.32,.43),vec3(1.,.81,.61),lum/alpha),sky.x);
+ tint*=1.-sky.y*.75;
+ float haze=smoothstep(24.,165.,d);
+ frag=vec4(mix(tint,vec3(.8,.865,.94)*(1.-sky.y*.77),haze*.44),alpha*(1.-haze)*smoothstep(.02,.8,abs(delta)));
+}`
+  function init() {
+    const canvas = document.createElement('canvas'),
+      gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: false })
+    if (!gl) throw Error('WebGL2 unavailable')
+    function program(vs, fs) {
+      const p = gl.createProgram()
+      for (const [type, src] of [
+        [gl.VERTEX_SHADER, vs],
+        [gl.FRAGMENT_SHADER, fs],
+      ]) {
+        const s = gl.createShader(type)
+        gl.shaderSource(s, src)
+        gl.compileShader(s)
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(s))
+        gl.attachShader(p, s)
+        gl.deleteShader(s)
+      }
+      gl.linkProgram(p)
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p))
+      return p
+    }
+    const plane = program(vertex, surface),
+      deck = program(quad, clouds)
+    const buf = gl.createBuffer(),
+      noise = gl.createTexture(),
+      logo = gl.createTexture()
+    let seed = 52
+    const bytes = Uint8Array.from(
+      { length: 65536 },
+      () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) >>> 24
+    )
+    gl.bindTexture(gl.TEXTURE_2D, noise)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 256, 256, 0, gl.RED, gl.UNSIGNED_BYTE, bytes)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+    const text = document.createElement('canvas')
+    text.width = 512
+    text.height = 96
+    const ctx = text.getContext('2d')
+    ctx.font = 'italic 900 102px Arial'
+    ctx.fillText('S W O R T', 2, 85, 500)
+    gl.bindTexture(gl.TEXTURE_2D, logo)
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, text)
+    gl.generateMipmap(gl.TEXTURE_2D)
+    let last, count
+    function mesh(g) {
+      if (last === g) return
+      const data = [],
+        normals = new Map()
+      for (const f of g.faces)
+        for (const v of new Set(f.v)) {
+          if (!normals.has(v)) normals.set(v, [])
+          normals.get(v).push(f.n[0])
+        }
+      for (const f of g.faces)
+        for (const i of f.v[2] === f.v[3] ? [0, 1, 2] : [0, 1, 2, 0, 2, 3]) {
+          const p = f.v[i],
+            n = f.n[i],
+            sum = n.slice()
+          for (const m of normals.get(p))
+            if (m[0] * n[0] + m[1] * n[1] + m[2] * n[2] > 0.73)
+              for (let j = 0; j < 3; j++) sum[j] += m[j]
+          const len = Math.hypot(...sum) || 1
+          data.push(...p, ...sum.map((v) => v / len), f.id, f.color)
+        }
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf)
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW)
+      for (let i = 0; i < 3; i++) {
+        gl.enableVertexAttribArray(i)
+        gl.vertexAttribPointer(i, i === 2 ? 2 : 3, gl.FLOAT, false, 32, 12 * i)
+      }
+      last = g
+      count = data.length / 8
+    }
+    return function (ctx, w, h, g, s, az, el, lighting, cover, zoom, full) {
+      if (gl.isContextLost()) throw Error('Graphics context lost')
+      const ratio = full ? 1 : Math.min(2, window.devicePixelRatio || 1, 1920 / w)
+      const W = Math.round(w * ratio),
+        H = Math.round(h * ratio)
+      if (canvas.width !== W || canvas.height !== H) {
+        canvas.width = W
+        canvas.height = H
+      }
+      gl.viewport(0, 0, W, H)
+      gl.clearColor(0, 0, 0, 0)
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+      const angle = (s.heading * Math.PI) / 180 + az,
+        dusk = lighting === 'Dusk',
+        night = lighting === 'Night'
+      mesh(g)
+      if (cover) {
+        gl.disable(gl.DEPTH_TEST)
+        gl.useProgram(deck)
+        gl.bindTexture(gl.TEXTURE_2D, noise)
+        gl.uniform4f(gl.getUniformLocation(deck, 'cam'), W, H, -el * 0.49, angle)
+        gl.uniform4f(
+          gl.getUniformLocation(deck, 'weather'),
+          s.lon * 111.195 * Math.cos((s.lat * Math.PI) / 180) + s.time * 0.012,
+          s.lat * 111.195,
+          s.alt / 1000,
+          cover
+        )
+        gl.uniform4f(gl.getUniformLocation(deck, 'sky'), +dusk, +night, 0, 0)
+        gl.drawArrays(gl.TRIANGLES, 0, 3)
+      }
+      gl.enable(gl.DEPTH_TEST)
+      gl.useProgram(plane)
+      gl.bindTexture(gl.TEXTURE_2D, logo)
+      const u = (k) => gl.getUniformLocation(plane, k),
+        a = 5.28 - angle
+      gl.uniform4f(
+        u('pose'),
+        az,
+        el,
+        (s.bank * Math.PI) / 180,
+        ((s.path + (s.alpha || 0)) * Math.PI) / 180
+      )
+      gl.uniform4f(u('light'), Math.sin(a), dusk ? 0.29 : 0.87, Math.cos(a), night ? 2 : +dusk)
+      gl.uniform3fv(u('center'), g.center)
+      const scale = Math.min(W * 0.74, H * 0.88) * zoom
+      gl.uniform3f(u('scale'), (2 * scale) / W, (2 * scale) / H, 1 / Math.max(...g.size))
+      const m = Fleet.models[g.vehicle]
+      gl.uniform4f(
+        u('jet'),
+        m?.kind === 'transport' ? m.length : 0,
+        m?.intake || 0,
+        m?.engineOffset || 0,
+        g.propId || 0
+      )
+      gl.uniform1f(u('time'), s.time)
+      gl.drawArrays(gl.TRIANGLES, 0, count)
+      ctx.drawImage(canvas, 0, 0, w, h)
+    }
+  }
+  function draw(...args) {
+    if (failed) return false
+    try {
+      device ??= init()
+      device(...args)
+      return true
+    } catch (e) {
+      failed = true
+      console.warn('Using CPU rendering', e)
+      return false
+    }
+  }
+  return { draw }
+})()

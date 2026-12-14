@@ -5,7 +5,7 @@ const Hardware = (() => {
   const grid = 0.635,
     W = 80,
     H = 60
-  function solid(kind, x, y, h, bore = 0) {
+  function solid(kind, x, y, h, bore = 0, radius = 0) {
     if (
       ![x, y, h, bore].every(Number.isFinite) ||
       Math.min(x, y, h) < 0.01 ||
@@ -14,16 +14,60 @@ const Hardware = (() => {
       bore >= Math.min(x, y)
     )
       throw Error('Check dimensions and bore in mm')
+    if (
+      kind === 'Plate' &&
+      (!Number.isFinite(radius) || radius < 0 || 2 * radius >= Math.min(x, y))
+    )
+      throw Error('Corner radius must be less than half the shorter side')
     const points = [],
       index = [],
-      n = kind === 'Block' ? 4 : kind === 'Hex' ? 6 : 72
+      n = kind === 'Plate' ? (radius ? 128 : 96) : kind === 'Block' ? 4 : kind === 'Hex' ? 6 : 72
     function vertex(...v) {
       points.push(...v.map((t) => t / 1000))
       return points.length / 3 - 1
     }
-    function ring(d, z) {
+    function ring(d, z, inner = false) {
       return Array.from({ length: n }, (_, i) => {
         const t = (i * Math.PI * 2) / n
+        if (kind === 'Plate') {
+          // Same ray for each wall and bore point. Include the tangencies explicitly.
+          const count = n / 4,
+            q = Math.floor(i / count),
+            u = i % count
+          const a = x / 2,
+            b = y / 2,
+            r = radius
+          const low = Math.atan2(b - r, a),
+            high = Math.atan2(b, a - r)
+          const k = q % 2 ? count - u : u
+          const phi = !r
+            ? k <= 12
+              ? (low * k) / 12
+              : low + ((Math.PI / 2 - low) * (k - 12)) / 12
+            : k <= 12
+              ? (low * k) / 12
+              : k <= 20
+                ? low + ((high - low) * (k - 12)) / 8
+                : high + ((Math.PI / 2 - high) * (k - 20)) / 12
+          const c = Math.cos(phi),
+            s = Math.sin(phi)
+          const proj = (a - r) * c + (b - r) * s,
+            perp = (a - r) * s - (b - r) * c
+          const distance = inner
+            ? d / 2
+            : !r
+              ? Math.min(a / c, b / s)
+              : k <= 12
+                ? a / c
+                : k >= 20
+                  ? b / s
+                  : proj + Math.sqrt(Math.max(0, r * r - perp * perp))
+          return vertex(
+            (q === 0 || q === 3 ? 1 : -1) * distance * c,
+            (q < 2 ? 1 : -1) * distance * s,
+            z
+          )
+        }
         return kind === 'Block'
           ? vertex(((i === 0 || i === 3 ? -1 : 1) * x) / 2, ((i < 2 ? -1 : 1) * y) / 2, z)
           : vertex((d * Math.cos(t)) / 2, (d * Math.sin(t)) / 2, z)
@@ -39,8 +83,8 @@ const Hardware = (() => {
       high = ring(kind === 'Taper' ? y : x, h)
     link(low, high)
     if (bore && kind !== 'Block') {
-      const top = ring(bore, h),
-        bottom = ring(bore, 0)
+      const top = ring(bore, h, true),
+        bottom = ring(bore, 0, true)
       link(high, top)
       link(top, bottom)
       link(bottom, low)
@@ -132,9 +176,9 @@ const Hardware = (() => {
       '}',
       '',
     ].join('\n')
-    return { devices, rows, deck, sketch, cfg, ...route(devices) }
+    return { devices, rows, deck, sketch, cfg, ...route(devices, p.returnLayer) }
   }
-  function route(devices) {
+  function route(devices, returnLayer) {
     const errors = [],
       tracks = [],
       pads = devices.flatMap((d) => d.pads)
@@ -155,6 +199,7 @@ const Hardware = (() => {
     })
     if (errors.length) return { errors, tracks, pads }
     for (const net of new Set(pads.map((a) => a[2]))) {
+      const layer = returnLayer === 'B.Cu' && net === '0' ? 'B.Cu' : 'F.Cu'
       const group = pads.filter((a) => a[2] === net)
       if (group.length < 2) errors.push('Unconnected ' + net)
       const id = ([x, y]) => y * W + x,
@@ -164,7 +209,8 @@ const Hardware = (() => {
         if (net !== n)
           for (let u = -2; u <= 2; u++)
             for (let v = -2; v <= 2; v++) if (u * u + v * v <= 4) blocked.add(id([x + u, y + v]))
-      for (const t of tracks) for (const a of t.path) blocked.add(id(a))
+      for (const t of tracks)
+        if (t.layer === layer && t.net !== net) for (const a of t.path) blocked.add(id(a))
       for (let j = 1; j < group.length; j++) {
         const start = id(group[j - 1]),
           end = id(group[j]),
@@ -185,10 +231,83 @@ const Hardware = (() => {
         }
         const path = []
         for (let i = end; i !== null; i = prev.get(i)) path.push(xy(i))
-        tracks.push({ net, path })
+        tracks.push({ net, path, layer })
       }
     }
     return { tracks, pads, errors }
+  }
+  // Embedded footprints retain the generated pad centers. KiCad Y points down.
+  function kicad(devices, tracks) {
+    const names = [...new Set(devices.flatMap((d) => [d.a, d.b]))]
+    const net = (n) => names.indexOf(n) + 1
+    const mm = (t) => Number((t * grid).toFixed(5))
+    const pt = ([x, y]) => mm(x) + ' ' + mm(H - y)
+    const lines = [
+      '(kicad_pcb (version 20221018) (generator flighttrace)',
+      '(general (thickness 1.6)) (paper "A4")',
+      '(layers (0 "F.Cu" signal) (31 "B.Cu" signal) (36 "B.SilkS" user "b.silkscreen") (37 "F.SilkS" user "f.silkscreen") (38 "B.Mask" user) (39 "F.Mask" user) (44 "Edge.Cuts" user))',
+      '(setup (pad_to_mask_clearance 0.07))',
+      '(net 0 "")',
+      ...names.map((n) => '(net ' + net(n) + ' "' + n + '")'),
+      '(gr_rect (start 0 0) (end 50.8 38.1) (stroke (width 0.1) (type default)) (fill none) (layer "Edge.Cuts"))',
+    ]
+    for (const d of devices) {
+      lines.push(
+        '(footprint "SWORT_THT_' +
+          d.pitch +
+          '" (layer "F.Cu") (at ' +
+          pt(d.pads[0]) +
+          ' ' +
+          d.r * 90 +
+          ') (attr through_hole)',
+        '(fp_text reference "' +
+          d.ref +
+          '" (at ' +
+          mm(d.pitch / 2) +
+          ' -1.8 ' +
+          d.r * 90 +
+          ') (layer "F.SilkS") (effects (font (size 0.8 0.8) (thickness 0.12))))',
+        '(fp_text value "' +
+          d.v +
+          ' ' +
+          d.unit +
+          '" (at 0 2) (layer "F.Fab") hide (effects (font (size 1 1) (thickness 0.15))))'
+      )
+      for (const [idx, n] of [d.a, d.b].entries())
+        lines.push(
+          '(pad "' +
+            (idx + 1) +
+            '" thru_hole circle (at ' +
+            mm(d.pitch * idx) +
+            ' 0) (size 1.8 1.8) (drill 1) (layers "*.Cu" "*.Mask") (net ' +
+            net(n) +
+            ' "' +
+            n +
+            '"))'
+        )
+      lines.push(')')
+    }
+    for (const t of tracks) {
+      let a = t.path[0]
+      for (let j = 1; j < t.path.length; j++) {
+        const b = t.path[j],
+          c = t.path[j + 1]
+        if (c && (c[0] === a[0] || c[1] === a[1])) continue
+        lines.push(
+          '(segment (start ' +
+            pt(a) +
+            ') (end ' +
+            pt(b) +
+            ') (width 0.32) (layer "' +
+            t.layer +
+            '") (net ' +
+            net(t.net) +
+            '))'
+        )
+        a = b
+      }
+    }
+    return lines.concat(')', '').join('\n')
   }
   function files(p) {
     const { devices, tracks, pads, errors, deck, sketch } = compile(p)
@@ -236,11 +355,23 @@ const Hardware = (() => {
       ),
     ].join('\n')
     return {
+      'board.kicad_pcb': kicad(devices, tracks),
       'board-F_Cu.gbr': layer(
         [1.8, 0.32],
-        [...flashes, 'D11*', ...tracks.flatMap((t) => line(t.path))]
+        [
+          ...flashes,
+          'D11*',
+          ...tracks.filter((t) => t.layer === 'F.Cu').flatMap((t) => line(t.path)),
+        ]
       ),
-      'board-B_Cu.gbr': layer([1.8], flashes),
+      'board-B_Cu.gbr': layer(
+        [1.8, 0.32],
+        [
+          ...flashes,
+          'D11*',
+          ...tracks.filter((t) => t.layer === 'B.Cu').flatMap((t) => line(t.path)),
+        ]
+      ),
       'board-F_Mask.gbr': layer([1.94], flashes),
       'board-B_Mask.gbr': layer([1.94], flashes),
       'board-Edge_Cuts.gbr': layer(
@@ -360,7 +491,7 @@ const Hardware = (() => {
         pos: [((x - 40) * grid) / 1000, ((y - 30) * grid) / 1000, z / 1000],
       })
     }
-    for (const { path } of board.tracks) {
+    for (const { path, layer } of board.tracks) {
       let start = path[0]
       for (let i = 1; i < path.length; i++) {
         const [x, y] = path[i]
@@ -375,7 +506,7 @@ const Hardware = (() => {
           Math.abs(y - start[1]) * grid + 0.32,
           (x + start[0]) / 2,
           (y + start[1]) / 2,
-          1.602
+          layer === 'B.Cu' ? -0.036 : 1.602
         )
         start = path[i]
       }

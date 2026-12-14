@@ -1,0 +1,247 @@
+:root {
+  --accent: #6faeff;
+  --soft: #b4bfcd;
+}
+body,
+button,
+select,
+input {
+  font-family: Inter, 'Segoe UI', Arial, sans-serif;
+}
+body header {
+  background: #0c1015;
+  border-color: #303944;
+}
+header nav.suite :is(button, a) {
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+header nav.suite [aria-pressed='true'] {
+  border-color: var(--accent);
+  color: white;
+}
+body .project,
+.worldTop,
+#pcb .pcTop {
+  background: #151a21;
+  border-color: #333c49;
+}
+#worldLab #worldRail,
+#pcb aside {
+  background: #14191f;
+}
+#worldLab select,
+#worldLab input,
+#pcb input,
+#pcb select {
+  background: #0c1016;
+  border: 1px solid #343e4b;
+  color: #edf3f8;
+}
+#worldLab :is(button, select):hover,
+#pcb button:hover {
+  border-color: #7798bb;
+}
+#worldLab #worldPause,
+#pcTabs [aria-pressed='true'] {
+  background: #eaf2ff;
+  color: #152239;
+  border-color: #fff;
+}
+#designer {
+  --edge: #d5dbe2;
+  --bar: white;
+  background: #fcfdff;
+  color: #25364a;
+}
+#designer :is(.cadrail, #ribbon, #camera, #drawTools, #editActions) {
+  background: #fff;
+  color: #26364a;
+  border-color: #d6dee6;
+  box-shadow: none;
+}
+#designer .cadrail {
+  border-inline: 1px solid #d7dde5;
+  padding-inline: 12px;
+}
+#designer #ribbon {
+  height: auto;
+  min-height: 46px;
+  padding: 6px 10px;
+  gap: 3px;
+  scrollbar-width: thin;
+  flex-wrap: wrap;
+}
+#designer :is(button, select, input),
+#designer #ribbon button:not(.white) {
+  color: #273749;
+  background: #fff;
+  border: 1px solid #d6dee7;
+  box-shadow: none;
+}
+#designer
+  :is(
+    .cadhead,
+    .cadhead output,
+    .cadhead span,
+    #nodes small,
+    #nodes span,
+    #nodes button,
+    #conditions label,
+    #properties p,
+    #properties label,
+    #properties h3,
+    summary,
+    #empty
+  ) {
+  color: #394e63;
+}
+#designer #nodes button {
+  border: 0;
+  height: 28px;
+  min-width: 0;
+}
+#designer #nodes button:first-child:before {
+  content: '';
+  width: 9px;
+  height: 10px;
+  flex-shrink: 0;
+  transform: skewY(-22deg);
+  background: #ebeff5;
+  border: 1px solid #8194a6;
+  box-shadow: 3px 2px #abb7c3;
+}
+#designer #nodes button[aria-pressed='true'],
+#designer button:hover,
+#designer #ribbon button[aria-pressed='true'],
+#designer #ribbon button:hover {
+  background: #e1eeff;
+  color: #1355a3;
+}
+#designer #ribbon button.white,
+#designer #rebuildPart {
+  background: #155eba;
+  color: white;
+  border-color: #155eba;
+}
+#designer #rebuildPart {
+  width: 100%;
+  margin: 10px 0;
+}
+#designer .cadhead {
+  font: 600 12px system-ui;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+#designer #partFilter {
+  width: 100%;
+  height: 31px;
+  padding: 7px;
+  margin-bottom: 10px;
+}
+#designer #camera {
+  padding: 3px;
+  border: 1px solid #d2dbe6;
+  box-shadow: 0 2px 8px #294d6e14;
+  top: 12px;
+}
+#designer #camera button,
+#designer #ribbon button:not(.white) {
+  border-color: transparent;
+}
+#designer #scaleMark {
+  color: #465978;
+  background: #ffffffc9;
+}
+#viewCube {
+  position: absolute;
+  right: 30px;
+  top: 55px;
+  width: 80px;
+  height: 75px;
+}
+#designer #viewCube button {
+  position: absolute;
+  transform-origin: 0 0;
+  border-radius: 0;
+  width: 40px;
+  height: 40px;
+  font-size: 10px;
+  padding: 0;
+  transform: skewY(25deg);
+  border: 1px solid #a4b4c5;
+  background: #edf2f7;
+}
+#designer #viewCube button:first-child {
+  transform: matrix(1, -0.466, 1, 0.466, 0, 0);
+  background: white;
+}
+#designer #viewCube button:last-child {
+  transform: skewY(-25deg);
+  left: 40px;
+  top: 18.65px;
+  background: #dce4ee;
+}
+#designer #viewCube button:hover {
+  background: #badbff;
+}
+#designer #ribbon i {
+  border-color: #d8dfe6;
+}
+#designer .board {
+  height: calc(100dvh - 274px);
+}
+#designer #nodes {
+  max-height: 39vh;
+}
+#designer #viewport {
+  background: #fafbfd;
+}
+@media (max-width: 920px) {
+  #designer .board {
+    height: auto;
+  }
+  #viewCube {
+    display: none;
+  }
+  #designer #ribbon {
+    flex-wrap: nowrap;
+    overflow: auto;
+  }
+  #designer #camera {
+    max-width: 98%;
+    overflow: auto;
+  }
+}
+@media (min-width: 921px) {
+  #designer #ribbon button,
+  #designer #ribbon select {
+    padding-inline: 6px;
+  }
+  #designer #ribbon {
+    gap: 2px;
+  }
+  #designer #ribbon button#redoCAD,
+  #designer #ribbon button#undoCAD {
+    font-size: 16px;
+  }
+}
+#pcb #pcLayer,
+#pcb #pcView {
+  max-width: 124px;
+}
+#pcStage {
+  background: #0d1117;
+}
+#pcState {
+  border-top: 1px solid #323b46;
+  font:
+    12px ui-monospace,
+    monospace;
+}
+#pcMain .pcLine {
+  background: #161b23;
+}
+#pcb #pcTop {
+  background: #141920;
+}
