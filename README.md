@@ -25,6 +25,10 @@
 
 **Build a mechanism, simulate the circuit that drives it and analyze the results in one browser project.** FlightTrace also includes a flight simulator, aircraft editor, electrical bus model and log analysis tools. There is nothing to install and no account.
 
+## From a schematic to a board
+
+[Open PCB](https://andrefp-co.github.io/flighttrace/#pcb) to wire a pulse circuit, inspect branch current, place through-hole parts and export the Gerbers, drill file, BOM, SPICE deck and Arduino sketch together. Use [CAD](https://andrefp-co.github.io/flighttrace/#cad) for dimensioned parts, beam FEA and a channel-flow OpenFOAM case. [Scope, checks and limitations](docs/HARDWARE.md).
+
 ## Explore an aircraft at full scale
 
 [Open the fleet](https://andrefp-co.github.io/flighttrace/#fleet) to edit a 787 reference assembly, estimate laminate skin mass or export STL. [Open World](https://andrefp-co.github.io/flighttrace/#world) to fly a prescribed path over global relief, vary the atmosphere and send a run to Log analysis. World is a kinematic study. For force-based light aircraft experiments use Flight. See [data sources and limits](docs/STUDIO.md#aircraft-references-and-world).
@@ -183,6 +187,6 @@ The first lists the commands. The second reruns the bus margin study above and r
 
 The studio autosaves one project in browser storage on this site. Select **Saved locally** to clear it and pause saving. Export JSON before clearing site data or changing devices. Imported recordings stay in memory. Sending a simulated run to the analyzer keeps its telemetry in that tab’s session storage.
 
-No analytics or log uploads. Requesting station weather sends the station identifier and your IP address to api.weather.gov. On a cache miss, STEP import tries a local kernel and may download pinned JavaScript and WebAssembly from jsDelivr or unpkg. Both files are hash-checked. STEP files stay local. Enabling Streets requests tiles from OpenStreetMap and reveals the approximate viewing area and your IP address. See [offline STEP setup](docs/STUDIO.md#step-interchange).
+No analytics or log uploads. Optional Blue Marble imagery requests visible tiles from NASA GIBS, revealing your approximate viewing region and IP. Peer review shares connection details and explicitly sent board revisions with your peer. Requesting station weather sends the station identifier and your IP address to api.weather.gov. On a cache miss, STEP import tries a local kernel and may download pinned JavaScript and WebAssembly from jsDelivr or unpkg. Both files are hash-checked. STEP files stay local. Enabling Streets requests tiles from OpenStreetMap and reveals the approximate viewing area and your IP address. See [offline STEP setup](docs/STUDIO.md#step-interchange).
 
 [MIT](LICENSE) covers original FlightTrace code. Third-party materials retain their own terms. See the [PX4 sample notice](PX4-LICENSE.md), [terrain credits](docs/STUDIO.md#teton-aerial-layer-and-4k-output) and [research data sources](docs/PAPER.md). Simulation and research use only.

@@ -9,30 +9,31 @@
     />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; connect-src https://api.weather.gov; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
+      content="default-src 'self'; connect-src https://api.weather.gov https://gibs.earthdata.nasa.gov; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
     />
     <title>SWORT FlightTrace | Engineering studio</title>
-    <link rel="icon" href="favicon.svg?v=25" />
-    <link rel="stylesheet" href="studio.css?v=25" />
-    <link rel="stylesheet" href="designer.css?v=25" />
-    <link rel="stylesheet" href="bench.css?v=25" />
-    <link rel="stylesheet" href="suite.css?v=25" />
-    <link rel="stylesheet" href="shell.css?v=25" />
-    <link rel="stylesheet" href="review.css?v=25" />
-    <link rel="stylesheet" href="systems.css?v=25" />
-    <link rel="stylesheet" href="world.css?v=25" />
+    <link rel="icon" href="favicon.svg?v=26" />
+    <link rel="stylesheet" href="studio.css?v=26" />
+    <link rel="stylesheet" href="designer.css?v=26" />
+    <link rel="stylesheet" href="bench.css?v=26" />
+    <link rel="stylesheet" href="suite.css?v=26" />
+    <link rel="stylesheet" href="shell.css?v=26" />
+    <link rel="stylesheet" href="review.css?v=26" />
+    <link rel="stylesheet" href="systems.css?v=26" />
+    <link rel="stylesheet" href="world.css?v=26" />
+    <link rel="stylesheet" href="pcb.css?v=26" />
   </head>
   <body>
     <output id="chartTip" hidden></output>
     <header>
-      <a class="logo" href="./"><img src="favicon.svg?v=25" width="33" alt="" />SWORT</a
+      <a class="logo" href="./"><img src="favicon.svg?v=26" width="33" alt="" />SWORT</a
       ><span class="product">FlightTrace</span>
       <nav class="suite">
         <button id="modelTab">CAD</button><button id="worldOpen">World</button
         ><button id="flyTab" aria-pressed="true">Flight</button
-        ><button id="powerTab">Electrical</button><button id="labTab">Bench</button
-        ><button id="codeTab">Code</button><a href="analyzer.html">Log analysis</a
-        ><a href="research.html">Research</a>
+        ><button id="powerTab">Electrical</button><button id="pcOpen">PCB</button
+        ><button id="labTab">Bench</button><button id="codeTab">Code</button
+        ><a href="analyzer.html">Log analysis</a><a href="research.html">Research</a>
       </nav>
       <div class="right">
         <button id="help" title="Guide and keyboard shortcuts (?)">?</button
@@ -252,7 +253,9 @@ speed_kmh = v * 3.6</pre
     </div>
     <div id="designer" hidden>
       <div id="ribbon">
-        <button id="fleetOpen">Aircraft</button><button id="blank">＋ New</button
+        <button id="studiesOpen">FEA / Flow</button
+        ><button id="featuresOpen" class="white">Features</button
+        ><button id="fleetOpen">Aircraft</button><button id="blank">＋ New</button
         ><button id="factory">Touring</button><button id="fromFlight">From flight</button>
         <button id="stepIn">Import STEP</button
         ><input type="file" hidden id="stepFile" accept=".stp,.step" /><button id="sketch">
@@ -319,7 +322,8 @@ speed_kmh = v * 3.6</pre
           <div id="scaleMark"></div>
           <div id="empty">Start with a component or import STEP</div>
           <div id="drawTools" hidden>
-            <button id="extrude" class="white">Finish extrusion</button
+            <input id="ftDepth" type="number" title="Depth in mm" value="100" style="width: 80px" />
+            mm <button id="extrude" class="white">Finish extrusion</button
             ><button id="removeVertex">Back</button><button id="cancelDraw">Cancel</button>
           </div>
         </div>
@@ -504,22 +508,39 @@ speed_kmh = v * 3.6</pre
       </p>
       <div id="formats"></div>
     </dialog>
-    <script src="engine.js?v=25"></script>
-    <script src="data/fixture.js?v=25"></script>
-    <script src="compute.js?v=25"></script>
-    <script src="dynamics.js?v=25"></script>
-    <script src="airframe.js?v=25"></script>
-    <script src="assembly.js?v=25"></script>
-    <script src="data/overview.js?v=25"></script>
-    <script src="earth.js?v=25"></script>
-    <script src="scenery.js?v=25"></script>
-    <script src="charts.js?v=25"></script>
-    <script src="studio.js?v=25"></script>
-    <script src="study.js?v=25"></script>
-    <script src="workbench.js?v=25"></script>
-    <script src="bundle.js?v=25"></script>
-    <script src="components.js?v=25"></script>
-    <script src="designer.js?v=25"></script>
+    <script src="engine.js?v=26"></script>
+    <script src="data/fixture.js?v=26"></script>
+    <script src="compute.js?v=26"></script>
+    <script src="dynamics.js?v=26"></script>
+    <script src="airframe.js?v=26"></script>
+    <script src="assembly.js?v=26"></script>
+    <script src="data/overview.js?v=26"></script>
+    <script src="earth.js?v=26"></script>
+    <script src="scenery.js?v=26"></script>
+    <script src="charts.js?v=26"></script>
+    <script src="studio.js?v=26"></script>
+    <script src="study.js?v=26"></script>
+    <script src="workbench.js?v=26"></script>
+    <script src="bundle.js?v=26"></script>
+    <script src="components.js?v=26"></script>
+    <dialog id="features">
+      <div class="pcLine"><strong>Part features</strong><button id="ftClose">Close</button></div>
+      <label
+        >Operation<select id="ftOp">
+          <option>Block</option>
+          <option>Cylinder</option>
+          <option>Taper</option>
+          <option>Hex</option>
+          <option>Linear pattern</option>
+          <option>Circular pattern</option>
+          <option>Mate bounds</option>
+        </select></label
+      >
+      <div id="ftFields"></div>
+      <p id="ftNote"></p>
+      <button class="white" id="ftMake">Apply feature</button>
+    </dialog>
+    <script src="designer.js?v=26"></script>
     <dialog id="copilot">
       <form method="dialog"><button style="float: right">Close</button></form>
       <h2>Project assistant</h2>
@@ -536,14 +557,14 @@ speed_kmh = v * 3.6</pre
         /><button class="white">Ask</button>
       </form>
     </dialog>
-    <script src="circuit.js?v=25"></script>
-    <script src="instruments.js?v=25"></script>
-    <script src="assistant.js?v=25"></script>
-    <script src="navigation.js?v=25"></script>
-    <script src="commands.js?v=25"></script>
-    <script src="editor.js?v=25"></script>
-    <script src="shell.js?v=25"></script>
-    <script src="frame.js?v=25"></script>
+    <script src="circuit.js?v=26"></script>
+    <script src="instruments.js?v=26"></script>
+    <script src="assistant.js?v=26"></script>
+    <script src="navigation.js?v=26"></script>
+    <script src="commands.js?v=26"></script>
+    <script src="editor.js?v=26"></script>
+    <script src="shell.js?v=26"></script>
+    <script src="frame.js?v=26"></script>
     <dialog id="reviewWindow" aria-labelledby="reviewTitle">
       <div class="revRow">
         <small>SWORT &nbsp; / &nbsp; BENCH &nbsp; / &nbsp; SIMULATION</small
@@ -625,8 +646,8 @@ speed_kmh = v * 3.6</pre
         >
       </div>
     </dialog>
-    <script src="review.js?v=25"></script>
-    <script src="review-ui.js?v=25"></script>
+    <script src="review.js?v=26"></script>
+    <script src="review-ui.js?v=26"></script>
 
     <dialog class="labModal" id="projectHub">
       <div class="sysbar">
@@ -677,8 +698,8 @@ speed_kmh = v * 3.6</pre
       </div>
       <p id="wireMessage" role="status"></p>
     </dialog>
-    <script src="diagnostics.js?v=25"></script>
-    <script src="systems.js?v=25"></script>
+    <script src="diagnostics.js?v=26"></script>
+    <script src="systems.js?v=26"></script>
     <dialog id="worldLab" aria-label="World exploration">
       <div class="worldTop">
         <strong>SWORT <span> / WORLD</span></strong
@@ -743,6 +764,8 @@ speed_kmh = v * 3.6</pre
             /></label>
           </div>
           <h2>Environment</h2>
+          <button id="wSat" aria-pressed="false">Enable NASA imagery</button>
+          <p id="wTiles">Optional · sends visible region to NASA GIBS</p>
           <div class="wPair">
             <label
               >Lighting<select id="wLight">
@@ -826,9 +849,150 @@ speed_kmh = v * 3.6</pre
         supports Undo.
       </p>
     </dialog>
-    <script src="fleet.js?v=25"></script>
-    <script src="atmosphere.js?v=25"></script>
-    <script src="world.js?v=25"></script>
-    <script src="session.js?v=25"></script>
+    <script src="fleet.js?v=26"></script>
+    <script src="atmosphere.js?v=26"></script>
+    <script src="world.js?v=26"></script>
+    <dialog id="pcb" aria-label="Hardware editor">
+      <div class="pcTop">
+        <b>SWORT <span>/ Hardware</span></b>
+        <div id="pcTabs">
+          <button>Schematic</button><button>PCB layout</button><button>3D board</button
+          ><button>Firmware</button><button>BOM</button>
+        </div>
+        <button id="pcPack" class="white">Gerbers ZIP ↓</button><button id="pcClose">Close</button>
+      </div>
+      <div class="pcGrid">
+        <aside>
+          <h3>01 / Circuit</h3>
+          <div class="pcLine">
+            <select id="pcDemo" aria-label="Starter circuit">
+              <option>RC pulse</option>
+              <option>Divider</option>
+              <option>Diode clamp</option>
+              <option>RLC</option></select
+            ><button id="pcLoad">Load</button>
+          </div>
+          <p>Reference · pin 1 · pin 2 · value</p>
+          <textarea
+            id="pcNet"
+            spellcheck="false"
+            aria-label="Board netlist"
+            maxlength="4096"
+          ></textarea>
+          <div id="pcAdd">
+            <button>+ R</button><button>+ C</button><button>+ L</button><button>+ D</button>
+          </div>
+          <p>Matching node names connect pins. Use 0 for ground. V1 is the buffered input at J1.</p>
+          <h3>02 / Pulse generator</h3>
+          <div class="pcLine">
+            <label>Pin D<input type="number" id="pcPin" /></label
+            ><label>High ms<input type="number" id="pcOn" /></label
+            ><label>Low ms<input type="number" id="pcOff" /></label>
+          </div>
+          <button id="pcRun" class="white">Rebuild &amp; simulate</button>
+          <h3>03 / Exchange</h3>
+          <button id="pcRead">From Bench</button><button id="pcSend">To Bench</button>
+          <button id="pcSave">Save JSON</button><button id="pcImport">Open JSON</button
+          ><input type="file" hidden id="pcFile" accept=".json" />
+          <p id="pcLocal"></p>
+          <h3>04 / Edit proposal</h3>
+          <input
+            id="pcAsk"
+            style="width: 100%"
+            placeholder="Set R1 to 2k"
+            aria-label="Describe a component change"
+            maxlength="300"
+          /><button id="pcPreview">Preview</button><button id="pcApply" disabled>Accept</button
+          ><button id="pcUndo" disabled>Undo</button>
+          <p id="pcNote">Set a passive value, or use the on-device model when available.</p>
+          <h3>05 / Peer review</h3>
+          <details>
+            <summary>Connect two browsers</summary>
+            <p>
+              Same network, direct WebRTC. Share connection text privately with a trusted peer. It
+              may contain network addresses. No relay.
+            </p>
+            <button id="pcOffer">Create offer</button><button id="pcAnswer">Answer offer</button
+            ><button id="pcJoin">Finish</button>
+            <textarea
+              id="pcSignal"
+              placeholder="Paste offer or answer"
+              aria-label="Connection text"
+              style="width: 100%; height: 75px"
+            ></textarea>
+            <p id="pcPeer">
+              First browser creates an offer. Second pastes it and answers. First pastes the answer
+              and clicks Finish.
+            </p>
+            <button id="pcShare" disabled>Send revision</button
+            ><button id="pcReceive" disabled>Load received</button
+            ><button id="pcDrop">Disconnect</button>
+            <p>
+              For two tabs in this browser, start a local room and paste its code into the other
+              tab.
+            </p>
+            <button id="pcStartLocal">Local room</button><button id="pcJoinLocal">Join room</button>
+          </details>
+        </aside>
+        <div id="pcMain">
+          <div class="pcLine">
+            <strong id="pcLabel"></strong><button id="pcWire">Wire pins</button
+            ><button id="pcRotate">Rotate 90°</button><button id="pcCad">Open in CAD</button
+            ><button id="pcIno">Arduino .ino ↓</button><button id="pcBom">BOM CSV ↓</button>
+          </div>
+          <div id="pcStage">
+            <canvas id="pcCanvas"></canvas>
+            <pre id="pcText" hidden></pre>
+          </div>
+          <div id="pcState" role="status"></div>
+          <div class="pcLine">
+            <button id="pcPlay">Pause</button
+            ><input id="pcTime" type="range" min="0" max="1000" aria-label="Time" /><output
+              id="pcReadout"
+            ></output>
+          </div>
+        </div>
+        <aside>
+          <h3>Probe / signed current</h3>
+          <div id="pcParts"></div>
+          <canvas id="pcScope"></canvas>
+          <div id="pcInfo"></div>
+          <p>
+            One cold-start cycle, slowed for inspection. Flow markers indicate direction. Select a
+            branch to probe its voltage drop.
+          </p>
+          <h3>Board specification</h3>
+          <p>
+            50.8 × 38.1 × 1.6 mm<br />Top routing · 0.32 mm<br />Plated drill · 1 mm<br />Grid ·
+            0.635 mm
+          </p>
+          <p>
+            Prototype only. Check component fit, polarity, ratings and manufacturing rules
+            independently.
+          </p>
+        </aside>
+      </div>
+    </dialog>
+    <script src="hardware.js?v=26"></script>
+    <script src="pcb.js?v=26"></script>
+    <dialog id="studyPanel">
+      <div class="pcLine"><b>Verification studies</b><button id="sClose">Close</button></div>
+      <label
+        >Model<select id="sKind">
+          <option value="beam">Beam FEA</option>
+          <option value="channel">Channel flow</option>
+        </select></label
+      >
+      <div id="sFields"></div>
+      <button id="sBounds">Use selected part bounds as solid rectangle</button>
+      <p id="sDesc"></p>
+      <canvas id="sPlot" style="width: 100%; height: 112px"></canvas>
+      <pre id="sResults"></pre>
+      <button id="sFoam">OpenFOAM case ZIP ↓</button><button id="sCsv">Profile CSV ↓</button>
+    </dialog>
+    <script src="foam.js?v=26"></script>
+    <script src="studies.js?v=26"></script>
+    <script src="study-panel.js?v=26"></script>
+    <script src="session.js?v=26"></script>
   </body>
 </html>

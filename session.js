@@ -138,7 +138,8 @@
       '#code': 'code',
       '#flight': 'fly',
     }[location.hash]
-    if (location.hash === '#world') {
+    if (location.hash === '#pcb') $('pcOpen').click()
+    else if (location.hash === '#world') {
       desk('fly')
       $('worldOpen').click()
     } else if (location.hash === '#fleet') {

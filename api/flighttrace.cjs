@@ -262,6 +262,25 @@ function scan(input) {
 }
 // The catalogue is the contract: names, what each does and the inputs it reads.
 const commands = {
+  study: {
+    run: (input) => require('../studies').solve(input),
+    summary: 'Beam FEA or laminar channel verification',
+    input: { kind: 'beam or channel', n: '2 to 64 elements' },
+  },
+  board: {
+    run: (input) => {
+      const H = require('../hardware'),
+        { devices, tracks, errors, deck, sketch } = H.compile({ ...H.initial, ...input })
+      return { devices, tracks, errors, deck, sketch }
+    },
+    summary: 'Route a through-hole test board and generate firmware',
+    input: {
+      net: 'Fixed V1 and passive netlist',
+      on: 'High duration ms',
+      off: 'Low duration ms',
+      pin: 'Arduino digital pin',
+    },
+  },
   atmosphere: {
     run: ({ altitude = 0, speed = 0, offset = 0 }) =>
       require('../atmosphere').at(altitude, speed, offset),

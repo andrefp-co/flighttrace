@@ -270,6 +270,8 @@ const Airframe = (() => {
         d = u * ca + a * sa
       return [a * ca - u * sa, d * se + v * ce, d * ce - v * se]
     }
+    const dusk = options.lighting === 'Dusk',
+      night = options.lighting === 'Night'
     function triangle(A, B, C, id, glass) {
       const [ax, ay, az, al] = A,
         [bx, by, bz, bl] = B,
@@ -299,10 +301,29 @@ const Airframe = (() => {
           depth[i] = z
           ids[i] = id + 1
           const value = Math.min(255, Math.max(0, al + u * (bl - al) + v * (cl - al))) | 0
-          if (options.aerial) {
+          if (options.board) {
+            const rgb =
+              id === 0
+                ? [0.12, 0.51, 0.38]
+                : id > options.board
+                  ? [1.28, 1, 0.51]
+                  : id === 1
+                    ? [0.25, 0.27, 0.31]
+                    : [0.56, 0.65, 0.73]
+            raw[i] =
+              0xff000000 |
+              (Math.min(255, value * rgb[2]) << 16) |
+              (Math.min(255, value * rgb[1]) << 8) |
+              Math.min(255, value * rgb[0])
+          } else if (options.aerial) {
             const blue = Math.min(255, value + (glass ? 27 : Math.max(0, 9 - value * 0.06))) | 0
             const green = Math.min(255, value + (glass ? 13 : 1))
-            raw[i] = 0xff000000 | (blue << 16) | (green << 8) | value
+            const warmth = dusk ? Math.max(0, value - 95) * 0.23 : 0
+            raw[i] =
+              0xff000000 |
+              ((night ? blue * 0.55 : blue - warmth) << 16) |
+              ((night ? green * 0.39 : green - warmth * 0.4) << 8) |
+              Math.min(255, night ? value * 0.32 : value + warmth * 0.55)
           } else raw[i] = 0xff000000 | (value * 65793)
         }
       }
