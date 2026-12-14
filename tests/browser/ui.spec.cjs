@@ -479,6 +479,44 @@ test('a diode in the netlist is drawn with its own symbol and a readable label',
   assert.deepEqual(page.problems, [])
   await page.context().close()
 })
+test('the ECAD menu checks ratings and downloads a KiCad netlist and a parts list', async () => {
+  const page = await visit('index.html#bench')
+  await page.evaluate(() => {
+    $('net').value = 'V1 in 0 SIN 10 50\nC1 out 0 100u\nR1 out 0 1k // pkg=0603'
+    $('net').dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  // The diode comes from the library picker, with its model values and part name.
+  await page.click('#partsBar button:has-text("+ D")')
+  await page.click('text=1N4148')
+  assert.match(await page.inputValue('#net'), /D1 in out IS=2\.52e-9 N=1\.752 \/\/ part=1N4148/)
+  const choose = async (label) => {
+    await page.click('#ecad')
+    await page.click('text=' + label)
+  }
+  await choose('Check part ratings')
+  assert.match(await page.textContent('#solver'), /Ratings not checked: run the circuit first/)
+  await page.locator('#loadSettings input').nth(0).fill('0.1')
+  await page.locator('#loadSettings input').nth(1).fill('2000')
+  await page.click('#solve')
+  await choose('Check part ratings')
+  assert.match(await page.textContent('#solver'), /R1: .*Package 0603 is too small/)
+  const save = async (label) => {
+    const [file] = await Promise.all([page.waitForEvent('download'), choose(label)])
+    return [file.suggestedFilename(), fs.readFileSync(await file.path(), 'utf8')]
+  }
+  const [netName, net] = await save('KiCad netlist')
+  assert.equal(netName, 'bench.net')
+  assert.match(net, /\(comp \(ref "D1"\)\n\s+\(value "1N4148"\)/)
+  assert.match(net, /\(name "in"\)\n\s+\(node \(ref "V1"\) \(pin "1"\)/)
+  const [bomName, bom] = await save('Bill of materials')
+  assert.equal(bomName, 'bench-bom.csv')
+  assert.equal(bom.trim().split('\n').length, 5)
+  const [cirName, cir] = await save('SPICE deck')
+  assert.equal(cirName, 'bench.cir')
+  assert.match(cir, /D1 in out/)
+  assert.deepEqual(page.problems, [])
+  await page.context().close()
+})
 test('a project from an older schema opens with defaults for the missing parts', async () => {
   const page = await visit('index.html')
   const current = JSON.parse(await project(page))

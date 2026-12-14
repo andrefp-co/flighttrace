@@ -5,7 +5,7 @@ description: Run SWORT FlightTrace models without the browser. Use for light air
 
 # FlightTrace skill
 
-FlightTrace exposes its browser models as eight commands with JSON in and JSON out. Use the command line when you have a shell in a checkout of the repository. Use the HTTP server when you only have HTTP access to a machine that runs it.
+FlightTrace exposes its browser models as ten commands with JSON in and JSON out. Use the command line when you have a shell in a checkout of the repository. Use the HTTP server when you only have HTTP access to a machine that runs it.
 
 ## Setup
 
@@ -65,6 +65,7 @@ Errors come back as `{ "error": "..." }` with a non-zero exit code or an HTTP 40
 | `bus` | Run the accessory power bus and its monitor script against a flight. Returns flagged frames, peak current and minimum bus voltage. |
 | `worksheet` | Evaluate formulas on every flight sample. Returns statistics per output and, with `cpp: true`, a C++17 header. |
 | `circuit` | Solve a netlist, transient or DC, with an optional motor load and controller script. |
+| `ecad` | Pick generic library parts for a netlist, check their ratings against the solved run and return a KiCad netlist, a bill of materials and a SPICE deck. Parts are starting points, not qualified components. |
 | `log` | Parse a CSV or PX4 ULog recording and summarize every channel. |
 | `scan` | Scan one channel of a recording for statistical outliers. |
 

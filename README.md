@@ -134,7 +134,7 @@ Run `python3 -m http.server 8000 --bind 127.0.0.1` and open [localhost](http://1
 
 ## Use it from code or an AI agent
 
-The same models run without the browser. Eight commands (`review`, `aircraft`, `simulate`, `bus`, `worksheet`, `circuit`, `log`, `scan`) take JSON and return JSON through a Node library, a command line and a local HTTP server.
+The same models run without the browser. Ten commands (`diagnose`, `review`, `aircraft`, `simulate`, `bus`, `worksheet`, `circuit`, `ecad`, `log`, `scan`) take JSON and return JSON through a Node library, a command line and a local HTTP server.
 
 ```bash
 node api/cli.cjs

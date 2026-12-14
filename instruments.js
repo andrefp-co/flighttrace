@@ -199,6 +199,77 @@ const Lab = (() => {
       el.oninput()
     }
   }
+  // Library diodes arrive with their model values and the annotation that names the part.
+  add($('partsBar'), 'button', '+ D').onclick = (e) => {
+    const box = e.target.getBoundingClientRect()
+    ContextMenu.show(
+      box.left,
+      box.bottom + 2,
+      Object.entries(Ecad.library.diodes).map(([name, d]) => ({
+        label: name + ' · ' + d.text,
+        run() {
+          const el = $('net')
+          let i = 1
+          while (el.value.includes('D' + i + ' ')) i++
+          el.value += '\nD' + i + ' in out ' + Ecad.library.lines[name]
+          el.focus()
+          el.oninput()
+        },
+      }))
+    )
+  }
+  // Exports use the solved run when there is one, so ratings are checked against real stress.
+  const ecadPlan = () => Ecad.plan(save(), result)
+  function ecadSummary(plan) {
+    const flagged = plan.issues.filter((i) => i.status === 'over' || i.status === 'select')
+    return (
+      plan.parts.length +
+      ' parts. ' +
+      (plan.checked ? '' : 'Ratings not checked: run the circuit first. ') +
+      (flagged.length
+        ? flagged.map((i) => i.ref + ': ' + i.text).join(' ')
+        : plan.checked
+          ? 'Every library part is inside its derated rating for this run.'
+          : '')
+    )
+  }
+  $('ecad').onclick = (e) => {
+    const box = e.target.getBoundingClientRect()
+    const guard = (work) => () => {
+      try {
+        const plan = ecadPlan()
+        work(plan)
+        status(
+          'solver',
+          ecadSummary(plan),
+          plan.issues.some((i) => i.status === 'over') ? 'warn' : plan.checked ? 'ok' : ''
+        )
+      } catch (err) {
+        status('solver', err.message, 'error')
+      }
+    }
+    ContextMenu.show(box.left, box.bottom + 2, [
+      { label: 'Check part ratings', run: guard(() => {}) },
+      null,
+      {
+        label: 'KiCad netlist (.net)',
+        run: guard((plan) =>
+          downloadText(
+            'bench.net',
+            Ecad.kicad(plan, { date: new Date().toISOString().slice(0, 10) })
+          )
+        ),
+      },
+      {
+        label: 'Bill of materials (.csv)',
+        run: guard((plan) => downloadText('bench-bom.csv', Ecad.bom(plan))),
+      },
+      {
+        label: 'SPICE deck (.cir)',
+        run: guard(() => downloadText('bench.cir', Circuit.spice(save()))),
+      },
+    ])
+  }
   probe.onchange = measure
   cursor.oninput = () => {
     stop()

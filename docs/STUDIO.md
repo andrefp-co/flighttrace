@@ -158,6 +158,16 @@ The transient solver uses modified nodal analysis with pivoted LU and backward E
 
 This educational solver has no transistor models, thermal limits, arbitrary SPICE dialect support or hardware validation. The diode has no series resistance, capacitance or breakdown. See the [measured diode comparison and its limits](BENCHMARKS.md). The expression language is bounded. It does not execute arbitrary native programs. Run `node tests/circuit.test.cjs` for independent DC, RC, convergence order, energy, equilibrium and invalid-topology checks, and `node --test tests/nonlinear.test.cjs` for the diode checks.
 
+### Electrical CAD export
+
+**ECAD ↓** beside the plot offers four actions. **Check part ratings** picks a generic library part for every netlist line and compares its rating with the voltage, current and dissipation from the last run. **KiCad netlist (.net)** writes a netlist that Pcbnew reads with File, Import, Netlist, with a footprint already assigned to each chosen part. **Bill of materials (.csv)** lists value, package, rating, footprint, nodes, measured stress and any warning. **SPICE deck (.cir)** writes the electrical parts for ngspice.
+
+Run the circuit first. Without a run the parts are marked unchecked, never passed. The rules are deliberately simple: a chip resistor must carry twice its average dissipation, a ceramic capacitor is used to half its rated voltage and an electrolytic to 80 percent, a diode to 80 percent of its reverse rating and to its average forward current. A value off the E24 or E12 series is reported with the nearest standard value.
+
+A comment on a netlist line chooses the part. `R1 out 0 1k // pkg=1206` pins the package (0603, 0805, 1206 or 2512). **+ D** inserts a library diode (1N4148, 1N4007 or 1N5819) with its model values and a `// part=` note. The solver ignores comments.
+
+These are generic part classes with ratings that are usual for the package, meant as a starting point. They are not qualified components. Confirm every choice against a manufacturer datasheet, and read the [limits of this export](BENCHMARKS.md#electrical-cad-export).
+
 ### Teton aerial layer and 4K output
 
 Aerial imagery courtesy of USDA and [USGS The National Map](https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer). The four local WebP quadrants combine 256 tiles at zoom 13, x 1568 to 1583 and y 2980 to 2995. Imagery covers the same region as the elevation grid above. Use a local HTTP server or the hosted site. Relief remains available while imagery loads or if browser image access fails.

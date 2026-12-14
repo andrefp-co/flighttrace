@@ -1,6 +1,6 @@
 # FlightTrace API
 
-The studio's models also run without a browser. One library, one command line and one local HTTP server share the same eight commands, with plain JSON in and out. Nothing is installed and nothing leaves your computer.
+The studio's models also run without a browser. One library, one command line and one local HTTP server share the same ten commands, with plain JSON in and out. Nothing is installed and nothing leaves your computer.
 
 | File | What it is |
 | --- | --- |
@@ -35,6 +35,7 @@ The first prints the catalogue of commands and inputs. The second flies the defa
 | `bus` | `bus`, `monitor`, `rows` or simulate settings, `rows_out` | Flagged frames, first flag time, peak current, minimum bus voltage, remaining capacity |
 | `worksheet` | `script`, `rows` or simulate settings, `cpp`, `rows_out` | Statistics for each output, optional C++17 header |
 | `circuit` | `preset` or `net`, `code`, `analysis`, `duration`, `steps`, `mass`, `friction`, `spring`, `rows_out` | Node list, final values, extrema, per-step rows |
+| `ecad` | `preset` or `net`, `check`, `duration`, `steps`, `date` | Library part for each line, rating check against the solved run, KiCad netlist, bill of materials CSV, SPICE deck |
 | `review` | `base`, `request`, `limits`, `tune` | Two-resolution comparison and optional controller study |
 | `diagnose` | log input, optional `minV`, `maxA`, `compare` | Diagnostic evidence and matched residuals |
 | `log` | `csv`, `dataflash_base64` or `ulog_base64` | Source, duration, events and a summary of every channel |
@@ -68,6 +69,12 @@ A diode operating point. The netlist accepts `D name anode cathode IS=amps N=coe
 
 ```bash
 echo '{"net":"V1 in 0 5\nR1 in a 1k\nD1 a 0 IS=1e-14 N=1","analysis":"dc"}' | node api/cli.cjs circuit -
+```
+
+Parts, rating check, KiCad netlist and bill of materials for a rectifier. The parts are generic classes, not qualified components, and KiCad itself was not part of the tests (see [Benchmarks](BENCHMARKS.md#electrical-cad-export)):
+
+```bash
+echo '{"net":"V1 in 0 SIN 10 50\nD1 in out IS=2.52e-9 N=1.752 // part=1N4148\nC1 out 0 100u\nR1 out 0 1k","duration":0.1,"steps":2000}' | node api/cli.cjs ecad -
 ```
 
 A recording:

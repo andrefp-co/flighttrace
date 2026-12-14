@@ -222,6 +222,26 @@ Measured limits of this diode support:
 
 `node --test tests/nonlinear.test.cjs` checks the DC table and eight rectifier samples against these recorded ngspice 42 values without needing ngspice, and asserts that every linear preset still produces bit-identical rows.
 
+## Electrical CAD export
+
+`ecad.js` turns a Bench netlist into a parts plan, a bill of materials and a KiCad netlist. What was checked, and with what:
+
+| Check | Tool | Result |
+| --- | --- | --- |
+| Netlist structure, references, values, footprints, pin to net mapping | kinparse 1.2.4, an independent KiCad netlist parser | A half wave rectifier (source, 1N4148, 100 uF, two resistors) parsed to 5 parts and 3 nets, every pin on the expected net, diode cathode on pin 1 |
+| Stress figures | Closed form | 12 V across a 1 k and 2 k divider gives 8 V, 4 mA and 32 mW on R2 to better than 1e-6 |
+| SPICE deck from the same menu | ngspice 42 | The rectifier deck ran without error |
+
+`node --test tests/ecad.test.cjs` repeats the structure check with its own s-expression reader and covers package selection, derating flags, polarity, preferred values and the CSV.
+
+Limits, stated plainly:
+
+- KiCad itself was not run. The netlist was read by a third party parser, not imported into Pcbnew, and no board was laid out. Footprint names follow the KiCad standard libraries but were not resolved against an installed library.
+- The library is small and generic: four chip resistor sizes, three X7R sizes, three aluminium electrolytic sizes and three diode types. Ratings are the usual ones for the package or type. They are not taken from a specific manufacturer part, and no part was measured.
+- Diode IS and N are commonly published SPICE values for the type. The solver has no series resistance, capacitance or breakdown, so forward drop at high current is optimistic.
+- The rating check sees only the run that was solved. It uses average dissipation and peak voltage, not temperature, pulse ratings, ripple current, DC bias loss in ceramics or tolerances.
+- Sources and the motor become two pin headers because they are off board. Inductors get no footprint: the tool reports the peak current and leaves the choice to the designer.
+
 ## Known signals
 
 `npm test` includes a synthetic 200 Hz signal, 50 mΩ source impedance and a 37 Hz sinusoid. The selected bin is 37.109375 Hz at 0.390625 Hz spacing. Bin spacing is derived from the measured mean sample interval of the analysed windows. An 11 A pulse starting at 10 s crosses the illustrative 8 A and 15.5 V limits for 50 readings each. This checks code behavior under known conditions. The fixtures above lack adequate load steps to validate resistance on a physical battery.
@@ -250,4 +270,4 @@ Terrain is drawn on the graphics card with WebGL 2 when a hardware renderer is p
 
 ## Browser checks
 
-With Chromium and Playwright available, `npm run test:browser` runs 32 checks at 1440 by 900 and 390 by 844 over every route, the dialogs, schematic labels, CAD linked mass, design review preview and undo, project round trip, invalid imports, storage failures, two tabs and snapshots. It is separate from `npm test` because continuous integration has no browser. Chromium only. No real printer, touch device or STEP import was tested.
+With Chromium and Playwright available, `npm run test:browser` runs 33 checks at 1440 by 900 and 390 by 844 over every route, the dialogs, schematic labels, CAD linked mass, design review preview and undo, project round trip, invalid imports, storage failures, two tabs and snapshots. It is separate from `npm test` because continuous integration has no browser. Chromium only. No real printer, touch device or STEP import was tested.

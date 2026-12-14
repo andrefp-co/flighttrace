@@ -6,6 +6,7 @@
 const Aero = require('../dynamics')
 const Compute = require('../compute')
 const Circuit = require('../circuit')
+const Ecad = require('../ecad')
 const Flight = require('../engine')
 const Inspector = require('../inspect')
 
@@ -204,6 +205,34 @@ function circuit(input) {
     rows: input.rows_out === false ? undefined : result.rows.map((r) => mapValues(r, round)),
   }
 }
+// Electrical CAD export. The circuit is solved first so ratings are checked against its stress.
+function ecad(input) {
+  const preset = input.preset ?? (input.net ? null : 'stage')
+  if (preset && !Circuit.presets[preset])
+    fail('preset must be one of ' + Object.keys(Circuit.presets).join(', '))
+  const cfg = { ...Circuit.presets[preset || 'rc'] }
+  for (const k of ['net', 'code', 'duration', 'steps', 'mass', 'friction', 'spring'])
+    if (input[k] !== undefined) cfg[k] = input[k]
+  const plan = Ecad.plan(cfg, input.check === false ? undefined : Circuit.run(cfg, false))
+  // The SPICE deck covers electrical parts only, so a motor circuit has none.
+  let spice = null,
+    spiceNote
+  try {
+    spice = Circuit.spice(cfg)
+  } catch (e) {
+    spiceNote = e.message
+  }
+  return {
+    note: 'Parts are generic classes with standard ratings, not qualified components. Confirm every choice against a manufacturer datasheet.',
+    checked: plan.checked,
+    parts: plan.parts,
+    issues: plan.issues,
+    kicad_netlist: Ecad.kicad(plan, { date: input.date }),
+    bom_csv: Ecad.bom(plan),
+    spice,
+    spice_note: spiceNote,
+  }
+}
 function logOf(input) {
   if (typeof input.csv === 'string') return Flight.csv(input.csv)
   if (typeof input.ulog_base64 === 'string') {
@@ -336,6 +365,19 @@ const commands = {
       rows: 'Rows to evaluate, or omit and pass simulate settings',
       cpp: 'true adds a C++17 header that implements the script',
       rows_out: 'false omits per-sample rows',
+    },
+  },
+  ecad: {
+    run: ecad,
+    summary:
+      'Choose library parts for a netlist, check their ratings against the solved run, and return a KiCad netlist, a bill of materials and a SPICE deck.',
+    input: {
+      preset: Object.keys(Circuit.presets).join(', '),
+      net: 'Netlist text. Optional comments pick parts: R1 a b 10k // pkg=1206, D1 a k IS=2.52e-9 N=1.752 // part=1N4148',
+      check: 'false skips the transient run and the rating check',
+      duration: 'Seconds',
+      steps: 'Number of time steps',
+      date: 'Optional date text written into the netlist header',
     },
   },
   circuit: {
