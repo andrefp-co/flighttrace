@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "test": "node --test tests/*.cjs",
+    "test:browser": "node tests/browser/ui.spec.cjs",
     "api": "node api/server.cjs",
     "format": "npx --yes prettier@3.5.3 --write \"*.{js,html,css}\" \"{tests,tools,api}/*.cjs\""
   },

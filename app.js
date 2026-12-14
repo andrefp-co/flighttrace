@@ -480,7 +480,8 @@ function layer(canvas) {
   function restore() {
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.clearRect(0, 0, canvas.width, canvas.height)
-    ctx.drawImage(cache, 0, 0)
+    // A chart hidden for printing has no area to draw.
+    if (cache.width && cache.height) ctx.drawImage(cache, 0, 0)
     ctx.scale(dpr, dpr)
     return ctx
   }

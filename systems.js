@@ -14,6 +14,8 @@
   }
   let db
   async function store(mode, act) {
+    if (!globalThis.indexedDB)
+      throw Error('Snapshots are unavailable in this browser session. Use Export to keep a copy.')
     if (!db)
       db = await new Promise((resolve, reject) => {
         const r = indexedDB.open('flighttrace-projects', 1)
@@ -58,7 +60,12 @@
       add(row, 'button', 'Export').onclick = () => download('flighttrace-' + e.id + '.json', e.json)
       add(row, 'button', 'Restore').onclick = safe(async () => {
         await save('Before restore · ' + $('projectName').value)
-        restoreRun(JSON.parse(e.json))
+        try {
+          restoreRun(JSON.parse(e.json))
+        } catch (err) {
+          await history()
+          throw err
+        }
         hub.close()
         desk('fly')
       })

@@ -3,6 +3,7 @@
   const key = 'swort.flighttrace.autosave.1'
   let active = false,
     previous = null,
+    baseline = null,
     timer,
     warning = false,
     conflict = false
@@ -12,7 +13,10 @@
     try {
       const value = saveProject()
       if (conflict) throw Error('Newer project in another tab')
-      if (value !== previous) {
+      // A restored project that nobody edited is not written back. Opening a second
+      // tab would otherwise replace the stored copy and block saving in the first.
+      if (value !== previous && value !== baseline) {
+        baseline = null
         if (localStorage.getItem(key) !== previous) {
           conflict = true
           throw Error('Newer project in another tab')
@@ -192,10 +196,14 @@
         seek(rows.length - 1)
       }
       if (rows.length > 1) $('channel').value = 'bank'
+      // Scripts after this one attach the dialogs that a deep link opens.
+      if (document.readyState === 'loading')
+        await new Promise((done) => addEventListener('DOMContentLoaded', done, { once: true }))
       navigate()
     }
     active = true
     activeStudio = true
+    if (restored) baseline = saveProject()
     persist()
     window.addEventListener('hashchange', navigate)
     requestAnimationFrame(loop)

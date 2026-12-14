@@ -1,0 +1,577 @@
+'use strict'
+// Browser regression checks. Run with `npm run test:browser [base URL]`.
+// Not part of `npm test`: continuous integration has no browser.
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const http = require('node:http')
+const os = require('node:os')
+const path = require('node:path')
+const { chromium } = require('playwright')
+
+const root = path.join(__dirname, '..', '..')
+const types = {
+  html: 'text/html',
+  js: 'text/javascript',
+  css: 'text/css',
+  json: 'application/json',
+  svg: 'image/svg+xml',
+  jpg: 'image/jpeg',
+  csv: 'text/csv',
+}
+function serve() {
+  const server = http.createServer((req, res) => {
+    const name = decodeURIComponent(new URL(req.url, 'http://x').pathname)
+    const file = path.join(root, name.endsWith('/') ? name + 'index.html' : name)
+    if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+      res.writeHead(404).end()
+      return
+    }
+    res.writeHead(200, {
+      'content-type': types[path.extname(file).slice(1)] || 'application/octet-stream',
+    })
+    fs.createReadStream(file).pipe(res)
+  })
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)))
+}
+
+const desktop = { width: 1440, height: 900 },
+  phone = { width: 390, height: 844 }
+const autosave = 'swort.flighttrace.autosave.1'
+let base, browser
+const tests = []
+const test = (name, fn) => tests.push([name, fn])
+
+async function visit(route, { viewport = desktop, context, init } = {}) {
+  const ctx = context || (await browser.newContext({ viewport }))
+  const page = await ctx.newPage()
+  page.problems = []
+  page.alerts = []
+  page.on('pageerror', (e) => page.problems.push('pageerror ' + e.message))
+  page.on('console', (m) => {
+    if (m.type() === 'error') page.problems.push('console ' + m.text())
+  })
+  page.on('dialog', (d) => {
+    page.alerts.push(d.message())
+    d.dismiss().catch(() => {})
+  })
+  if (init) await page.addInitScript(init)
+  await page.goto(base + route)
+  if (route.startsWith('index'))
+    await page.waitForFunction(() =>
+      /Saved|Unsaved/.test(document.getElementById('saved').textContent)
+    )
+  return page
+}
+const project = (page) => page.evaluate(() => saveProject())
+const closed = (page, id) => page.waitForSelector('#' + id + ':not([open])', { state: 'attached' })
+const press = (page, id) => page.evaluate((id) => document.getElementById(id).click(), id)
+// Resolves once the import has either restored the project or reported a message,
+// and returns that message (null after a successful import).
+async function importText(page, text) {
+  const file = path.join(os.tmpdir(), 'flighttrace-ui-' + process.pid + '.json')
+  fs.writeFileSync(file, text)
+  await page.evaluate(() => {
+    window.importResult = undefined
+    if (window.importHooked) return
+    window.importHooked = true
+    const restore = window.restoreRun
+    window.restoreRun = (data) => {
+      restore(data)
+      window.importResult = null
+    }
+    window.alert = (message) => (window.importResult = String(message))
+  })
+  try {
+    await page.setInputFiles('#file', file)
+    await page.waitForFunction(() => window.importResult !== undefined)
+    return await page.evaluate(() => window.importResult)
+  } finally {
+    fs.rmSync(file, { force: true })
+  }
+}
+
+const routes = [
+  ['index.html', null],
+  ['index.html#cad', null],
+  ['index.html#bench', null],
+  ['index.html#schematic', 'wiring'],
+  ['index.html#review', 'reviewWindow'],
+  ['index.html#projects', 'projectHub'],
+  ['analyzer.html', null],
+  ['analyzer.html#diagnostics', 'evidenceDesk'],
+  ['research.html', null],
+]
+for (const viewport of [desktop, phone])
+  for (const [route, dialog] of routes)
+    test(route + ' at ' + viewport.width + ' loads cleanly without overflow', async () => {
+      const page = await visit(route, { viewport })
+      if (dialog) await page.waitForSelector('#' + dialog + '[open]', { timeout: 5000 })
+      const state = await page.evaluate(() => {
+        const top = document.querySelector('dialog[open]') || document.body
+        const clipped = []
+        for (const el of top.querySelectorAll('button,input,select,textarea,a[href]')) {
+          const r = el.getBoundingClientRect()
+          if (!r.width || !r.height || (r.right <= innerWidth + 1 && r.left >= -1)) continue
+          let host = el.parentElement,
+            scrolls = false
+          for (; host && host !== document.body; host = host.parentElement)
+            if (
+              /auto|scroll/.test(getComputedStyle(host).overflowX) &&
+              host.scrollWidth > host.clientWidth
+            )
+              scrolls = true
+          if (!scrolls) clipped.push(el.id || el.textContent.trim().slice(0, 20))
+        }
+        return {
+          wide: document.documentElement.scrollWidth - innerWidth,
+          clipped,
+          open: [...document.querySelectorAll('dialog[open]')].map((d) => d.id),
+        }
+      })
+      assert.ok(state.wide <= 0, 'horizontal overflow of ' + state.wide + ' px')
+      assert.deepEqual(state.clipped, [], 'controls outside the viewport')
+      assert.deepEqual(state.open, dialog ? [dialog] : [])
+      assert.deepEqual(page.problems, [])
+      assert.deepEqual(page.alerts, [])
+    })
+
+test('a Bench deep link on a phone keeps the navigation header in view', async () => {
+  const page = await visit('index.html#bench', { viewport: phone })
+  await page.waitForFunction(() => !document.getElementById('labDesk').hidden)
+  await page.waitForLoadState('load')
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r())))
+  assert.equal(await page.evaluate(() => scrollY), 0)
+})
+
+test('dialogs open from the keyboard, close on Escape and return focus', async () => {
+  for (const viewport of [desktop, phone]) {
+    const page = await visit('index.html#bench', { viewport })
+    for (const [opener, dialog] of [
+      ['help', 'guide'],
+      ['export', 'files'],
+      ['versions', 'projectHub'],
+      ['assistant', 'copilot'],
+      ['schematic', 'wiring'],
+      ['openReview', 'reviewWindow'],
+    ]) {
+      await page.focus('#' + opener)
+      await page.keyboard.press('Enter')
+      await page.waitForSelector('#' + dialog + '[open]')
+      const inside = await page.evaluate(
+        (id) => document.getElementById(id).contains(document.activeElement),
+        dialog
+      )
+      assert.ok(inside, 'focus moves into ' + dialog)
+      await page.keyboard.press('Escape')
+      await closed(page, dialog)
+      assert.equal(await page.evaluate(() => document.activeElement.id), opener)
+    }
+    assert.deepEqual(page.problems, [])
+  }
+})
+
+test('schematic node labels match the netlist of every preset', async () => {
+  const page = await visit('index.html#bench')
+  const presets = await page.evaluate(() => Object.keys(Circuit.presets))
+  assert.ok(presets.length >= 5)
+  for (const key of presets) {
+    const seen = await page.evaluate((key) => {
+      const cases = document.getElementById('cases')
+      cases.value = key
+      cases.dispatchEvent(new Event('change'))
+      document.getElementById('schematic').click()
+      const lines = Lab.save()
+        .net.split('\n')
+        .map((l) => l.split('//')[0].trim())
+        .filter((l) => l && !l.startsWith('*'))
+        .map((l) => l.split(/\s+/))
+      const svg = document.querySelector('#wiringMap svg')
+      const rows = {}
+      for (const t of svg.querySelectorAll(':scope > text'))
+        rows[t.textContent === '0 · GND' ? '0' : t.textContent] = +t.getAttribute('y') - 4
+      const parts = [...svg.querySelectorAll('g[role=button]')].map((g) => ({
+        name: g.getAttribute('aria-label').replace('Edit ', ''),
+        dots: [...g.querySelectorAll(':scope > circle')].map((c) => +c.getAttribute('cy')),
+      }))
+      const fields = [...document.querySelectorAll('.branchRow')].map((r) =>
+        [...r.querySelectorAll('input')].map((i) => i.value).join(' ')
+      )
+      document.getElementById('wiring').close()
+      return { lines, rows, parts, fields }
+    }, key)
+    const nodes = new Set(seen.lines.flatMap((l) => l.slice(1, 3)))
+    nodes.add('0')
+    assert.deepEqual(Object.keys(seen.rows).sort(), [...nodes].sort(), key + ' node labels')
+    assert.equal(seen.parts.length, seen.lines.length, key + ' part count')
+    for (const [i, line] of seen.lines.entries()) {
+      assert.equal(seen.parts[i].name, line[0])
+      assert.deepEqual(
+        seen.parts[i].dots,
+        [seen.rows[line[1]], seen.rows[line[2]]],
+        key + ' ' + line[0] + ' terminals sit on its nodes'
+      )
+      assert.equal(seen.fields[i], line.join(' '))
+    }
+  }
+  assert.deepEqual(page.problems, [])
+})
+
+test('diagnostic findings move the cursor and the print view raises no error', async () => {
+  for (const viewport of [desktop, phone]) {
+    const page = await visit('analyzer.html#diagnostics', { viewport })
+    await page.waitForSelector('#evidenceDesk[open] .sysFinding')
+    await page.emulateMedia({ media: 'print' })
+    const others = await page.evaluate(() =>
+      [...document.body.children]
+        .filter((e) => e.id !== 'evidenceDesk' && e.getClientRects().length)
+        .map((e) => e.id || e.tagName)
+    )
+    assert.deepEqual(others, [], 'only the report prints')
+    const pdf = (await page.pdf({ format: 'A4' })).toString('latin1')
+    const sheets = (pdf.match(/\/Type\s*\/Page[^s]/g) || []).length
+    assert.ok(sheets >= 1 && sheets <= 4, 'diagnostics print uses ' + sheets + ' pages')
+    await page.emulateMedia({ media: 'screen' })
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => r())))
+    assert.deepEqual(page.problems, [])
+    const clock = () => page.evaluate(() => document.getElementById('time').value)
+    const before = await clock()
+    await page.click('.sysFinding')
+    await closed(page, 'evidenceDesk')
+    const after = await clock()
+    assert.notEqual(after, before)
+    assert.equal(after, '00:10.0')
+    assert.deepEqual(page.problems, [])
+  }
+})
+
+test('design review stays a preview, refuses a stale result and undoes exactly', async () => {
+  const page = await visit('index.html#bench')
+  const bench = () => page.evaluate(() => JSON.stringify(Lab.save()))
+  const shown = () => page.waitForFunction(() => !document.getElementById('revOutput').hidden)
+  const original = await bench()
+  await press(page, 'openReview')
+  await shown()
+  assert.equal(await bench(), original, 'comparing does not edit the Bench')
+  await page.emulateMedia({ media: 'print' })
+  const pdf = (await page.pdf({ format: 'A4' })).toString('latin1')
+  const sheets = (pdf.match(/\/Type\s*\/Page[^s]/g) || []).length
+  assert.ok(sheets >= 1 && sheets <= 2, 'review print uses ' + sheets + ' pages')
+  const controls = await page.evaluate(
+    () =>
+      [...document.querySelectorAll('#reviewWindow button')].filter(
+        (b) => b.getClientRects().length
+      ).length
+  )
+  assert.equal(controls, 0, 'buttons stay out of the printed review')
+  await page.emulateMedia({ media: 'screen' })
+  // An input changes after the comparison: the result must not be applied.
+  await page.evaluate(() => {
+    const damping = document.querySelectorAll('#loadSettings input')[3]
+    damping.value = 2.5
+    damping.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  const edited = await bench()
+  await press(page, 'revApply')
+  assert.equal(await bench(), edited)
+  assert.equal(await page.textContent('#revStatus'), 'Bench changed. Compare again.')
+  await page.fill('#peakA', '9')
+  assert.equal(await page.evaluate(() => document.getElementById('revOutput').hidden), true)
+  await press(page, 'revApply')
+  assert.equal(await bench(), edited)
+  await press(page, 'evaluate')
+  await shown()
+  await press(page, 'revApply')
+  await closed(page, 'reviewWindow')
+  assert.equal(JSON.parse(await bench()).mass, 5)
+  await press(page, 'openReview')
+  assert.equal(await page.evaluate(() => document.getElementById('revUndo').disabled), false)
+  await press(page, 'revUndo')
+  assert.equal(await bench(), edited, 'undo restores the Bench as it was')
+  assert.deepEqual(page.problems, [])
+})
+
+test('CAD linked mass stays right through mirror, copy, link, delete and undo', async () => {
+  const page = await visit('index.html#cad')
+  await page.waitForFunction(() => document.querySelectorAll('#nodes > div').length > 0)
+  const state = () =>
+    page.evaluate(() => {
+      const d = Designer.save()
+      return {
+        mass: d.parts.map((p) => +p.mass.toFixed(6)),
+        x: d.parts.map((p) => +p.pos[0].toFixed(6)),
+        sx: d.parts.map((p) => p.scale[0]),
+        datum: d.parts.map((p) => (p.datum ? d.parts.findIndex((q) => q.uid === p.datum) : -1)),
+        shown: document.querySelectorAll('#geometry strong')[2].textContent,
+        cg: document.querySelectorAll('#geometry strong')[3].textContent,
+        bench: +Lab.save().mass.toFixed(6),
+        message: document.getElementById('cadMessage').textContent,
+      }
+    })
+  const library = (name) =>
+    page.evaluate(
+      (name) =>
+        [...document.querySelectorAll('#library button')]
+          .find((b) => b.textContent === name)
+          .click(),
+      name
+    )
+  const choose = (label, option) =>
+    page.evaluate(
+      ([label, option]) => {
+        const select = [...document.querySelectorAll('#properties label')]
+          .find((l) => l.firstChild.textContent === label)
+          .querySelector('select')
+        select.selectedIndex = option
+        select.dispatchEvent(new Event('change'))
+      },
+      [label, option]
+    )
+  const pick = (i) =>
+    page.evaluate((i) => document.querySelectorAll('#nodes > div')[i].firstChild.click(), i)
+  const same = async (expected, label) => {
+    const s = await state()
+    for (const [k, v] of Object.entries(expected)) assert.deepEqual(s[k], v, label + ' ' + k)
+    assert.ok(Number.isFinite(s.bench) && s.bench >= 0, label + ' Bench mass is finite')
+  }
+  await press(page, 'blank')
+  await library('Block')
+  await choose('Solid material', 1)
+  await same({ mass: [10.8], shown: '10.80', cg: '0.00' }, 'closed aluminium solid')
+  await press(page, 'linkLab')
+  await page.waitForFunction(() => Lab.save().linkedMass)
+  await press(page, 'modelTab')
+  await page.waitForFunction(() => !document.getElementById('designer').hidden)
+  await same({ bench: 10.8 }, 'link')
+  const one = { mass: [10.8], sx: [-1], bench: 10.8, shown: '10.80' }
+  await press(page, 'mirror')
+  await same(one, 'mirror')
+  await press(page, 'undoCAD')
+  await same({ ...one, sx: [1] }, 'undo mirror')
+  await press(page, 'redoCAD')
+  await same(one, 'redo mirror')
+  const two = { mass: [10.8, 10.8], sx: [-1, -1], x: [0, 1], bench: 21.6, shown: '21.60' }
+  await press(page, 'duplicate')
+  await same({ ...two, datum: [-1, -1] }, 'duplicate')
+  await press(page, 'undoCAD')
+  await same(one, 'undo duplicate')
+  await press(page, 'redoCAD')
+  await same(two, 'redo duplicate')
+  await pick(1)
+  await choose('Follow translation', 1)
+  await same({ ...two, datum: [-1, 0] }, 'translation constraint')
+  await press(page, 'undoCAD')
+  await same({ ...two, datum: [-1, -1] }, 'undo constraint')
+  await press(page, 'redoCAD')
+  await same({ ...two, datum: [-1, 0] }, 'redo constraint')
+  await pick(0)
+  await choose('Follow translation', 1)
+  await same({ ...two, datum: [-1, 0], message: 'Circular translation constraint' }, 'cycle')
+  // A linked part mirrors across the same plane as a free one.
+  await pick(1)
+  await press(page, 'mirror')
+  await same({ ...two, sx: [-1, 1], x: [0, -1], datum: [-1, 0] }, 'mirror linked part')
+  await press(page, 'undoCAD')
+  await same({ ...two, datum: [-1, 0] }, 'undo mirror of linked part')
+  await pick(0)
+  await press(page, 'deleteCAD')
+  await same({ mass: [10.8], x: [1], datum: [-1], bench: 10.8, shown: '10.80' }, 'delete datum')
+  await press(page, 'undoCAD')
+  await same({ ...two, datum: [-1, 0] }, 'undo delete')
+  await press(page, 'redoCAD')
+  await same({ mass: [10.8], datum: [-1], bench: 10.8 }, 'redo delete')
+  await press(page, 'deleteCAD')
+  await same({ mass: [], bench: 0, shown: '0.00' }, 'delete last part')
+  await press(page, 'undoCAD')
+  await same({ mass: [10.8], bench: 10.8 }, 'undo last delete')
+  assert.deepEqual(page.problems, [])
+})
+
+test('exported project JSON reimports to the same state', async () => {
+  const page = await visit('index.html#cad')
+  await page.waitForFunction(() => document.querySelectorAll('#nodes > div').length > 0)
+  await page.fill('#projectName', 'Round trip')
+  const saved = await project(page)
+  await page.fill('#projectName', 'Something else')
+  assert.equal(await importText(page, saved), null)
+  assert.equal(await project(page), saved)
+})
+
+test('an invalid, truncated or inconsistent import reports and leaves the project intact', async () => {
+  const page = await visit('index.html#cad')
+  await page.waitForFunction(() => document.querySelectorAll('#nodes > div').length > 0)
+  await page.fill('#projectName', 'Keep me')
+  const saved = await project(page)
+  const edit = (change) => {
+    const copy = JSON.parse(saved)
+    change(copy)
+    return JSON.stringify(copy)
+  }
+  const bad = {
+    truncated: saved.slice(0, saved.length >> 1),
+    'not JSON': 'hello',
+    empty: '',
+    'wrong version': edit((o) => (o.version = 'X')),
+    'no rows': edit((o) => (o.rows = [])),
+    'dangling datum': edit((o) =>
+      Object.assign(o.workspace.design.parts[1], { datum: 'gone', delta: [0, 0, 0] })
+    ),
+    'cyclic datum': edit((o) => {
+      const [a, b] = o.workspace.design.parts
+      Object.assign(a, { datum: b.uid, delta: [0, 0, 0] })
+      Object.assign(b, { datum: a.uid, delta: [0, 0, 0] })
+    }),
+    'null mass': edit((o) => (o.workspace.design.parts[0].mass = null)),
+    'bad bench': edit((o) => (o.workspace.lab.net = 5)),
+    'bad reference run': edit((o) => (o.pin = { p: o.p, rows: [] })),
+  }
+  for (const [label, text] of Object.entries(bad)) {
+    const message = await importText(page, text)
+    assert.ok(message, label + ' shows a message')
+    assert.equal(await project(page), saved, label + ' leaves the project intact')
+  }
+  assert.deepEqual(page.problems, [])
+})
+
+test('a project from an older schema opens with defaults for the missing parts', async () => {
+  const page = await visit('index.html')
+  const current = JSON.parse(await project(page))
+  const bare = { version: current.version, p: current.p, rows: current.rows }
+  assert.equal(await importText(page, JSON.stringify(bare)), null)
+  assert.equal(await page.inputValue('#projectName'), 'Imported flight')
+  const old = structuredClone(current)
+  old.workspace.name = 'Older file'
+  old.workspace.scripts.length = 3
+  for (const key of ['lab', 'design', 'review']) delete old.workspace[key]
+  delete old.pin
+  assert.equal(await importText(page, JSON.stringify(old)), null)
+  const next = JSON.parse(await project(page))
+  assert.equal(next.workspace.name, 'Older file')
+  assert.equal(next.workspace.scripts.length, 4)
+  assert.deepEqual(next.rows, current.rows)
+  assert.equal(next.workspace.lab.net, await page.evaluate(() => Circuit.presets.stage.net))
+  assert.deepEqual(page.problems, [])
+})
+
+test('storage that throws or is unavailable is reported and does not break the page', async () => {
+  const quota = await visit('index.html', {
+    init: () => {
+      Storage.prototype.setItem = () => {
+        throw new DOMException('full', 'QuotaExceededError')
+      }
+    },
+  })
+  assert.match(await quota.textContent('#saved'), /^Unsaved/)
+  const denied = await visit('index.html', {
+    init: () =>
+      Object.defineProperty(window, 'localStorage', {
+        get() {
+          throw new DOMException('denied', 'SecurityError')
+        },
+      }),
+  })
+  assert.match(await denied.textContent('#saved'), /^Unsaved/)
+  await press(denied, 'units')
+  assert.deepEqual([...quota.problems, ...denied.problems], [])
+  const page = await visit('index.html', {
+    init: () => Object.defineProperty(window, 'indexedDB', { value: undefined }),
+  })
+  await press(page, 'versions')
+  await page.waitForFunction(() => document.getElementById('projectMessage').textContent)
+  assert.match(await page.textContent('#projectMessage'), /Snapshots .*Export/)
+  assert.deepEqual(page.problems, [])
+})
+
+test('a second tab does not stop the first from saving, and a real conflict is flagged', async () => {
+  const context = await browser.newContext({ viewport: desktop })
+  const first = await visit('index.html', { context })
+  await first.waitForFunction((k) => localStorage.getItem(k), autosave)
+  const second = await visit('index.html', { context })
+  const stored = () =>
+    first.evaluate((k) => JSON.parse(localStorage.getItem(k)).workspace.name, autosave)
+  const rename = async (page, name) => {
+    await page.fill('#projectName', name)
+    await page.evaluate(() => dispatchEvent(new Event('pagehide')))
+  }
+  await rename(first, 'First tab')
+  assert.equal(await first.textContent('#saved'), 'Saved locally')
+  assert.equal(await stored(), 'First tab')
+  await rename(second, 'Second tab')
+  assert.match(await second.textContent('#saved'), /^Unsaved/)
+  assert.equal(await stored(), 'First tab', 'the stale tab does not overwrite newer work')
+  await rename(first, 'First tab again')
+  assert.equal(await stored(), 'First tab again')
+})
+
+test('snapshots save, survive a reload and restore the saved state', async () => {
+  const page = await visit('index.html#cad')
+  await page.waitForFunction(() => document.querySelectorAll('#nodes > div').length > 0)
+  await page.fill('#projectName', 'Snapshot A')
+  const saved = await project(page)
+  await press(page, 'versions')
+  await page.fill('#revisionName', 'first')
+  await press(page, 'saveRevision')
+  await page.waitForFunction(() => document.querySelector('#revisions .sysbar strong'))
+  await press(page, 'closeHub')
+  await page.fill('#projectName', 'Later work')
+  await page.evaluate(() => dispatchEvent(new Event('pagehide')))
+  await page.reload()
+  await page.waitForFunction(() => /Saved/.test(document.getElementById('saved').textContent))
+  assert.equal(await page.inputValue('#projectName'), 'Later work')
+  await press(page, 'versions')
+  await page.waitForFunction(() => document.querySelector('#revisions .sysbar strong'))
+  const restore = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('#revisions .sysbar')]
+        .find((r) => r.querySelector('strong').textContent === 'first')
+        .querySelectorAll('button')[1]
+        .click()
+    )
+  // A failure part way through must be reported and keep the dialog and history usable.
+  await page.evaluate(() => {
+    window.restoreWorking = restoreProject
+    window.restoreProject = () => {
+      throw Error('Injected restore fault')
+    }
+  })
+  await restore()
+  await page.waitForFunction(() => document.getElementById('projectMessage').textContent)
+  assert.equal(await page.textContent('#projectMessage'), 'Injected restore fault')
+  assert.equal(await page.evaluate(() => document.getElementById('projectHub').open), true)
+  await page.evaluate(() => (window.restoreProject = window.restoreWorking))
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('#revisions strong')].some((s) =>
+      s.textContent.startsWith('Before restore')
+    )
+  )
+  await restore()
+  await closed(page, 'projectHub')
+  assert.equal(await project(page), saved)
+  assert.deepEqual(page.problems, [])
+})
+;(async () => {
+  let server
+  if (process.argv[2]) base = process.argv[2].replace(/\/?$/, '/')
+  else {
+    server = await serve()
+    base = 'http://127.0.0.1:' + server.address().port + '/'
+  }
+  browser = await chromium.launch()
+  let failed = 0
+  for (const [name, fn] of tests) {
+    const before = browser.contexts()
+    try {
+      await fn()
+      console.log('ok   ' + name)
+    } catch (e) {
+      failed++
+      console.log(
+        'FAIL ' + name + '\n     ' + String(e.message).split('\n').slice(0, 6).join('\n     ')
+      )
+    }
+    for (const ctx of browser.contexts()) if (!before.includes(ctx)) await ctx.close()
+  }
+  await browser.close()
+  server?.close()
+  console.log(tests.length - failed + ' of ' + tests.length + ' browser checks passed')
+  process.exit(failed ? 1 : 0)
+})()
