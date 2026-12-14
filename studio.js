@@ -279,7 +279,10 @@ function advance() {
     if (reason || s.t >= 1800) setRunning(false)
   }
 }
-let boundary = false
+let boundary = false,
+  quality = 1,
+  motionQuality = 1,
+  soft = false
 function trim() {
   const t = Aero.trim(p, s.h, s.v)
   if (!t.ok) {
@@ -494,7 +497,27 @@ $('replay').onclick = () => {
   seek(index === rows.length - 1 ? 0 : index)
   replay = true
 }
+// Recorded rows are 0.1 s apart. Replay draws a state blended between two of them so the
+// picture moves every frame. The stored rows are never changed.
+function between(a, b, f) {
+  const out = { ...a }
+  for (const k in a)
+    if (typeof a[k] === 'number' && typeof b[k] === 'number') out[k] = a[k] + (b[k] - a[k]) * f
+  const turn = ((b.psi - a.psi + Math.PI * 3) % (Math.PI * 2)) - Math.PI
+  out.psi = a.psi + turn * f
+  return out
+}
 function render() {
+  const recorded = s
+  if (replay && index < rows.length - 1)
+    s = between(s, rows[index + 1], clamp(elapsed / (rows[index + 1].t - s.t || 1), 0, 1))
+  try {
+    paint()
+  } finally {
+    s = recorded
+  }
+}
+function paint() {
   $('replay').disabled = rows.length < 2
   $('replay').textContent = replay ? 'Stop' : 'Replay'
   const [c, w, h] = canvas('display'),
@@ -586,10 +609,28 @@ function loop(now) {
     sync()
     dirty = true
   }
-  if (dirty && ready && !$('sim').hidden && now - tick >= 32) {
-    render()
-    dirty = false
-    tick = now
+  if (ready && !$('sim').hidden) {
+    if (dirty) {
+      // While the picture moves, trade terrain resolution for frame rate, aiming near 60 fps.
+      const moving = replay || running || now - tick < 200
+      quality = moving && view !== 2 && view !== 4 ? motionQuality : 1
+      const began = performance.now()
+      render()
+      const cost = performance.now() - began
+      if (quality < 1 || moving) {
+        if (cost > 15) motionQuality = Math.max(0.5, motionQuality * 0.9)
+        else if (cost < 10) motionQuality = Math.min(1, motionQuality * 1.04)
+      }
+      soft = quality < 1
+      dirty = false
+      tick = now
+    } else if (soft && now - tick > 160) {
+      // The picture has stopped. Draw it once more at full resolution.
+      quality = 1
+      soft = false
+      render()
+      tick = now
+    }
   }
   last = now
   requestAnimationFrame(loop)
@@ -781,7 +822,15 @@ function drawFlight(c, w, h, print = false) {
       (pin ? ' · Dashed reference' : '')
   } else if (view === 2) Scenery.plan(c, w, h, s, rows.slice(0, index + 1), zoom)
   else {
-    Scenery.landscape(c, w, h, s, s.psi + orbit, view === 1 ? Math.tan(s.gamma) : -elev * 0.32)
+    Scenery.landscape(
+      c,
+      w,
+      h,
+      s,
+      s.psi + orbit,
+      view === 1 ? Math.tan(s.gamma) : -elev * 0.32,
+      print ? 1 : quality
+    )
     if (view === 0)
       Airframe.draw(
         c,

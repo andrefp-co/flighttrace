@@ -215,7 +215,7 @@ const Airframe = (() => {
   }
 
   // Subpixel sampling and per-pixel depth keep intersecting surfaces correctly occluded.
-  let buffer, pixels, depth, raw, ids
+  let buffer, pixels, depth, raw, ids, used
   function draw(ctx, faces, cx, cy, scale, az, el, bank = 0, pitch = 0, options = {}) {
     const w = ctx.canvas.clientWidth || ctx.canvas.width,
       h = ctx.canvas.clientHeight || ctx.canvas.height
@@ -232,10 +232,25 @@ const Airframe = (() => {
       depth = new Float32Array(W * H)
       ids = new Uint16Array(W * H)
       raw = new Uint32Array(pixels.data.buffer)
+      depth.fill(Infinity)
+      used = null
     }
-    raw.fill(0)
-    ids.fill(0)
-    depth.fill(Infinity)
+    // Only the rectangle the last frame drew into needs clearing, and only the rectangle this
+    // frame draws into needs copying to the screen. The model rarely fills the whole view.
+    if (used) {
+      const [x0, y0, x1, y1] = used
+      for (let y = y0; y <= y1; y++) {
+        const from = y * W + x0,
+          to = y * W + x1 + 1
+        raw.fill(0, from, to)
+        ids.fill(0, from, to)
+        depth.fill(Infinity, from, to)
+      }
+    }
+    let left = W,
+      up = H,
+      right = -1,
+      down = -1
     const cb = cos(bank),
       sb = sin(bank),
       cp = cos(pitch),
@@ -265,6 +280,12 @@ const Airframe = (() => {
         maxY = Math.min(H - 1, Math.floor(Math.max(ay, by, cy)))
       const det = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay)
       if (Math.abs(det) < 1e-7) return
+      if (minX <= maxX && minY <= maxY) {
+        if (minX < left) left = minX
+        if (maxX > right) right = maxX
+        if (minY < up) up = minY
+        if (maxY > down) down = maxY
+      }
       const ux = (cy - ay) / det,
         vx = (ay - by) / det
       for (let y = minY; y <= maxY; y++) {
@@ -375,7 +396,14 @@ const Airframe = (() => {
       }
       options.pick(ids.slice(), W, H)
     }
-    b.putImageData(pixels, 0, 0)
+    used = right < left ? null : [left, up, right, down]
+    if (!used) return
+    // Two spare pixels on each side keep the smoothed edge identical to a full copy.
+    const x0 = Math.max(0, left - 2),
+      y0 = Math.max(0, up - 2),
+      bw = Math.min(W, right + 3) - x0,
+      bh = Math.min(H, down + 3) - y0
+    b.putImageData(pixels, 0, 0, x0, y0, bw, bh)
     ctx.save()
     ctx.imageSmoothingQuality = 'high'
     if (options.shadow) {
@@ -383,7 +411,9 @@ const Airframe = (() => {
       ctx.shadowBlur = 24
       ctx.shadowOffsetY = 26
     }
-    ctx.drawImage(buffer, 0, 0, w, h)
+    const kx = w / W,
+      ky = h / H
+    ctx.drawImage(buffer, x0, y0, bw, bh, x0 * kx, y0 * ky, bw * kx, bh * ky)
     ctx.restore()
   }
   function obj(faces) {

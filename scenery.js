@@ -21,7 +21,7 @@ const Scenery = (() => {
     const tiles = await Promise.all(
       [0, 1, 2, 3].map(async (i) => {
         const tile = new Image()
-        tile.src = 'data/ortho' + i + '.webp?v=22'
+        tile.src = 'data/ortho' + i + '.webp?v=23'
         await tile.decode()
         return tile
       })
@@ -45,7 +45,7 @@ const Scenery = (() => {
       pending = new Promise((resolve, reject) => {
         if (typeof reliefPNG !== 'undefined') return resolve()
         const script = document.createElement('script')
-        script.src = 'data/tetons.js?v=22'
+        script.src = 'data/tetons.js?v=23'
         script.onload = resolve
         script.onerror = () => {
           script.remove()
@@ -128,8 +128,10 @@ const Scenery = (() => {
   }
   const ground = (s) => sample(mid + s.x / m, mid - s.y / m)
   // Front-to-back height-field projection with a separate horizon for each ray.
-  function landscape(ctx, w, h, s, yaw, pitch) {
-    const W = w === 3840 ? w : Math.min(w, 1280),
+  // quality below 1 renders fewer columns and rows and scales the result up. The flight loop
+  // lowers it while the picture is moving and restores it when the picture is still.
+  function landscape(ctx, w, h, s, yaw, pitch, quality = 1) {
+    const W = w === 3840 ? w : Math.round(Math.min(w, 1280) * quality),
       H = Math.round((h * W) / w)
     if (!pixels || W !== screen.width || H !== screen.height) {
       screen.width = W
@@ -139,6 +141,10 @@ const Scenery = (() => {
     const a = new Uint32Array(pixels.data.buffer),
       focus = W * 0.87,
       horizon = H * 0.5 + pitch * focus
+    // A reduced picture has wider pixels, so its rays can take longer steps. The far step
+    // stays near one terrain cell so ridge lines hold their shape.
+    const coarse = 1 / Math.min(1, quality),
+      far = W === 3840 ? 15 : Math.min(42 * coarse, 60)
     const sx = mid + s.x / m,
       sy = mid - s.y / m,
       sin = Math.sin(yaw),
@@ -156,7 +162,7 @@ const Scenery = (() => {
       let top = H,
         prev = 5,
         prevY = 1e10
-      for (let z = 5; z < 46000 && top > 0; z += Math.min(W === 3840 ? 15 : 42, 4 + z * 0.006)) {
+      for (let z = 5; z < 46000 && top > 0; z += Math.min(far, (4 + z * 0.006) * coarse)) {
         const u = sx + dx * z,
           v = sy + dy * z
         if (u < 0 || v < 0 || u >= 1023 || v >= 1023) break
@@ -181,13 +187,17 @@ const Scenery = (() => {
         if (aerial && photo) {
           const haze = 1 - Math.exp(-z / 20800),
             gain = (0.83 + light * 0.003) * (1 - haze)
+          // Map coordinates stay positive inside the terrain, so | 0 is a floor.
+          const back = (z - prev) / (prevY - y),
+            add = haze * 199,
+            addG = haze * 218,
+            addB = haze * 239
           for (let j = y; j < top; j++) {
-            const d = z - ((z - prev) * (j - y)) / (prevY - y)
-            const k =
-              4 * (Math.floor((sy + dy * d + 0.5) * 4) * 4096 + Math.floor((sx + dx * d + 0.5) * 4))
-            const R = Math.min(255, photo[k] * gain + haze * 199) | 0
-            const G = Math.min(255, photo[k + 1] * gain + haze * 218) | 0
-            const B = Math.min(255, photo[k + 2] * gain + haze * 239) | 0
+            const d = z - back * (j - y)
+            const k = 4 * ((((sy + dy * d + 0.5) * 4) | 0) * 4096 + (((sx + dx * d + 0.5) * 4) | 0))
+            const R = Math.min(255, photo[k] * gain + add) | 0
+            const G = Math.min(255, photo[k + 1] * gain + addG) | 0
+            const B = Math.min(255, photo[k + 2] * gain + addB) | 0
             a[j * W + x] = (255 << 24) | (B << 16) | (G << 8) | R
           }
         } else for (let j = y; j < top; j++) a[j * W + x] = color
@@ -197,6 +207,7 @@ const Scenery = (() => {
       }
     }
     c.putImageData(pixels, 0, 0)
+    ctx.imageSmoothingQuality = 'high'
     ctx.drawImage(screen, 0, 0, w, h)
   }
   function plan(ctx, w, h, s, rows, scale) {

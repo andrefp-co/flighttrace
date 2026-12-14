@@ -225,13 +225,54 @@ function graph(c, w, h, lines, x, y, minX, maxX, mark, factor = 1, options = {})
     c.textAlign = 'right'
     c.fillText(l.label, chartLeft + width - 4, y0 + (l.side === 'below' ? 13 : -5))
   }
-  for (const trace of traces) {
+  c.lineJoin = c.lineCap = 'round'
+  for (const [i, trace] of traces.entries()) {
     c.beginPath()
     c.fillStyle = c.strokeStyle = trace.color
     c.lineWidth = 1.6
     c.setLineDash(trace.dash ? [5, 4] : [])
-    for (const r of trace.rows) c.lineTo(X(r[x]), Y(r[trace.key] * factor))
+    const points = trace.rows
+    if (points.length > width * 4) {
+      // Long recordings: draw the lowest and highest sample in each pixel column, which looks
+      // the same as drawing every sample and costs far less.
+      let column = null,
+        min = 0,
+        max = 0,
+        last = 0
+      const flush = () => {
+        if (column == null) return
+        c.lineTo(column, Y(min))
+        if (max !== min) c.lineTo(column, Y(max))
+        if (last !== max) c.lineTo(column, Y(last))
+      }
+      for (const r of points) {
+        const v = r[trace.key] * factor
+        if (!Number.isFinite(v)) continue
+        const px = Math.round(X(r[x]))
+        if (px !== column) {
+          flush()
+          column = px
+          min = max = v
+        } else {
+          if (v < min) min = v
+          if (v > max) max = v
+        }
+        last = v
+      }
+      flush()
+    } else for (const r of points) c.lineTo(X(r[x]), Y(r[trace.key] * factor))
     c.stroke()
+    if (!i && traces.length === 1 && points.length > 1 && x === 't') {
+      // A soft fill under a lone trace makes its shape readable at a glance.
+      c.lineTo(X(points.at(-1)[x]), h - 23)
+      c.lineTo(X(points[0][x]), h - 23)
+      const fade = c.createLinearGradient(0, 8, 0, h - 23)
+      fade.addColorStop(0, trace.color + '30')
+      fade.addColorStop(1, trace.color + '00')
+      c.fillStyle = fade
+      c.fill()
+      c.fillStyle = trace.color
+    }
     if (trace.rows.length === 1) {
       c.beginPath()
       c.arc(X(trace.rows[0][x]), Y(trace.rows[0][trace.key] * factor), 3, 0, 7)
@@ -261,6 +302,24 @@ function graph(c, w, h, lines, x, y, minX, maxX, mark, factor = 1, options = {})
   if (state) {
     state.args = [c, w, h, lines, x, y, minX, maxX, mark, factor, options]
     const inside = (t) => t != null && t >= minX && t <= maxX
+    if (inside(state.hover)) {
+      // Hover: a hairline and a dot on each trace at the sample the tooltip reads.
+      c.fillStyle = '#ffffff40'
+      c.fillRect(Math.round(X(state.hover)), 8, 1, h - 31)
+      for (const trace of traces) {
+        if (!trace.rows.length || (trace.dash && state.hover > trace.rows.at(-1).t)) continue
+        const r = nearest(trace.rows, state.hover),
+          v = r[trace.key] * factor
+        if (!Number.isFinite(v)) continue
+        c.beginPath()
+        c.arc(X(r.t), Y(v), 3.5, 0, 7)
+        c.fillStyle = '#141414'
+        c.fill()
+        c.lineWidth = 1.6
+        c.strokeStyle = trace.color
+        c.stroke()
+      }
+    }
     for (const [name, t] of [
       ['A', state.a],
       ['B', state.b],
@@ -304,10 +363,23 @@ function graph(c, w, h, lines, x, y, minX, maxX, mark, factor = 1, options = {})
       if (e.shiftKey && s.hover != null) Plot.place(el.id, s.hover)
     })
   }
-  el.onpointerleave = () => (tip.hidden = true)
+  // One repaint per frame at most, however fast the pointer events arrive.
+  const repaint = () => {
+    if (state.frame) return
+    state.frame = requestAnimationFrame(() => {
+      state.frame = 0
+      Plot.redraw(el.id)
+    })
+  }
+  el.onpointerleave = () => {
+    tip.hidden = true
+    state.hover = null
+    repaint()
+  }
   el.onpointermove = (e) => {
     const t = timeAt(e)
     state.hover = t
+    repaint()
     const readings = []
     for (const trace of traces) {
       const line = trace.rows

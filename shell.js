@@ -224,33 +224,36 @@ window.Shell = (() => {
   }
   document.body.append(status)
   cells.issues.onclick = () => toggle(panel.hidden || tab !== 'problems', 'problems')
+  // Write only what changed, so an idle page does no layout work.
+  const put = (el, text) => {
+    if (el.textContent !== text) el.textContent = text
+  }
+  const tag = (el, state) => {
+    if (el.dataset.state !== state) el.dataset.state = state
+  }
   function refresh() {
-    cells.desk.textContent = desks[mode] || ''
+    put(cells.desk, desks[mode] || '')
     const name = Object.keys(sources).find((k) => sources[k] === mode),
       r = reports.get(name)
-    cells.state.textContent = r
-      ? r.text.split('\n')[0]
-      : mode === 'fly'
-        ? 'Space to fly or pause'
-        : ''
-    cells.state.dataset.state = r?.state || ''
-    cells.samples.textContent = rows.length + (rows.length === 1 ? ' sample' : ' samples')
-    cells.units.textContent = $('units').textContent
-    cells.saved.textContent = $('saved').textContent
+    put(cells.state, r ? r.text.split('\n')[0] : mode === 'fly' ? 'Space to fly or pause' : '')
+    tag(cells.state, r?.state || '')
+    put(cells.samples, rows.length + (rows.length === 1 ? ' sample' : ' samples'))
+    put(cells.units, $('units').textContent)
+    put(cells.saved, $('saved').textContent)
     const count = problems().length
-    cells.issues.textContent = count
-      ? count + (count === 1 ? ' problem' : ' problems')
-      : 'No problems'
-    cells.issues.dataset.state = count ? 'error' : 'ok'
+    put(cells.issues, count ? count + (count === 1 ? ' problem' : ' problems') : 'No problems')
+    tag(cells.issues, count ? 'error' : 'ok')
     const id = { fly: 'plot', power: 'powerGraph', code: 'result', lab: 'wave' }[mode],
       s = id && Plot.state(id)
-    cells.cursor.textContent =
+    put(
+      cells.cursor,
       s && s.a != null
         ? 'A ' +
-          sig(s.a) +
-          ' s' +
-          (s.b != null ? '   B ' + sig(s.b) + ' s   Δt ' + eng(s.b - s.a, 's') : '')
+            sig(s.a) +
+            ' s' +
+            (s.b != null ? '   B ' + sig(s.b) + ' s   Δt ' + eng(s.b - s.a, 's') : '')
         : ''
+    )
   }
   setInterval(refresh, 300)
 

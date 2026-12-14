@@ -367,3 +367,66 @@ body.panelOpen {
     display: none;
   }
 }
+
+/* Numbers that change in place keep their width, so readouts do not jitter. */
+#numbers b,
+#readouts strong,
+#clock,
+#statusbar,
+output,
+.metric strong {
+  font-variant-numeric: tabular-nums;
+}
+/* Motion: short and consistent, and absent when the system asks for less. */
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  select,
+  input,
+  summary,
+  .code {
+    transition:
+      background-color 0.12s ease,
+      border-color 0.12s ease,
+      color 0.12s ease,
+      box-shadow 0.12s ease,
+      opacity 0.12s ease;
+  }
+  button:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .menu,
+  .complete,
+  #chartTip {
+    animation: rise 0.1s ease-out;
+  }
+  #panel {
+    animation: lift 0.16s ease-out;
+  }
+  #sim:not([hidden]),
+  #designer:not([hidden]),
+  #powerDesk:not([hidden]),
+  #codeDesk:not([hidden]),
+  #labDesk:not([hidden]) {
+    animation: appear 0.14s ease-out;
+  }
+  #statusbar [data-state]::before {
+    transition: background-color 0.2s ease;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+@keyframes lift {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
