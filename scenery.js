@@ -16,7 +16,9 @@ const Scenery = (() => {
   let pixels,
     atlas,
     photo,
-    aerial = true
+    aerial = true,
+    demVersion = 0,
+    photoVersion = 0
   async function imagery() {
     const tiles = await Promise.all(
       [0, 1, 2, 3].map(async (i) => {
@@ -32,6 +34,7 @@ const Scenery = (() => {
     tiles.forEach((tile, i) => brush.drawImage(tile, (i % 2) * 2048, (i >> 1) * 2048))
     photo = brush.getImageData(0, 0, 4096, 4096).data
     atlas = sheet
+    photoVersion++
     dirty = true
   }
   let detailed = false,
@@ -114,6 +117,7 @@ const Scenery = (() => {
       }
     }
     ctx.putImageData(frame, 0, 0)
+    demVersion++
   }
   const geo = (s) => [lon + s.x / (111319.4908 * cos), lat + s.y / 111319.4908, s.h]
   function sample(x, y) {
@@ -127,10 +131,268 @@ const Scenery = (() => {
     )
   }
   const ground = (s) => sample(mid + s.x / m, mid - s.y / m)
+
+  // Graphics card path. The same projection as the software renderer below, drawn as a mesh:
+  // one 64 by 64 cell patch reused for every visible block of the height field. The software
+  // renderer remains the fallback when WebGL 2 is missing, software-emulated or lost.
+  const blocks = 64,
+    kx = 0.87
+  let gl,
+    glState = 'untried',
+    glCanvas,
+    trial
+  const shaders = {
+    land: [
+      `#version 300 es
+      layout(location=0) in vec2 cell;
+      uniform sampler2D dem;
+      uniform vec2 origin, eye, fwd;
+      uniform vec4 lens; // metres per cell, eye height, vertical scale, vertical shift
+      out vec3 at;
+      void main() {
+        vec2 g = min(origin + cell, vec2(1023.0));
+        float height = texelFetch(dem, ivec2(g), 0).r;
+        vec2 rel = (g - eye) * lens.x;
+        float z = dot(rel, fwd), side = dot(rel, vec2(-fwd.y, fwd.x));
+        at = vec3(g, z);
+        gl_Position = vec4(side * ${2 * kx}, z * lens.w + (height - lens.y) * lens.z,
+          (z * 46005.0 - 460000.0) / 45995.0, z);
+      }`,
+      `#version 300 es
+      precision highp float;
+      uniform sampler2D shade, photo;
+      uniform float aerial;
+      in vec3 at;
+      out vec4 color;
+      void main() {
+        vec2 uv = (at.xy + 0.5) / 1024.0;
+        float light = texture(shade, uv).r * 255.0, z = at.z;
+        if (aerial > 0.5) {
+          float haze = 1.0 - exp(-z / 20800.0), gain = (0.83 + light * 0.003) * (1.0 - haze);
+          color = vec4(min(vec3(1.0), texture(photo, uv, -0.6).rgb * gain + haze * vec3(199.0, 218.0, 239.0) / 255.0), 1.0);
+        } else {
+          float fog = z / (z + 14000.0);
+          color = vec4(vec3(light * (1.0 - fog) + 210.0 * fog) / 255.0, 1.0);
+        }
+      }`,
+    ],
+    sky: [
+      `#version 300 es
+      void main() {
+        gl_Position = vec4(vec2(gl_VertexID % 2, gl_VertexID / 2) * 4.0 - 1.0, 1.0, 1.0);
+      }`,
+      `#version 300 es
+      precision highp float;
+      uniform vec3 view; // horizon row from the top, picture width, picture height
+      uniform float aerial;
+      out vec4 color;
+      void main() {
+        float above = max(0.0, view.x - (view.z - gl_FragCoord.y));
+        float f = exp(-above / (0.125 * view.y));
+        float grey = floor(120.0 + 100.0 * exp(-above / (0.22 * view.y))) / 255.0;
+        color = aerial > 0.5
+          ? vec4((vec3(53.0, 104.0, 159.0) + vec3(172.0, 130.0, 86.0) * f) / 255.0, 1.0)
+          : vec4(vec3(grey), 1.0);
+      }`,
+    ],
+  }
+  function program(vs, fs) {
+    const p = gl.createProgram()
+    for (const [type, source] of [
+      [gl.VERTEX_SHADER, vs],
+      [gl.FRAGMENT_SHADER, fs],
+    ]) {
+      const sh = gl.createShader(type)
+      gl.shaderSource(sh, source)
+      gl.compileShader(sh)
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(sh))
+      gl.attachShader(p, sh)
+    }
+    gl.linkProgram(p)
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p))
+    const uniforms = {}
+    for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
+      const name = gl.getActiveUniform(p, i).name
+      uniforms[name] = gl.getUniformLocation(p, name)
+    }
+    return { p, u: uniforms }
+  }
+  // force skips the check that refuses software-emulated WebGL. Tests use it.
+  function startGPU(force) {
+    try {
+      glCanvas = document.createElement('canvas')
+      gl = glCanvas.getContext('webgl2', {
+        antialias: true,
+        alpha: false,
+        depth: true,
+        failIfMajorPerformanceCaveat: !force,
+      })
+      if (!gl || gl.getParameter(gl.MAX_TEXTURE_SIZE) < 4096) throw Error('No suitable WebGL 2')
+      // Browsers do not reliably refuse software-emulated WebGL, which is far slower than the
+      // software renderer here. Check the renderer name as well, and time the first frames.
+      const info = gl.getExtension('WEBGL_debug_renderer_info'),
+        name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
+      if (!force && /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name))
+        throw Error('Software WebGL')
+      trial = force ? null : { frames: 0, slow: 0 }
+      const side = blocks + 1,
+        cells = new Uint8Array(side * side * 2),
+        index = new Uint16Array(blocks * blocks * 6)
+      for (let i = 0; i < side * side; i++) cells.set([i % side, (i / side) | 0], i * 2)
+      for (let y = 0, n = 0; y < blocks; y++)
+        for (let x = 0; x < blocks; x++) {
+          const a = y * side + x
+          index.set([a, a + side, a + 1, a + 1, a + side, a + side + 1], n)
+          n += 6
+        }
+      gl.bindVertexArray(gl.createVertexArray())
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+      gl.bufferData(gl.ARRAY_BUFFER, cells, gl.STATIC_DRAW)
+      gl.enableVertexAttribArray(0)
+      gl.vertexAttribPointer(0, 2, gl.UNSIGNED_BYTE, false, 0, 0)
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer())
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, index, gl.STATIC_DRAW)
+      const texture = (unit, filter) => {
+        const t = gl.createTexture()
+        gl.activeTexture(gl.TEXTURE0 + unit)
+        gl.bindTexture(gl.TEXTURE_2D, t)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter)
+        gl.texParameteri(
+          gl.TEXTURE_2D,
+          gl.TEXTURE_MAG_FILTER,
+          filter === gl.NEAREST ? filter : gl.LINEAR
+        )
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+        return t
+      }
+      texture(0, gl.NEAREST)
+      texture(1, gl.LINEAR)
+      texture(2, gl.LINEAR_MIPMAP_LINEAR)
+      const sharp = gl.getExtension('EXT_texture_filter_anisotropic')
+      if (sharp)
+        gl.texParameterf(
+          gl.TEXTURE_2D,
+          sharp.TEXTURE_MAX_ANISOTROPY_EXT,
+          Math.min(8, gl.getParameter(sharp.MAX_TEXTURE_MAX_ANISOTROPY_EXT))
+        )
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
+      gl.land = program(...shaders.land)
+      gl.sky = program(...shaders.sky)
+      gl.seen = [-1, 0]
+      glCanvas.addEventListener('webglcontextlost', () => {
+        glState = 'lost'
+        dirty = true
+      })
+      glState = 'ready'
+    } catch (e) {
+      glState = 'off'
+      gl = null
+    }
+    return glState === 'ready'
+  }
+  function drawGPU(ctx, w, h, s, yaw, pitch) {
+    const d = w === 3840 ? 1 : Math.min(2, window.devicePixelRatio || 1),
+      W = Math.round(w * d),
+      H = Math.round(h * d)
+    if (glCanvas.width !== W || glCanvas.height !== H) {
+      glCanvas.width = W
+      glCanvas.height = H
+    }
+    if (gl.seen[0] !== demVersion) {
+      gl.activeTexture(gl.TEXTURE0)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, size, size, 0, gl.RED, gl.FLOAT, dem)
+      gl.activeTexture(gl.TEXTURE1)
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.R8,
+        size,
+        size,
+        0,
+        gl.RED,
+        gl.UNSIGNED_BYTE,
+        new Uint8Array(shade.buffer)
+      )
+      gl.seen[0] = demVersion
+    }
+    if (gl.seen[1] !== photoVersion) {
+      gl.activeTexture(gl.TEXTURE2)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, atlas)
+      gl.generateMipmap(gl.TEXTURE_2D)
+      gl.seen[1] = photoVersion
+    }
+    const photos = aerial && photo ? 1 : 0,
+      sx = mid + s.x / m,
+      sy = mid - s.y / m,
+      fx = Math.sin(yaw),
+      fy = -Math.cos(yaw),
+      aspect = W / H
+    gl.viewport(0, 0, W, H)
+    gl.disable(gl.DEPTH_TEST)
+    gl.depthMask(false)
+    gl.useProgram(gl.sky.p)
+    gl.uniform3f(gl.sky.u.view, H * 0.5 + pitch * kx * W, W, H)
+    gl.uniform1f(gl.sky.u.aerial, aerial ? 1 : 0)
+    gl.drawArrays(gl.TRIANGLES, 0, 3)
+    gl.enable(gl.DEPTH_TEST)
+    gl.depthMask(true)
+    gl.clear(gl.DEPTH_BUFFER_BIT)
+    gl.useProgram(gl.land.p)
+    gl.uniform1i(gl.land.u.dem, 0)
+    gl.uniform1i(gl.land.u.shade, 1)
+    gl.uniform1i(gl.land.u.photo, 2)
+    gl.uniform1f(gl.land.u.aerial, photos)
+    gl.uniform2f(gl.land.u.eye, sx, sy)
+    gl.uniform2f(gl.land.u.fwd, fx, fy)
+    gl.uniform4f(gl.land.u.lens, m, s.h, 2 * kx * aspect, -2 * pitch * kx * aspect)
+    // Skip blocks that lie wholly behind the eye or outside the side edges of the picture.
+    const edge = 0.5 / kx
+    for (let by = 0; by < size; by += blocks)
+      for (let bx = 0; bx < size; bx += blocks) {
+        let behind = 0,
+          left = 0,
+          right = 0
+        for (let c = 0; c < 4; c++) {
+          const rx = (bx + (c & 1) * blocks - sx) * m,
+            ry = (by + (c >> 1) * blocks - sy) * m,
+            z = rx * fx + ry * fy,
+            side = -rx * fy + ry * fx
+          if (z < 5) behind++
+          if (side < -edge * z) left++
+          if (side > edge * z) right++
+        }
+        if (behind === 4 || ((left === 4 || right === 4) && !behind)) continue
+        gl.uniform2f(gl.land.u.origin, bx, by)
+        gl.drawElements(gl.TRIANGLES, blocks * blocks * 6, gl.UNSIGNED_SHORT, 0)
+      }
+    ctx.drawImage(glCanvas, 0, 0, w, h)
+  }
   // Front-to-back height-field projection with a separate horizon for each ray.
   // quality below 1 renders fewer columns and rows and scales the result up. The flight loop
   // lowers it while the picture is moving and restores it when the picture is still.
   function landscape(ctx, w, h, s, yaw, pitch, quality = 1) {
+    if (glState === 'untried') startGPU(false)
+    if (glState === 'ready')
+      try {
+        const began = performance.now()
+        drawGPU(ctx, w, h, s, yaw, pitch)
+        if (trial && w !== 3840) {
+          // The first frame uploads textures, so it does not count. A read of one pixel
+          // makes the timing include the drawing itself.
+          if (trial.frames++ > 0) {
+            ctx.getImageData(0, 0, 1, 1)
+            if (performance.now() - began > 50) trial.slow++
+          }
+          if (trial.slow >= 3) throw Error('Slow WebGL')
+          if (trial.frames > 12) trial = null
+        }
+        return
+      } catch (e) {
+        // Any failure on the graphics card path falls back to the software renderer for good.
+        glState = 'off'
+        console.warn('Using the software terrain renderer')
+      }
     const W = w === 3840 ? w : Math.round(Math.min(w, 1280) * quality),
       H = Math.round((h * W) / w)
     if (!pixels || W !== screen.width || H !== screen.height) {
@@ -262,6 +524,8 @@ const Scenery = (() => {
     detailed: () => detailed,
     toggle: () => (aerial = !aerial),
     available: () => aerial && !!photo,
+    gpu: () => glState,
+    forceGPU: (on) => (on ? startGPU(true) : ((glState = 'off'), false)),
     load,
     ground,
     landscape,

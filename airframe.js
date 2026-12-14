@@ -288,10 +288,30 @@ const Airframe = (() => {
       }
       const ux = (cy - ay) / det,
         vx = (ay - by) / det
+      const wx = ux + vx,
+        span = maxX - minX
       for (let y = minY; y <= maxY; y++) {
-        let u = (minX - ax) * ux - ((y - ay) * (cx - ax)) / det,
-          v = (minX - ax) * vx + ((y - ay) * (bx - ax)) / det
-        for (let x = minX; x <= maxX; x++, u += ux, v += vx) {
+        const u0 = (minX - ax) * ux - ((y - ay) * (cx - ax)) / det,
+          v0 = (minX - ax) * vx + ((y - ay) * (bx - ax)) / det
+        // Solve the three edge conditions for this row, so only the covered run is visited
+        // instead of the whole bounding box. Long thin faces are mostly empty box.
+        let lo = 0,
+          hi = span
+        if (ux > 0) lo = Math.max(lo, (-0.00001 - u0) / ux)
+        else if (ux < 0) hi = Math.min(hi, (-0.00001 - u0) / ux)
+        else if (u0 < -0.00001) continue
+        if (vx > 0) lo = Math.max(lo, (-0.00001 - v0) / vx)
+        else if (vx < 0) hi = Math.min(hi, (-0.00001 - v0) / vx)
+        else if (v0 < -0.00001) continue
+        if (wx > 0) hi = Math.min(hi, (1.00001 - u0 - v0) / wx)
+        else if (wx < 0) lo = Math.max(lo, (1.00001 - u0 - v0) / wx)
+        else if (u0 + v0 > 1.00001) continue
+        // One spare pixel each side; the exact test below still decides.
+        const first = Math.max(0, Math.ceil(lo) - 1),
+          end = minX + Math.min(span, Math.floor(hi) + 1)
+        let u = u0 + first * ux,
+          v = v0 + first * vx
+        for (let x = minX + first; x <= end; x++, u += ux, v += vx) {
           if (u < -0.00001 || v < -0.00001 || u + v > 1.00001) continue
           const i = y * W + x,
             z = az + u * (bz - az) + v * (cz - az)
