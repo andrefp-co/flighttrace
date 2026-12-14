@@ -36,7 +36,7 @@ The coordinated three-degree-of-freedom point-mass model integrates east, north,
 - Thrust T = 0.8 × shaft power in watts × throttle fraction / max(V, 15). Power is constant with altitude at a given setting. Propeller efficiency is assumed constant.
 - Speed derivative = (T − D)/mass − g sin γ. Heading rate = L sin(bank)/(mass V cos γ). Flight-path rate = (L cos(bank)/mass − g cos γ)/V. Altitude rate = V sin γ. Gravity is 9.80665 m/s².
 - Aerodynamic peak L/D is the unconstrained analytic polar maximum. The Performance graph samples the polar above stall. Estimated excess-power climb is (available propulsive power − D V)/weight. Negative results indicate insufficient power. These curves can include speeds outside trim authority. Trade study checks lift, power and the commanded angle range.
-- Initial state is airborne in level trim. Ground contact, missing terrain, 30 elapsed minutes, altitude above 9,500 m, speed outside 15 to 120 m/s or absolute flight-path angle above 70° ends integration.
+- Initial state is airborne in level trim. Ground contact, missing terrain, 30 elapsed minutes, altitude above 11,000 m, speed above 180 m/s or a nonfinite state ends integration. Steep excursions beyond 70° and speeds outside 15 to 120 m/s are outside the nominal envelope. Below 12 m/s the solver updates velocity components to avoid division by near-zero speed. Regional relief blends into the last 4.5 km of the local grid.
 
 This is an educational concept simulator. It lacks six-axis rigid-body inertia, sideslip, control-surface dynamics, landing gear, weather, calibrated aircraft data and CFD. Do not use results for real flight planning, engineering release, certification, navigation or pilot training. The OBJ needs geometry repair and independent meshing before any CFD analysis. The research ranker was trained on a separate dataset and does not validate these synthetic runs.
 
@@ -152,7 +152,7 @@ R1 vin out 1k
 C1 out 0 1u
 ```
 
-Supported elements are ideal independent voltage V and current I sources, R, C, L, diodes D and one ideal linear motor M. A diode line names the anode first and takes optional Shockley parameters, for example `D1 in out IS=1e-14 N=1`. IS is the saturation current in amps from 1e-18 to 1e-3 and N is the emission coefficient from 0.5 to 10. Defaults are 1e-14 and 1. Prefixes p, n, u, m, k, M and G are SI multipliers. M is mega. DRIVE multiplies a voltage by the controller command clamped to [-1, 1]. SIN samples the end of each step, the same instant as the recorded row, and is zero at the DC operating point. Branch current flows from the first node to the second. DC opens capacitors, shorts inductors and excludes motion.
+Supported elements are ideal independent voltage V and current I sources, R, C, L, diodes D and one ideal linear motor M. A diode line names the anode first and takes optional Shockley parameters, for example `D1 in out IS=1e-14 N=1`. IS is the saturation current in amps from 1e-18 to 1e-3 and N is the emission coefficient from 0.5 to 10. Defaults are 1e-14 and 1. A bare value is read as IS, so `D1 anode out 1p` means IS=1e-12 with N=1. Prefixes p, n, u, m, k, M and G are SI multipliers. M is mega. DRIVE multiplies a voltage by the controller command clamped to [-1, 1]. SIN samples the end of each step, the same instant as the recorded row, and is zero at the DC operating point. Branch current flows from the first node to the second. DC opens capacitors, shorts inductors and excludes motion.
 
 The transient solver uses modified nodal analysis with pivoted LU and backward Euler from zero stored energy. With a diode present, each step and the DC operating point are solved by Newton-Raphson with junction voltage limiting at a fixed 300.15 K. The run stops with an error if a step does not converge in 100 passes. Circuits without a diode take the original linear path and give identical numbers. At each step the controller reads prior x, velocity and motor current, time t, step dt and mass. Rows record end-of-step states. The ideal motor couples terminal voltage K v and force K i. Its implicit balance is m (v_new - v_old) / dt + b v_new + k x_new = K i_new, with x_new = x_old + dt v_new. Add external winding resistance and inductance as in the example. Source energy integrates signed delivered power. Numerical damping increases at large steps. Double the step count and compare results before interpreting a peak.
 
@@ -207,3 +207,26 @@ Choose **Diagnostics** for the full recording. Set optional thresholds in volts 
 - Apparent resistance uses the median negative voltage change divided by current change. Current steps must be at least 1 A, no longer than 0.5 s, at least 0.5 s apart and paired within 20 percent of step time. Require four steps, 75 percent positive estimates and median absolute deviation at most half the positive median. Sensor delay, wiring, temperature and state of charge can bias it.
 - Acceleration spectra average up to 12 demeaned Hann-windowed transforms of 128, 256 or 512 points. Windows reject interval deviations above 40 percent or average cadence deviations above five percent before linear resampling. The plot uses relative amplitude. Frequency bins use nominal median cadence. Magnitude channels can suppress signals or introduce harmonics. This is no calibrated vibration severity measure.
 - Departure scores compare bin means with the preceding 24 populated bins. Empty bins reset history. Scale is the largest of 1.4826 times median absolute deviation, 0.5 percent of absolute baseline and 0.01 in channel units. Scores of six or more qualify. Review [measured limits](BENCHMARKS.md) before interpreting findings.
+
+## Aircraft references and World
+
+Boeing [787 airport planning manual D6-58333, Rev P](https://www.boeing.com/content/dam/boeing/v2/airports/acaps/787_Rev_P.pdf), figures 2.2.1 to 2.2.3, supplies external dimensions in metres. The three models share a 60.12 m span, 19.81 m horizontal tail span and 5.77 m body width.
+
+| Variant | Length | Height | Wheelbase | Engine lateral offset |
+| --- | ---: | ---: | ---: | ---: |
+| 787-8 | 56.72 | 16.92 | 22.78 | 9.73 |
+| 787-9 | 62.81 | 17.02 | 25.83 | 9.91 |
+| 787-10 | 68.30 | 17.02 | 28.88 | 9.71 |
+
+The trainer uses [Textron Skyhawk dimensions](https://cessna.txtav.com/piston/skyhawk). Surface contours, windows and details are original approximations. Zero part mass indicates missing data. Keep transport aircraft in World. Flight uses a separate light aircraft model. STL coordinates are metres. Inspect edges, intersections, normals and mesh convergence independently before any CFD work.
+
+[Boeing material shares](https://www.boeing.com/content/dam/boeing/v2/airports/faq/787_composite_arff_data.pdf) describe the whole structure. Treat [Hexcel 8552](https://www.hexcel.com/wp-content/uploads/2025/12/HexPly_8552_eu_DataSheet1.pdf) as an independent design choice. Skin mass equals triangle area times ply count times nominal cured thickness times density. IM7 uses 0.131 mm and 1570 kg/m³, AS4 uses 0.130 mm and 1580 kg/m³. Internal caps and overlapping faces can inflate estimates. This excludes fittings, core and manufacturing allowances. Actual aircraft ply schedules are unknown.
+
+World advances a prescribed air velocity plus wind over a spherical Earth. Arrow keys steer, W and S adjust speed. Shape changes affect appearance only. The [1976 US Standard Atmosphere](https://ntrs.nasa.gov/citations/19770009539) uses geopotential height and a local temperature perturbation at standard pressure. Optional [NWS observations](https://www.weather.gov/documentation/services-web-api) apply surface wind and a temperature offset throughout the run. Check the timestamp or set conditions manually. Gusts and sky are illustrative. Mach and dynamic pressure describe the free stream. No thrust, heating, shocks, [real gas effects](https://www.grc.nasa.gov/www/BGH/realgas.html) or structural limits are solved.
+
+Relief uses [NOAA ETOPO1](https://doi.org/10.7289/V5C8276M), Amante and Eakins (2009), sampled every 10 arcminutes (about 18.5 km at the equator), with submerged points flattened and elevations quantized in 32 m steps. Peaks, obstacles and coastlines can be missing. Never use this for navigation. Rebuild with Python, NumPy and SciPy.
+
+```sh
+curl -fL 'https://upwell.pfeg.noaa.gov/erddap/griddap/etopo180.nc?altitude%5B0:10:10800%5D%5B0:10:21600%5D' -o relief.nc
+python tools/relief.py relief.nc
+```

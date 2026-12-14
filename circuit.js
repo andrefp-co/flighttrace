@@ -40,6 +40,15 @@ const Circuit = (() => {
       friction: 0,
       spring: 0,
     },
+    rectifier: {
+      net: 'V1 vin 0 SIN 3 50\nR1 vin anode 220\nD1 anode out 1p\nR2 out 0 1k',
+      code: 'command = 1',
+      duration: 0.04,
+      steps: 2000,
+      mass: 1,
+      friction: 0,
+      spring: 0,
+    },
     filter: {
       net: 'V1 vin 0 SIN 2 100\nR1 vin out 1k\nC1 out 0 1u',
       code: 'command = 1',
@@ -96,7 +105,8 @@ const Circuit = (() => {
         const model = { IS: 1e-14, N: 1 },
           given = new Set()
         for (const field of value ? [value, ...rest] : []) {
-          const m = /^(IS|N)=(\S+)$/.exec(field)
+          // A bare value is the saturation current: D1 a k 1p means IS=1p.
+          const m = /^(IS|N)=(\S+)$/.exec(field) || (/^[\d.]/.test(field) ? [0, 'IS', field] : null)
           if (!m || given.has(m[1])) fail('Use diode fields IS= and N= once each')
           given.add(m[1])
           model[m[1]] = number(m[2])
@@ -121,6 +131,8 @@ const Circuit = (() => {
       if (rest.length !== { fixed: 0, DRIVE: 1, SIN: 2 }[mode]) fail('Unexpected number of fields')
       const v = number(mode === 'fixed' ? value : rest[0]),
         hz = mode === 'SIN' ? number(rest[1]) : 0
+      if (type === 'D' && (v < 1e-18 || v > 1e-3))
+        fail('Diode saturation current must be 1e-18 to 1e-3 A')
       if (('RCLM'.includes(type) && v < 1e-12) || (mode === 'SIN' && hz <= 0))
         fail('Passive values and frequency must be positive')
       parts.push({ name, type, a: node(a), b: node(b), v, mode, hz, line: ix })

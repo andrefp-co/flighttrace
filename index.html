@@ -9,7 +9,7 @@
     />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; connect-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
+      content="default-src 'self'; connect-src https://api.weather.gov; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
     />
     <title>SWORT FlightTrace | Engineering studio</title>
     <link rel="icon" href="favicon.svg?v=26" />
@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="shell.css?v=26" />
     <link rel="stylesheet" href="review.css?v=26" />
     <link rel="stylesheet" href="systems.css?v=26" />
+    <link rel="stylesheet" href="world.css?v=26" />
   </head>
   <body>
     <output id="chartTip" hidden></output>
@@ -27,7 +28,8 @@
       <a class="logo" href="./"><img src="favicon.svg?v=26" width="33" alt="" />SWORT</a
       ><span class="product">FlightTrace</span>
       <nav class="suite">
-        <button id="modelTab">CAD</button><button id="flyTab" aria-pressed="true">Flight</button
+        <button id="modelTab">CAD</button><button id="worldOpen">World</button
+        ><button id="flyTab" aria-pressed="true">Flight</button
         ><button id="powerTab">Electrical</button><button id="labTab">Bench</button
         ><button id="codeTab">Code</button><a href="analyzer.html">Log analysis</a
         ><a href="research.html">Research</a>
@@ -57,6 +59,7 @@
             <option value="rc">Capacitor charge</option>
             <option value="ringing">RLC response</option>
             <option value="divider">Voltage divider</option>
+            <option value="rectifier">Half-wave rectifier</option>
             <option value="filter">Low-pass filter</option>
             <option value="" disabled>Custom circuit</option>
           </select>
@@ -67,7 +70,8 @@
             <summary>Syntax and units</summary>
             <p>
               Name, positive node, negative node, value. Ground is 0. Use R Ω, C F, L H, I A, V V, M
-              N/A. Suffixes include u, m, k, M. Voltage also accepts SIN peak Hz or DRIVE volts.
+              N/A. D is an ideal diode with saturation current in A, positive node is the anode.
+              Suffixes include u, m, k, M. Voltage also accepts SIN peak Hz or DRIVE volts.
             </p>
           </details>
           <div id="loadSettings"></div>
@@ -251,8 +255,9 @@ speed_kmh = v * 3.6</pre
     </div>
     <div id="designer" hidden>
       <div id="ribbon">
-        <button id="blank">＋ New</button><button id="factory">Touring</button
-        ><button id="fromFlight">From flight</button> <button id="stepIn">Import STEP</button
+        <button id="fleetOpen">Aircraft</button><button id="blank">＋ New</button
+        ><button id="factory">Touring</button><button id="fromFlight">From flight</button>
+        <button id="stepIn">Import STEP</button
         ><input type="file" hidden id="stepFile" accept=".stp,.step" /><button id="sketch">
           Sketch
         </button>
@@ -272,6 +277,8 @@ speed_kmh = v * 3.6</pre
           <option value=".5">500 mm</option>
         </select>
         <span class="flexCAD"></span><button id="wingDxf">DXF ↓</button
+        ><button id="stlOut" title="Selected part, or all parts when nothing is selected. Metres.">
+          STL ↓</button
         ><button id="surface">OBJ ↓</button
         ><button id="send" class="white">Test in flight →</button>
       </div>
@@ -281,7 +288,8 @@ speed_kmh = v * 3.6</pre
           <div id="nodes"></div>
           <div class="cadhead">Add component</div>
           <div id="library"></div>
-          <button id="linkLab">Link mass to Bench</button
+          <button id="worldCAD">Explore assembly in World</button
+          ><button id="linkLab">Link mass to Bench</button
           ><button id="toLab">Use mass in Bench →</button>
           <details>
             <summary>Flight conditions</summary>
@@ -506,6 +514,7 @@ speed_kmh = v * 3.6</pre
     <script src="airframe.js?v=26"></script>
     <script src="assembly.js?v=26"></script>
     <script src="data/overview.js?v=26"></script>
+    <script src="earth.js?v=26"></script>
     <script src="scenery.js?v=26"></script>
     <script src="charts.js?v=26"></script>
     <script src="studio.js?v=26"></script>
@@ -622,7 +631,7 @@ speed_kmh = v * 3.6</pre
     </dialog>
     <script src="review.js?v=26"></script>
     <script src="review-ui.js?v=26"></script>
-    <script src="session.js?v=26"></script>
+
     <dialog class="labModal" id="projectHub">
       <div class="sysbar">
         <h2>Project history</h2>
@@ -662,6 +671,7 @@ speed_kmh = v * 3.6</pre
           <option>L</option>
           <option>V</option>
           <option>I</option>
+          <option>D</option>
           <option>M</option></select
         ><button id="newBranch">Add component</button><button id="spice">SPICE ↓</button
         ><button id="compareMeasure">Compare measured CSV</button
@@ -673,5 +683,156 @@ speed_kmh = v * 3.6</pre
     </dialog>
     <script src="diagnostics.js?v=26"></script>
     <script src="systems.js?v=26"></script>
+    <dialog id="worldLab" aria-label="World exploration">
+      <div class="worldTop">
+        <strong>SWORT <span> / WORLD</span></strong
+        ><button id="worldPause">Fly</button><button id="worldReset">Restart</button
+        ><button id="worldLogs">Analyze</button><button id="worldCsv">CSV ↓</button
+        ><button id="worldShot">4K ↓</button><button id="worldClose">Close</button>
+      </div>
+      <div class="worldSplit">
+        <section id="globe">
+          <canvas id="earthView" aria-label="Drag to orbit the airframe"></canvas>
+          <div id="worldRead"></div>
+          <output id="worldNotice"></output>
+          <div id="worldTouches">
+            <button data-key="ArrowLeft">←</button><button data-key="ArrowUp">▲</button
+            ><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">→</button
+            ><button id="levelWorld">Level</button>
+          </div>
+        </section>
+        <aside id="worldRail">
+          <div class="wPair">
+            <button id="saveWorld">Save flight</button
+            ><button id="restoreWorld">Resume saved</button>
+          </div>
+          <h2>Flight conditions</h2>
+          <label>Vehicle<select id="vehicle"></select></label>
+          <label>Starting region<select id="region"></select></label>
+          <div class="wPair">
+            <label>Latitude<input type="number" id="wLat" min="-90" max="90" step="any" /></label
+            ><label
+              >Longitude<input type="number" id="wLon" min="-180" max="180" step="any"
+            /></label>
+          </div>
+          <div class="wPair">
+            <label>Altitude · m<input id="wAlt" type="number" min="0" max="85999" /></label
+            ><label
+              >Heading · °<input id="wHead" type="number" min="0" max="360" value="310"
+            /></label>
+          </div>
+          <button class="white" id="loadWorld">Set starting point</button>
+          <label
+            >Time scale<select id="wRate">
+              <option value="1">1× real time</option>
+              <option value="5">5×</option>
+              <option value="25">25×</option>
+              <option value="100">100×</option>
+            </select></label
+          >
+          <label
+            >True airspeed · m/s<input type="number" id="wSpeed" min="0" max="3500" step="any"
+          /></label>
+          <div class="wPair">
+            <label
+              >Path angle · °<input
+                id="wPath"
+                type="number"
+                min="-90"
+                max="90"
+                step="any"
+                value="0" /></label
+            ><label
+              >Bank · °<input id="wBank" type="number" min="-85" max="85" step="any" value="0"
+            /></label>
+          </div>
+          <h2>Environment</h2>
+          <div class="wPair">
+            <label
+              >Lighting<select id="wLight">
+                <option>Day</option>
+                <option>Dusk</option>
+                <option>Night</option>
+              </select></label
+            ><label
+              >ISA offset · K<input
+                id="wOffset"
+                type="number"
+                min="-60"
+                max="60"
+                value="0"
+                step="any"
+            /></label>
+          </div>
+          <div class="wPair">
+            <label
+              >Wind · m/s<input
+                id="wWind"
+                type="number"
+                min="0"
+                max="100"
+                value="8"
+                step="any" /></label
+            ><label
+              >From · °<input id="wFrom" type="number" min="0" max="360" value="280" step="any"
+            /></label>
+          </div>
+          <label
+            >Gust amplitude · m/s<input type="range" id="wGust" min="0" max="25" value="0" /><output
+              id="gustRead"
+              >0 m/s</output
+            ></label
+          >
+          <label
+            >Cloud appearance<select id="wCloud">
+              <option value="0">Clear</option>
+              <option value="0.53" selected>Scattered</option>
+              <option value="0.38">Broken</option>
+            </select></label
+          ><button id="wWeather">Use station weather</button>
+          <p id="wSource">
+            Optional US surface observation from api.weather.gov. Sends only the selected station
+            code. Wind and temperature offset are held constant aloft.
+          </p>
+          <h2>Atmosphere</h2>
+          <div id="airRead"></div>
+          <p>
+            Prescribed motion on a sphere. Airspeed and path are commanded directly. No thrust,
+            structural limits or heat model. High Mach is a gas-state study, never a vehicle rating.
+            NOAA ETOPO1 sampled every 10 arcminutes. Terrain colors and lighting are illustrative.
+          </p>
+        </aside>
+      </div>
+    </dialog>
+    <dialog class="labModal" id="fleetBox" aria-label="Aircraft library">
+      <div class="sysbar">
+        <h2>Aircraft library</h2>
+        <button id="fleetClose">Close</button>
+      </div>
+      <div id="fleetLayout">
+        <div id="fleetOptions"></div>
+        <div>
+          <canvas id="fleetPreview" width="900" height="510"></canvas>
+          <h3 id="fleetTitle"></h3>
+          <div id="fleetFacts"></div>
+          <p id="fleetInfo"></p>
+          <div class="sysbar">
+            <button id="fleetCad" class="white">Load in CAD</button
+            ><button id="fleetWorld">Explore in World</button
+            ><a id="fleetRef" target="_blank" rel="noopener">Manufacturer data ↗</a>
+          </div>
+        </div>
+      </div>
+      <p>
+        Reference surfaces are reconstructed for sizing. Unspecified masses start at zero.
+        Manufacturer materials describe the aircraft overall. They do not establish laminate
+        thicknesses, fasteners or individual part properties. Loading replaces the CAD assembly and
+        supports Undo.
+      </p>
+    </dialog>
+    <script src="fleet.js?v=26"></script>
+    <script src="atmosphere.js?v=26"></script>
+    <script src="world.js?v=26"></script>
+    <script src="session.js?v=26"></script>
   </body>
 </html>

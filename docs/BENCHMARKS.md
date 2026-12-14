@@ -271,3 +271,9 @@ Terrain is drawn on the graphics card with WebGL 2 when a hardware renderer is p
 ## Browser checks
 
 With Chromium and Playwright available, `npm run test:browser` runs 33 checks at 1440 by 900 and 390 by 844 over every route, the dialogs, schematic labels, CAD linked mass, design review preview and undo, project round trip, invalid imports, storage failures, two tabs and snapshots. It is separate from `npm test` because continuous integration has no browser. Chromium only. No real printer, touch device or STEP import was tested.
+
+## World checks
+
+Run `node tests/world.test.cjs`. It checks the World and atmosphere code against its own expected values. No flight data was involved.
+
+The Bench rectifier preset (`D1 anode out 1p`) runs on the diode solver described above. On ngspice 42 it differs by 3.29 µV RMS and 31.0 µV peak over 2,000 samples. This is one ideal diode circuit compared with another simulator. Hardware accuracy remains unmeasured.

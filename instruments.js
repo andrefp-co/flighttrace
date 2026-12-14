@@ -188,7 +188,14 @@ const Lab = (() => {
       clear()
       $('cases').value = ''
     }
-  for (const [k, val] of Object.entries({ V: '5', I: '1m', R: '1k', C: '10u', L: '1m', M: '8' })) {
+  for (const [k, val] of Object.entries({
+    V: '5',
+    I: '1m',
+    R: '1k',
+    C: '10u',
+    L: '1m',
+    M: '8',
+  })) {
     add($('partsBar'), 'button', '+ ' + k).onclick = () => {
       const el = $('net')
       let i = 1

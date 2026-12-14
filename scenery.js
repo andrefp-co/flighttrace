@@ -66,7 +66,7 @@ const Scenery = (() => {
           throw e
         })
     }
-    return pending
+    return Promise.all([pending, Earth.load().catch(() => null)])
   }
   async function load(full = false) {
     const img = new Image()
@@ -130,7 +130,21 @@ const Scenery = (() => {
       (dem[i + size] * (1 - a) + dem[i + size + 1] * a) * b
     )
   }
-  const ground = (s) => sample(mid + s.x / m, mid - s.y / m)
+  function outside(s) {
+    return Math.max(Math.abs(s.x), Math.abs(s.y)) > mid * m
+  }
+  function ground(s) {
+    const u = mid + s.x / m,
+      v = mid - s.y / m
+    if (u >= 0 && v >= 0 && u < 1023 && v < 1023) return sample(u, v)
+    if (!Earth.ready() || !Number.isFinite(s.x) || !Number.isFinite(s.y)) return NaN
+    const [east, north] = geo(s)
+    const f = Math.min(1, (Math.max(0, -u, -v, u - 1023, v - 1023) * m) / 4500)
+    return (
+      sample(Math.min(1022.999, Math.max(0, u)), Math.min(1022.999, Math.max(0, v))) * (1 - f) +
+      Earth.ground(north, east) * f
+    )
+  }
 
   // Graphics card path. The same projection as the software renderer below, drawn as a mesh:
   // one 64 by 64 cell patch reused for every visible block of the height field. The software
@@ -372,6 +386,19 @@ const Scenery = (() => {
   // quality below 1 renders fewer columns and rows and scales the result up. The flight loop
   // lowers it while the picture is moving and restores it when the picture is still.
   function landscape(ctx, w, h, s, yaw, pitch, quality = 1) {
+    if (outside(s) && Earth.ready()) {
+      const [lon, lat] = geo(s)
+      return Earth.render(
+        ctx,
+        w,
+        h,
+        { lat, lon, alt: s.h, time: s.t },
+        yaw,
+        pitch,
+        'Day',
+        w === 3840
+      )
+    }
     if (glState === 'untried') startGPU(false)
     if (glState === 'ready')
       try {
@@ -473,6 +500,28 @@ const Scenery = (() => {
     ctx.drawImage(screen, 0, 0, w, h)
   }
   function plan(ctx, w, h, s, rows, scale) {
+    if (outside(s) && Earth.ready()) {
+      const [lon, lat] = geo(s)
+      ctx.fillStyle = '#16212b'
+      ctx.fillRect(0, 0, w, h)
+      const factor = scale / 450
+      for (let i = 0; i < w; i += 5)
+        for (let j = 0; j < h; j += 5) {
+          const [x, y] = geo({ x: s.x + (i - w / 2) / factor, y: s.y + (h / 2 - j) / factor })
+          const value = Math.min(190, Earth.ground(y, x) / 24)
+          ctx.fillStyle = 'rgb(' + value + ',' + (value + 22) + ',' + (value + 27) + ')'
+          ctx.fillRect(i, j, 5, 5)
+        }
+      ctx.strokeStyle = '#fff'
+      ctx.beginPath()
+      for (const r of rows) ctx.lineTo(w / 2 + (r.x - s.x) * factor, h / 2 - (r.y - s.y) * factor)
+      ctx.stroke()
+      ctx.fillStyle = 'white'
+      ctx.beginPath()
+      ctx.arc(w / 2, h / 2, 5, 0, Math.PI * 2)
+      ctx.fill()
+      return
+    }
     const k = (Math.max(w, h) * scale) / 1024
     const x = w / 2 - (mid + s.x / m) * k,
       y = h / 2 - (mid - s.y / m) * k
@@ -528,6 +577,7 @@ const Scenery = (() => {
     forceGPU: (on) => (on ? startGPU(true) : ((glState = 'off'), false)),
     load,
     ground,
+    outside,
     landscape,
     plan,
     geo,

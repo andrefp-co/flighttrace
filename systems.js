@@ -60,6 +60,7 @@
       add(row, 'button', 'Export').onclick = () => download('flighttrace-' + e.id + '.json', e.json)
       add(row, 'button', 'Restore').onclick = safe(async () => {
         await save('Before restore · ' + $('projectName').value)
+        await Scenery.detail()
         try {
           restoreRun(JSON.parse(e.json))
         } catch (err) {
@@ -100,10 +101,25 @@
           'unit',
           'parent_or_plus',
           'minus',
+          'plies',
+          'skin_mm',
+          'mesh_m2',
         ],
       ]
     for (const p of state.design?.parts || [])
-      rows.push(['CAD', p.uid, p.name, p.material || 'Manual', p.mass, 'kg', p.datum || '', ''])
+      rows.push([
+        'CAD',
+        p.uid,
+        p.name,
+        p.material || 'Manual',
+        p.mass,
+        'kg',
+        p.datum || '',
+        '',
+        ...(Object.hasOwn(Components.plyMm, p.material)
+          ? [p.plies ?? 1, (p.plies ?? 1) * Components.plyMm[p.material], Components.surface(p)]
+          : ['', '', '']),
+      ])
     const { nodes, parts } = Circuit.parse(state.lab.net)
     for (const p of parts)
       rows.push([
@@ -112,9 +128,12 @@
         p.type,
         p.mode,
         p.v,
-        { V: 'V', I: 'A', R: 'ohm', C: 'F', L: 'H', M: 'N/A' }[p.type],
+        { V: 'V', I: 'A', D: 'A (Is)', R: 'ohm', C: 'F', L: 'H', M: 'N/A' }[p.type],
         nodes[p.a] || 0,
         nodes[p.b] || 0,
+        '',
+        '',
+        '',
       ])
     const quote = (v) =>
       '"' +
@@ -254,7 +273,9 @@
         }
       }
       const glyph = (s) =>
-        ({ V: '─(±)─', I: '─(→)─', M: '─(M)─', L: '─∩∩∩─', C: '─┤├─', R: '─[ R ]─' })[s[0]] || '?'
+        ({ V: '─(±)─', I: '─(→)─', D: '─▷|─', M: '─(M)─', L: '─∩∩∩─', C: '─┤├─', R: '─[ R ]─' })[
+          s[0]
+        ] || '?'
       field('Part', name)
       field('+ node', a)
       const symbol = add(row, 'code', glyph(name))
@@ -278,7 +299,9 @@
     const type = $('addType').value
     let i = 1
     while (lines.some((x) => x.trim().split(/\s+/)[0] === type + i)) i++
-    lines.push(type + i + ' out 0 ' + { R: '1k', C: '1u', L: '1m', V: '5', I: '1m', M: '8' }[type])
+    lines.push(
+      type + i + ' out 0 ' + { R: '1k', C: '1u', L: '1m', V: '5', I: '1m', D: '1p', M: '8' }[type]
+    )
     render()
     note.textContent = 'Connect the new branch before testing.'
   }

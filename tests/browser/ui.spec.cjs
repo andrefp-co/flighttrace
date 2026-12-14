@@ -321,7 +321,8 @@ test('CAD linked mass stays right through mirror, copy, link, delete and undo', 
         const select = [...document.querySelectorAll('#properties label')]
           .find((l) => l.firstChild.textContent === label)
           .querySelector('select')
-        select.selectedIndex = option
+        if (typeof option === 'string') select.value = option
+        else select.selectedIndex = option
         select.dispatchEvent(new Event('change'))
       },
       [label, option]
@@ -335,7 +336,7 @@ test('CAD linked mass stays right through mirror, copy, link, delete and undo', 
   }
   await press(page, 'blank')
   await library('Block')
-  await choose('Solid material', 1)
+  await choose('Mass model', 'Aluminum')
   await same({ mass: [10.8], shown: '10.80', cg: '0.00' }, 'closed aluminium solid')
   await press(page, 'linkLab')
   await page.waitForFunction(() => Lab.save().linkedMass)

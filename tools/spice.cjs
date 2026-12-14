@@ -128,6 +128,7 @@ if (require.main === module) {
     )
     for (const key of ['divider', 'rc', 'ringing', 'filter'])
       console.log(key, compare(Circuit.presets[key]))
+    console.log('rectifier preset', compare(Circuit.presets.rectifier, 'out', tight))
     for (const row of sweep(diodeCases.sweep, 'V1', 'D1', sweepVolts)) console.log('diode dc', row)
     for (const key of ['rectifier', 'bridge'])
       for (const mult of [1, 2, 4]) {

@@ -127,6 +127,8 @@ const Designer = (() => {
       reason = e.message
     }
     $('send').disabled = !flight
+    if (parts.some((q) => Number.isInteger(q.reference)) && !geometry.mass)
+      reason = 'Sizing reference · masses unassigned. Explore in World or edit parts.'
     const m = geometry,
       show = (v) => (Number.isFinite(v) ? (Math.abs(v) < 0.005 ? 0 : v).toFixed(2) : '·')
     metrics('geometry', [
@@ -452,11 +454,29 @@ const Designer = (() => {
     }
     if (a.datum) add(pick, 'p', 'Fixed offset. Choose Free to move independently.')
     if (a.type >= 6) {
-      const mat = add(add(pick, 'label', 'Solid material'), 'select')
+      const mat = add(add(pick, 'label', 'Mass model'), 'select')
       mat.add(new Option('Manual mass', ''))
       for (const [key, rho] of Object.entries(Components.densities))
-        mat.add(new Option(key + ' · ' + rho + ' kg/m³', key))
+        mat.add(
+          new Option(
+            key + (Components.plyMm[key] ? ' skin' : ' solid') + ' · ' + rho + ' kg/m³',
+            key
+          )
+        )
       mat.value = a.material || ''
+      if (Object.hasOwn(Components.plyMm, a.material)) {
+        numeric(pick, 'Uniform plies', a.plies ?? 1, 1, 128, 1, (v) => (a.plies = v))
+        add(
+          pick,
+          'p',
+          Components.surface(a).toFixed(3) +
+            ' m² · ' +
+            ((a.plies ?? 1) * Components.plyMm[a.material]).toFixed(3) +
+            ' mm · ' +
+            a.mass.toFixed(3) +
+            ' kg. All triangles included. Skin estimate only.'
+        )
+      }
       mat.onchange = () => {
         remember()
         a.material = mat.value
@@ -729,6 +749,20 @@ const Designer = (() => {
     refresh(true)
   }
   $('editActive').onclick = $('fromFlight').onclick = () => loadSettings(p)
+  $('stlOut').onclick = () => {
+    try {
+      const result = A.stl(selected < 0 ? built.components : [built.components[selected]])
+      downloadText(selected < 0 ? 'assembly-m.stl' : 'part-m.stl', result.text)
+      message(
+        result.count +
+          ' triangles in metres · ' +
+          result.badEdges +
+          ' suspect edges · Check shell intersections and normals in external mesher.'
+      )
+    } catch (e) {
+      message(e.message)
+    }
+  }
   $('surface').onclick = () => downloadText('draft.obj', Airframe.obj(built.faces))
   $('send').onclick = () => {
     if (!flight) return
@@ -1061,5 +1095,5 @@ const Designer = (() => {
       Lab.payload(geometry.mass)
     } else message('Enter a positive part mass first.')
   }
-  return { open, restore, save, validate, loadSettings, paint }
+  return { open, restore, save, validate, loadSettings, paint, reference: reset }
 })()

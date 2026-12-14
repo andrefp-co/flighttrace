@@ -23,7 +23,8 @@ test('linear presets are bit for bit unchanged without a diode', () => {
     filter: '71ac565ce1bfb95392e22bed160b41472b192c09243f7f1559feaef823db51fb',
     filter_dc: 'd946a8a1c7b644873fc7eb90a9ae0dd034d542220cd4c802f844385fcfed51c1',
   }
-  for (const key of Object.keys(presets)) {
+  // The rectifier preset holds a diode, so it has no linear-only record.
+  for (const key of Object.keys(presets).filter((k) => k !== 'rectifier')) {
     assert.equal(hash(run(presets[key]).rows), recorded[key], key)
     if (key !== 'stage')
       assert.equal(hash(run(presets[key], true).rows), recorded[key + '_dc'], key)

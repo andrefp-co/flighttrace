@@ -1,0 +1,219 @@
+'use strict'
+const Earth = (() => {
+  let grid, pending, map, buf, px
+  const step = 2161,
+    rad = Math.PI / 180
+  const texture = Uint8Array.from({ length: 65536 }, (_, i) =>
+    Math.floor(127.5 + 127.5 * Math.sin(i * 8434.843 + Math.sin(i * 38.27) * 43))
+  )
+  function noise(x, y) {
+    const i = Math.floor(x),
+      j = Math.floor(y),
+      a = x - i,
+      b = y - j,
+      u = a * a * (3 - 2 * a),
+      v = b * b * (3 - 2 * b)
+    const p = (j & 255) * 256,
+      q = ((j + 1) & 255) * 256,
+      l = i & 255,
+      r = (i + 1) & 255
+    return (
+      ((texture[p + l] * (1 - u) + texture[p + r] * u) * (1 - v) +
+        (texture[q + l] * (1 - u) + texture[q + r] * u) * v) /
+      255
+    )
+  }
+  function load() {
+    if (grid) return Promise.resolve()
+    if (pending) return pending
+    pending = new Promise((ok, fail) => {
+      const script = document.createElement('script')
+      script.src = 'data/relief.js?v=26'
+      script.onerror = () => fail(Error('Elevation download failed. Retry when online.'))
+      script.onload = async () => {
+        try {
+          const bytes = Uint8Array.from(atob(globalThis.ftRelief), (c) => c.charCodeAt(0))
+          delete globalThis.ftRelief
+          const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+          const values = new Uint8Array(await new Response(stream).arrayBuffer())
+          if (values.length !== 2161 * 1081) throw Error('Invalid relief size')
+          grid = values
+          ok()
+        } catch (e) {
+          fail(e)
+        }
+      }
+      document.head.append(script)
+    }).catch((e) => {
+      pending = null
+      throw e
+    })
+    return pending
+  }
+  function height(x, y) {
+    x -= Math.floor(x / 2160) * 2160
+    y = Math.min(1079.9999, Math.max(0, y))
+    const i = (y | 0) * step + (x | 0),
+      a = x % 1,
+      b = y % 1
+    return (
+      (grid[i] * (1 - a) + grid[i + 1] * a) * (1 - b) +
+      (grid[i + step] * (1 - a) + grid[i + step + 1] * a) * b
+    )
+  }
+  function ground(lat, lon) {
+    return grid ? Math.max(0, 32 * (height((lon + 180) * 6, (lat + 90) * 6) - 1)) : 0
+  }
+  function inset(ctx, w, h, s) {
+    if (!map) {
+      map = document.createElement('canvas')
+      map.width = 1080
+      map.height = 540
+      const c = map.getContext('2d'),
+        image = c.createImageData(1080, 540)
+      for (let j = 0; j < 540; j++)
+        for (let i = 0; i < 1080; i++) {
+          const v = grid[(1080 - 2 * j) * step + i * 2],
+            k = (j * 1080 + i) * 4
+          image.data[k] = v ? 91 + v : 14
+          image.data[k + 1] = v ? 110 + v : 29
+          image.data[k + 2] = v ? 115 + v : 43
+          image.data[k + 3] = 255
+        }
+      c.putImageData(image, 0, 0)
+    }
+    const width = Math.min(w * 0.26, 248),
+      x = w - width - 20,
+      y = h - width / 2 - 18
+    ctx.drawImage(map, x, y, width, width / 2)
+    ctx.strokeStyle = '#ffffff66'
+    ctx.strokeRect(x, y, width, width / 2)
+    ctx.save()
+    ctx.translate(x + ((s.lon + 180) * width) / 360, y + ((90 - s.lat) * width) / 360)
+    ctx.rotate(s.heading * rad)
+    ctx.fillStyle = '#fff'
+    ctx.beginPath()
+    ctx.moveTo(0, -8)
+    ctx.lineTo(5, 5)
+    ctx.lineTo(0, 3)
+    ctx.lineTo(-5, 5)
+    ctx.fill()
+    ctx.restore()
+  }
+  function render(ctx, w, h, state, yaw, dip, light, high = false, cloud = 0) {
+    if (!grid) return
+    const W = high ? w : Math.min(940, w),
+      H = Math.round((h * W) / w),
+      f = 0.84 * W
+    if (!buf || buf.width !== W || buf.height !== H) {
+      buf = document.createElement('canvas')
+      buf.width = W
+      buf.height = H
+      px = buf.getContext('2d').createImageData(W, H)
+    }
+    const out = new Uint32Array(px.data.buffer),
+      alt = state.alt,
+      base = H * 0.43 + f * dip
+    const ox = (180 + state.lon) * 6,
+      oy = (90 + state.lat) * 6
+    const sin = Math.sin(yaw),
+      cos = Math.cos(yaw),
+      k = 6 / 111195,
+      lonScale = k / Math.max(0.08, Math.cos(state.lat * rad))
+    const depth = Math.min(1100000, Math.sqrt(2 * 6371000 * alt) + 215000),
+      dark = Math.exp(-alt / 17000)
+    const dawn = light === 'Dusk',
+      night = light === 'Night',
+      sun = night ? 0.19 : dawn ? 0.72 : 1
+    const horizonR = night ? 33 : dawn ? 252 : 193,
+      horizonG = night ? 45 : dawn ? 167 : 217,
+      horizonB = night ? 68 : dawn ? 117 : 237
+    for (let j = 0; j < H; j++) {
+      const haze = Math.exp(-Math.abs(j - base) / (W * 0.105)),
+        mix = 1 - haze
+      const r = 16 * dark * sun * mix + horizonR * haze,
+        g = 83 * dark * sun * mix + horizonG * haze,
+        b = (176 * dark * sun + 12) * mix + horizonB * haze
+      out.fill(0xff000000 | (b << 16) | (g << 8) | r, j * W, (j + 1) * W)
+    }
+    if (night || alt > 29000)
+      for (let i = 0; i < 310; i++) {
+        const j = Math.floor(((i * 0.61803398875) % 1) * H)
+        if (j < base - 25)
+          out[j * W + ((((i * 757 + Math.floor(1e5 - yaw * f)) % W) + W) % W)] = 0xffa3938c
+      }
+    for (let i = 0; i < W; i++) {
+      const ratio = (i - W * 0.5) / f,
+        dx = (sin + ratio * cos) * lonScale,
+        dy = (cos - ratio * sin) * k
+      let top = H
+      for (let d = 10; d < depth && top > 0; d += Math.max(55, Math.min(3900, d * 0.026))) {
+        const x = ox + d * dx,
+          y = oy + d * dy,
+          v = height(x, y),
+          z = Math.max(0, (v - 1) * 32)
+        const j = Math.max(
+          0,
+          Math.round(base + f * ((alt - z) / d + (d * (1 + ratio * ratio)) / 12742000))
+        )
+        if (j >= top) continue
+        const slope = (v - height(x - 0.29, y + 0.29)) * 0.024
+        const tint =
+          noise(x * 19, y * 19) * 0.5 + noise(x * 5, y * 5) * 0.32 + noise(x * 60, y * 60) * 0.18
+        const lat = Math.abs(y / 6 - 90),
+          snow = Math.min(1, Math.max(0, (z + lat * 61 - 4280) / 610))
+        const dry = Math.min(1, Math.max(0, 1 - Math.abs(lat - 26) / 10))
+        const a = Math.max(0.45, Math.min(1.37, 0.86 + slope + tint * 0.14)) * sun
+        const haze = Math.exp(-d / (70000 + alt * 5))
+        let r, g, b
+        if (v < 0.55) {
+          r = 17
+          g = 59 + 14 * tint
+          b = 83 + 17 * tint
+        } else {
+          const stone = Math.min(1, z / 3100),
+            t = 1 - snow
+          r = (70 + stone * 62 + dry * 87) * t + snow * 231
+          g = (102 + stone * 17 + dry * 32) * t + snow * 238
+          b = (73 + stone * 37 + dry * 12) * t + snow * 244
+        }
+        r = Math.min(255, r * a * haze + horizonR * (1 - haze))
+        g = Math.min(255, g * a * haze + horizonG * (1 - haze))
+        b = Math.min(255, b * a * haze + horizonB * (1 - haze))
+        const color = 0xff000000 | (b << 16) | (g << 8) | r
+        for (let t = j; t < top; t++) out[t * W + i] = color
+        top = j
+      }
+    }
+    // Procedural cloud layer. Cosmetic only, with no meteorological meaning.
+    if (cloud && Math.abs(alt - 3100) > 60) {
+      for (let j = 0; j < H; j++) {
+        const distance = ((alt - 3100) * f) / (j - base)
+        if (!(distance > 0 && distance < 160000)) continue
+        const fade = Math.min(1, Math.abs(alt - 3100) / 650) * (1 - distance / 160000)
+        const span = distance / (f * 5500)
+        let u = state.lon * 15 + (distance * sin) / 5500 - W * 0.5 * cos * span + state.time * 0.001
+        let v = state.lat * 15 + (distance * cos) / 5500 + W * 0.5 * sin * span
+        for (let i = 0; i < W; i++, u += cos * span, v -= sin * span) {
+          const f0 =
+            noise(u, v) * 0.55 +
+            noise(u * 2.8, v * 2.8) * 0.23 +
+            noise(u * 7, v * 7) * 0.14 +
+            noise(u * 17, v * 17) * 0.08
+          if (f0 <= cloud) continue
+          const alpha = Math.min(0.95, (f0 - cloud) * 4) * fade
+          const tint = (alt < 3100 ? 167 : 206) * sun + sun * Math.min(48, (f0 - cloud) * 220)
+          const k = j * W + i,
+            c = out[k],
+            r = (c & 255) * (1 - alpha) + alpha * tint,
+            g = ((c >> 8) & 255) * (1 - alpha) + alpha * tint,
+            b = ((c >> 16) & 255) * (1 - alpha) + alpha * Math.min(255, tint + 9)
+          out[k] = 0xff000000 | (b << 16) | (g << 8) | r
+        }
+      }
+    }
+    buf.getContext('2d').putImageData(px, 0, 0)
+    ctx.drawImage(buf, 0, 0, w, h)
+  }
+  return { load, render, ground, inset, ready: () => !!grid }
+})()

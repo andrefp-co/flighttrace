@@ -533,6 +533,7 @@ function paint() {
       'CONCEPT SURFACE',
       'LEVEL FLIGHT  /  LIFT TO DRAG',
     ][view] + (view <= 2 && Scenery.available() ? ' · USDA / USGS' : '')
+  if (view <= 2 && Scenery.outside(s)) $('tag').textContent = 'REGIONAL RELIEF · NOAA ETOPO1'
   $('hint').textContent = [
     'Drag to orbit  ·  Scroll to zoom',
     'T  Level trim   /   W S  Power',
@@ -544,7 +545,13 @@ function paint() {
   $('alert').textContent = boundary
     ? 'Terrain boundary'
     : Aero.stop(s, Scenery.ground(s)) ||
-      (s.t >= 1800 ? '30 minute limit' : a.stall ? 'Beyond peak lift' : '')
+      (s.t >= 1800
+        ? '30 minute limit'
+        : a.stall
+          ? 'Beyond peak lift'
+          : s.v < 15 || s.v > 120 || Math.abs(s.gamma) > 70 * rad
+            ? 'Outside nominal range · approximate motion'
+            : '')
   $('clock').value = time(s.t)
   $('time').max = rows.length - 1
   $('time').value = index
@@ -677,11 +684,13 @@ function unpack(run) {
       r.throttle < 0 ||
       r.throttle > 1 ||
       Math.abs(r.alpha) > 25 ||
-      Math.abs(r.gamma) > 1.4 ||
+      Math.abs(r.gamma) > Math.PI ||
+      Math.abs(r.x) > 500000 ||
+      Math.abs(r.y) > 500000 ||
       Math.abs(r.psi) > 2000 ||
-      r.v < 10 ||
-      r.v > 125 ||
-      r.h > 9600 ||
+      r.v < 0 ||
+      r.v > 190 ||
+      r.h > 11010 ||
       r.h < 0 ||
       !Number.isFinite(Scenery.ground(r))
     )
@@ -851,7 +860,7 @@ function drawFlight(c, w, h, print = false) {
       h,
       s,
       s.psi + orbit,
-      view === 1 ? Math.tan(s.gamma) : -elev * 0.32,
+      view === 1 ? Math.tan(clamp(Math.asin(Math.sin(s.gamma)), -1.36, 1.36)) : -elev * 0.32,
       print ? 1 : quality
     )
     if (view === 0)

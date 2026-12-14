@@ -661,7 +661,8 @@ function paint() {
     const c = restore(),
       x = X(cursor)
     line(c, x, 5, x, bottom, '#bcd0e2')
-    if (drag) (c.fillStyle = '#7bb7ff32'), c.fillRect(X(drag.from), 5, x - X(drag.from), bottom - 5)
+    if (drag)
+      ((c.fillStyle = '#7bb7ff32'), c.fillRect(X(drag.from), 5, x - X(drag.from), bottom - 5))
     const point = reading(s, cursor, start, end)
     const ref = reference === null ? null : reading(s, reference)
     const st = stats[select.value]
