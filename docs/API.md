@@ -64,6 +64,12 @@ A voltage divider at DC:
 echo '{"net":"V1 in 0 10\nR1 in out 1k\nR2 out 0 1k","analysis":"dc"}' | node api/cli.cjs circuit -
 ```
 
+A diode operating point. The netlist accepts `D name anode cathode IS=amps N=coefficient`, solved by Newton-Raphson. The result is 0.6928878 V across the diode at 4.307112 mA. A step that does not converge returns an error, not numbers:
+
+```bash
+echo '{"net":"V1 in 0 5\nR1 in a 1k\nD1 a 0 IS=1e-14 N=1","analysis":"dc"}' | node api/cli.cjs circuit -
+```
+
 A recording:
 
 ```bash
@@ -121,9 +127,9 @@ Run `node api/cli.cjs review` or POST JSON to `http://127.0.0.1:8787/v1/review` 
 }
 ```
 
-By default the baseline is the Motorized slide. Pass the complete Bench configuration in `base` to replace it. Supported absolute edits include mass (kg or g), damping (N s/m), spring stiffness (N/m), resistor values (ohms) and voltage magnitudes (V). No circuit topology or controller text changes are accepted. The optional on-device browser interpreter can translate other phrasing into this restricted grammar. Review the interpreted edits before applying.
+By default the baseline is the Motorized slide. Pass the complete Bench configuration in `base` to replace it. Supported absolute edits include mass (kg or g), damping (N s/m), spring stiffness (N/m), resistor values (ohms) and voltage magnitudes (V). No circuit topology changes are accepted. The controller changes only through the gains form described below. The optional on-device browser interpreter can translate other phrasing into this restricted grammar. Review the interpreted edits before applying.
 
-Travel is signed position interpolated at the check time. Peak current is the largest absolute sampled motor current. Energy is the signed net energy from all sources over the complete run. Limits are inclusive. A second simulation doubles the step count up to 10,000 steps. A change in verdict is labeled step sensitive. Above 5,000 original steps the verdict is unconfirmed. Agreement at two resolutions cannot establish hardware performance.
+Travel is signed position interpolated at the check time. Peak current is the largest absolute sampled motor current. Energy is the signed net energy from all sources over the complete run. Limits are inclusive. A second simulation doubles the step count up to 10,000 steps. Each result also carries `extrapolated`, the first order estimate 2 x refined - nominal for peak current, travel, speed and temperature rise, with its own pass flag. A verdict that differs between the two runs or the estimate is labeled step sensitive. Above 5,000 original steps the verdict is unconfirmed. Agreement at two resolutions cannot establish hardware performance.
 
 Exported JSON contains both configurations, including controller source. Only share it with trusted recipients. Open review checks the baseline and recalculates the proposal locally. Undo lasts until the next applied proposal, a conflicting edit or page reload. The review acts on the Bench mass copy, leaving the CAD draft unchanged.
 
@@ -137,6 +143,6 @@ The review command accepts a relative payload change and an optional controller 
 echo '{"request":"Increase payload by 30%","tune":true}' | node api/cli.cjs review -
 ```
 
-On the stock motorized slide, tune tests proportional gains 16, 24 and 32 crossed with velocity gains 2, 3 and 4. Candidates must pass at both resolutions. The returned list is ordered by nominal positive source energy. Apply a selected pair explicitly with a request such as `Increase payload by 30%, gains 24 4`. The solver accepts this controller syntax only for the default controller.
+On the stock motorized slide, tune tests proportional gains 16, 24 and 32 crossed with velocity gains 2, 3 and 4. Candidates must pass at both resolutions and in the first order estimate. With the default 5.5 A limit a 30 percent payload increase returns an empty list, because the estimated peak current is 5.51 A. The returned list is ordered by nominal positive source energy. Apply a selected pair explicitly with a request such as `Increase payload by 30%, gains 24 4`. The solver accepts this controller syntax only for the default controller.
 
 Additional limits include minSpeed in m/s at the check time, radiusMm for ideal torque and reflected inertia, usableWh for an equivalent repeated energy budget, heatCapacity in J/K and maxRise in K. Defaults are 0, 10, 50, 20 and 50 respectively. These are illustrative inputs. See [verification and limitations](BENCHMARKS.md).
