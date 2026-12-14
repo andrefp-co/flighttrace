@@ -138,7 +138,13 @@
       '#code': 'code',
       '#flight': 'fly',
     }[location.hash]
-    if (location.hash === '#schematic') {
+    if (location.hash === '#world') {
+      desk('fly')
+      $('worldOpen').click()
+    } else if (location.hash === '#fleet') {
+      $('modelTab').click()
+      $('fleetOpen').click()
+    } else if (location.hash === '#schematic') {
       $('labTab').click()
       $('schematic').click()
     } else if (location.hash === '#projects') {

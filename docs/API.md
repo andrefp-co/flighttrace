@@ -140,3 +140,13 @@ echo '{"request":"Increase payload by 30%","tune":true}' | node api/cli.cjs revi
 On the stock motorized slide, tune tests proportional gains 16, 24 and 32 crossed with velocity gains 2, 3 and 4. Candidates must pass at both resolutions. The returned list is ordered by nominal positive source energy. Apply a selected pair explicitly with a request such as `Increase payload by 30%, gains 24 4`. The solver accepts this controller syntax only for the default controller.
 
 Additional limits include minSpeed in m/s at the check time, radiusMm for ideal torque and reflected inertia, usableWh for an equivalent repeated energy budget, heatCapacity in J/K and maxRise in K. Defaults are 0, 10, 50, 20 and 50 respectively. These are illustrative inputs. See [verification and limitations](BENCHMARKS.md).
+
+## Atmosphere and diode studies
+
+```sh
+echo '{"altitude":35000,"speed":1750}' | node api/cli.cjs atmosphere -
+```
+
+Geometric altitude in metres and true airspeed in m/s give Mach 5.67630 and dynamic pressure 12959.51 Pa for this example. Density is kg/m³ and sound speed is m/s. See [assumptions](STUDIO.md#aircraft-references-and-world).
+
+For circuit analysis, `D1 in out 1e-12` sets the anode, cathode and saturation current in amperes. The exponential model uses ideality 1 at 27 °C with bounded Newton iterations. Reverse breakdown, junction capacitance and series resistance are excluded.

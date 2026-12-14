@@ -1,0 +1,248 @@
+#worldLab {
+  padding: 0;
+  background: #101215;
+  color: #f1f3f6;
+  border: 1px solid #42474d;
+  width: 100vw;
+  height: 100dvh;
+  max-width: 100vw;
+  max-height: 100dvh;
+  margin: auto;
+  overflow: hidden;
+  font: 13px system-ui;
+  box-sizing: border-box;
+}
+#worldLab[open] {
+  display: flex;
+  flex-direction: column;
+}
+.worldTop,
+.worldSplit,
+#worldTouches,
+.wPair,
+#fleetLayout {
+  display: flex;
+  gap: 8px;
+}
+.worldTop {
+  align-items: center;
+  padding: 10px 14px;
+  border-bottom: 1px solid #3a3c3e;
+  flex-wrap: wrap;
+}
+.worldTop strong {
+  flex: 1;
+  letter-spacing: 2px;
+  white-space: nowrap;
+}
+.worldTop span {
+  font-weight: 400;
+  color: #adb6bf;
+}
+.worldSplit {
+  min-height: 0;
+  flex: 1;
+  gap: 0;
+}
+#globe {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+  display: block;
+  padding: 0;
+  margin: 0;
+  border: none;
+}
+#earthView {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+#worldRead,
+#worldNotice {
+  position: absolute;
+  top: 22px;
+  left: 22px;
+  padding: 11px 15px;
+  border-radius: 6px;
+  background: #060d16b8;
+  color: #f7f9fd;
+  font: 13px/1.8 monospace;
+  white-space: pre-line;
+  pointer-events: none;
+}
+#worldNotice {
+  top: auto;
+  bottom: 75px;
+  max-width: 75%;
+  font-size: 12px;
+}
+#worldNotice:empty {
+  display: none;
+}
+#worldTouches {
+  position: absolute;
+  left: 22px;
+  bottom: 22px;
+}
+#worldTouches button {
+  background: #0e141bbd;
+  border: 1px solid #ffffff66;
+  color: #fff;
+  touch-action: none;
+  min-height: 39px;
+  min-width: 39px;
+}
+#worldRail {
+  width: 305px;
+  box-sizing: border-box;
+  padding: 14px 20px;
+  overflow: auto;
+  display: block;
+  background: #141719;
+}
+#worldRail h2 {
+  font: 550 16px system-ui;
+  margin: 12px 0 18px;
+}
+#worldRail label {
+  font: 12px system-ui;
+  display: block;
+  color: #c6cbd1;
+  flex: 1;
+  min-width: 0;
+  margin: 0 0 12px;
+}
+#worldRail :is(input, select, button) {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px;
+  box-sizing: border-box;
+  font-size: 13px;
+  min-width: 0;
+}
+#worldRail button {
+  margin: 0 0 16px;
+}
+#worldRail p {
+  line-height: 1.55;
+  color: #acb5c0;
+  font-size: 12px;
+}
+#worldRail input[type='range'] {
+  padding: 0;
+}
+#airRead {
+  white-space: pre-wrap;
+  font: 12px/1.8 monospace;
+}
+#worldOpen,
+#fleetOpen,
+#worldCAD {
+  color: #c4e1ff;
+}
+#fleetOptions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 200px;
+}
+#fleetOptions button {
+  text-align: left;
+  padding: 12px;
+}
+#fleetOptions [aria-pressed='true'],
+#worldPause {
+  background: #e8eef6;
+  color: #0c0f13;
+}
+#fleetLayout > div + div {
+  min-width: 0;
+  flex: 1;
+  padding-left: 12px;
+}
+#fleetPreview {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: radial-gradient(ellipse at center, #404347, #1b1d22);
+  border-radius: 8px;
+}
+#fleetFacts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+#fleetFacts div {
+  border-top: 1px solid #363a41;
+  padding-top: 6px;
+  color: #b1bbca;
+  font-size: 12px;
+}
+#fleetFacts strong {
+  display: block;
+  font: 15px/1.6 monospace;
+  color: #fff;
+}
+#fleetRef {
+  color: #bad9f8;
+  font-size: 12px;
+}
+@media (max-width: 780px) {
+  .worldSplit,
+  #fleetLayout {
+    flex-direction: column;
+  }
+  #worldRail {
+    width: 100%;
+    height: 43%;
+    padding: 8px 14px;
+  }
+  #worldRead,
+  #worldNotice {
+    left: 8px;
+    top: 8px;
+    font: 10px/1.5 monospace;
+    padding: 6px;
+  }
+  #worldNotice {
+    bottom: 56px;
+    top: auto;
+  }
+  #worldTouches {
+    left: 8px;
+    bottom: 8px;
+    gap: 4px;
+  }
+  .worldTop {
+    gap: 4px;
+    padding: 6px;
+  }
+  .worldTop button {
+    padding: 7px;
+    font-size: 12px;
+  }
+  .worldTop strong {
+    font-size: 0;
+    letter-spacing: 0;
+  }
+  .worldTop span {
+    font-size: 12px;
+  }
+  #fleetOptions {
+    flex-direction: row;
+    overflow: auto;
+  }
+  #fleetOptions button {
+    white-space: nowrap;
+  }
+  #fleetLayout > div + div {
+    padding-left: 0;
+  }
+}

@@ -59,3 +59,7 @@ The cross-check caught a one-step sine phase error. Evaluating at the step endpo
 ## Known signals
 
 `npm test` includes a synthetic 200 Hz signal, 50 mΩ source impedance and a 37 Hz sinusoid. The selected bin is 37.109375 Hz at 0.390625 Hz spacing. An 11 A pulse starting at 10 s crosses the illustrative 8 A and 15.5 V limits for 50 readings each. This checks code behavior under known conditions. The fixtures above lack adequate load steps to validate resistance on a physical battery.
+
+## World and nonlinear Bench checks
+
+Run `node tests/world.test.cjs` and, with ngspice on PATH, `node tools/spice.cjs`. On ngspice 44.2 the half-wave rectifier comparison across 2,000 samples had 2.94 µV RMS and 31.1 µV or less peak absolute difference. This checks a single ideal diode circuit against another solver. Hardware accuracy remains unmeasured.

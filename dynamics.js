@@ -141,7 +141,8 @@ const Aero = (() => {
       y: u * Math.cos(s.psi) + p.north,
       h: a.climb,
       v: (a.thrust - a.drag) / p.mass - g * Math.sin(s.gamma),
-      psi: (a.lift * Math.sin(s.bank * rad)) / (p.mass * Math.max(1, u)),
+      // Fade the heading rate near vertical where heading is undefined.
+      psi: ((a.lift * Math.sin(s.bank * rad)) / p.mass) * (Math.abs(u) > 2 ? 1 / u : u / 4),
       gamma: ((a.lift * Math.cos(s.bank * rad)) / p.mass - g * cos) / Math.max(1, s.v),
     }
   }
@@ -153,18 +154,39 @@ const Aero = (() => {
       ['throttle', 0.7],
     ])
       next[key] += clamp(input[key] - s[key], -limit * dt, limit * dt)
-    const half = { ...next },
-      r = rate(p, next)
-    for (const key in r) half[key] += (r[key] * dt) / 2
-    const mid = rate(p, half)
-    for (const key in mid) next[key] += mid[key] * dt
+    // Resolve the vertical plane in Cartesian components near a speed
+    // reversal. This avoids dividing by vanishing airspeed during recovery.
+    if (s.v < 12) {
+      const force = loads(p, next),
+        c = Math.cos(s.gamma),
+        sn = Math.sin(s.gamma)
+      const along = (force.thrust - force.drag) / p.mass
+      const normal = (force.lift * Math.cos(next.bank * rad)) / p.mass
+      const u = s.v * c + (along * c - normal * sn) * dt
+      const w = s.v * sn + (along * sn + normal * c - g) * dt
+      const meanU = (s.v * c + u) / 2
+      next.psi += rate(p, next).psi * dt
+      next.x += dt * (meanU * Math.sin(s.psi) + p.east)
+      next.y += dt * (meanU * Math.cos(s.psi) + p.north)
+      next.h += (dt * (s.v * sn + w)) / 2
+      next.gamma = Math.atan2(w, u)
+      next.v = Math.hypot(u, w)
+    } else {
+      const half = { ...next },
+        r = rate(p, next)
+      for (const key in r) half[key] += (r[key] * dt) / 2
+      const mid = rate(p, half)
+      for (const key in mid) next[key] += mid[key] * dt
+    }
+    if (Math.abs(next.gamma) > Math.PI)
+      next.gamma = Math.atan2(Math.sin(next.gamma), Math.cos(next.gamma))
     return next
   }
   function stop(s, ground) {
     if (!Number.isFinite(ground)) return 'Terrain boundary'
     if (s.h <= ground) return 'Ground contact'
-    if (s.h > 9500 || s.v < 15 || s.v > 120 || Math.abs(s.gamma) > 70 * rad)
-      return 'Outside model envelope'
+    if (s.h > 11000 || s.v > 180 || ![s.h, s.v, s.gamma].every(Number.isFinite))
+      return 'Light-aircraft model limit. Use World for higher speeds and altitudes.'
     return ''
   }
   function polar(p) {

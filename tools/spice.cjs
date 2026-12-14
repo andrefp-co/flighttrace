@@ -49,7 +49,7 @@ if (require.main === module) {
   if (file)
     console.log(JSON.stringify(compare(JSON.parse(fs.readFileSync(file, 'utf8')), process.argv[3])))
   else
-    for (const key of ['divider', 'rc', 'ringing', 'filter'])
+    for (const key of ['divider', 'rc', 'ringing', 'filter', 'rectifier'])
       console.log(key, compare(Circuit.presets[key]))
 }
 module.exports = compare

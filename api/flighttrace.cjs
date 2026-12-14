@@ -262,6 +262,16 @@ function scan(input) {
 }
 // The catalogue is the contract: names, what each does and the inputs it reads.
 const commands = {
+  atmosphere: {
+    run: ({ altitude = 0, speed = 0, offset = 0 }) =>
+      require('../atmosphere').at(altitude, speed, offset),
+    summary: 'Standard atmosphere and ideal-gas Mach indicators, no aerodynamic performance model.',
+    input: {
+      altitude: 'Geometric metres',
+      speed: 'True airspeed m/s',
+      offset: 'Temperature adjustment K at fixed pressure',
+    },
+  },
   diagnose: {
     run: (input) => {
       const analysis = require('../diagnostics')

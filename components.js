@@ -1,6 +1,16 @@
 'use strict'
 const Components = (() => {
-  const densities = { Aluminum: 2700, Steel: 7850, ABS: 1040, PLA: 1240, Copper: 8960, Birch: 650 }
+  const plyMm = { 'AS4/8552': 0.13, 'IM7/8552': 0.131 }
+  const densities = {
+    'AS4/8552': 1580,
+    'IM7/8552': 1570,
+    Aluminum: 2700,
+    Steel: 7850,
+    ABS: 1040,
+    PLA: 1240,
+    Copper: 8960,
+    Birch: 650,
+  }
   // Weld identical vertices and require every edge exactly twice in reverse order.
   function volume({ points: p, index: idx }) {
     const ids = new Map(),
@@ -35,8 +45,35 @@ const Components = (() => {
     return Math.abs(sum) / 6 || null
   }
   const cache = new WeakMap()
+  function surface(part) {
+    const { points, index } = part.shape
+    let area = 0
+    for (let k = 0; k < index.length; k += 3) {
+      const ab = [],
+        ac = []
+      for (let j = 0; j < 3; j++) {
+        const a = points[3 * index[k] + j]
+        ab.push((points[3 * index[k + 1] + j] - a) * part.scale[j])
+        ac.push((points[3 * index[k + 2] + j] - a) * part.scale[j])
+      }
+      area +=
+        0.5 *
+        Math.hypot(
+          ab[1] * ac[2] - ab[2] * ac[1],
+          ab[2] * ac[0] - ab[0] * ac[2],
+          ab[0] * ac[1] - ab[1] * ac[0]
+        )
+    }
+    return area
+  }
   function mass(part, material) {
     if (!part.shape || !Object.hasOwn(densities, material)) return null
+    if (Object.hasOwn(plyMm, material)) {
+      const plies = part.plies ?? 1
+      if (!Number.isInteger(plies) || plies < 1 || plies > 128)
+        throw Error('Choose 1 to 128 complete plies')
+      return surface(part) * plies * plyMm[material] * 0.001 * densities[material]
+    }
     if (!cache.has(part.shape)) cache.set(part.shape, volume(part.shape))
     const v = cache.get(part.shape)
     return v ? v * densities[material] * Math.abs(part.scale.reduce((a, b) => a * b, 1)) : null
@@ -84,6 +121,6 @@ const Components = (() => {
       p.mass = kg
     }
   }
-  return { densities, volume, mass, resolve }
+  return { plyMm, surface, densities, volume, mass, resolve }
 })()
 if (typeof module !== 'undefined') module.exports = Components

@@ -131,7 +131,12 @@ const Assembly = (() => {
     for (let j = 0; j < index.length; j += 3) {
       const [a, b, c] = index.slice(j, j + 3).map((k) => vertices[k]),
         n = unit(cross(sub(b, a), sub(c, a)))
-      faces.push({ v: [a, b, c, c], n: [n, n, n, n], color: 213 })
+      faces.push({
+        v: [a, b, c, c],
+        n: [n, n, n, n],
+        color:
+          Number.isFinite(shape.tone) && shape.tone >= -1 && shape.tone <= 255 ? shape.tone : 213,
+      })
     }
     return faces
   }
@@ -292,6 +297,53 @@ const Assembly = (() => {
     if (cd0 <= 0 || max < 0.1) throw Error('Invalid lifting surface or drag estimate.')
     return { area, span, k, cd0, max, mass, cg, share }
   }
-  return { make, initial, check, types, roles, build, bounds, planform, measure, solve }
+  // STL is unitless. Keep the model in metres for external CFD pre-processing.
+  function stl(components) {
+    const lines = []
+    let count = 0,
+      badEdges = 0
+    components.forEach(({ part, mesh }, i) => {
+      const name = 'part_' + i + '_' + part.name.replace(/[^a-zA-Z0-9_]/g, '_')
+      const edges = new Map(),
+        triangles = []
+      let volume = 0
+      for (const { v } of mesh)
+        for (let k = 1; k < v.length - 1; k++) {
+          const a = v[0],
+            b = v[k],
+            c = v[k + 1]
+          const normal = cross(sub(b, a), sub(c, a))
+          if (Math.hypot(...normal) < 1e-14) continue
+          volume += normal.reduce((t, x, j) => t + x * a[j], 0) / 6
+          triangles.push([a, b, c, unit(normal)])
+          for (const [u, w] of [
+            [a, b],
+            [b, c],
+            [c, a],
+          ]) {
+            const x = u.map((d) => d.toFixed(7)).join(','),
+              y = w.map((d) => d.toFixed(7)).join(',')
+            const key = x < y ? x + '/' + y : y + '/' + x
+            const e = edges.get(key) || [0, 0]
+            e[0]++
+            e[1] += x < y ? 1 : -1
+            edges.set(key, e)
+          }
+        }
+      if (!triangles.length) return
+      for (const [n, delta] of edges.values()) if (n !== 2 || delta !== 0) badEdges++
+      lines.push('solid ' + name)
+      for (const [a, b, c, n] of triangles) {
+        lines.push('facet normal ' + (volume < 0 ? n.map((x) => -x) : n).join(' '), 'outer loop')
+        for (const p of volume < 0 ? [a, c, b] : [a, b, c]) lines.push('vertex ' + p.join(' '))
+        lines.push('endloop', 'endfacet')
+        count++
+      }
+      lines.push('endsolid ' + name)
+    })
+    if (!count) throw Error('Select a nonempty surface first.')
+    return { text: lines.join('\n') + '\n', count, badEdges }
+  }
+  return { stl, make, initial, check, types, roles, build, bounds, planform, measure, solve }
 })()
 if (typeof module !== 'undefined') module.exports = Assembly

@@ -39,6 +39,15 @@ const Circuit = (() => {
       friction: 0,
       spring: 0,
     },
+    rectifier: {
+      net: 'V1 vin 0 SIN 3 50\nR1 vin anode 220\nD1 anode out 1p\nR2 out 0 1k',
+      code: 'command = 1',
+      duration: 0.04,
+      steps: 2000,
+      mass: 1,
+      friction: 0,
+      spring: 0,
+    },
     filter: {
       net: 'V1 vin 0 SIN 2 100\nR1 vin out 1k\nC1 out 0 1u',
       code: 'command = 1',
@@ -79,8 +88,8 @@ const Circuit = (() => {
       const fail = (msg) => {
         throw Error('Line ' + (ix + 1) + ' · ' + msg)
       }
-      if (!/^[VRCLIM]\w{0,19}$/.test(name) || ids.has(name))
-        fail('Use unique names starting with V, R, C, L, I or M')
+      if (!/^[VRCLIMD]\w{0,19}$/.test(name) || ids.has(name))
+        fail('Use unique names starting with V, R, C, L, I, D or M')
       ids.add(name)
       if (!a || !b || ![a, b].every((x) => /^\w{1,16}$/.test(x)) || a === b || !value)
         fail('Use two distinct nodes and a value')
@@ -89,6 +98,8 @@ const Circuit = (() => {
       if (rest.length !== { fixed: 0, DRIVE: 1, SIN: 2 }[mode]) fail('Unexpected number of fields')
       const v = number(mode === 'fixed' ? value : rest[0]),
         hz = mode === 'SIN' ? number(rest[1]) : 0
+      if (type === 'D' && (v < 1e-18 || v > 1e-3))
+        fail('Diode saturation current must be 1e-18 to 1e-3 A')
       if (('RCLM'.includes(type) && v < 1e-12) || (mode === 'SIN' && hz <= 0))
         fail('Passive values and frequency must be positive')
       parts.push({ name, type, a: node(a), b: node(b), v, mode, hz, line: ix })
@@ -181,7 +192,46 @@ const Circuit = (() => {
         stamp(b, row, -1)
       }
     }
-    const solve = factor(A),
+    // Piecewise Newton linearization of the ideal Shockley law at 27 C.
+    // Limit the forward update, keep reverse voltages unconstrained.
+    const diodes = parts.filter((d) => d.type === 'D'),
+      vt = 8.617333262145e-5 * 300.15
+    function nonlinear(rhs) {
+      for (let k = 0; k < 60; k++) {
+        const J = A.map((row) => row.slice()),
+          bvec = rhs.slice()
+        for (const d of diodes) {
+          const { a, b, v } = d,
+            x = d.bias ?? 0
+          const g = (v * Math.exp(x / vt)) / vt,
+            offset = v * Math.expm1(x / vt) - g * x
+          if (a >= 0) {
+            J[a][a] += g
+            bvec[a] -= offset
+          }
+          if (b >= 0) {
+            J[b][b] += g
+            bvec[b] += offset
+          }
+          if (a >= 0 && b >= 0) {
+            J[a][b] -= g
+            J[b][a] -= g
+          }
+        }
+        const result = factor(J)(bvec)
+        let done = true
+        for (const d of diodes) {
+          const x = (result[d.a] ?? 0) - (result[d.b] ?? 0),
+            prior = d.bias ?? 0
+          if (Math.abs(x - prior) > 1e-9) done = false
+          d.bias = Math.min(x, Math.max(0, prior) + 0.08)
+          if (d.bias > 1.6) throw Error('Diode overdrive. Check series resistance.')
+        }
+        if (done) return result
+      }
+      throw Error('Diode solver did not converge. Check source or timestep.')
+    }
+    const solve = diodes.length ? nonlinear : factor(A),
       rows = []
     let x = 0,
       velocity = 0,
@@ -225,7 +275,12 @@ const Circuit = (() => {
       let power = 0
       for (const d of parts) {
         const voltage = (u[d.a] ?? 0) - (u[d.b] ?? 0)
-        const amps = d.row != null ? u[d.row] : d.g * voltage + d.offset
+        const amps =
+          d.type === 'D'
+            ? d.v * Math.expm1(voltage / vt)
+            : d.row != null
+              ? u[d.row]
+              : d.g * voltage + d.offset
         out['i_' + d.name] = amps
         d.last = d.type === 'C' ? voltage : amps
         if (d.type === 'V' || d.type === 'I') power -= voltage * amps
@@ -246,7 +301,7 @@ const Circuit = (() => {
     const { parts, nodes } = parse(cfg.net)
     if (parts.some((p) => p.mode === 'DRIVE' || p.type === 'M'))
       throw Error(
-        'SPICE export accepts R, L, C, I and fixed or sine V. Choose an electrical preset.'
+        'SPICE export accepts R, L, C, D, I and fixed or sine V. Choose an electrical preset.'
       )
     if (
       [parts.map((p) => p.name), nodes].some(
@@ -259,12 +314,19 @@ const Circuit = (() => {
         p.name,
         nodes[p.a] || 0,
         nodes[p.b] || 0,
-        p.mode === 'SIN' ? 'SIN(0 ' + p.v + ' ' + p.hz + ')' : p.v,
+        p.type === 'D'
+          ? 'model_' + p.name
+          : p.mode === 'SIN'
+            ? 'SIN(0 ' + p.v + ' ' + p.hz + ')'
+            : p.v,
       ].join(' ')
     )
     run(cfg)
     return [
-      'FlightTrace linear transient',
+      'FlightTrace transient',
+      ...parts
+        .filter((p) => p.type === 'D')
+        .map((p) => '.model model_' + p.name + ' D(Is=' + p.v + ' N=1)'),
       ...deck,
       '.tran ' + cfg.duration / cfg.steps + ' ' + cfg.duration + ' uic',
       '.end',
