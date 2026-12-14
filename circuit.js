@@ -1,5 +1,6 @@
 'use strict'
 // Modified nodal analysis. Positive terminal first. SI units internally.
+// Linear networks are factored once. Networks with diodes use Newton-Raphson at each step.
 const Circuit = (() => {
   const expr = typeof module === 'undefined' ? Compute : require('./compute')
   const presets = {
@@ -79,11 +80,42 @@ const Circuit = (() => {
       const fail = (msg) => {
         throw Error('Line ' + (ix + 1) + ' · ' + msg)
       }
-      if (!/^[VRCLIM]\w{0,19}$/.test(name) || ids.has(name))
-        fail('Use unique names starting with V, R, C, L, I or M')
+      if (!/^[VRCLIMD]\w{0,19}$/.test(name) || ids.has(name))
+        fail('Use unique names starting with V, R, C, L, I, M or D')
       ids.add(name)
-      if (!a || !b || ![a, b].every((x) => /^\w{1,16}$/.test(x)) || a === b || !value)
+      if (
+        !a ||
+        !b ||
+        ![a, b].every((x) => /^\w{1,16}$/.test(x)) ||
+        a === b ||
+        (!value && type !== 'D')
+      )
         fail('Use two distinct nodes and a value')
+      if (type === 'D') {
+        // Shockley diode, anode first. Optional IS=amps and N=emission coefficient.
+        const model = { IS: 1e-14, N: 1 },
+          given = new Set()
+        for (const field of value ? [value, ...rest] : []) {
+          const m = /^(IS|N)=(\S+)$/.exec(field)
+          if (!m || given.has(m[1])) fail('Use diode fields IS= and N= once each')
+          given.add(m[1])
+          model[m[1]] = number(m[2])
+        }
+        if (model.IS < 1e-18 || model.IS > 1e-3 || model.N < 0.5 || model.N > 10)
+          fail('Use IS from 1e-18 to 1e-3 A and N from 0.5 to 10')
+        parts.push({
+          name,
+          type,
+          a: node(a),
+          b: node(b),
+          v: model.IS,
+          n: model.N,
+          mode: 'fixed',
+          hz: 0,
+          line: ix,
+        })
+        continue
+      }
       const mode = ['DRIVE', 'SIN'].includes(value) ? value : 'fixed'
       if (mode !== 'fixed' && type !== 'V') fail('Only voltage sources accept DRIVE or SIN')
       if (rest.length !== { fixed: 0, DRIVE: 1, SIN: 2 }[mode]) fail('Unexpected number of fields')
@@ -101,17 +133,30 @@ const Circuit = (() => {
       throw Error('One mechanical axis per project')
     return { nodes, parts }
   }
-  // The network is linear at fixed dt. Factor once and solve anew at each sample.
-  function factor(A) {
+  // Without diodes the network is linear at fixed dt. Factor once and solve anew at each sample.
+  // Diode passes use complete pivoting. Junction conductances near 1e-12 S sit beside stamps
+  // many orders larger, and eliminating the largest entries first keeps the small balances.
+  function factor(A, complete = false) {
     const n = A.length,
-      perm = Array.from({ length: n }, (_, i) => i)
+      perm = Array.from({ length: n }, (_, i) => i),
+      cols = Array.from({ length: n }, (_, i) => i)
     for (let i = 0; i < n; i++) {
-      let p = i
-      for (let j = i + 1; j < n; j++) if (Math.abs(A[j][i]) > Math.abs(A[p][i])) p = j
-      if (Math.abs(A[p][i]) < 1e-14)
+      let p = i,
+        q = i
+      for (let c = i; c < (complete ? n : i + 1); c++)
+        for (let j = i; j < n; j++)
+          if (Math.abs(A[j][c]) > Math.abs(A[p][q])) {
+            p = j
+            q = c
+          }
+      if (Math.abs(A[p][q]) < 1e-14)
         throw Error('Singular circuit. Check floating nodes and conflicting voltage sources.')
       ;[A[i], A[p]] = [A[p], A[i]]
       ;[perm[i], perm[p]] = [perm[p], perm[i]]
+      if (q !== i) {
+        for (const row of A) [row[i], row[q]] = [row[q], row[i]]
+        ;[cols[i], cols[q]] = [cols[q], cols[i]]
+      }
       for (let j = i + 1; j < n; j++) {
         const f = (A[j][i] /= A[i][i])
         for (let k = i + 1; k < n; k++) A[j][k] -= f * A[i][k]
@@ -126,10 +171,31 @@ const Circuit = (() => {
         if (!Number.isFinite(x[i]) || Math.abs(x[i]) > 1e14)
           throw Error('Divergent solution. Check units and timestep.')
       }
-      return x
+      if (!complete) return x
+      const y = new Float64Array(n)
+      cols.forEach((c, i) => (y[c] = x[i]))
+      return y
     }
   }
   const ports = ['t', 'x', 'velocity', 'current', 'dt', 'mass']
+  // Diode constants. Thermal voltage kT/q at 300.15 K (27 C), exact SI values of k and q.
+  // GMIN is a 1e-12 S conductance across each junction, as in SPICE.
+  const VT = (1.380649e-23 * 300.15) / 1.602176634e-19,
+    GMIN = 1e-12,
+    NEWTON_LIMIT = 100,
+    RELTOL = 1e-9,
+    ABSTOL = 1e-15
+  // SPICE pnjlim. Limits the junction voltage step so the exponential cannot overflow.
+  function pnjlim(vnew, vold, vt, vcrit) {
+    if (vnew > vcrit && Math.abs(vnew - vold) > 2 * vt) {
+      if (vold > 0) {
+        const arg = 1 + (vnew - vold) / vt
+        return arg > 0 ? vold + vt * Math.log(arg) : vcrit
+      }
+      return vt * Math.log(vnew / vt)
+    }
+    return vnew
+  }
   function run(cfg, dc = false) {
     const { mass, friction, spring, duration, steps, code } = cfg
     if (
@@ -181,7 +247,69 @@ const Circuit = (() => {
         stamp(b, row, -1)
       }
     }
-    const solve = factor(A),
+    const diodes = parts.filter((d) => d.type === 'D')
+    for (const d of diodes) {
+      d.vt = d.n * VT
+      d.vcrit = d.vt * Math.log(d.vt / (Math.SQRT2 * d.v))
+      d.vd = 0
+    }
+    // Newton-Raphson for diodes. Each pass stamps the tangent conductance and equivalent
+    // current at the present junction voltages and solves the linear network. That solution
+    // satisfies every linear branch exactly, so the only remaining error is the gap between
+    // each diode's Shockley current and its tangent at the new junction voltage. Accept the
+    // pass when that gap is within RELTOL of the current plus ABSTOL for every diode.
+    // Otherwise limit the junction step and repeat.
+    const pristine = diodes.length ? A.map((r) => Float64Array.from(r)) : null
+    function newton(rhs, t) {
+      const stall = () => {
+        throw Error(
+          'Diode solution did not converge' +
+            (dc ? ' at the DC operating point' : ' at ' + t + ' s') +
+            '. Check the circuit or use more steps.'
+        )
+      }
+      for (let pass = 0; pass < NEWTON_LIMIT; pass++) {
+        const M = pristine.map((r) => Float64Array.from(r)),
+          b = Float64Array.from(rhs)
+        for (const d of diodes) {
+          const e = Math.exp(d.vd / d.vt)
+          d.gd = (d.v / d.vt) * e + GMIN
+          d.id = d.v * (e - 1) + GMIN * d.vd
+          const ieq = d.id - d.gd * d.vd
+          if (!Number.isFinite(d.gd)) stall()
+          if (d.a >= 0) {
+            M[d.a][d.a] += d.gd
+            b[d.a] -= ieq
+          }
+          if (d.b >= 0) {
+            M[d.b][d.b] += d.gd
+            b[d.b] += ieq
+          }
+          if (d.a >= 0 && d.b >= 0) {
+            M[d.a][d.b] -= d.gd
+            M[d.b][d.a] -= d.gd
+          }
+        }
+        const u = factor(M, true)(b)
+        let settled = true
+        for (const d of diodes) {
+          const raw = (u[d.a] ?? 0) - (u[d.b] ?? 0),
+            exact = d.v * Math.expm1(raw / d.vt) + GMIN * raw,
+            tangent = d.id + d.gd * (raw - d.vd)
+          if (
+            !Number.isFinite(exact) ||
+            Math.abs(exact - tangent) >
+              RELTOL * Math.max(Math.abs(exact), Math.abs(tangent)) + ABSTOL
+          )
+            settled = false
+          d.next = raw
+        }
+        for (const d of diodes) d.vd = settled ? d.next : pnjlim(d.next, d.vd, d.vt, d.vcrit)
+        if (settled) return u
+      }
+      stall()
+    }
+    const solve = diodes.length ? null : factor(A),
       rows = []
     let x = 0,
       velocity = 0,
@@ -219,13 +347,18 @@ const Circuit = (() => {
                     ? command
                     : 1)
       }
-      const u = solve(rhs),
+      const u = solve ? solve(rhs) : newton(rhs, (j + 1) * dt),
         out = { t: dc ? 0 : (j + 1) * dt, command }
       nodes.forEach((key, i) => (out['v_' + key] = u[i]))
       let power = 0
       for (const d of parts) {
         const voltage = (u[d.a] ?? 0) - (u[d.b] ?? 0)
-        const amps = d.row != null ? u[d.row] : d.g * voltage + d.offset
+        const amps =
+          d.type === 'D'
+            ? d.v * Math.expm1(voltage / d.vt) + GMIN * voltage
+            : d.row != null
+              ? u[d.row]
+              : d.g * voltage + d.offset
         out['i_' + d.name] = amps
         d.last = d.type === 'C' ? voltage : amps
         if (d.type === 'V' || d.type === 'I') power -= voltage * amps
@@ -246,7 +379,7 @@ const Circuit = (() => {
     const { parts, nodes } = parse(cfg.net)
     if (parts.some((p) => p.mode === 'DRIVE' || p.type === 'M'))
       throw Error(
-        'SPICE export accepts R, L, C, I and fixed or sine V. Choose an electrical preset.'
+        'SPICE export accepts R, L, C, D, I and fixed or sine V. Choose an electrical preset.'
       )
     if (
       [parts.map((p) => p.name), nodes].some(
@@ -254,17 +387,24 @@ const Circuit = (() => {
       )
     )
       throw Error('SPICE names must differ beyond letter case.')
+    const diodes = parts.filter((p) => p.type === 'D')
     const deck = parts.map((p) =>
       [
         p.name,
         nodes[p.a] || 0,
         nodes[p.b] || 0,
-        p.mode === 'SIN' ? 'SIN(0 ' + p.v + ' ' + p.hz + ')' : p.v,
+        p.type === 'D'
+          ? 'FT_' + p.name
+          : p.mode === 'SIN'
+            ? 'SIN(0 ' + p.v + ' ' + p.hz + ')'
+            : p.v,
       ].join(' ')
     )
+    // One model card per diode. Every other model parameter keeps the simulator default.
+    for (const p of diodes) deck.push('.model FT_' + p.name + ' D(IS=' + p.v + ' N=' + p.n + ')')
     run(cfg)
     return [
-      'FlightTrace linear transient',
+      diodes.length ? 'FlightTrace transient with diodes' : 'FlightTrace linear transient',
       ...deck,
       '.tran ' + cfg.duration / cfg.steps + ' ' + cfg.duration + ' uic',
       '.end',

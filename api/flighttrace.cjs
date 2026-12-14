@@ -343,7 +343,7 @@ const commands = {
     summary: 'Solve a netlist, transient or DC, with an optional motor and controller.',
     input: {
       preset: Object.keys(Circuit.presets).join(', '),
-      net: 'Netlist text, for example V1 vin 0 5',
+      net: 'Netlist text, for example V1 vin 0 5. Parts V, I, R, C, L, M and D (D1 a k IS=1e-14 N=1)',
       code: 'Controller script that defines command',
       analysis: 'transient (default) or dc',
       duration: 'Seconds',
