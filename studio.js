@@ -709,16 +709,39 @@ $('file').onchange = async (e) => {
   }
 }
 function restoreRun(data) {
-  if (data.version !== 'SWORT-1') throw Error('Expected a FlightTrace project')
+  if (!data || typeof data !== 'object' || data.version !== 'SWORT-1')
+    throw Error('Expected a FlightTrace project file')
+  // Everything that can be rejected is built before anything on screen changes.
   const run = unpack(data),
     base = data.pin ? unpack(data.pin) : null
   const saved = validateProject(data.workspace)
-  launch(run.p, run.rows)
-  pin = base
-  $('preset').selectedIndex = 3
-  populate(saved.draft || p)
-  setView(0)
-  restoreProject(saved)
+  // If applying still fails part way, put the previous project back so a new flight is never
+  // left paired with the old workspace and then saved.
+  const before = {
+    p,
+    rows,
+    pin,
+    preset: $('preset').selectedIndex,
+    state: JSON.parse(JSON.stringify(projectState())),
+  }
+  try {
+    launch(run.p, run.rows)
+    pin = base
+    $('preset').selectedIndex = 3
+    populate(saved.draft || p)
+    setView(0)
+    restoreProject(saved)
+  } catch (error) {
+    try {
+      if (before.p) launch(before.p, before.rows)
+      pin = before.pin
+      $('preset').selectedIndex = before.preset
+      restoreProject(validateProject(before.state))
+    } catch (again) {
+      console.warn('Could not put the previous project back', again)
+    }
+    throw error
+  }
 }
 function option(label, name, type, make) {
   add($('formats'), 'button', label).onclick = () => {

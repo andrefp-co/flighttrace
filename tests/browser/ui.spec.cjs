@@ -432,6 +432,53 @@ test('an invalid, truncated or inconsistent import reports and leaves the projec
   assert.deepEqual(page.problems, [])
 })
 
+test('an import that fails part way puts the previous project back', async () => {
+  const page = await visit('index.html')
+  const result = await page.evaluate(() => {
+    const state = () =>
+      JSON.stringify([rows.length, p.mass, $('projectName').value, $('firmware').value, Lab.save()])
+    const before = state()
+    const other = JSON.parse(saveProject())
+    other.p.mass = 1200
+    other.rows = other.rows.slice(0, 5)
+    other.workspace.name = 'Should not stay'
+    other.workspace.monitor = 'warning = 0'
+    const real = Lab.restore
+    let calls = 0
+    Lab.restore = (data) => {
+      if (!calls++) throw Error('injected failure')
+      return real(data)
+    }
+    let message = ''
+    try {
+      restoreRun(other)
+    } catch (e) {
+      message = e.message
+    }
+    Lab.restore = real
+    return { message, same: state() === before, before, after: state() }
+  })
+  assert.equal(result.message, 'injected failure')
+  assert.ok(result.same, 'project changed after a failed import: ' + result.after)
+  assert.deepEqual(page.problems, [])
+  await page.context().close()
+})
+test('a diode in the netlist is drawn with its own symbol and a readable label', async () => {
+  const page = await visit('index.html#schematic')
+  const labels = await page.evaluate(() => {
+    $('net').value = 'V1 in 0 5\nD1 in out IS=1e-14 N=1\nR1 out 0 1k'
+    $('net').dispatchEvent(new Event('input', { bubbles: true }))
+    $('schematic').click()
+    return [...document.querySelectorAll('#wiring svg text')].map((t) => t.textContent)
+  })
+  assert.ok(
+    labels.some((t) => /^IS 1\.0e-14 A, N 1$/.test(t)),
+    labels.join(' | ')
+  )
+  assert.ok(!labels.some((t) => /undefined|NaN/.test(t)), labels.join(' | '))
+  assert.deepEqual(page.problems, [])
+  await page.context().close()
+})
 test('a project from an older schema opens with defaults for the missing parts', async () => {
   const page = await visit('index.html')
   const current = JSON.parse(await project(page))

@@ -225,3 +225,29 @@ Measured limits of this diode support:
 ## Known signals
 
 `npm test` includes a synthetic 200 Hz signal, 50 mΩ source impedance and a 37 Hz sinusoid. The selected bin is 37.109375 Hz at 0.390625 Hz spacing. Bin spacing is derived from the measured mean sample interval of the analysed windows. An 11 A pulse starting at 10 s crosses the illustrative 8 A and 15.5 V limits for 50 readings each. This checks code behavior under known conditions. The fixtures above lack adequate load steps to validate resistance on a physical battery.
+
+## Flight model
+
+`node --test tests/flightmodel.test.cjs` checks the point-mass model against results derived independently of its code. These verify the equations and the integrator. They say nothing about any real aircraft.
+
+| Check | Reference | Measured | Difference |
+|---|---|---:|---:|
+| Phugoid period at 56 m/s | Lanchester estimate, π√2 V/g = 25.371 s | 25.291 s | 0.3% |
+| Mechanical energy change over a 60 s banked climb | Work of thrust minus drag, trapezoid rule | 577,667 J against 577,496 J | 0.03% |
+| 30 s climbing turn, 971 m of travel | Fourth-order reference at one twentieth of the step | Position 0.25 mm, height 0.33 mm, speed 0.00006 m/s | |
+| Accessory bus current at two bank angles | Closed-form lower root of R I² − V I + P = 0 | Equal within 1e-9 A | |
+
+No defect was found in the flight model. Shaft power is constant with altitude, as the handbook states, which overstates the power of a normally aspirated engine at the 3,130 m start height.
+
+## Rendering
+
+Terrain is drawn on the graphics card with WebGL 2 when a hardware renderer is present, and by the original software renderer otherwise. The two were compared by screenshot on the same view and agree by eye. No pixel-difference figure was computed. The graphics card path was exercised only on software-emulated WebGL, where it is slower than the software renderer, so the app refuses emulated renderers by name and by timing the first frames. Its speed on real graphics hardware was not measured.
+
+| Measurement, headless Chromium without a graphics card, 1132 by 378 view | Before | After |
+|---|---:|---:|
+| Replay frame time, software renderer | about 93 ms | 36 to 52 ms |
+| Aircraft model draw | 11.1 ms | 9.2 ms |
+
+## Browser checks
+
+With Chromium and Playwright available, `npm run test:browser` runs 32 checks at 1440 by 900 and 390 by 844 over every route, the dialogs, schematic labels, CAD linked mass, design review preview and undo, project round trip, invalid imports, storage failures, two tabs and snapshots. It is separate from `npm test` because continuous integration has no browser. Chromium only. No real printer, touch device or STEP import was tested.

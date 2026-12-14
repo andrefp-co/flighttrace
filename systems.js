@@ -189,6 +189,29 @@
       else if (p.type === 'C')
         shape('path', { d: 'M0 -12V-3 M-10 -3H10 M-10 3H10 M0 3V12' }, symbol)
       else if (p.type === 'L') shape('path', { d: 'M0 -12 q12 4 0 8 q12 4 0 8 q12 4 0 8' }, symbol)
+      else if (p.type === 'D')
+        // Triangle from the anode, bar at the cathode. The anode is the first node.
+        shape(
+          'path',
+          {
+            d:
+              'M-8 ' +
+              -dir * 7 +
+              'H8L0 ' +
+              dir * 7 +
+              'Z M-8 ' +
+              dir * 7 +
+              'H8 M0 ' +
+              -dir * 12 +
+              'V' +
+              -dir * 7 +
+              ' M0 ' +
+              dir * 7 +
+              'V' +
+              dir * 12,
+          },
+          symbol
+        )
       else {
         shape('circle', { cx: 0, cy: 0, r: 12 }, symbol)
         shape(
@@ -201,8 +224,10 @@
         '+'
       shape('text', { x: 17, y: -2, fill: '#fff', stroke: 'none' }, symbol).textContent = p.name
       shape('text', { x: 17, y: 13, fill: '#b4bcc6', stroke: 'none' }, symbol).textContent =
-        Number(p.v.toPrecision(4)) +
-        { R: ' Ω', C: ' F', M: ' N/A', I: ' A', V: ' V', L: ' H' }[p.type]
+        p.type === 'D'
+          ? 'IS ' + p.v.toExponential(1) + ' A, N ' + Number(p.n.toPrecision(3))
+          : Number(p.v.toPrecision(4)) +
+            { R: ' Ω', C: ' F', M: ' N/A', I: ' A', V: ' V', L: ' H' }[p.type]
     })
   }
   function render() {

@@ -128,7 +128,7 @@ On first visit, **Flight** opens a 60-second turn. Choose **Replay**, hover over
 
 ## Run locally and test
 
-Run `python3 -m http.server 8000 --bind 127.0.0.1` and open [localhost](http://127.0.0.1:8000/). No build step is required. Run **`npm test`** with Node.js 22 or newer. CI runs the same checks on pushes and pull requests. Use `npm run format` to format hand-written web and Node sources using pinned Prettier.
+Run `python3 -m http.server 8000 --bind 127.0.0.1` and open [localhost](http://127.0.0.1:8000/). No build step is required. Run **`npm test`** with Node.js 22 or newer. CI runs the same checks on pushes and pull requests. With Chromium and Playwright installed, `npm run test:browser` runs the browser checks. Use `npm run format` to format hand-written web and Node sources using pinned Prettier.
 
 [CSV and ULog reference](docs/METHODS.md#csv-format) · [Interval summary](docs/METHODS.md#how-to-read-the-interval-summary) · [Developer checks](docs/METHODS.md#development)
 
@@ -162,7 +162,7 @@ The first lists the commands. The second reruns the bus margin study above and r
 | `skills/` | Agent skill that documents the API for AI assistants |
 | `data/` | Generated terrain, fixtures and research results |
 | `docs/` | Handbook, methods, research notes, working paper and README images |
-| `tests/` | Node test files run by `npm test` |
+| `tests/` | Node test files run by `npm test`, and browser checks in `tests/browser/` |
 | `tools/` | Scripts that regenerate data and inspect logs from the command line |
 
 ## Documentation

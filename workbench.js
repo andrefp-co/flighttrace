@@ -161,7 +161,7 @@ function restoreProject(data) {
   Lab.restore(data.lab)
   globalThis.ReviewSettings?.restore(data.review)
   if (data.lab?.linkedMass)
-    Lab.syncMass(Designer.save().parts.reduce((total, p) => total + p.mass, 0))
+    Lab.syncMass((Designer.save()?.parts || []).reduce((total, p) => total + p.mass, 0))
   scripts.splice(0, 4, ...data.scripts.slice(0, 3), data.scripts[3] || '')
   $('dataset').selectedIndex = sourceIndex = 0
   $('editor').value = scripts[0]

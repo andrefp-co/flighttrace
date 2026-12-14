@@ -69,10 +69,20 @@
       ['travelMarginMm', 'Travel margin · mm'],
     ]) {
       row(title, fmt(a.nominal[key]), fmt(b.nominal[key]))
+      // The sampled peak grows as the time step shrinks. Show where that trend points.
+      if (key === 'peakA' && (a.extrapolated || b.extrapolated))
+        row(
+          'Peak |current| at zero step, estimated · A',
+          a.extrapolated ? fmt(a.extrapolated.peakA) : 'n/a',
+          b.extrapolated ? fmt(b.extrapolated.peakA) : 'n/a'
+        )
     }
     status.textContent = edits
       .map((e) => e.key + '   ' + e.before + ' → ' + e.after + ' ' + e.units)
       .join('   /   ')
+    if ([a.verdict, b.verdict].includes('Step sensitive'))
+      status.textContent +=
+        '   /   Step sensitive: the result changes sides of a limit as the time step shrinks, so it is not a pass.'
     $('revDetail').textContent =
       (b.refined
         ? 'At twice the steps, proposed peak is ' +
@@ -169,7 +179,8 @@
       const choices = DesignReview.tune(result),
         best = choices[0]
       if (!best) {
-        status.textContent = 'No tested gain pair met the selected limits at both resolutions.'
+        status.textContent =
+          'No tested gain pair met the selected limits at both resolutions and at the zero-step estimate.'
         return
       }
       if (best.kp !== 24 || best.kd !== 3) {
