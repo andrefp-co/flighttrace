@@ -99,15 +99,72 @@ function ticksFor(lo, hi, count) {
     text: (v) => (big >= 1e6 || step < 1e-8 ? v.toExponential(2) : v.toFixed(decimals)),
   }
 }
+const traceColors = ['#4c9aff', '#f0883e', '#3fb950', '#db61a2', '#e3b341', '#a371f7']
+// Measurement cursors per canvas id. Shift click places A, then B, then starts again.
+const plotState = new Map()
+const Plot = {
+  state(id) {
+    if (!plotState.has(id)) plotState.set(id, { a: null, b: null, hover: null, args: null })
+    return plotState.get(id)
+  },
+  redraw(id) {
+    const s = plotState.get(id)
+    if (s?.args) graph(...s.args)
+  },
+  place(id, t, which) {
+    const s = Plot.state(id)
+    if (which) s[which] = t
+    else if (s.a == null || s.b != null) {
+      s.a = t
+      s.b = null
+    } else s.b = t
+    Plot.redraw(id)
+  },
+  clear(id) {
+    const s = Plot.state(id)
+    s.a = s.b = null
+    Plot.redraw(id)
+  },
+}
+function nearest(rows, t) {
+  let a = 0,
+    b = rows.length - 1
+  while (a < b) {
+    const m = (a + b) >> 1
+    if (rows[m].t < t) a = m + 1
+    else b = m
+  }
+  return a && t - rows[a - 1].t < rows[a].t - t ? rows[a - 1] : rows[a]
+}
+// lines: row arrays that share the key y. The first is the active run, later ones are references.
+// options.series: [{ key, label, color }] adds traces of other keys from the first row array.
 // options.limits: [{ value, label, side: 'above' | 'below' }] draws a dashed threshold and
 // shades the side that exceeds it. options.bands: [[t0, t1]] shades flagged time spans.
 function graph(c, w, h, lines, x, y, minX, maxX, mark, factor = 1, options = {}) {
   if (!w || !h) return
+  const el = c.canvas,
+    live = el.isConnected && x === 't' && el.id
+  const title =
+    options.label || (el.id === 'plot' ? $('channel').selectedOptions[0].textContent : y)
+  const traces = lines.map((rows, i) => ({
+    rows,
+    key: y,
+    color: i ? palette.reference : palette.accent,
+    dash: i > 0,
+    label: i ? 'Reference' : title,
+  }))
+  for (const [i, s] of (options.series || []).entries())
+    traces.push({
+      rows: lines[0],
+      key: s.key,
+      color: s.color || traceColors[(i + 1) % traceColors.length],
+      label: s.label || s.key,
+    })
   let lo = Infinity,
     hi = -Infinity
-  for (const series of lines)
-    for (const r of series) {
-      const value = r[y] * factor
+  for (const { rows, key } of traces)
+    for (const r of rows) {
+      const value = r[key] * factor
       if (Number.isFinite(value)) {
         lo = Math.min(lo, value)
         hi = Math.max(hi, value)
@@ -168,45 +225,102 @@ function graph(c, w, h, lines, x, y, minX, maxX, mark, factor = 1, options = {})
     c.textAlign = 'right'
     c.fillText(l.label, chartLeft + width - 4, y0 + (l.side === 'below' ? 13 : -5))
   }
-  lines.forEach((line, i) => {
+  for (const trace of traces) {
     c.beginPath()
-    c.fillStyle = c.strokeStyle = i ? palette.reference : palette.accent
+    c.fillStyle = c.strokeStyle = trace.color
     c.lineWidth = 1.6
-    c.setLineDash(i ? [5, 4] : [])
-    for (const r of line) c.lineTo(X(r[x]), Y(r[y] * factor))
+    c.setLineDash(trace.dash ? [5, 4] : [])
+    for (const r of trace.rows) c.lineTo(X(r[x]), Y(r[trace.key] * factor))
     c.stroke()
-    if (line.length === 1) {
+    if (trace.rows.length === 1) {
       c.beginPath()
-      c.arc(X(line[0][x]), Y(line[0][y] * factor), 3, 0, 7)
+      c.arc(X(trace.rows[0][x]), Y(trace.rows[0][trace.key] * factor), 3, 0, 7)
       c.fill()
     }
-  })
+  }
+  c.setLineDash([])
+  if (traces.length > 1) {
+    // Legend: one swatch and name per trace, left to right above the plot area.
+    c.textAlign = 'left'
+    let left = chartLeft + 8
+    for (const trace of traces) {
+      const name = trace.label.length > 22 ? trace.label.slice(0, 21) + '…' : trace.label
+      c.fillStyle = trace.color
+      c.fillRect(left, 5, 12, 3)
+      c.fillStyle = '#ddd'
+      c.fillText(name, left + 17, 11)
+      left += 30 + c.measureText(name).width
+      if (left > w - 120) break
+    }
+  }
   if (mark != null) {
     c.fillStyle = '#fff'
     c.fillRect(X(mark), 8, 1, h - 31)
   }
+  const state = live ? Plot.state(el.id) : null
+  if (state) {
+    state.args = [c, w, h, lines, x, y, minX, maxX, mark, factor, options]
+    const inside = (t) => t != null && t >= minX && t <= maxX
+    for (const [name, t] of [
+      ['A', state.a],
+      ['B', state.b],
+    ]) {
+      if (!inside(t)) continue
+      c.fillStyle = palette.warn
+      c.fillRect(X(t), 14, 1, h - 37)
+      c.fillRect(X(t) - 7, 14, 14, 13)
+      c.fillStyle = '#111'
+      c.textAlign = 'center'
+      c.fillText(name, X(t), 24)
+    }
+    if (inside(state.a) && inside(state.b) && traces[0].rows.length) {
+      const first = traces[0],
+        ra = nearest(first.rows, state.a),
+        rb = nearest(first.rows, state.b),
+        dt = rb.t - ra.t
+      const text = [
+        'Δt ' + eng(dt, 's'),
+        'Δ ' + sig((rb[first.key] - ra[first.key]) * factor, 5),
+        dt ? '1/Δt ' + sig(1 / Math.abs(dt)) + ' Hz' : '',
+      ]
+        .filter(Boolean)
+        .join('    ')
+      c.textAlign = 'right'
+      const box = c.measureText(text).width + 16
+      c.fillStyle = '#000c'
+      c.fillRect(w - chartRight - box, h - 46, box, 18)
+      c.fillStyle = palette.warn
+      c.fillText(text, w - chartRight - 8, h - 33)
+    }
+  }
   c.restore()
-  const el = c.canvas
-  if (!el.isConnected || x !== 't') return
+  if (!live) return
   const tip = $('chartTip')
+  const timeAt = (e) => minX + clamp((e.offsetX - chartLeft) / width, 0, 1) * (maxX - minX)
+  if (!el.dataset.cursors) {
+    el.dataset.cursors = 'true'
+    el.addEventListener('click', (e) => {
+      const s = Plot.state(el.id)
+      if (e.shiftKey && s.hover != null) Plot.place(el.id, s.hover)
+    })
+  }
   el.onpointerleave = () => (tip.hidden = true)
   el.onpointermove = (e) => {
-    const t = minX + clamp((e.offsetX - chartLeft) / width, 0, 1) * (maxX - minX)
-    const label = el.id === 'plot' ? $('channel').selectedOptions[0].textContent : y
+    const t = timeAt(e)
+    state.hover = t
     const readings = []
-    for (const [i, line] of lines.entries()) {
-      if (!line.length || (i && t > line.at(-1).t)) continue
-      let a = 0,
-        b = line.length - 1
-      while (a < b) {
-        const m = (a + b) >> 1
-        if (line[m].t < t) a = m + 1
-        else b = m
-      }
-      const r = a && t - line[a - 1].t < line[a].t - t ? line[a - 1] : line[a]
-      readings.push((i ? 'Reference  ' : '') + compact(r.t) + ' s   ' + compact(r[y] * factor))
+    for (const trace of traces) {
+      const line = trace.rows
+      if (!line.length || (trace.dash && t > line.at(-1).t)) continue
+      const r = nearest(line, t)
+      readings.push(
+        (traces.length > 1 ? trace.label + '  ' : '') +
+          compact(r.t) +
+          ' s   ' +
+          compact(r[trace.key] * factor)
+      )
     }
-    tip.textContent = label + '\n' + readings.join('\n')
+    tip.textContent = (traces.length > 1 ? '' : title + '\n') + readings.join('\n')
     tip.hidden = false
     tip.style.left = Math.max(4, Math.min(innerWidth - tip.offsetWidth - 6, e.clientX + 12)) + 'px'
     tip.style.top = Math.max(4, e.clientY - tip.offsetHeight - 12) + 'px'

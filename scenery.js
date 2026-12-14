@@ -21,7 +21,7 @@ const Scenery = (() => {
     const tiles = await Promise.all(
       [0, 1, 2, 3].map(async (i) => {
         const tile = new Image()
-        tile.src = 'data/ortho' + i + '.webp?v=21'
+        tile.src = 'data/ortho' + i + '.webp?v=22'
         await tile.decode()
         return tile
       })
@@ -45,7 +45,7 @@ const Scenery = (() => {
       pending = new Promise((resolve, reject) => {
         if (typeof reliefPNG !== 'undefined') return resolve()
         const script = document.createElement('script')
-        script.src = 'data/tetons.js?v=21'
+        script.src = 'data/tetons.js?v=22'
         script.onload = resolve
         script.onerror = () => {
           script.remove()

@@ -6,7 +6,9 @@ const ContextMenu = (() => {
   el.setAttribute('role', 'menu')
   el.hidden = true
   document.body.append(el)
+  let closedAt = 0
   function close() {
+    if (!el.hidden) closedAt = performance.now()
     el.hidden = true
   }
   // items: { label, key, run, disabled }, or a falsy value for a separator.
@@ -51,7 +53,7 @@ const ContextMenu = (() => {
     e.stopPropagation()
   }
   el.oncontextmenu = (e) => e.preventDefault()
-  return { show, close, open: () => !el.hidden }
+  return { show, close, open: () => !el.hidden, closedAgo: () => performance.now() - closedAt }
 })()
 ;(() => {
   const mac = /Mac|iPhone|iPad/.test(navigator.platform),
@@ -63,13 +65,7 @@ const ContextMenu = (() => {
     ['labTab', 'Bench'],
     ['codeTab', 'Code'],
   ]
-  function saveFile() {
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([saveProject()], { type: 'application/json' }))
-    a.download = 'swort-project.json'
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 30000)
-  }
+  const saveFile = () => Shell.save()
   const run = () => $({ power: 'build', lab: 'solve', code: 'execute' }[mode])?.click()
   // One table drives the handler, the button hints and the list in the guide.
   const keys = [
@@ -115,6 +111,7 @@ const ContextMenu = (() => {
       (e) => e.plain && e.key === '?',
       () => $('help').click(),
     ],
+    ['Everywhere', mod + ' J', 'Show or hide Problems and Console'],
     [
       'Electrical, Bench, Code',
       mod + ' Enter',
@@ -142,7 +139,9 @@ const ContextMenu = (() => {
     ['CAD', 'X Y Z', 'Lock dragging to one axis'],
     ['CAD', 'Esc', 'Clear the selection or cancel a sketch'],
     ['CAD', 'Right click', 'Part and view menu'],
-    ['Plots', 'Right click', 'Copy the reading, export or save an image'],
+    ['Plots', 'Shift click', 'Place cursor A, then B, to measure between them'],
+    ['Plots', 'Right click', 'Cursors, copy the reading, export or save an image'],
+    ['Editors', 'Tab or Enter', 'Accept the suggested signal or function'],
   ]
   addEventListener('keydown', (e) => {
     if (e.defaultPrevented || e.isComposing) return
@@ -250,7 +249,17 @@ const ContextMenu = (() => {
     $(id).oncontextmenu = (e) => {
       e.preventDefault()
       const reading = $('chartTip').hidden ? '' : $('chartTip').textContent
+      const cursors = Plot.state(id),
+        at = cursors.hover
       ContextMenu.show(e.clientX, e.clientY, [
+        { label: 'Set cursor A here', disabled: at == null, run: () => Plot.place(id, at, 'a') },
+        { label: 'Set cursor B here', disabled: at == null, run: () => Plot.place(id, at, 'b') },
+        {
+          label: 'Clear cursors',
+          disabled: cursors.a == null && cursors.b == null,
+          run: () => Plot.clear(id),
+        },
+        null,
         {
           label: 'Copy reading',
           disabled: !reading || !navigator.clipboard,

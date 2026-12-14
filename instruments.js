@@ -3,6 +3,8 @@ const Lab = (() => {
   const fields = {},
     cursor = $('cursorLab'),
     probe = $('probe')
+  const traces = new Set()
+  $('wave').insertAdjacentHTML('afterend', '<div id="waveTraces" class="traces"></div>')
   let result,
     frame,
     range,
@@ -55,7 +57,7 @@ const Lab = (() => {
     stop()
     result = null
     $('traceCSV').disabled = $('analyze').disabled = cursor.disabled = $('playLab').disabled = true
-    for (const id of ['solver', 'stamp', 'reading', 'branchLab', 'extrema', 'probe'])
+    for (const id of ['solver', 'stamp', 'reading', 'branchLab', 'extrema', 'probe', 'waveTraces'])
       $(id).replaceChildren()
     canvas('motion')
     canvas('wave')
@@ -83,7 +85,11 @@ const Lab = (() => {
     $('stamp').textContent = eng(r.t, 's')
     links.forEach(([b, name]) => (b.textContent = eng(r[name], 'A')))
     const [c, w, h] = canvas('wave')
-    graph(c, w, h, [data()], 't', k, 0, data().at(-1).t || 1, r.t)
+    const keys = [...probe.options].map((o) => o.value)
+    traceChips($('waveTraces'), keys, k, traces, measure)
+    graph(c, w, h, [data()], 't', k, 0, data().at(-1).t || 1, r.t, 1, {
+      series: extraSeries(keys, k, traces),
+    })
     if (!result.motor) return
     const [m, W, H] = canvas('motion'),
       x = 44 + ((W - 88) * (r.x - range.min)) / (range.max - range.min || 1)
@@ -165,7 +171,7 @@ const Lab = (() => {
       measure()
     } catch (e) {
       clear()
-      status('solver', e.message, 'error')
+      status('solver', e.message, 'error', e.errors)
     }
   }
   $('solve').onclick = () => run()

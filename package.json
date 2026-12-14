@@ -3,7 +3,8 @@
   "private": true,
   "scripts": {
     "test": "node --test tests/*.cjs",
-    "format": "npx --yes prettier@3.5.3 --write \"*.{js,html,css}\" \"{tests,tools}/*.cjs\""
+    "api": "node api/server.cjs",
+    "format": "npx --yes prettier@3.5.3 --write \"*.{js,html,css}\" \"{tests,tools,api}/*.cjs\""
   },
   "engines": {"node": ">=22"}
 }

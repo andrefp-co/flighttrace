@@ -1,0 +1,109 @@
+# FlightTrace API
+
+The studio's models also run without a browser. One library, one command line and one local HTTP server share the same seven commands, with plain JSON in and out. Nothing is installed and nothing leaves your computer.
+
+| File | What it is |
+| --- | --- |
+| `api/flighttrace.cjs` | The library. `run(name, input)` and `describe()` |
+| `api/cli.cjs` | Command line that prints JSON |
+| `api/server.cjs` | HTTP server bound to `127.0.0.1` |
+| `skills/flighttrace/SKILL.md` | Instructions an AI agent can load to use the commands correctly |
+| `tests/api.test.cjs` | Tests, run by `npm test` |
+
+## Quick start
+
+```bash
+node api/cli.cjs
+```
+
+```bash
+node api/cli.cjs simulate
+```
+
+```bash
+npm run api
+```
+
+The first prints the catalogue of commands and inputs. The second flies the default 60 second example. The third starts the server on `http://127.0.0.1:8787`. Set `PORT` to change the port.
+
+## Commands
+
+| Command | Reads | Returns |
+| --- | --- | --- |
+| `aircraft` | `aircraft`, `polar` | Checked definition, area, aspect ratio, stall speed, trim, peak lift to drag |
+| `simulate` | `aircraft`, `duration`, `maneuver`, `bank_deg`, `controls`, `sample_hz`, `ground_m`, `rows_out` | Sampled state and loads, summary, why the flight ended if it did |
+| `bus` | `bus`, `monitor`, `rows` or simulate settings, `rows_out` | Flagged frames, first flag time, peak current, minimum bus voltage, remaining capacity |
+| `worksheet` | `script`, `rows` or simulate settings, `cpp`, `rows_out` | Statistics for each output, optional C++17 header |
+| `circuit` | `preset` or `net`, `code`, `analysis`, `duration`, `steps`, `mass`, `friction`, `spring`, `rows_out` | Node list, final values, extrema, per-step rows |
+| `log` | `csv` or `ulog_base64` | Source, duration, events and a summary of every channel |
+| `scan` | `csv` or `ulog_base64`, `channel`, `threshold`, `floor` | Outlier episodes with time, direction and score |
+
+`node api/cli.cjs` and `GET /v1` return the same list with a description of every input. Treat that output as the reference. This table is a summary.
+
+## Examples
+
+The bus margin study from the README, in one call:
+
+```bash
+echo '{"bus":{"limit":2.2},"rows_out":false}' | node api/cli.cjs bus -
+```
+
+It returns 199 flagged frames out of 601, first at 13.2 s. A test in `tests/api.test.cjs` holds those numbers so the API and the browser app cannot drift apart unnoticed.
+
+A formula over a heavier aircraft:
+
+```bash
+echo '{"aircraft":{"mass":1000},"script":"kmh = v * 3.6\nlift_kn = lift / 1000","rows_out":false}' | node api/cli.cjs worksheet -
+```
+
+A voltage divider at DC:
+
+```bash
+echo '{"net":"V1 in 0 10\nR1 in out 1k\nR2 out 0 1k","analysis":"dc"}' | node api/cli.cjs circuit -
+```
+
+A recording:
+
+```bash
+node api/cli.cjs log example.csv
+```
+
+Over HTTP:
+
+```bash
+curl -s -X POST http://127.0.0.1:8787/v1/bus -H 'content-type: application/json' -d '{"bus":{"limit":2.4},"rows_out":false}'
+```
+
+From Python, with the server running:
+
+```python
+import json, urllib.request
+req = urllib.request.Request(
+    "http://127.0.0.1:8787/v1/simulate",
+    data=json.dumps({"duration": 30, "rows_out": False}).encode(),
+    headers={"content-type": "application/json"},
+)
+print(json.load(urllib.request.urlopen(req))["summary"])
+```
+
+## Errors
+
+A bad request returns `{ "error": "message" }`. The command line also exits with status 1. The server answers 400 for bad input, 404 for an unknown command, 405 for a wrong method, 413 for a body over 32 MB and 415 when the content type is not `application/json`.
+
+## Server safety
+
+- It listens on `127.0.0.1` only. Other computers on the network cannot reach it.
+- It sends no cross-origin permission headers and requires a JSON content type, so a web page on another site cannot post to it from your browser.
+- It keeps no state, reads no files and writes no files. Scripts run in the same restricted expression language the studio uses, not as JavaScript.
+- It has no login. Do not put it behind a public address without adding one.
+
+## Using it from an AI agent
+
+Point the agent at `skills/flighttrace/SKILL.md`. In Claude Code, copy or link the `skills/flighttrace` folder into `.claude/skills/`. Other agents can read the same file as plain instructions, or call `GET /v1` and build their tool list from the catalogue.
+
+## What it does not do
+
+- `simulate` uses a flat datum. Terrain, the 3D view and CAD mass properties from imported parts are browser features.
+- The accessory loads in `bus` are assumed values. The servo load that follows bank angle is illustrative.
+- `scan` reports statistical outliers. It does not diagnose faults. With fewer than about 12 time bins of history it evaluates nothing and says so in `note`.
+- Results are simulations and post-flight statistics. They are not for operational decisions.

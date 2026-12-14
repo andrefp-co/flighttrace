@@ -1,0 +1,369 @@
+/* Application frame: menu bar, status bar, bottom panel, editors and trace chips. */
+#menubar {
+  display: flex;
+  margin: 0 6px 0 -8px;
+}
+#menubar button {
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: #cfcfcf;
+  font-size: 12px;
+}
+#menubar button:hover {
+  background: #2a2a2a;
+  color: white;
+}
+/* These actions live in the View and File menus. */
+.project > #relief,
+.project > #uhd {
+  display: none;
+}
+body {
+  padding-bottom: 24px;
+}
+body.panelOpen {
+  padding-bottom: 224px;
+}
+#statusbar {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 450;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  height: 24px;
+  padding: 0 14px;
+  border-top: 1px solid var(--line);
+  background: #0a0a0a;
+  color: #a8a8a8;
+  font: 11px var(--mono);
+  white-space: nowrap;
+  overflow: hidden;
+}
+#statusbar [data-cell='desk'] {
+  color: #fff;
+  font-weight: 600;
+}
+#statusbar [data-cell='spacer'] {
+  flex: 1;
+}
+#statusbar [data-cell='cursor'] {
+  color: var(--warn);
+}
+#statusbar [data-cell='state'],
+#statusbar button {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#statusbar [data-state]::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #666;
+}
+#statusbar [data-state='']::before {
+  display: none;
+}
+#statusbar [data-state='ok']::before {
+  background: var(--ok);
+}
+#statusbar [data-state='warn']::before {
+  background: var(--warn);
+}
+#statusbar [data-state='error']::before {
+  background: var(--error);
+}
+#statusbar button {
+  height: 20px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+#statusbar button:hover {
+  background: #2a2a2a;
+  color: white;
+}
+#panel {
+  position: fixed;
+  inset: auto 0 24px 0;
+  z-index: 440;
+  display: flex;
+  flex-direction: column;
+  height: 200px;
+  border-top: 1px solid #444;
+  background: #101010;
+}
+#panel[hidden] {
+  display: none;
+}
+#panel .tabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--line);
+}
+#panel .tabs span {
+  flex: 1;
+}
+#panel .tabs button {
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: #aaa;
+  font-size: 12px;
+}
+#panel .tabs button[aria-pressed='true'] {
+  border-bottom-color: var(--accent);
+  color: white;
+}
+#panel .body {
+  flex: 1;
+  overflow: auto;
+  padding: 6px 10px;
+  font: 12px/1.6 var(--mono);
+  scrollbar-width: thin;
+}
+#panel .body p {
+  margin: 8px 4px;
+  color: #888;
+}
+#panel .body > button,
+#panel .body > div {
+  display: flex;
+  gap: 14px;
+  width: 100%;
+  padding: 3px 6px;
+  border: 0;
+  border-left: 2px solid #555;
+  border-radius: 0;
+  background: none;
+  color: #ddd;
+  font: inherit;
+  text-align: left;
+}
+#panel .body > button {
+  border-left-color: var(--error);
+  cursor: pointer;
+}
+#panel .body > button:hover {
+  background: #f8514922;
+}
+#panel .body b {
+  flex: 0 0 78px;
+  color: #999;
+  font-weight: 400;
+}
+#panel .body time {
+  flex: 0 0 62px;
+  color: #666;
+}
+/* Editors: the textarea is transparent and sits on a coloured mirror of its text. */
+.code {
+  position: relative;
+  height: 224px;
+  min-height: 80px;
+  margin: 15px 0;
+  border: 1px solid #333;
+  border-radius: 5px;
+  background: #0a0a0a;
+  resize: vertical;
+  overflow: hidden;
+}
+.code[data-for='firmware'] {
+  height: 285px;
+}
+#labDesk .code {
+  height: 174px;
+  margin: 12px 0;
+}
+.code:focus-within {
+  border-color: var(--accent);
+}
+.code textarea,
+#labDesk .code textarea,
+.codeBack {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 12px 12px 12px 46px;
+  border: 0;
+  border-radius: 0;
+  font: 13px/1.7 var(--mono);
+  letter-spacing: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+}
+.code textarea,
+#labDesk .code textarea {
+  background: transparent;
+  color: transparent;
+  caret-color: #fff;
+  resize: none;
+  overflow: auto;
+  scrollbar-width: none;
+  outline: none;
+}
+.code textarea::selection {
+  background: #4c9aff59;
+  color: transparent;
+}
+.codeBack {
+  overflow: hidden;
+  color: #e6e6e6;
+  pointer-events: none;
+  counter-reset: line;
+}
+.ln {
+  position: relative;
+  counter-increment: line;
+}
+.ln::before {
+  content: counter(line);
+  position: absolute;
+  left: -46px;
+  width: 32px;
+  color: #5c5c5c;
+  text-align: right;
+}
+.ln.err {
+  background: #f851491c;
+  text-decoration: underline wavy var(--error);
+  text-underline-offset: 3px;
+}
+.ln.err::before {
+  color: var(--error);
+}
+.codeBack .in,
+.codeBack .part {
+  color: var(--accent);
+}
+.codeBack .fn {
+  color: var(--trace-6);
+}
+.codeBack .out {
+  color: var(--ok);
+}
+.codeBack .num {
+  color: var(--trace-5);
+}
+.codeBack .note {
+  color: #777;
+}
+.complete {
+  position: fixed;
+  z-index: 800;
+  min-width: 230px;
+  padding: 4px;
+  border: 1px solid #4a4a4a;
+  border-radius: 6px;
+  background: #161616;
+  box-shadow: 0 12px 34px #000b;
+}
+.complete button {
+  display: flex;
+  justify-content: space-between;
+  gap: 22px;
+  width: 100%;
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: #eee;
+  font: 12px var(--mono);
+}
+.complete button[aria-selected='true'] {
+  background: var(--accent);
+  color: #06121f;
+}
+.complete small {
+  color: #999;
+  font:
+    11px Arial,
+    sans-serif;
+}
+.complete button[aria-selected='true'] small {
+  color: #06121f;
+}
+.traces {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  min-height: 0;
+}
+.traces small {
+  margin-right: 4px;
+  color: #888;
+  font: 11px var(--mono);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.traces button {
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid #3a3a3a;
+  border-radius: 12px;
+  background: none;
+  color: #aaa;
+  font: 11px var(--mono);
+  opacity: 1;
+}
+.traces button[aria-pressed='true'] {
+  border-color: var(--trace);
+  color: #fff;
+}
+.traces button[aria-pressed='true']::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 3px;
+  margin-right: 6px;
+  background: var(--trace);
+  vertical-align: 3px;
+}
+/* Leave room for the status bar where the desktop layout fills the window. */
+@media (min-width: 1101px) {
+  main,
+  .desk {
+    min-height: calc(100dvh - 121px);
+  }
+  aside {
+    max-height: calc(100dvh - 121px);
+  }
+  .stage {
+    height: clamp(365px, calc(100dvh - 520px), 910px);
+  }
+  .model .stage {
+    height: clamp(390px, calc(100dvh - 306px), 1200px);
+  }
+  .board {
+    height: calc(100dvh - 263px);
+  }
+}
+@media (max-width: 900px) {
+  #menubar {
+    display: none;
+  }
+  #statusbar [data-cell='samples'],
+  #statusbar [data-cell='units'],
+  #statusbar [data-cell='saved'] {
+    display: none;
+  }
+}

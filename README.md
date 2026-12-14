@@ -17,7 +17,8 @@
   <a href="https://andrefp-co.github.io/flighttrace/#bus-study">Bus margin study</a> ·
   <a href="https://andrefp-co.github.io/flighttrace/analyzer.html">Log analysis</a> ·
   <a href="https://andrefp-co.github.io/flighttrace/research.html">Research</a> ·
-  <a href="docs/STUDIO.md">Handbook</a>
+  <a href="docs/STUDIO.md">Handbook</a> ·
+  <a href="docs/API.md">API</a>
 </p>
 
 # SWORT FlightTrace
@@ -31,6 +32,7 @@
 - [Keyboard and pointer](#keyboard-and-pointer)
 - [Guides](#guides)
 - [Run locally and test](#run-locally-and-test)
+- [Use it from code or an AI agent](#use-it-from-code-or-an-ai-agent)
 - [Repository layout](#repository-layout)
 - [Documentation](#documentation)
 - [Privacy and licensing](#privacy-and-licensing)
@@ -66,6 +68,7 @@ The same list is in the app under **?**.
 | Everywhere | Ctrl E | Export |
 | Everywhere | Ctrl K | Ask the project assistant |
 | Everywhere | 1 to 5 | Switch to CAD, Flight, Electrical, Bench or Code |
+| Everywhere | Ctrl J | Show or hide the Problems and Console panel |
 | Everywhere | ? | Open the guide |
 | Electrical, Bench, Code | Ctrl Enter | Run the monitor, circuit or worksheet |
 | Bench | Space | Play or pause the solution |
@@ -74,9 +77,13 @@ The same list is in the app under **?**.
 | CAD | Ctrl D, Delete, H | Duplicate, delete, hide or show the selected part |
 | CAD | F, X Y Z, Esc | Fit the view, lock an axis, clear the selection |
 | CAD | Right click | Part and view menu |
-| Plots | Right click | Copy the reading, export or save an image |
+| Plots | Shift click | Place cursor A, then cursor B, to read Δt, Δ and 1/Δt |
+| Plots | Right click | Copy the reading, set or clear cursors, export or save an image |
+| Editors | Tab or Enter | Accept the suggested channel or function |
 
 On macOS use ⌘ in place of Ctrl. Undo and redo cover CAD edits. Text boxes use the browser's own undo.
+
+The menu bar at the top lists every command with its shortcut. The status bar at the bottom shows the workspace, run state, plot cursors, sample count and problem count. Script errors are underlined on their line and listed under **Problems**. Select one to jump to it.
 
 ## Guides
 
@@ -109,12 +116,34 @@ Run `python3 -m http.server 8000 --bind 127.0.0.1` and open [localhost](http://1
 
 [CSV and ULog reference](docs/METHODS.md#csv-format) · [Interval summary](docs/METHODS.md#how-to-read-the-interval-summary) · [Developer checks](docs/METHODS.md#development)
 
+## Use it from code or an AI agent
+
+The same models run without the browser. Seven commands (`aircraft`, `simulate`, `bus`, `worksheet`, `circuit`, `log`, `scan`) take JSON and return JSON through a Node library, a command line and a local HTTP server.
+
+```bash
+node api/cli.cjs
+```
+
+```bash
+echo '{"bus":{"limit":2.2},"rows_out":false}' | node api/cli.cjs bus -
+```
+
+```bash
+npm run api
+```
+
+The first lists the commands. The second reruns the bus margin study above and returns the same 199 flagged frames. The third serves the commands at `http://127.0.0.1:8787/v1`, on this computer only. An agent skill in [`skills/flighttrace`](skills/flighttrace/SKILL.md) tells an AI assistant how to call them and how to report the results.
+
+[API reference and examples](docs/API.md)
+
 ## Repository layout
 
 | Path | Contents |
 | --- | --- |
 | `index.html`, `analyzer.html`, `research.html` | The three pages |
 | `*.js`, `*.css` in the root | Hand-written sources, loaded directly with no bundler |
+| `api/` | Headless library, command line and local HTTP server |
+| `skills/` | Agent skill that documents the API for AI assistants |
 | `data/` | Generated terrain, fixtures and research results |
 | `docs/` | Handbook, methods, research notes, working paper and README images |
 | `tests/` | Node test files run by `npm test` |
@@ -125,6 +154,7 @@ Run `python3 -m http.server 8000 --bind 127.0.0.1` and open [localhost](http://1
 | Document | Covers |
 | --- | --- |
 | [Engineering handbook](docs/STUDIO.md) | Assembly editor, STEP import, bench equations, terrain and 4K output |
+| [API](docs/API.md) | Headless commands, command line, local server and agent skill |
 | [Methods](docs/METHODS.md) | CSV and ULog formats, interval summary, detector limits, developer checks |
 | [Research plan](docs/RESEARCH.md) | Pilot benchmark, limitations and reproduction steps |
 | [Working paper](docs/PAPER.md) | ALFA and NASA dataset study and data sources |

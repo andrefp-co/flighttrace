@@ -178,10 +178,41 @@ function plotData(id, data, k, options) {
   graph(c, w, h, [data], 't', k, data[0].t, data.at(-1).t || 1, null, 1, options)
 }
 // Status lines carry a state so colour never stands alone: the text always says what happened.
-function status(id, text, state = '') {
+const reporters = {
+  console: ['Code', 'editor'],
+  powerStatus: ['Electrical', 'firmware'],
+  solver: ['Bench', 'controller'],
+}
+function status(id, text, state = '', errors) {
   $(id).textContent = text
   $(id).dataset.state = state
+  const [source, area] = reporters[id]
+  window.Shell?.report(source, text, state, errors)
+  if (typeof CodeEditor !== 'undefined')
+    CodeEditor.mark($(area), state === 'error' ? (errors || []).map((e) => e.line) : [])
 }
+// Extra traces drawn beside the selected one. Chips toggle them and name their colour.
+function traceChips(host, keys, primary, extra, redraw) {
+  host.replaceChildren()
+  for (const key of [...extra]) if (!keys.includes(key)) extra.delete(key)
+  if (keys.length < 2) return
+  add(host, 'small', 'Compare')
+  const shown = [primary, ...keys.filter((k) => k !== primary && extra.has(k))]
+  for (const key of keys) {
+    const b = add(host, 'button', key),
+      i = shown.indexOf(key)
+    b.setAttribute('aria-pressed', i >= 0)
+    b.disabled = key === primary
+    if (i >= 0) b.style.setProperty('--trace', traceColors[i % traceColors.length])
+    b.onclick = () => {
+      if (extra.has(key)) extra.delete(key)
+      else if (extra.size < 5) extra.add(key)
+      redraw()
+    }
+  }
+}
+const extraSeries = (keys, primary, extra) =>
+  keys.filter((k) => k !== primary && extra.has(k)).map((key) => ({ key }))
 // Contiguous time spans where the monitor raised its warning output.
 function flaggedSpans(data) {
   const spans = []
@@ -256,7 +287,7 @@ function testPower() {
     )
     $('powerCSV').disabled = $('cpp').disabled = false
   } catch (e) {
-    status('powerStatus', e.message, 'error')
+    status('powerStatus', e.message, 'error', e.errors)
   }
 }
 $('powerCSV').onclick = () =>
@@ -284,7 +315,10 @@ $('defaultMonitor').onclick = () => {
   $('firmware').value = Compute.firmware
   testPower()
 }
+const codeTraces = new Set()
+$('result').insertAdjacentHTML('afterend', '<div id="resultTraces" class="traces"></div>')
 function clearResults() {
+  $('resultTraces').replaceChildren()
   $('derived').replaceChildren()
   $('statsLine').replaceChildren()
   $('resultCsv').disabled = true
@@ -391,8 +425,10 @@ function loadSource() {
 function drawOutput() {
   if (!output) return
   const k = $('derived').value,
-    values = output.map((r) => r[k])
-  plotData('result', output, k)
+    values = output.map((r) => r[k]),
+    keys = [...$('derived').options].map((o) => o.value)
+  traceChips($('resultTraces'), keys, k, codeTraces, drawOutput)
+  plotData('result', output, k, { series: extraSeries(keys, k, codeTraces) })
   metrics(
     'statsLine',
     [
@@ -432,17 +468,11 @@ function execute() {
 function problems(err) {
   const list = err.errors
   if (!list) return status('console', err.message, 'error')
-  status('console', list.length + (list.length === 1 ? ' problem' : ' problems'), 'error')
+  status('console', list.length + (list.length === 1 ? ' problem' : ' problems'), 'error', list)
   for (const { line, message } of list) {
     const b = add($('console'), 'button', message)
     b.title = 'Go to line ' + line
-    b.onclick = () => {
-      const e = $('editor'),
-        lines = e.value.split('\n'),
-        from = lines.slice(0, line - 1).join('\n').length + (line > 1 ? 1 : 0)
-      e.focus()
-      e.setSelectionRange(from, from + lines[line - 1].length)
-    }
+    b.onclick = () => CodeEditor.goto($('editor'), line)
   }
 }
 $('editor').oninput = () => {

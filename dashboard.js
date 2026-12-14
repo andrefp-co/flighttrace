@@ -34,7 +34,7 @@ for (const k of ['learned', 'prior', 'picks']) {
   const div = document.createElement('div'),
     b = document.createElement('b')
   b.textContent = alfa.totals[k].hits + ' / 36'
-  div.append(b, names[k])
+  div.append(b, names[k] + ' · ' + Math.round((100 * alfa.totals[k].hits) / 36) + '%')
   el('stats').append(div)
 }
 let r, points
@@ -58,7 +58,7 @@ function draw() {
   el('out').textContent = now.toFixed(2) + ' s / ' + r.end.toFixed(2) + ' s'
   c.font = '12px monospace'
   if (r.onset != null) {
-    c.fillStyle = '#ffb95130'
+    c.fillStyle = '#d2992238'
     c.fillRect(x(r.onset - 2), 0, x(4) - 6, 291)
   }
   function line(time, color) {
@@ -67,20 +67,20 @@ function draw() {
   }
   for (let j = 0; j <= 4; j++) {
     const time = (r.end * j) / 4
-    line(time, '#2b4052')
+    line(time, '#2a2a2a')
     c.textAlign = j === 0 ? 'left' : j === 4 ? 'right' : 'center'
-    c.fillStyle = '#9eb5c8'
+    c.fillStyle = '#aaa'
     c.fillText(time.toFixed(1) + 's', x(time), 310)
   }
-  points.forEach((t) => line(t, '#64dfbb'))
-  if (r.onset != null) line(r.onset, '#ffc061')
-  line(now, '#e1ecff')
+  points.forEach((t) => line(t, '#3fb950'))
+  if (r.onset != null) line(r.onset, '#d29922')
+  line(now, '#fff')
   r.trace.slice(1).forEach((a, j) => {
     const top = 74 * j,
       lo = a.reduce((m, v) => Math.min(m, v), Infinity),
       hi = a.reduce((m, v) => Math.max(m, v), -Infinity)
     const y = (v) => top + 65 - (40 * (v - lo)) / (hi - lo || 1)
-    c.fillStyle = '#e3efff'
+    c.fillStyle = '#eee'
     c.textAlign = 'left'
     c.fillText(['Airspeed', 'Ground speed', 'Throttle', 'Climb'][j], 6, top + 15)
     c.textAlign = 'right'
@@ -89,7 +89,7 @@ function draw() {
       w - 6,
       top + 15
     )
-    c.strokeStyle = ['#87baff', '#57d9c5', '#dabaff', '#f4ce8b'][j]
+    c.strokeStyle = ['#4c9aff', '#f0883e', '#db61a2', '#e3b341'][j]
     c.lineWidth = 1.5
     c.beginPath()
     for (let i = 0; i < t.length; i++) c.lineTo(x(t[i]), y(a[i]))
@@ -116,6 +116,9 @@ function update() {
   points.forEach((t, i) => mark('#' + (i + 1), t))
   if (r.onset != null) mark('Status', r.onset, 'ref')
   const distance = Math.min(...points.map((t) => Math.abs(t - r.onset)))
+  // The verdict is written out and coloured, never colour alone.
+  el('detail').dataset.state =
+    r.scores || r.onset == null || !points.length ? '' : distance <= 2 ? 'ok' : 'error'
   el('detail').textContent = r.scores
     ? 'Local CSV · Full model. Picks are ranked suggestions without a reference label.'
     : r.onset == null
@@ -208,8 +211,9 @@ function compare() {
     counts.forEach((n, j) => {
       const td = tr.insertCell()
       td.textContent = n.toLocaleString('en-US')
+      // Correct cells tint blue, confusions tint red, both scaled by the row share.
       td.style.background =
-        'rgba(' + (i === j ? '245,245,245' : '85,85,85') + ',' + (0.04 + (0.32 * n) / total) + ')'
+        'rgba(' + (i === j ? '76,154,255' : '248,81,73') + ',' + (0.03 + (0.5 * n) / total) + ')'
       td.title = ((100 * n) / total).toFixed(2) + '% of row'
     })
   })

@@ -1,0 +1,351 @@
+'use strict'
+// Headless FlightTrace: the same models the browser studio runs, behind one function.
+// const ft = require('./api/flighttrace.cjs'); ft.run('simulate', { duration: 60 })
+// Every command takes a plain object and returns a plain object, so the library,
+// the command line (api/cli.cjs) and the HTTP server (api/server.cjs) share one contract.
+const Aero = require('../dynamics')
+const Compute = require('../compute')
+const Circuit = require('../circuit')
+const Flight = require('../engine')
+const Inspector = require('../inspect')
+
+const version = '1'
+const round = (v) => (Number.isFinite(v) ? Number(v.toPrecision(7)) : v)
+function fail(message) {
+  const error = Error(message)
+  error.user = true
+  throw error
+}
+const object = (v, name) =>
+  v && typeof v === 'object' && !Array.isArray(v) ? v : fail(name + ' must be an object')
+function aircraftOf(input) {
+  const p = { ...Aero.defaults, ...object(input.aircraft ?? {}, 'aircraft') }
+  for (const key of Object.keys(input.aircraft ?? {}))
+    if (!(key in Aero.limits)) fail('Unknown aircraft field ' + key)
+  return Aero.check(p)
+}
+// A flight is either recorded rows passed in, or the settings to simulate one.
+function flightOf(input) {
+  if (Array.isArray(input.rows)) {
+    if (!input.rows.length || input.rows.length > 100000) fail('rows must hold 1 to 100000 samples')
+    for (const r of input.rows) if (!Number.isFinite(r?.t)) fail('Each row needs a numeric t')
+    return input.rows.map((r) => ({ ...r }))
+  }
+  return simulate({ ...(input.flight ? object(input.flight, 'flight') : input), rows_out: true })
+    .rows
+}
+function summary(p) {
+  const d = Aero.design(p),
+    t = Aero.trim(p)
+  return {
+    wing_area_m2: round(d.area),
+    aspect_ratio: round(d.aspect ?? (p.span * p.span) / d.area),
+    peak_lift_to_drag: round(d.ld),
+    stall_speed_mps: round(t.stall),
+    trim_alpha_deg: round(t.alpha),
+    trim_throttle: round(t.throttle),
+    level_trim_available: t.ok,
+  }
+}
+function aircraft(input) {
+  const p = aircraftOf(input)
+  return {
+    aircraft: Object.fromEntries(Object.keys(Aero.limits).map((k) => [k, p[k]])),
+    summary: summary(p),
+    polar: input.polar ? Aero.polar(p).map((r) => mapValues(r, round)) : undefined,
+  }
+}
+const mapValues = (o, f) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v)]))
+// Point-mass flight on a flat datum. The browser adds terrain; this does not.
+function simulate(input) {
+  const p = aircraftOf(input),
+    duration = input.duration ?? 60,
+    rate = input.sample_hz ?? 10,
+    maneuver = input.maneuver ?? 'banked-turn'
+  if (!(duration > 0 && duration <= 600)) fail('duration must be between 0 and 600 s')
+  if (![1, 2, 5, 10, 25, 50].includes(rate)) fail('sample_hz must be 1, 2, 5, 10, 25 or 50')
+  if (!['level', 'banked-turn', 'controls'].includes(maneuver))
+    fail('maneuver must be level, banked-turn or controls')
+  const controls = input.controls
+  if (maneuver === 'controls') {
+    if (!Array.isArray(controls) || !controls.length || controls.length > 1000)
+      fail('controls must list 1 to 1000 steps of { t, bank, alpha, throttle }')
+    for (const c of controls)
+      for (const k of ['t', 'bank', 'alpha', 'throttle'])
+        if (!Number.isFinite(c?.[k])) fail('Each control step needs numeric ' + k)
+  }
+  const initial = Aero.start(p),
+    level = Aero.trim(p)
+  const peak = Math.min(
+    input.bank_deg ?? 28,
+    (Math.acos(Math.min(1, Math.max(0, level.stall ** 2 / p.speed ** 2))) / Aero.rad) * 0.85
+  )
+  const every = Math.round(1 / Aero.dt / rate),
+    steps = Math.round(duration / Aero.dt)
+  const sample = (s) => ({ ...s, ...Aero.loads(p, s) })
+  const rows = [sample(initial)]
+  let s = initial,
+    ended = null,
+    at = 0
+  for (let i = 0; i < steps; i++) {
+    const t = i * Aero.dt
+    let command
+    if (maneuver === 'level') command = initial
+    else if (maneuver === 'controls') {
+      while (at < controls.length - 1 && controls[at + 1].t <= t) at++
+      command = controls[at]
+    } else {
+      // The studio's example flight: two opposite banked turns at constant speed and height.
+      const bank = peak * Math.sin((t * Math.PI) / 30) * Math.sin((t * Math.PI) / 60),
+        trim = Aero.trim(p, initial.h, initial.v, bank)
+      command = {
+        bank,
+        alpha: Math.min(23, Math.max(-7, trim.alpha)),
+        throttle: Math.min(1, trim.throttle),
+      }
+    }
+    s = Aero.step(p, s, command)
+    ended = Aero.stop(s, input.ground_m ?? 0) || null
+    if (ended) break
+    if (i % every === every - 1) rows.push(sample(s))
+  }
+  const column = (k) => rows.map((r) => r[k])
+  return {
+    model: 'Point mass, 50 Hz integration, flat datum. Simulation only.',
+    ended,
+    samples: rows.length,
+    duration_s: round(rows.at(-1).t),
+    summary: {
+      ...summary(p),
+      max_bank_deg: round(Math.max(...column('bank').map(Math.abs))),
+      max_load_g: round(Math.max(...column('n'))),
+      min_speed_mps: round(Math.min(...column('v'))),
+      height_change_m: round(rows.at(-1).h - rows[0].h),
+    },
+    rows:
+      input.rows_out === false
+        ? undefined
+        : rows.map((r) => mapValues(r, (v) => (typeof v === 'number' ? round(v) : v))),
+  }
+}
+function bus(input) {
+  const settings = { ...Compute.defaults, ...object(input.bus ?? {}, 'bus') },
+    monitor = input.monitor ?? Compute.firmware,
+    { data } = Compute.circuit(settings, flightOf(input), monitor)
+  const flagged = data.filter((r) => r.values.warning !== 0),
+    offline = data.filter((r) => !r.online)
+  return {
+    model: 'Accessory bus with assumed loads. The servo load follows bank angle. Simulation only.',
+    bus: settings,
+    summary: {
+      frames: data.length,
+      flagged_frames: flagged.length,
+      first_flag_s: flagged.length ? round(flagged[0].t) : null,
+      supply_lost_s: offline.length ? round(offline[0].t) : null,
+      peak_current_a: round(Math.max(...data.map((r) => r.current))),
+      min_bus_v: round(Math.min(...data.map((r) => r.bus_v))),
+      remaining_ah: round(data.at(-1).remaining_ah),
+      over_current_limit: Math.max(...data.map((r) => r.current)) > settings.limit,
+    },
+    rows:
+      input.rows_out === false
+        ? undefined
+        : data.map(({ values, ...r }) => ({ ...mapValues(r, round), ...mapValues(values, round) })),
+  }
+}
+function worksheet(input) {
+  if (typeof input.script !== 'string') fail('script must be text, one assignment per line')
+  const rows = flightOf(input),
+    compiled = Compute.compile(input.script, Object.keys(rows[0]))
+  const out = rows.map((r) => ({ t: r.t, ...compiled.run({ ...r }) }))
+  return {
+    outputs: compiled.keys,
+    statistics: Object.fromEntries(
+      compiled.keys.map((k) => {
+        const values = out.map((r) => r[k])
+        return [
+          k,
+          {
+            min: round(Math.min(...values)),
+            mean: round(values.reduce((a, b) => a + b, 0) / values.length),
+            max: round(Math.max(...values)),
+            final: round(values.at(-1)),
+          },
+        ]
+      })
+    ),
+    cpp_header: input.cpp ? compiled.header() : undefined,
+    rows: input.rows_out === false ? undefined : out.map((r) => mapValues(r, round)),
+  }
+}
+function circuit(input) {
+  const preset = input.preset ?? (input.net ? null : 'stage')
+  if (preset && !Circuit.presets[preset])
+    fail('preset must be one of ' + Object.keys(Circuit.presets).join(', '))
+  const cfg = { ...Circuit.presets[preset || 'rc'] }
+  for (const k of ['net', 'code', 'duration', 'steps', 'mass', 'friction', 'spring'])
+    if (input[k] !== undefined) cfg[k] = input[k]
+  const dc = input.analysis === 'dc',
+    result = Circuit.run(cfg, dc),
+    last = result.rows.at(-1)
+  const keys = Object.keys(last).filter((k) => k !== 't')
+  return {
+    analysis: dc ? 'dc' : 'transient',
+    nodes: result.nodes,
+    timestep_s: dc ? null : round(result.dt),
+    samples: result.rows.length,
+    final: mapValues(last, round),
+    extrema: Object.fromEntries(
+      keys.map((k) => {
+        const values = result.rows.map((r) => r[k])
+        return [k, { min: round(Math.min(...values)), max: round(Math.max(...values)) }]
+      })
+    ),
+    rows: input.rows_out === false ? undefined : result.rows.map((r) => mapValues(r, round)),
+  }
+}
+function logOf(input) {
+  if (typeof input.csv === 'string') return Flight.csv(input.csv)
+  if (typeof input.ulog_base64 === 'string') {
+    const bytes = Buffer.from(input.ulog_base64, 'base64')
+    return Flight.ulog(Uint8Array.from(bytes).buffer)
+  }
+  fail('Provide csv text or ulog_base64')
+}
+function log(input) {
+  const data = logOf(input)
+  return {
+    source: data.source,
+    duration_s: round(data.duration),
+    notes: data.notes,
+    events: (data.events || []).slice(0, 200),
+    channels: Object.fromEntries(
+      Object.entries(data.signals).map(([name, s]) => {
+        let lo = Infinity,
+          hi = -Infinity,
+          sum = 0
+        for (const v of s.v) {
+          lo = Math.min(lo, v)
+          hi = Math.max(hi, v)
+          sum += v
+        }
+        return [
+          name,
+          { samples: s.v.length, min: round(lo), mean: round(sum / s.v.length), max: round(hi) },
+        ]
+      })
+    ),
+  }
+}
+function scan(input) {
+  const data = logOf(input),
+    names = Object.keys(data.signals)
+  if (!Object.hasOwn(data.signals, input.channel ?? ''))
+    fail('channel must be one of: ' + names.join(', '))
+  const result = Inspector.scan(data.signals[input.channel], {
+    start: 0,
+    end: data.duration,
+    threshold: input.threshold ?? 5,
+    floor: input.floor ?? 0,
+  })
+  return {
+    source: data.source,
+    channel: input.channel,
+    method: 'Rolling robust statistics. A flag is a statistical outlier, not a diagnosed fault.',
+    note: result.evaluated
+      ? undefined
+      : 'Nothing was evaluated. The scan needs more than 12 time bins of history, so this is not a clean result.',
+    ...result,
+  }
+}
+// The catalogue is the contract: names, what each does and the inputs it reads.
+const commands = {
+  aircraft: {
+    run: aircraft,
+    summary: 'Check an aircraft definition and return area, stall speed, trim and peak L/D.',
+    input: {
+      aircraft: 'Optional overrides of the default touring aircraft',
+      polar: 'true adds the speed polar',
+    },
+  },
+  simulate: {
+    run: simulate,
+    summary: 'Fly a point-mass simulation and return sampled states and loads.',
+    input: {
+      aircraft: 'Optional aircraft overrides',
+      duration: 'Seconds, up to 600. Default 60',
+      maneuver: 'level, banked-turn (default) or controls',
+      bank_deg: 'Peak bank for banked-turn. Default 28, reduced near stall',
+      controls: 'For maneuver controls: [{ t, bank, alpha, throttle }]',
+      sample_hz: '1, 2, 5, 10 (default), 25 or 50',
+      ground_m: 'Ground height that ends the flight. Default 0',
+      rows_out: 'false omits per-sample rows',
+    },
+  },
+  bus: {
+    run: bus,
+    summary: 'Run the accessory power bus and monitor logic against a flight.',
+    input: {
+      bus: 'Optional overrides: volts, ah, resistance, efficiency, computer, sensors, radio, servos, limit, threshold',
+      monitor: 'Optional monitor script that defines warning',
+      rows: 'Recorded flight rows with t and bank, or omit and pass simulate settings',
+      rows_out: 'false omits per-frame rows',
+    },
+  },
+  worksheet: {
+    run: worksheet,
+    summary: 'Evaluate a worksheet script on every flight sample and return statistics.',
+    input: {
+      script: 'One assignment per line, for example speed_kmh = v * 3.6',
+      rows: 'Rows to evaluate, or omit and pass simulate settings',
+      cpp: 'true adds a C++17 header that implements the script',
+      rows_out: 'false omits per-sample rows',
+    },
+  },
+  circuit: {
+    run: circuit,
+    summary: 'Solve a netlist, transient or DC, with an optional motor and controller.',
+    input: {
+      preset: Object.keys(Circuit.presets).join(', '),
+      net: 'Netlist text, for example V1 vin 0 5',
+      code: 'Controller script that defines command',
+      analysis: 'transient (default) or dc',
+      duration: 'Seconds',
+      steps: 'Number of time steps',
+      mass: 'Load in kg',
+      friction: 'Damping in N s/m',
+      spring: 'Spring rate in N/m',
+      rows_out: 'false omits per-step rows',
+    },
+  },
+  log: {
+    run: log,
+    summary: 'Parse a CSV or PX4 ULog recording and summarize every channel.',
+    input: { csv: 'CSV text', ulog_base64: 'A ULog file, base64 encoded' },
+  },
+  scan: {
+    run: scan,
+    summary: 'Scan one channel of a recording for statistical outliers.',
+    input: {
+      csv: 'CSV text',
+      ulog_base64: 'A ULog file, base64 encoded',
+      channel: 'Exact channel name from the log command',
+      threshold: 'Robust score that raises a finding. Default 5',
+      floor: 'Scale floor in channel units. Default 0',
+    },
+  },
+}
+function describe() {
+  return {
+    name: 'SWORT FlightTrace API',
+    version,
+    notice: 'Simulation and post-flight review only. Not for operational decisions.',
+    commands: mapValues(commands, ({ summary, input }) => ({ summary, input })),
+  }
+}
+function run(name, input = {}) {
+  if (!Object.hasOwn(commands, name))
+    fail('Unknown command ' + name + '. Use one of: ' + Object.keys(commands).join(', '))
+  return commands[name].run(object(input, 'input'))
+}
+module.exports = { version, run, describe, commands: Object.keys(commands) }

@@ -388,3 +388,45 @@ nav a:first-child {
 td {
   border: 1px solid #555;
 }
+
+/* Data colours follow the studio palette. Page chrome stays neutral. */
+body {
+  filter: none;
+}
+:root {
+  --blue: #4c9aff;
+}
+nav b,
+nav a:hover {
+  color: #fff;
+}
+.legend .pick {
+  color: #3fb950;
+}
+.legend .ref {
+  color: #d29922;
+}
+#positions button {
+  color: #3fb950;
+  background: #151515;
+  border-color: #333;
+}
+#positions button:last-child.ref {
+  color: #d29922;
+}
+#detail[data-state] {
+  padding-left: 10px;
+  border-left: 2px solid #555;
+}
+#detail[data-state='ok'] {
+  border-left-color: #3fb950;
+}
+#detail[data-state='error'] {
+  border-left-color: #f85149;
+}
+#bars i {
+  background: #666;
+}
+#scrub {
+  accent-color: #4c9aff;
+}
