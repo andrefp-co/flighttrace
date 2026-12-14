@@ -46,10 +46,15 @@
     'https://cessna.txtav.com/piston/skyhawk',
   ]
   function build(i, gear, snapshot) {
-    let parts = i === -1 ? (snapshot ?? Designer.save()?.parts) : Fleet.make(i, gear)
+    let parts = i === -1 ? (snapshot ?? Designer.save()?.parts) : Fleet.make(i, gear || i === 3)
     if (!parts?.length) throw Error('Load an assembly in CAD first.')
     const { faces } = Assembly.build(parts, Aero.defaults)
-    return { faces, parts: i === -1 ? parts : null, ...Assembly.bounds(faces) }
+    return {
+      faces,
+      propId: i === 3 ? parts.findIndex((p) => p.name === 'Rotor blades') : 0,
+      parts: i === -1 ? parts : null,
+      ...Assembly.bounds(faces),
+    }
   }
   function select(i) {
     chosen = i
@@ -142,6 +147,18 @@
     $('wSource').textContent =
       'Optional surface observation via api.weather.gov. Only the station ID is sent. Manual inputs remain until updated.'
   }
+  let reserve = 0
+  function trainerMode() {
+    $('trainerInfo').textContent =
+      geometry.vehicle === 3
+        ? 'Trainer · speed, path and bank are targets. Limited power and lift.'
+        : 'World · prescribed motion'
+    reserve = 0
+  }
+  $('trainerStart').onclick = () => {
+    $('vehicle').value = 3
+    $('vehicle').onchange()
+  }
   function preset() {
     const i = +$('vehicle').value
     const m = Fleet.models[i] ?? Fleet.models[Designer.save()?.parts?.[0]?.reference]
@@ -152,10 +169,12 @@
       throw e
     }
     geometry.vehicle = i
+    trainerMode()
     $('wAlt').value = m?.alt ?? 4000
     $('wSpeed').value = m?.speed ?? 65
     $('wPath').value = 0
     $('wBank').value = 0
+    $('wCamera').selectedIndex = 0
     orbit = -0.66
     elev = 0.34
   }
@@ -198,6 +217,9 @@
       env.wind,
       env.from,
       env.gust,
+      state.alpha ?? '',
+      state.throttle ?? '',
+      state.load ?? '',
     ])
     if (frames.length > 36000) frames.splice(0, 1000)
   }
@@ -217,6 +239,7 @@
     conditions()
     const floor = Earth.ground(next.lat, next.lon)
     next.alt = Math.max(next.alt, floor + 100)
+    reserve = 0
     initial = next
     state = { ...initial }
     frames = []
@@ -332,24 +355,42 @@
     command('ArrowLeft', -dt * 42, 'wBank')
     command('KeyW', dt * 100, 'wSpeed')
     command('KeyS', -dt * 100, 'wSpeed')
-    state.path = number('wPath')
-    state.bank = number('wBank')
-    state.speed = number('wSpeed')
+    if (geometry.vehicle === 3) return
+    for (const [k, id, limit] of [
+      ['bank', 'wBank', 45],
+      ['path', 'wPath', 28],
+      ['speed', 'wSpeed', 120],
+    ]) {
+      const delta = number(id) - state[k]
+      state[k] += flying ? clamp(delta * (1 - Math.exp(-dt * 5)), -limit * dt, limit * dt) : delta
+    }
   }
   function fly(dt) {
     const env = conditions(),
-      n = Math.ceil(dt / 0.2)
+      trainer = geometry.vehicle === 3,
+      n = trainer ? Math.floor((dt + reserve) / Aero.dt) : Math.ceil(dt / 0.2)
+    if (trainer) reserve += dt - n * Aero.dt
+    const demand = { path: number('wPath'), speed: number('wSpeed'), bank: number('wBank') }
     for (let j = 0; j < n; j++) {
-      const step = dt / n
-      state.heading =
-        (state.heading +
-          360 +
-          (step * 9.80665 * Math.tan(state.bank * rad)) / Math.max(25, state.speed) / rad) %
-        360
-      state = Atmosphere.advance(state, env, step)
-      if (state.alt === 85999 && state.path === 0) {
-        $('wPath').value = 0
-        status('Atmosphere ceiling · leveled at 85,999 m')
+      if (trainer) {
+        if (state.alt > 11000 || state.speed > 180) {
+          pause()
+          status('Trainer limit · restart lower or slower')
+          break
+        }
+        state = Trainer.advance(state, demand, env)
+      } else {
+        const step = dt / n
+        state.heading =
+          (state.heading +
+            360 +
+            (step * 9.80665 * Math.tan(state.bank * rad)) / Math.max(25, state.speed) / rad) %
+          360
+        state = Atmosphere.advance(state, env, step)
+        if (state.alt === 85999 && state.path === 0) {
+          $('wPath').value = 0
+          status('Atmosphere ceiling · leveled at 85,999 m')
+        }
       }
       const floor = Earth.ground(state.lat, state.lon)
       if (state.alt <= floor) {
@@ -373,6 +414,26 @@
     }
     dirty = true
   }
+  $('wCamera').onchange = () => {
+    const preset = [
+      [-0.66, 0.34],
+      [-1.55, 0.14],
+      [2.46, 0.24],
+      [0, 1.29],
+    ][$('wCamera').selectedIndex]
+    if (preset) [orbit, elev] = preset
+    dirty = true
+  }
+  $('wCinema').onclick = () => {
+    const active = dialog.classList.toggle('cinema')
+    $('wCinema').textContent = active ? 'Instruments' : 'Cinema'
+    dirty = true
+  }
+  view.onwheel = (e) => {
+    e.preventDefault()
+    $('wZoom').value = +$('wZoom').value * Math.exp(-0.001 * e.deltaY)
+    dirty = true
+  }
   function paint(target) {
     const [ctx, w, h] = target ? [target.getContext('2d'), 3840, 2160] : canvas('earthView')
     if (!w || !h) return
@@ -384,6 +445,8 @@
         $('wTiles').textContent = note
         dirty = true
       })
+    const auto = $('wRender').value === 'Auto',
+      magnification = +$('wZoom').value
     Earth.render(
       ctx,
       w,
@@ -393,40 +456,83 @@
       -elev * 0.49,
       $('wLight').value,
       !!target,
-      +$('wCloud').value
+      auto ? 0 : +$('wCloud').value
     )
-    const extent = Math.max(...geometry.size)
-    // Reuse the shaded mesh while only scenery and instruments are changing.
-    const key = [w, h, orbit, elev, state.bank, state.path, $('wLight').value].join('/')
-    if (target || geometry.lastView !== key) {
-      const layer = target || document.createElement('canvas')
-      if (!target) {
-        layer.width = w
-        layer.height = h
-      }
-      Airframe.draw(
-        layer.getContext('2d'),
-        geometry.faces,
-        w / 2,
-        h * 0.52,
-        Math.min(w * 0.69, h * 0.8) / extent,
+    const gpu =
+      auto &&
+      Renderer.draw(
+        ctx,
+        w,
+        h,
+        geometry,
+        state,
         orbit,
         elev,
-        state.bank * rad,
-        state.path * rad,
-        {
-          center: geometry.center,
-          aerial: true,
-          lighting: $('wLight').value,
-          perspective: 0.36 / extent,
-        }
+        $('wLight').value,
+        +$('wCloud').value,
+        magnification,
+        !!target
       )
-      if (target) return
-      geometry.layer = layer
-      geometry.lastView = key
+    $('wBackend').textContent = gpu
+      ? 'WebGL 2 · shaded mesh and cloud volume'
+      : 'CPU · compatibility mode'
+    if (!gpu) {
+      if (auto && +$('wCloud').value)
+        Earth.render(
+          ctx,
+          w,
+          h,
+          state,
+          state.heading * rad + orbit,
+          -elev * 0.49,
+          $('wLight').value,
+          !!target,
+          +$('wCloud').value
+        )
+      const extent = Math.max(...geometry.size)
+      // Reuse the shaded mesh while only scenery and instruments are changing.
+      const key = [
+        w,
+        h,
+        magnification,
+        orbit,
+        elev,
+        state.bank,
+        state.path,
+        state.alpha,
+        $('wLight').value,
+      ].join('/')
+      if (target || geometry.lastView !== key) {
+        const layer = target || document.createElement('canvas')
+        if (!target) {
+          layer.width = w
+          layer.height = h
+        }
+        Airframe.draw(
+          layer.getContext('2d'),
+          geometry.faces,
+          w / 2,
+          h * 0.52,
+          (Math.min(w * 0.69, h * 0.8) * magnification) / extent,
+          orbit,
+          elev,
+          state.bank * rad,
+          (state.path + (state.alpha || 0)) * rad,
+          {
+            center: geometry.center,
+            aerial: true,
+            lighting: $('wLight').value,
+            perspective: 0.36 / extent,
+          }
+        )
+        if (target) return
+        geometry.layer = layer
+        geometry.lastView = key
+      }
+      ctx.drawImage(geometry.layer, 0, 0, w, h)
     }
-    ctx.drawImage(geometry.layer, 0, 0, w, h)
-    Earth.inset(ctx, w, h, state)
+    if (target) return
+    if (!dialog.classList.contains('cinema')) Earth.inset(ctx, w, h, state)
     $('worldRead').textContent =
       'M ' +
       a.mach.toFixed(3) +
@@ -447,6 +553,16 @@
       '°    ' +
       (state.distance / 1000).toFixed(1) +
       ' km'
+    if (state.alpha != null)
+      $('worldRead').textContent +=
+        '\n' +
+        (state.stall ? 'STALL  ' : '') +
+        state.alpha.toFixed(1) +
+        '° AoA   ' +
+        (100 * state.throttle).toFixed() +
+        '% power   ' +
+        state.load.toFixed(2) +
+        ' g'
     $('airRead').textContent = [
       'Air temp   ' + (a.temperatureK - 273.15).toFixed(2) + ' °C',
       'Pressure   ' + a.pressurePa.toPrecision(5) + ' Pa',
@@ -592,6 +708,7 @@
       orbit = record.orbit
       elev = record.elev
       geometry = next
+      trainerMode()
       $('wSource').textContent = record.source
       dirty = true
       status('Restored · ' + frames.length + ' samples')
@@ -604,15 +721,17 @@
     if (state.time > frames.at(-1)[0]) saveRow()
     if (frames.length < 2) throw Error('Press Fly to record before exporting.')
     return [
-      'time_s,latitude,longitude,altitude_m,heading_deg,path_deg,roll_deg,airspeed_mps,speed_mps,climb_m_s,mach,temp_K,pressure_Pa,rho_kg_m3,q_pa,wind_mps,wind_from_deg,gust_mps',
+      'time_s,latitude,longitude,altitude_m,heading_deg,path_deg,roll_deg,airspeed_mps,speed_mps,climb_m_s,mach,temp_K,pressure_Pa,rho_kg_m3,q_pa,wind_mps,wind_from_deg,gust_mps,alpha_deg,throttle,load_g',
       ...frames.map((r) => r.join(',')),
     ].join('\n')
   }
-  $('worldCsv').onclick = guarded(() => downloadText('world-kinematic.csv', exportRun()))
+  $('worldCsv').onclick = guarded(() => downloadText('world-flight.csv', exportRun()))
   $('worldLogs').onclick = guarded(() => {
     pause()
     const csv = exportRun()
-    const name = $('vehicle').selectedOptions[0].text + ' · Kinematic World'
+    const name =
+      $('vehicle').selectedOptions[0].text +
+      (geometry.vehicle === 3 ? ' · Trainer dynamics' : ' · Kinematic World')
     try {
       sessionStorage.setItem('swort.flighttrace.review', JSON.stringify({ name, csv }))
     } catch {
@@ -657,6 +776,7 @@
   }
   view.onpointermove = (e) => {
     if (pointer) {
+      $('wCamera').selectedIndex = 4
       orbit = pointer[2] + (e.clientX - pointer[0]) * 0.008
       elev = clamp(pointer[3] + (e.clientY - pointer[1]) * 0.006, -0.35, 1.3)
       dirty = true

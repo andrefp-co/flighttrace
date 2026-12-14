@@ -77,7 +77,8 @@ const Aero = (() => {
   // Propulsive power in watts at full throttle: rated shaft power in kW, 80 percent propeller
   // efficiency, and the Gagg and Farrar lapse for a normally aspirated piston engine,
   // (sigma - 0.117) / 0.883 with sigma the density ratio. Rated power applies at sea level.
-  const available = (p, h) => 800 * p.power * Math.max(0, (density(h) / 1.225 - 0.117) / 0.883)
+  const available = (p, h) =>
+    800 * p.power * Math.max(0, ((p.densityAt ?? density)(h) / 1.225 - 0.117) / 0.883)
   function trim(p, h = p.height, v = p.speed, bank = 0) {
     const { area, k, slope } = design(p),
       rho = density(h),
@@ -114,7 +115,7 @@ const Aero = (() => {
   }
   function loads(p, s) {
     const { area, k, slope } = design(p),
-      rho = density(s.h),
+      rho = (p.densityAt ?? density)(s.h),
       q = 0.5 * rho * s.v * s.v
     const linear = 0.2 + slope * s.alpha * rad,
       excess = Math.max(0, linear - (p.geometry?.max ?? p.clmax))

@@ -28,7 +28,7 @@ const Earth = (() => {
     if (pending) return pending
     pending = new Promise((ok, fail) => {
       const script = document.createElement('script')
-      script.src = 'data/relief.js?v=27'
+      script.src = 'data/relief.js?v=28'
       script.onerror = () => fail(Error('Elevation download failed. Retry when online.'))
       script.onload = async () => {
         try {
@@ -223,7 +223,7 @@ const Earth = (() => {
           snow = Math.min(1, Math.max(0, (z + lat * 61 - 4280) / 610))
         const dry = Math.min(1, Math.max(0, 1 - Math.abs(lat - 26) / 10))
         const a = Math.max(0.45, Math.min(1.37, 0.86 + slope + tint * 0.14)) * sun
-        const haze = Math.exp(-d / (70000 + alt * 5))
+        const haze = Math.exp(-d / (39000 + alt * 2))
         let r, g, b
         if (v < 0.55) {
           r = 17

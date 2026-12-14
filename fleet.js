@@ -266,8 +266,13 @@ const Fleet = (() => {
         z = slim ? r * 1.68 : r * 1.45
       part('Fuselage', 222, 0)
       tube([
-        [0, 0.01, 0.01, z],
-        [0.09 * L, 0.51 * r, 0.53 * r, z],
+        ...(trainer
+          ? [
+              [0.32, 0.29, 0.28, z],
+              [0.53, 0.49, 0.42, z],
+            ]
+          : [[0, 0.01, 0.01, z]]),
+        [0.09 * L, trainer ? 0.5 : 0.51 * r, trainer ? 0.44 : 0.53 * r, z],
         [0.26 * L, r, r, z],
         [0.42 * L, r, r, z],
         [0.83 * L, 0.32 * r, 0.35 * r, z + 0.28 * r],
@@ -317,6 +322,38 @@ const Fleet = (() => {
         1,
         true
       )
+      if (trainer) {
+        part('Lift struts', 206)
+        for (const s of [-1, 1])
+          skin(
+            [0, 1],
+            (t, a) => [
+              s * (0.46 + 2.8 * t),
+              3.1 + 0.05 * Math.cos(a),
+              z - 0.37 + t * (r + 0.42) + 0.035 * Math.sin(a),
+            ],
+            10
+          )
+        part('Spinner', 161)
+        tube([
+          [0, 0.02, 0.02, z],
+          [0.06, 0.125, 0.125, z],
+          [0.19, 0.17, 0.17, z],
+          [0.32, 0.17, 0.17, z],
+        ])
+        part('Rotor blades', 42)
+        for (const s of [-1, 1])
+          skin(
+            [
+              [0.12, 0.04],
+              [0.37, 0.075],
+              [0.86, 0.052],
+              [0.95, 0.017],
+            ],
+            ([h, w], a) => [w * Math.cos(a), 0.24 + 0.021 * Math.sin(a), z + s * h],
+            12
+          )
+      }
       if (gear && trainer) {
         part('Undercarriage', 52)
         for (const s of [-1, 0, 1]) {

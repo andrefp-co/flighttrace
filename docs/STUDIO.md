@@ -224,7 +224,7 @@ The trainer uses [Textron Skyhawk dimensions](https://cessna.txtav.com/piston/sk
 
 [Boeing material shares](https://www.boeing.com/content/dam/boeing/v2/airports/faq/787_composite_arff_data.pdf) describe the whole structure. Treat [Hexcel 8552](https://www.hexcel.com/wp-content/uploads/2025/12/HexPly_8552_eu_DataSheet1.pdf) as an independent design choice. Skin mass equals triangle area times ply count times nominal cured thickness times density. IM7 uses 0.131 mm and 1570 kg/m³, AS4 uses 0.130 mm and 1580 kg/m³. Internal caps and overlapping faces can inflate estimates. This excludes fittings, core and manufacturing allowances. Actual aircraft ply schedules are unknown.
 
-World advances a prescribed air velocity plus wind over a spherical Earth. Arrow keys steer, W and S adjust speed. Shape changes affect appearance only. The [1976 US Standard Atmosphere](https://ntrs.nasa.gov/citations/19770009539) uses geopotential height and a local temperature perturbation at standard pressure. Optional [NWS observations](https://www.weather.gov/documentation/services-web-api) apply surface wind and a temperature offset throughout the run. Check the timestamp or set conditions manually. Gusts and sky are illustrative. Mach and dynamic pressure describe the free stream. No thrust, heating, shocks, [real gas effects](https://www.grc.nasa.gov/www/BGH/realgas.html) or structural limits are solved.
+World normally advances a prescribed air velocity plus wind over a spherical Earth. Arrow keys steer, W and S adjust speed. Shape changes affect appearance only. The [1976 US Standard Atmosphere](https://ntrs.nasa.gov/citations/19770009539) uses geopotential height and a local temperature perturbation at standard pressure. Optional [NWS observations](https://www.weather.gov/documentation/services-web-api) apply surface wind and a temperature offset throughout the run. Check the timestamp or set conditions manually. Gusts and sky are illustrative. Mach and dynamic pressure describe the free stream. In prescribed mode no thrust, heating, shocks, [real gas effects](https://www.grc.nasa.gov/www/BGH/realgas.html) or structural limits are solved.
 
 Relief uses [NOAA ETOPO1](https://doi.org/10.7289/V5C8276M), Amante and Eakins (2009), sampled every 10 arcminutes (about 18.5 km at the equator), with submerged points flattened and elevations quantized in 32 m steps. Peaks, obstacles and coastlines can be missing. Never use this for navigation. Rebuild with Python, NumPy and SciPy.
 
@@ -232,3 +232,10 @@ Relief uses [NOAA ETOPO1](https://doi.org/10.7289/V5C8276M), Amante and Eakins (
 curl -fL 'https://upwell.pfeg.noaa.gov/erddap/griddap/etopo180.nc?altitude%5B0:10:10800%5D%5B0:10:21600%5D' -o relief.nc
 python tools/relief.py relief.nc
 ```
+
+
+### World trainer and cameras
+
+Choose **Start force-based trainer**, then **Fly**. The simplified trainer integrates the Flight force model every 20 ms. Bank, airspeed and path are controller targets. Engine lag, available lift, drag, gravity, density and wind affect the achieved trajectory. Read angle of attack, power and load factor alongside the flight path. The trainer uses a fixed generic model independent of CAD. Its propeller animation is illustrative. Neither mode models a certified aircraft.
+
+Auto uses WebGL 2 for mesh shading and procedural cloud volumes when available. CPU mode keeps the simpler renderer. Select a camera, adjust zoom and use Cinema to hide instruments. The 4K button renders a 3840 by 2160 still. Terrain detail depends on the source data.
