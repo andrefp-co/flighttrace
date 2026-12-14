@@ -25,6 +25,14 @@
 
 **Build a mechanism, simulate the circuit that drives it and analyze the results in one browser project.** FlightTrace also includes a flight simulator, aircraft editor, electrical bus model and log analysis tools. There is nothing to install and no account.
 
+## Why did the voltage drop?
+
+[Inspect a synthetic transient](https://andrefp-co.github.io/flighttrace/analyzer.html#diagnostics) or open your own CSV, PX4 ULog or ArduPilot BIN in [Log analysis](https://andrefp-co.github.io/flighttrace/analyzer.html). Choose **Diagnostics** to inspect power, spectrum and time-linked findings. Compare up to five recordings and export JSON or print to PDF.
+
+[Open the circuit editor](https://andrefp-co.github.io/flighttrace/#schematic) · [Project history](https://andrefp-co.github.io/flighttrace/#projects) · [Measured benchmark results](docs/BENCHMARKS.md)
+
+**Limits of the evidence.** The statistical screen located 6 of 36 labeled ALFA onsets within two seconds and flagged 1 of 10 controls. Treat results as a queue for manual review. The binary readers cover selected channels only.
+
 ## Can the same motor handle a heavier payload?
 
 [Example PDF report](docs/slide-review.pdf) · [Reproducible JSON review](docs/slide-review.json)

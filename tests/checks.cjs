@@ -21,11 +21,11 @@ async function checkWorker(paths) {
   })
   vm.runInContext(load('reader.js'), context)
   for (const path of paths) {
-    const binary = /\.(ulg|ulog)$/i.test(path)
+    const binary = /\.(ulg|ulog|bin)$/i.test(path)
     const file = new Blob([fs.readFileSync(path)])
     result = undefined
     await context.onmessage({ data: { binary, file } })
-    const direct = binary ? Flight.ulog(await file.arrayBuffer()) : Flight.csv(await file.text())
+    const direct = binary ? Flight.binary(await file.arrayBuffer()) : Flight.csv(await file.text())
     assert.deepEqual(result, direct)
     console.log('Worker harness matched', path)
   }

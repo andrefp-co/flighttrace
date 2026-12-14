@@ -3,13 +3,22 @@
   const dialog = $('reviewWindow'),
     prompt = $('proposal'),
     status = $('revStatus')
-  const keys = ['peakA', 'travelMm', 'atMs']
+  const keys = [
+    'peakA',
+    'travelMm',
+    'atMs',
+    'minSpeed',
+    'radiusMm',
+    'usableWh',
+    'heatCapacity',
+    'maxRise',
+  ]
   let result,
     undo,
     source,
     turn = 0
   const valid = () => JSON.stringify(Lab.save()) === source
-  const fmt = (n) => Number(n.toPrecision(5))
+  const fmt = (n) => (n == null ? 'n/a' : Number(n.toPrecision(5)))
   function reset(message) {
     turn++
     result = null
@@ -49,6 +58,12 @@
     for (const [key, title] of [
       ['peakA', 'Peak |current| · A'],
       ['travelMm', 'Travel at ' + limits.atMs + ' ms · mm'],
+      ['speed', 'Speed at check · m/s'],
+      ['torqueNm', 'Equivalent peak torque · N m'],
+      ['inertiaKgM2', 'Reflected inertia · kg m²'],
+      ['heatJ', 'Resistor loss · J'],
+      ['riseK', 'Adiabatic rise · K'],
+      ['equivalentHours', 'Energy budget · h at repeated mean draw'],
       ['energyJ', 'Source energy · J'],
       ['currentMarginA', 'Current margin · A'],
       ['travelMarginMm', 'Travel margin · mm'],
@@ -85,7 +100,11 @@
       setup.duration +
       ' s · ' +
       setup.steps +
-      ' steps.\nRetain the JSON review for the controller, netlist and full-precision outputs.'
+      ' steps.\nLimits and assumptions · ' +
+      Object.entries(limits)
+        .map(([k, v]) => k + ' ' + v)
+        .join(' · ') +
+      '\nRetain the JSON review for the controller, netlist and full-precision outputs.'
     $('revOutput').hidden = false
     draw()
   }
@@ -144,6 +163,32 @@
     undo = { before, after: JSON.stringify(Lab.save()) }
     dialog.close()
   }
+  $('gridStudy').onclick = () => {
+    if (!result || !valid()) return reset('Compare a payload change first.')
+    try {
+      const choices = DesignReview.tune(result),
+        best = choices[0]
+      if (!best) {
+        status.textContent = 'No tested gain pair met the selected limits at both resolutions.'
+        return
+      }
+      if (best.kp !== 24 || best.kd !== 3) {
+        prompt.value =
+          result.request.trim().replace(/[.?!]$/, '') + ', gains ' + best.kp + ' ' + best.kd
+        compare()
+      }
+      status.textContent +=
+        ' · ' +
+        choices.length +
+        '/9 passed twice. Lowest nominal draw uses Kp ' +
+        best.kp +
+        ', Kd ' +
+        best.kd +
+        '. Check the full trajectory before applying.'
+    } catch (e) {
+      status.textContent = e.message
+    }
+  }
   $('revUndo').onclick = () => {
     if (!undo || undo.after !== JSON.stringify(Lab.save()))
       return reset('Bench changed. Undo unavailable.')
@@ -169,7 +214,7 @@
       const expected = Object.keys(Lab.save())
       if (expected.some((k) => base[k] !== Lab.save()[k]))
         throw Error('Baseline mismatch. Open the matching Bench project before comparing.')
-      for (const k of keys) $(k).value = r.limits[k]
+      for (const k of keys) $(k).value = r.limits[k] ?? $(k).defaultValue
       prompt.value = r.request
       compare()
     } catch (err) {
@@ -204,5 +249,22 @@
     },
     true
   )
+  globalThis.ReviewSettings = {
+    save: () => ({
+      request: prompt.value,
+      limits: Object.fromEntries(keys.map((k) => [k, $(k).value])),
+    }),
+    restore: (state) => {
+      reset('Restored · compare to recalculate')
+      undo = null
+      prompt.value =
+        typeof state?.request === 'string' ? state.request.slice(0, 400) : prompt.defaultValue
+      for (const key of keys)
+        $(key).value =
+          typeof state?.limits?.[key] === 'string'
+            ? state.limits[key].slice(0, 50)
+            : $(key).defaultValue
+    },
+  }
   window.addEventListener('resize', draw)
 })()

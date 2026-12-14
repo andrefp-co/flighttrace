@@ -821,13 +821,14 @@ function loadFile(file) {
   const id = ++job
   worker?.terminate()
   pause()
-  const binary = /\.(ulg|ulog)$/i.test(file.name)
+  const binary = /\.(ulg|ulog|bin)$/i.test(file.name)
   const fail = (msg) => {
     if (id === job) $('notice').textContent = 'Log not loaded. ' + msg + ' Previous view retained.'
   }
-  if (!binary && !/\.(csv|tsv)$/i.test(file.name)) return fail('Choose a PX4 ULog or CSV file.')
+  if (!binary && !/\.(csv|tsv)$/i.test(file.name))
+    return fail('Choose CSV, PX4 ULog or ArduPilot BIN.')
   if (file.size > (binary ? 128 : 24) * 1024 * 1024)
-    return fail('Limit is 128 MiB for ULog or 24 MiB for CSV.')
+    return fail('Limit is 128 MiB for binary logs or 24 MiB for CSV.')
   $('notice').textContent = 'Reading locally…'
   function done(result) {
     if (id !== job) return
@@ -841,10 +842,10 @@ function loadFile(file) {
   if (location.protocol === 'file:' || !window.Worker) {
     file
       .arrayBuffer()
-      .then((buf) => done(binary ? Flight.ulog(buf) : Flight.csv(new TextDecoder().decode(buf))))
+      .then((buf) => done(binary ? Flight.binary(buf) : Flight.csv(new TextDecoder().decode(buf))))
       .catch((e) => fail(e.message))
   } else {
-    worker = new Worker('reader.js?v=23')
+    worker = new Worker('reader.js?v=24')
     worker.onmessage = (e) => done(e.data)
     worker.onerror = () => {
       if (id === job) worker.terminate()

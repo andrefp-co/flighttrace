@@ -37,6 +37,7 @@ const Lab = (() => {
   }
   function save() {
     return {
+      ...(fields.mass.disabled ? { linkedMass: true } : {}),
       net: $('net').value,
       code: $('controller').value,
       ...Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, Number(v.value)])),
@@ -67,6 +68,8 @@ const Lab = (() => {
   function restore(cfg = Circuit.presets.stage) {
     validate(cfg)
     clear()
+    fields.mass.disabled = cfg.linkedMass === true
+    $('unlinkMass').hidden = !fields.mass.disabled
     $('net').value = cfg.net
     $('controller').value = cfg.code
     for (const k in fields) fields[k].value = cfg[k]
@@ -231,8 +234,18 @@ const Lab = (() => {
   window.addEventListener('resize', () => {
     if (mode === 'lab') update()
   })
+  $('unlinkMass').onclick = () => {
+    fields.mass.disabled = false
+    $('unlinkMass').hidden = true
+  }
   restore()
   return {
+    syncMass(m) {
+      if (fields.mass.disabled && Number(fields.mass.value) !== m) {
+        fields.mass.value = m
+        clear()
+      }
+    },
     save,
     restore,
     validate,
@@ -240,7 +253,9 @@ const Lab = (() => {
     result: () => result,
     unit,
     open: () => (result ? update() : run()),
-    payload: (m) => {
+    payload: (m, linked = false) => {
+      fields.mass.disabled = linked
+      $('unlinkMass').hidden = !linked
       fields.mass.value = m
       run()
       if (result && !result.motor)

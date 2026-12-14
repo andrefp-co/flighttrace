@@ -2,7 +2,16 @@
 // Shared by the web review, command line, and local API. All proposals are copies.
 const DesignReview = (() => {
   const solver = typeof module === 'undefined' ? Circuit : require('./circuit')
-  const defaults = { peakA: 5.5, travelMm: 60, atMs: 100 }
+  const defaults = {
+    peakA: 5.5,
+    travelMm: 60,
+    atMs: 100,
+    minSpeed: 0,
+    radiusMm: 10,
+    usableWh: 50,
+    heatCapacity: 20,
+    maxRise: 50,
+  }
   function propose(original, text) {
     if (typeof text !== 'string' || text.length > 400) throw Error('Enter a short change request.')
     const cfg = { ...original },
@@ -14,11 +23,47 @@ const DesignReview = (() => {
       .trim()
       .replace(/[.?!]$/, '')
       .split(/\s*(?:[,;]|\band\b)\s*/i)) {
-      const m = clause
+      const gains = clause.match(/^gains\s+(\d+(?:\.\d+)?)\s+([0-9]+(?:\.\d+)?)$/i)
+      if (gains) {
+        if (
+          seen.has('controller') ||
+          original.code !== solver.presets.stage.code ||
+          +gains[1] > 100 ||
+          +gains[2] > 20
+        )
+          throw Error('Use the default slide controller with bounded gains.')
+        seen.add('controller')
+        cfg.code = original.code.replace(
+          '24 * error - 3 * velocity',
+          Number(gains[1]) + ' * error - ' + Number(gains[2]) + ' * velocity'
+        )
+        if (cfg.code !== original.code)
+          edits.push({
+            key: 'Kp / Kd',
+            before: '24 / 3',
+            after: gains[1] + ' / ' + gains[2],
+            units: 'command per m and m/s',
+          })
+        continue
+      }
+      const relative = clause
         .trim()
         .match(
-          /^(?:(?:set|change|test|try|make|increase|reduce)\s+)?(?:the\s+)?(payload|load|mass|spring|damping|[RV]\w*)\s*(?:to|=|at|of)?\s*(\d+(?:\.\d+)?)\s*(kg|g|N\/m|N\s*s\/m|ohms?|Ω|V|volts?)?$/i
+          /^(increase|reduce|decrease)\s+(?:the\s+)?(?:mass|payload|load)\s+by\s+(\d+(?:\.\d+)?)\s*%$/i
         )
+      const m = relative
+        ? [
+            null,
+            'mass',
+            original.mass *
+              (1 + ((/^increase$/i.test(relative[1]) ? 1 : -1) * Number(relative[2])) / 100),
+            'kg',
+          ]
+        : clause
+            .trim()
+            .match(
+              /^(?:(?:set|change|test|try|make|increase|reduce)\s+)?(?:the\s+)?(payload|load|mass|spring|damping|[RV]\w*)\s*(?:to|=|at|of)?\s*(\d+(?:\.\d+)?)\s*(kg|g|N\/m|N\s*s\/m|ohms?|Ω|V|volts?)?$/i
+            )
       if (!m) throw Error('Use “Set payload to 5 kg” or “Mass 2 kg, R1 3 ohm, V1 12 V”.')
       const name = m[1].toLowerCase(),
         unit = (m[3] || '').toLowerCase()
@@ -32,6 +77,8 @@ const DesignReview = (() => {
       }[name]
       let before, key, units
       if (field) {
+        if (field === 'mass' && original.linkedMass)
+          throw Error('Mass is linked. Edit CAD or unlink the Bench load first.')
         key = field
         units = { mass: 'kg', spring: 'N/m', friction: 'N s/m' }[key]
         if (key === 'mass' && unit === 'g') value /= 1000
@@ -64,7 +111,7 @@ const DesignReview = (() => {
     return { cfg, edits }
   }
   function measure(cfg, limits) {
-    const { rows, motor, dt } = solver.run(cfg)
+    const { rows, motor, dt, parts } = solver.run(cfg)
     if (!motor) throw Error('Choose Motorized slide or add an M branch in Bench first.')
     const at = limits.atMs / (dt * 1000)
     const peak = rows.reduce((a, b) => (Math.abs(a.current) > Math.abs(b.current) ? a : b))
@@ -72,14 +119,36 @@ const DesignReview = (() => {
       start = rows[lo - 1]?.x ?? 0
     const travelMm = 1000 * (start + ((rows[lo]?.x ?? start) - start) * (at - lo))
     const peakA = Math.abs(peak.current)
+    const startV = rows[lo - 1]?.velocity ?? 0
+    const speed = startV + ((rows[lo]?.velocity ?? startV) - startV) * (at - lo)
+    const radius = limits.radiusMm / 1000
+    const resistors = parts.filter((d) => d.type === 'R')
+    let heatJ = 0,
+      drawJ = 0
+    for (const row of rows) {
+      for (const d of resistors) heatJ += row['i_' + d.name] ** 2 * d.v * dt
+      drawJ += Math.max(0, row.source_w) * dt
+    }
+    const riseK = heatJ / limits.heatCapacity
     return {
+      speed,
+      heatJ,
+      riseK,
+      drawJ,
+      torqueNm: motor.v * peakA * radius,
+      inertiaKgM2: cfg.mass * radius ** 2,
+      equivalentHours: drawJ > 0 ? (limits.usableWh * cfg.duration) / drawJ : null,
       travelMm,
       peakA,
       peakMs: peak.t * 1000,
       energyJ: rows.at(-1).energy_j,
       currentMarginA: limits.peakA - peakA,
       travelMarginMm: travelMm - limits.travelMm,
-      passed: peakA <= limits.peakA && travelMm >= limits.travelMm,
+      passed:
+        speed >= limits.minSpeed &&
+        riseK <= limits.maxRise &&
+        peakA <= limits.peakA &&
+        travelMm >= limits.travelMm,
     }
   }
   function run({ base = solver.presets.stage, request = 'Set mass to 5 kg', limits = {} } = {}) {
@@ -91,14 +160,18 @@ const DesignReview = (() => {
       Array.isArray(limits) ||
       Object.keys(limits).some((k) => !Object.hasOwn(defaults, k))
     )
-      throw Error('Use peakA, travelMm and atMs.')
+      throw Error('Unknown review limit.')
     const target = { ...defaults, ...limits }
     if (
       !Object.values(target).every(Number.isFinite) ||
       target.atMs <= 0 ||
       target.atMs > 1000 * base.duration ||
       target.peakA <= 0 ||
-      target.travelMm < 0
+      target.travelMm < 0 ||
+      target.minSpeed < 0 ||
+      [target.radiusMm, target.usableWh, target.heatCapacity, target.maxRise].some(
+        (v) => v <= 0 || v > 1e8
+      )
     )
       throw Error('Check limits. Evaluation time must fall inside the run.')
     const { cfg, edits } = propose(base, request)
@@ -124,6 +197,30 @@ const DesignReview = (() => {
       candidate: evaluate(cfg),
     }
   }
-  return { run, propose }
+  function tune(result) {
+    const { config } = result.candidate
+    if (
+      config.code !== solver.presets.stage.code ||
+      config.steps > 5000 ||
+      config.net !== solver.presets.stage.net
+    )
+      throw Error('Use the original slide netlist and controller with at most 5000 steps.')
+    const choices = []
+    for (const kp of [16, 24, 32])
+      for (const kd of [2, 3, 4]) {
+        const input = {
+          ...config,
+          code: config.code.replace(
+            '24 * error - 3 * velocity',
+            kp + ' * error - ' + kd + ' * velocity'
+          ),
+        }
+        const a = measure(input, result.limits),
+          b = measure({ ...input, steps: 2 * input.steps }, result.limits)
+        if (a.passed && b.passed) choices.push({ kp, kd, drawJ: a.drawJ })
+      }
+    return choices.sort((a, b) => a.drawJ - b.drawJ)
+  }
+  return { run, propose, tune }
 })()
 if (typeof module !== 'undefined') module.exports = DesignReview

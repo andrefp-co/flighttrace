@@ -35,8 +35,10 @@ The first prints the catalogue of commands and inputs. The second flies the defa
 | `bus` | `bus`, `monitor`, `rows` or simulate settings, `rows_out` | Flagged frames, first flag time, peak current, minimum bus voltage, remaining capacity |
 | `worksheet` | `script`, `rows` or simulate settings, `cpp`, `rows_out` | Statistics for each output, optional C++17 header |
 | `circuit` | `preset` or `net`, `code`, `analysis`, `duration`, `steps`, `mass`, `friction`, `spring`, `rows_out` | Node list, final values, extrema, per-step rows |
-| `log` | `csv` or `ulog_base64` | Source, duration, events and a summary of every channel |
-| `scan` | `csv` or `ulog_base64`, `channel`, `threshold`, `floor` | Outlier episodes with time, direction and score |
+| `review` | `base`, `request`, `limits`, `tune` | Two-resolution comparison and optional controller study |
+| `diagnose` | log input, optional `minV`, `maxA`, `compare` | Diagnostic evidence and matched residuals |
+| `log` | `csv`, `dataflash_base64` or `ulog_base64` | Source, duration, events and a summary of every channel |
+| `scan` | `csv`, `dataflash_base64` or `ulog_base64`, `channel`, `threshold`, `floor` | Outlier episodes with time, direction and score |
 
 `node api/cli.cjs` and `GET /v1` return the same list with a description of every input. Treat that output as the reference. This table is a summary.
 
@@ -124,3 +126,17 @@ By default the baseline is the Motorized slide. Pass the complete Bench configur
 Travel is signed position interpolated at the check time. Peak current is the largest absolute sampled motor current. Energy is the signed net energy from all sources over the complete run. Limits are inclusive. A second simulation doubles the step count up to 10,000 steps. A change in verdict is labeled step sensitive. Above 5,000 original steps the verdict is unconfirmed. Agreement at two resolutions cannot establish hardware performance.
 
 Exported JSON contains both configurations, including controller source. Only share it with trusted recipients. Open review checks the baseline and recalculates the proposal locally. Undo lasts until the next applied proposal, a conflicting edit or page reload. The review acts on the Bench mass copy, leaving the CAD draft unchanged.
+
+## Diagnostic evidence
+
+Run `node api/cli.cjs diagnose flight.BIN minV=15.5 maxA=8` or use CSV, TSV, ULG or ULOG. Example thresholds are illustrative only. The loopback endpoint is POST /v1/diagnose. Supply one of csv, ulog_base64 or dataflash_base64. Add an optional compare object with the same input fields. The output includes stats, power, low, high, findings, anomalies, spectra, correlations and matched differences. The second recording minus the first defines bias. Matching uses elapsed time, not a common wall clock.
+
+The review command accepts a relative payload change and an optional controller study.
+
+```sh
+echo '{"request":"Increase payload by 30%","tune":true}' | node api/cli.cjs review -
+```
+
+On the stock motorized slide, tune tests proportional gains 16, 24 and 32 crossed with velocity gains 2, 3 and 4. Candidates must pass at both resolutions. The returned list is ordered by nominal positive source energy. Apply a selected pair explicitly with a request such as `Increase payload by 30%, gains 24 4`. The solver accepts this controller syntax only for the default controller.
+
+Additional limits include minSpeed in m/s at the check time, radiusMm for ideal torque and reflected inertia, usableWh for an equivalent repeated energy budget, heatCapacity in J/K and maxRise in K. Defaults are 0, 10, 50, 20 and 50 respectively. These are illustrative inputs. See [verification and limitations](BENCHMARKS.md).

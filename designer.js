@@ -43,6 +43,7 @@ const Designer = (() => {
   }
   function validate(state) {
     A.check(state.parts)
+    Components.resolve(state.parts)
     Aero.check(state.params)
     if (
       !Number.isInteger(state.selected) ||
@@ -81,6 +82,7 @@ const Designer = (() => {
       })
       if (!base.assembly) for (const item of parts) item.mass *= base.mass / 930
     } else set(state)
+    Components.resolve(parts)
     built = null
     buttons()
   }
@@ -97,8 +99,19 @@ const Designer = (() => {
   $('undoCAD').onclick = () => back(history, future)
   $('redoCAD').onclick = () => back(future, history)
   function rebuild() {
+    let rejected = ''
+    try {
+      Components.resolve(parts)
+    } catch (e) {
+      if (!history.length) throw e
+      set(history.pop())
+      buttons()
+      rejected = e.message
+      Components.resolve(parts)
+    }
     built = A.build(parts, params)
     geometry = A.measure(built)
+    Lab.syncMass(geometry.mass)
     flight = null
     let t,
       d,
@@ -127,9 +140,11 @@ const Designer = (() => {
       ['Trim power · %', show(t?.throttle * 100)],
     ])
     message(
-      parts.length && !m.wing.area
-        ? 'General assembly · Set masses in the inspector. Transfer the load to Bench.'
-        : reason || hint
+      rejected
+        ? rejected
+        : parts.length && !m.wing.area
+          ? 'General assembly · Set masses in the inspector. Transfer the load to Bench.'
+          : reason || hint
     )
   }
   function refresh(fit = false) {
@@ -423,6 +438,31 @@ const Designer = (() => {
           add(pick, 'p', axes[i] + '   ' + (v * 1000).toFixed(1) + ' mm')
       return
     }
+    const mate = add(add(pick, 'label', 'Follow translation'), 'select')
+    mate.add(new Option('Free', ''))
+    for (const other of parts)
+      if (other !== a) mate.add(new Option(other.name + ' · ' + other.uid.slice(0, 5), other.uid))
+    mate.value = a.datum || ''
+    mate.onchange = () => {
+      remember()
+      const q = parts.find((p) => p.uid === mate.value)
+      a.datum = mate.value
+      a.delta = q ? a.pos.map((v, j) => v - q.pos[j]) : null
+      refresh()
+    }
+    if (a.datum) add(pick, 'p', 'Fixed offset. Choose Free to move independently.')
+    if (a.type >= 6) {
+      const mat = add(add(pick, 'label', 'Solid material'), 'select')
+      mat.add(new Option('Manual mass', ''))
+      for (const [key, rho] of Object.entries(Components.densities))
+        mat.add(new Option(key + ' · ' + rho + ' kg/m³', key))
+      mat.value = a.material || ''
+      mat.onchange = () => {
+        remember()
+        a.material = mat.value
+        refresh()
+      }
+    }
     const name = add(pick, 'input')
     name.value = a.name
     name.maxLength = 70
@@ -440,7 +480,7 @@ const Designer = (() => {
       a.role = role.selectedIndex
       refresh()
     }
-    numeric(pick, 'Mass · kg', a.mass, 0, 10000, 1, (v) => (a.mass = v))
+    numeric(pick, 'Mass · kg', a.mass, 0, 10000, 1, (v) => (a.mass = v)).disabled = !!a.material
     numeric(pick, 'CG offset Y · m', a.offset, -100, 100, 0.05, (v) => (a.offset = v))
     if (a.type >= 6) {
       add(pick, 'h3', 'Local dimensions · mm')
@@ -561,6 +601,7 @@ const Designer = (() => {
           }).id = 'pos' + key + i)
       )
     }
+    if (a.datum) for (let j = 0; j < 3; j++) $('pospos' + j).disabled = true
     const { size } = built.components[selected]
     add(pick, 'p', 'Bounds in mm\n' + size.map((x) => (1000 * x).toFixed(1)).join(' × '))
   }
@@ -584,6 +625,9 @@ const Designer = (() => {
   $('duplicate').onclick = () => {
     try {
       const a = structuredClone(parts[selected])
+      delete a.uid
+      delete a.datum
+      delete a.delta
       a.name = (a.name + ' copy').slice(0, 70)
       a.pos[0] += 1
       insert([a])
@@ -593,6 +637,11 @@ const Designer = (() => {
   }
   $('deleteCAD').onclick = () => {
     remember()
+    for (const q of parts)
+      if (q.datum === parts[selected].uid) {
+        delete q.datum
+        delete q.delta
+      }
     parts.splice(selected, 1)
     selected = Math.min(selected, parts.length - 1)
     refresh()
@@ -793,6 +842,13 @@ const Designer = (() => {
         if (lock === j && len < 0.005) return v
         return clamp(snap(v + (dx * a + dy * b) / scale / (lock < 0 ? 1 : len)), -100, 100)
       })
+      try {
+        Components.resolve(parts)
+      } catch (e) {
+        part.pos = d.base.slice()
+        Components.resolve(parts)
+        message(e.message)
+      }
       for (let j = 0; j < 3; j++) $('pospos' + j).value = +part.pos[j].toFixed(4)
       built = A.build(parts, params)
     }
@@ -921,7 +977,7 @@ const Designer = (() => {
     let worker, timer
     try {
       const buffer = await file.arrayBuffer()
-      worker = new Worker('step-worker.js?v=23')
+      worker = new Worker('step-worker.js?v=24')
       const meshes = await new Promise((resolve, reject) => {
         worker.onerror = () => reject(Error('STEP worker unavailable'))
         worker.onmessage = (e) =>
@@ -991,6 +1047,11 @@ const Designer = (() => {
         message(e.message)
       }
     }
+  }
+  $('linkLab').onclick = () => {
+    if (!(geometry.mass > 0)) return message('Enter a positive assembly mass first.')
+    desk('lab')
+    Lab.payload(geometry.mass, true)
   }
   $('toLab').onclick = () => {
     if (geometry.mass > 0) {

@@ -210,7 +210,9 @@ function logOf(input) {
     const bytes = Buffer.from(input.ulog_base64, 'base64')
     return Flight.ulog(Uint8Array.from(bytes).buffer)
   }
-  fail('Provide csv text or ulog_base64')
+  if (typeof input.dataflash_base64 === 'string')
+    return Flight.dataflash(Uint8Array.from(Buffer.from(input.dataflash_base64, 'base64')).buffer)
+  fail('Provide csv text, dataflash_base64 or ulog_base64')
 }
 function log(input) {
   const data = logOf(input)
@@ -260,13 +262,38 @@ function scan(input) {
 }
 // The catalogue is the contract: names, what each does and the inputs it reads.
 const commands = {
+  diagnose: {
+    run: (input) => {
+      const analysis = require('../diagnostics')
+      const data = logOf(input),
+        result = analysis.run(data, input)
+      if (input.compare) result.comparison = analysis.compare(data, logOf(input.compare))
+      return result
+    },
+    summary:
+      'Review CSV, PX4 ULog or ArduPilot DataFlash evidence. Optional second run aligned by elapsed seconds.',
+    input: {
+      csv: 'text',
+      ulog_base64: 'PX4 binary',
+      dataflash_base64: 'ArduPilot binary',
+      minV: 'optional volts',
+      maxA: 'optional absolute amps',
+      compare: 'second log input',
+    },
+  },
   review: {
-    run: require('../review').run,
+    run: (input) => {
+      const review = require('../review'),
+        result = review.run(input)
+      if (input.tune === true) result.gains = review.tune(result)
+      return result
+    },
     summary: 'Compare a motorized slide change with its baseline at two step sizes.',
     input: {
       base: 'Bench configuration, defaults to stage',
-      request: 'Absolute edits such as Mass 5 kg, R1 3 ohm',
-      limits: 'peakA, travelMm and atMs',
+      request: 'Mass 5 kg, R1 3 ohm or Increase payload by 30%',
+      tune: 'true tests nine controller gain pairs on the original slide',
+      limits: 'peakA, travelMm, atMs, minSpeed, radiusMm, usableWh, heatCapacity, maxRise',
     },
   },
   aircraft: {

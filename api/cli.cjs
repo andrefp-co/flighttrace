@@ -14,6 +14,8 @@ try {
   } else {
     let input = {}
     if (source === '-') input = JSON.parse(fs.readFileSync(0, 'utf8'))
+    else if (source && /\.bin$/i.test(source))
+      input = { dataflash_base64: fs.readFileSync(source).toString('base64') }
     else if (source && /\.(ulg|ulog)$/i.test(source))
       input = { ulog_base64: fs.readFileSync(source).toString('base64') }
     else if (source && /\.(csv|tsv)$/i.test(source))
