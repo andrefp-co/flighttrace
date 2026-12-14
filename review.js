@@ -110,6 +110,11 @@ const DesignReview = (() => {
     cfg.net = lines.join('\n')
     return { cfg, edits }
   }
+  const meets = (m, limits) =>
+    m.speed >= limits.minSpeed &&
+    m.riseK <= limits.maxRise &&
+    m.peakA <= limits.peakA &&
+    m.travelMm >= limits.travelMm
   function measure(cfg, limits) {
     const { rows, motor, dt, parts } = solver.run(cfg)
     if (!motor) throw Error('Choose Motorized slide or add an M branch in Bench first.')
@@ -144,11 +149,7 @@ const DesignReview = (() => {
       energyJ: rows.at(-1).energy_j,
       currentMarginA: limits.peakA - peakA,
       travelMarginMm: travelMm - limits.travelMm,
-      passed:
-        speed >= limits.minSpeed &&
-        riseK <= limits.maxRise &&
-        peakA <= limits.peakA &&
-        travelMm >= limits.travelMm,
+      passed: meets({ speed, riseK, peakA, travelMm }, limits),
     }
   }
   function run({ base = solver.presets.stage, request = 'Set mass to 5 kg', limits = {} } = {}) {
@@ -175,18 +176,26 @@ const DesignReview = (() => {
     )
       throw Error('Check limits. Evaluation time must fall inside the run.')
     const { cfg, edits } = propose(base, request)
+    // Backward Euler error is first order in the step, so 2 * refined - nominal estimates the
+    // zero-step value. A verdict holds only if that estimate agrees with both sampled runs.
     const evaluate = (config) => {
       const nominal = measure(config, target)
       const refined =
         config.steps <= 5000 ? measure({ ...config, steps: config.steps * 2 }, target) : null
+      const extrapolated = refined && {}
+      if (refined) {
+        for (const k of ['peakA', 'travelMm', 'speed', 'riseK'])
+          extrapolated[k] = 2 * refined[k] - nominal[k]
+        extrapolated.passed = meets(extrapolated, target)
+      }
       const verdict = !refined
         ? 'Unconfirmed'
-        : nominal.passed !== refined.passed
+        : nominal.passed !== refined.passed || extrapolated.passed !== refined.passed
           ? 'Step sensitive'
           : nominal.passed
             ? 'Pass'
             : 'Fail'
-      return { config, nominal, refined, verdict }
+      return { config: { ...config }, nominal, refined, extrapolated, verdict }
     }
     return {
       schema: 'flighttrace-review-1',
@@ -217,7 +226,11 @@ const DesignReview = (() => {
         }
         const a = measure(input, result.limits),
           b = measure({ ...input, steps: 2 * input.steps }, result.limits)
-        if (a.passed && b.passed) choices.push({ kp, kd, drawJ: a.drawJ })
+        const trend = Object.fromEntries(
+          ['peakA', 'travelMm', 'speed', 'riseK'].map((k) => [k, 2 * b[k] - a[k]])
+        )
+        if (a.passed && b.passed && meets(trend, result.limits))
+          choices.push({ kp, kd, drawJ: a.drawJ })
       }
     return choices.sort((a, b) => a.drawJ - b.drawJ)
   }

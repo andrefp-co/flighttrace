@@ -95,7 +95,9 @@ test('relative edit, controller grid, thermal and speed gates, link protection',
     r = review.run({ request })
   assert.equal(r.candidate.config.mass, 1.56)
   assert.ok(r.candidate.nominal.riseK > 0)
-  const best = review.tune(r)[0]
+  // At the default 5.5 A limit the step trend of the peak crosses the limit, so no pair is offered.
+  assert.equal(review.tune(r).length, 0)
+  const best = review.tune(review.run({ request, limits: { peakA: 5.6 } }))[0]
   assert.equal(best.kd, 4)
   const edited = review.run({ request: request + ', gains 24 4' })
   assert.ok(edited.candidate.nominal.drawJ < r.candidate.nominal.drawJ)

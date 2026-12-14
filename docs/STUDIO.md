@@ -152,7 +152,7 @@ R1 vin out 1k
 C1 out 0 1u
 ```
 
-Supported elements are ideal independent voltage V and current I sources, R, C, L and one ideal linear motor M. Prefixes p, n, u, m, k, M and G are SI multipliers. M is mega. DRIVE multiplies a voltage by the controller command clamped to [-1, 1]. SIN samples the beginning of the interval, including zero at the DC operating point. Branch current flows from the first node to the second. DC opens capacitors, shorts inductors and excludes motion.
+Supported elements are ideal independent voltage V and current I sources, R, C, L and one ideal linear motor M. Prefixes p, n, u, m, k, M and G are SI multipliers. M is mega. DRIVE multiplies a voltage by the controller command clamped to [-1, 1]. SIN samples the end of each step, the same instant as the recorded row, and is zero at the DC operating point. Branch current flows from the first node to the second. DC opens capacitors, shorts inductors and excludes motion.
 
 The transient solver uses modified nodal analysis with pivoted LU and backward Euler from zero stored energy. At each step the controller reads prior x, velocity and motor current, time t, step dt and mass. Rows record end-of-step states. The ideal motor couples terminal voltage K v and force K i. Its implicit balance is m (v_new - v_old) / dt + b v_new + k x_new = K i_new, with x_new = x_old + dt v_new. Add external winding resistance and inductance as in the example. Source energy integrates signed delivered power. Numerical damping increases at large steps. Double the step count and compare results before interpreting a peak.
 
@@ -186,7 +186,7 @@ In **Bench > Schematic**, horizontal rails represent nodes. Dots mark connection
 
 **Compare measured CSV** accepts time_s and matching SI columns such as v_out, i_R1, x, velocity or current. It aligns first samples. Inspect start offsets and probe polarity before interpreting bias and RMSE. Compare equivalent signals only.
 
-**Design review** accepts “Increase payload by 30%”. Open the assumptions before comparing. Peak torque is motor force times ideal pulley radius. Reflected inertia is mass times squared radius. Temperature rise divides total integrated resistor losses by a single assumed thermal capacity with no cooling. The energy budget divides usable Wh by mean positive source power, discarding regeneration and assuming a repeated duty profile. None of these estimates models a real pack discharge curve, motor temperature or mechanical losses beyond the Bench equations.
+**Design review** accepts “Increase payload by 30%”. Open the assumptions before comparing. Peak torque is motor force times ideal pulley radius. Reflected inertia is mass times squared radius. Temperature rise divides total integrated resistor losses by a single assumed thermal capacity with no cooling. The energy budget divides usable Wh by mean positive source power, discarding regeneration and assuming a repeated duty profile. None of these estimates models a real pack discharge curve, motor temperature or mechanical losses beyond the Bench equations. Backward Euler under-reads a short current peak, so a verdict of Pass or Fail also requires the first order estimate 2 x refined - nominal to land on the same side of every limit. Otherwise the review reports Step sensitive.
 
 ## Diagnostic review
 

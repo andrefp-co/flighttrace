@@ -45,7 +45,7 @@ This is weak localization performance. Use the queue to inspect changes manually
 
 ## Linear circuit cross-check
 
-With ngspice on PATH, run `node tools/spice.cjs`. The local tool generates a linear deck from Circuit.parse, uses zero initial conditions and interpolates the ngspice trace to the sampled model times. The following values are absolute voltage differences at node out with ngspice 44.2. The browser uses backward Euler and the simulator uses its own adaptive time grid.
+With ngspice on PATH, run `node tools/spice.cjs`. The local tool generates a linear deck from Circuit.parse, uses zero initial conditions and interpolates the ngspice trace to the sampled model times. The following values are absolute voltage differences at node out. They were recorded with ngspice 44.2 and reproduced to every printed digit with ngspice 42 (Ubuntu 24.04 package 42+ds-3build1). The browser uses backward Euler and the simulator uses its own adaptive time grid.
 
 | Preset | Matched points | RMS error, mV | Max error, mV |
 |---|---:|---:|---:|
@@ -54,7 +54,24 @@ With ngspice on PATH, run `node tools/spice.cjs`. The local tool generates a lin
 | RLC | 3,000 | 24.590 | 62.923 |
 | Low-pass | 1,000 | 9.736 | 13.927 |
 
-The cross-check caught a one-step sine phase error. Evaluating at the step endpoint reduced low-pass RMS error from 32.243 to 9.736 mV. Repeat at finer steps and check convergence before relying on close margins. No physical hardware test, nonlinear device model or motor comparison was performed.
+The cross-check caught a one-step sine phase error. Evaluating at the step endpoint reduced low-pass RMS error from 32.243 to 9.736 mV. The 32.243 mV figure predates this record and was not re-measured.
+
+Doubling the step count, measured with ngspice 42, halves the error. This is the first order convergence expected of backward Euler. The closed-form RC, RLC and low-pass responses give the same picture without a simulator, and `node tests/circuit.test.cjs` asserts an observed order between 0.95 and 1.05 for each.
+
+| Preset | Steps | RMS error, mV | Max error, mV | Max error against closed form, mV | Observed order |
+|---|---:|---:|---:|---:|---:|
+| RC | 1,200 | 2.549 | 4.592 | 4.589 | |
+| RC | 2,400 | 1.275 | 2.298 | 2.297 | 1.00 |
+| RLC | 3,000 | 24.590 | 62.923 | 62.930 | |
+| RLC | 6,000 | 12.534 | 31.829 | 31.831 | 0.98 |
+| Low-pass | 1,000 | 9.736 | 13.927 | 14.072 | |
+| Low-pass | 2,000 | 4.911 | 7.024 | 7.060 | 1.00 |
+
+Source energy minus resistive and friction loss minus final stored energy is positive and also halves with the step: 0.125 percent of source energy for RC, 2.53 percent for RLC, 2.40 percent for low-pass and 1.83 percent for the motorized slide at the preset steps, against 0.063, 1.30, 1.22 and 0.98 percent at doubled steps. The remainder is the known backward Euler loss of half the storage coefficient times each squared state increment. With that term included the balance closes to within 1e-9 of source energy in the test.
+
+The sampled peak current of the motorized slide converges slowly. For a 1.56 kg load it is 5.338 A at 1,500 steps, 5.424 A at 3,000, 5.470 A at 6,000 and 5.489 A at 10,000. An independent fourth order Runge-Kutta integration of the same equations at 1 microsecond gives 5.519 A, above the illustrative 5.5 A limit that every backward Euler run stays under. Design review therefore also forms the first order estimate 2 x refined - nominal (5.510 A here) and reports Step sensitive unless that estimate agrees with both sampled runs. Travel at 100 ms moves by less than 0.2 mm across the same resolutions.
+
+Repeat at finer steps and check convergence before relying on close margins. No physical hardware test or motor comparison against another simulator was performed.
 
 ## Known signals
 
