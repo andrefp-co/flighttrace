@@ -123,7 +123,7 @@ window.BrowserDesk = (() => {
       if (target !== id) return
       if (data) await ask('open', { data, name: 'FlightTrace' })
       else if (source) {
-        const r = await fetch('data/feature.xml?v=45')
+        const r = await fetch('data/feature.xml?v=46')
         if (!r.ok) throw Error('Missing profile template')
         const bytes = DocumentBridge.make(source, await r.text())
         await ask('open', { data: bytes, name: 'FlightTrace' })
@@ -174,7 +174,7 @@ window.BrowserDesk = (() => {
     try {
       if (!window.flushWorkspace())
         throw Error('Save this project first. Browser storage is unavailable or has changed.')
-      const reg = await navigator.serviceWorker.register('./desktop-worker.js?v=45')
+      const reg = await navigator.serviceWorker.register('./desktop-worker.js?v=46')
       await navigator.serviceWorker.ready
       if (!navigator.serviceWorker.controller)
         await new Promise((resolve, reject) => {
@@ -881,7 +881,7 @@ window.BrowserDesk = (() => {
       if (!libraries[type]) {
         list.replaceChildren()
         details.replaceChildren()
-        const r = await fetch('data/' + type + '.gz?v=45')
+        const r = await fetch('data/' + type + '.gz?v=46')
         if (!r.ok) throw Error('Cannot load library')
         const data = await r.arrayBuffer()
         const json =

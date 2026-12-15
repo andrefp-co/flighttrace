@@ -230,8 +230,11 @@
     persist()
     window.addEventListener('hashchange', navigate)
     BrowserDesk.boot()
-    if (location.hash === '#electrical' && new URL(location.href).searchParams.get('desk') === 'schematic')
+    const deskLink = new URL(location.href).searchParams.get('desk')
+    if (location.hash === '#electrical' && ['schematic', 'assembly'].includes(deskLink)) {
       $('sheetOpen').click()
+      if (deskLink === 'assembly' && !$('seReview').disabled) $('seReview').click()
+    }
     requestAnimationFrame(loop)
   }
   populate(Aero.defaults)

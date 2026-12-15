@@ -208,6 +208,8 @@
     p.layout ??= {}
     $('pcLayer').value = p.returnLayer
     b = result
+    if (currentBoard().reviewData)
+      currentBoard().reviewData = BoardChecks.reconcile(b, currentBoard().reviewData)
     mesh = null
     dirty = false
     $('draftBoard').hidden = true
@@ -1221,7 +1223,8 @@
       active,
       serial,
       ...(pendingSheet ? { pendingSheet } : {}),
-      items: boards.map(({ id, name, built, draft, policy, watts, feed, sheet }) => ({
+      items: boards.map(({ id, name, built, draft, policy, watts, feed, sheet, reviewData }) => ({
+        ...(reviewData ? { reviewData } : {}),
         ...(sheet ? { sheet } : {}),
         feed,
         id,
@@ -1248,6 +1251,7 @@
     const seen = new Set()
     for (const item of raw.items) {
       if (item.sheet) SheetDesign.validate(item.sheet)
+      if (item.reviewData) BoardChecks.valid(item.reviewData)
       const { id, name, built, draft, policy, watts } = item
       if (
         !Number.isInteger(id) ||
@@ -1260,7 +1264,7 @@
         typeof watts !== 'string' ||
         watts.length > 30 ||
         !Number.isFinite(+watts) ||
-        JSON.stringify(item).length > 45000
+        JSON.stringify(item).length > 55000
       )
         throw Error('Invalid board entry')
       if (item.feed !== undefined) Distribution.validate(item.feed)
@@ -1298,7 +1302,17 @@
     const src = raw || { active: 0, items: [fresh()] }
     pendingSheet = src.pendingSheet || null
     boards = src.items.map(
-      ({ id, name, built, draft, policy, watts, sheet, feed = Distribution.defaults }) => {
+      ({
+        id,
+        name,
+        built,
+        draft,
+        policy,
+        watts,
+        sheet,
+        reviewData,
+        feed = Distribution.defaults,
+      }) => {
         const data = cleanBoard(built)
         return {
           id,
@@ -1306,6 +1320,7 @@
           built: data,
           sheet,
           sheetNet: data.net,
+          reviewData,
           draft,
           policy,
           watts,
@@ -1562,7 +1577,40 @@
   } catch {
     $('oldBoard').hidden = true
   }
+  function inspectBuild() {
+    const item = currentBoard()
+    if (dirty) throw Error('Rebuild the PCB text draft before reviewing.')
+    if (
+      item.sheet &&
+      SheetDesign.netlist(item.sheet) !== p.net &&
+      JSON.stringify(item.sheet) !== JSON.stringify(SheetDesign.fromNet(p.net))
+    )
+      throw Error('Resolve schematic changes before reviewing.')
+    const board = b
+    const config = BoardChecks.reconcile(b, item.reviewData)
+    const check = () => {
+      if (item !== currentBoard() || b !== board || dirty)
+        throw Error('Board changed. Reopen the review.')
+    }
+    return {
+      board,
+      config,
+      title: 'B' + item.id + ' / ' + item.name,
+      save() {
+        check()
+        BoardChecks.valid(config)
+        item.reviewData = structuredClone(config)
+      },
+      pack() {
+        check()
+        const extra = BoardChecks.outputs(b, config)
+        archive({ ...H.files(p), ...extra }, 'FlightTrace-B' + item.id + '-review.zip')
+      },
+    }
+  }
+  $('pcCheckBoard').onclick = guard(() => AssemblyReview.open(inspectBuild()))
   globalThis.ProjectBoards = {
+    inspectBuild,
     sheetState() {
       capture()
       const item = currentBoard()

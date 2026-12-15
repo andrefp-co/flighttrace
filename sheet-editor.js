@@ -247,14 +247,12 @@
         if (!n) continue
         if (!map.has(n)) map.set(n, [])
         const offset = k === 'a' ? -60 : 60
-        map
-          .get(n)
-          .push({
-            d,
-            k,
-            x: d.x + [1, 0, -1, 0][d.turn] * offset,
-            y: d.y + [0, 1, 0, -1][d.turn] * offset,
-          })
+        map.get(n).push({
+          d,
+          k,
+          x: d.x + [1, 0, -1, 0][d.turn] * offset,
+          y: d.y + [0, 1, 0, -1][d.turn] * offset,
+        })
       }
     return map
   }
@@ -573,11 +571,38 @@
       ['boardC', 'Board · J/K'],
     ])
       field(params, sheet, k, title, true)
-    $('seChecks').textContent =
-      reason ||
-      (!board && 'Waiting for a circuit.') ||
-      [...board.errors, ...board.warnings].join(' ') ||
-      'Basic routing checks passed. Verify footprints and ratings independently.'
+    const checks = $('seChecks')
+    checks.replaceChildren()
+    const issues = BoardChecks.erc(sheet)
+    for (const [ref, text] of issues) {
+      if (!ref) {
+        add(checks, 'div', text)
+        continue
+      }
+      const button = add(checks, 'button', ref + ' · ' + text)
+      button.onclick = () => {
+        selected = ref
+        page = find().page
+        setTool('select')
+        draw()
+      }
+    }
+    if (!issues.length)
+      add(
+        checks,
+        'div',
+        reason ||
+          (!board ? 'Waiting for a circuit.' : '') ||
+          [...board.errors, ...board.warnings].join(' ') ||
+          'Basic checks passed. Review physical clearances before export.'
+      )
+  }
+  $('seReview').onclick = () => {
+    try {
+      AssemblyReview.open(P.inspectBuild())
+    } catch (e) {
+      message(e.message, true)
+    }
   }
   function results() {
     for (const key of ['seOperating', 'seHeat', 'seSource']) pressed($(key), view === key)
@@ -628,6 +653,7 @@
     $('seMode').value = sheet.dc ? 'dc' : 'pulse'
     $('seUndo').disabled = !history.length
     $('seDelete').disabled = $('seRotate').disabled = !find()
+    $('seReview').disabled = !board
     $('sePCB').disabled =
       $('seCAD').disabled =
       $('seSpice').disabled =

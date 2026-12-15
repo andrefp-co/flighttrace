@@ -18,7 +18,7 @@
     logo.className = 'suiteLogo'
     logo.href = './'
     logo.innerHTML =
-      '<img class="swEmblem" src="brand/emblem.webp?v=45" alt=""><img class="swWord" src="brand/wordmark.png?v=45" srcset="brand/wordmark-light-72h.png?v=45 3x" alt="SWORT">'
+      '<img class="swEmblem" src="brand/emblem.webp?v=46" alt=""><img class="swWord" src="brand/wordmark.png?v=46" srcset="brand/wordmark-light-72h.png?v=46 3x" alt="SWORT">'
     nav.append(logo)
     for (const [label, url] of tabs) {
       const a = document.createElement('a')

@@ -40,7 +40,9 @@ Use current Chrome or Edge on Windows. FreeCAD autosaves one document locally an
 
 ## From a schematic to a board
 
-[Open Schematic](https://andrefp-co.github.io/flighttrace/?v=45&desk=schematic#electrical) and select **New board** to place parts and wire pins. The editor supports shared nets across sheets, external DC rails, three diode SPICE models and a coupled thermal estimate. Valid circuits rebuild the PCB and CAD envelope. [Walkthrough, vendor sources and limits](docs/SCHEMATIC.md).
+[Open Board review](https://andrefp-co.github.io/flighttrace/?v=46&desk=assembly#electrical) to inspect minimum gaps, locate pads and traces, assign part numbers and track fitted components. [Read the checks and export guide](docs/BOARD-REVIEW.md).
+
+[Open Schematic](https://andrefp-co.github.io/flighttrace/?v=46&desk=schematic#electrical) and select **New board** to place parts and wire pins. The editor supports shared nets across sheets, external DC rails, three diode SPICE models and a coupled thermal estimate. Valid circuits rebuild the PCB and CAD envelope. [Walkthrough, vendor sources and limits](docs/SCHEMATIC.md).
 
 [Electrical](https://andrefp-co.github.io/flighttrace/#electrical) tracks the accessory supply and up to eight project boards. Mount a board in CAD, assign its mass and compare power demand, wiring loss and battery reserve. [Connect a subsystem](docs/HARDWARE.md#connect-a-subsystem) or [estimate wiring losses, protection trips and backup transfer](docs/HARDWARE.md#board-distribution-study).
 
