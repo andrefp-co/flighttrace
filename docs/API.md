@@ -65,7 +65,7 @@ A voltage divider at DC:
 echo '{"net":"V1 in 0 10\nR1 in out 1k\nR2 out 0 1k","analysis":"dc"}' | node api/cli.cjs circuit -
 ```
 
-A diode operating point. The netlist accepts `D name anode cathode IS=amps N=coefficient`, solved by Newton-Raphson. The result is 0.6928878 V across the diode at 4.307112 mA. A step that does not converge returns an error, not numbers:
+A diode operating point. The netlist accepts `D1 anode cathode IS=amps N=coefficient RS=ohms`, solved by Newton-Raphson. The result is 0.6928878 V across the diode at 4.307112 mA. A step that does not converge returns an error, not numbers:
 
 ```bash
 echo '{"net":"V1 in 0 5\nR1 in a 1k\nD1 a 0 IS=1e-14 N=1","analysis":"dc"}' | node api/cli.cjs circuit -
@@ -162,7 +162,7 @@ echo '{"altitude":35000,"speed":1750}' | node api/cli.cjs atmosphere -
 
 Geometric altitude in metres and true airspeed in m/s give Mach 5.67630 and dynamic pressure 12959.51 Pa for this example. Density is kg/m³ and sound speed is m/s. See [assumptions](STUDIO.md#aircraft-references-and-world).
 
-For circuit analysis, `D1 in out 1e-12` sets the anode, cathode and saturation current in amperes. The exponential model uses ideality 1 at 27 °C with bounded Newton iterations. Reverse breakdown, junction capacitance and series resistance are excluded.
+For circuit analysis, `D1 in out 1e-12` sets the anode, cathode and saturation current in amperes. The exponential model uses ideality 1 at 27 °C with bounded Newton iterations. Optional RS sets series resistance in ohms. Reverse breakdown and junction capacitance are excluded.
 
 ## Hardware and verification
 

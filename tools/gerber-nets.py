@@ -73,8 +73,11 @@ for r in csv.DictReader(open(os.path.join(d, 'bom.csv'))):
     name = 'V1' if r['Ref'] == 'J1' else r['Ref']
     x, y, rot, pitch = float(r['X1_mm']), float(r['Y1_mm']), int(r['Rotation_deg']) // 90, float(r['Pitch_mm'])
     dx, dy = [(1,0),(0,1),(-1,0),(0,-1)][rot]
-    expected[(round(x, 3), round(y, 3))] = nodes[name][0]
-    expected[(round(x + dx * pitch, 3), round(y + dy * pitch, 3))] = nodes[name][1]
+    # X1,Y1 is pad 1 and the rotation points to pad 2. A diode has its cathode, the second netlist node, on pad 1.
+    one, two = nodes[name][::-1] if name[0] == 'D' else nodes[name]
+    if (r['Pin1'], r['Pin2']) != (one, two): problems.append('%s pins in the BOM %s do not match the netlist %s' % (r['Ref'], (r['Pin1'], r['Pin2']), (one, two)))
+    expected[(round(x, 3), round(y, 3))] = one
+    expected[(round(x + dx * pitch, 3), round(y + dy * pitch, 3))] = two
 if len(expected) != len(holes): problems.append('%d pads expected, %d holes drilled' % (len(expected), len(holes)))
 group = {}
 for i, P in enumerate(prims):

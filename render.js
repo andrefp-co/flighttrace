@@ -1,7 +1,8 @@
 'use strict'
 // WebGL2 overlay. Coordinates use metres in model space and kilometres for the cloud deck.
 const Renderer = (() => {
-  let device,
+  let pixels,
+    device,
     failed = false
   const vertex = `#version 300 es
 layout(location=0) in vec3 p;
@@ -83,7 +84,19 @@ void main(){
  if(id==3.||id==10.||id==4.||id==11.){
  float u=y-jet.y-.66*x;
  float seam=panel(x/3.4)*.13+panel(u/1.7)*.075;
- paint*=1.-seam;
+ if(id==3.||id==10.){
+ float lead=.67*x-.37;
+ float chord=x<11.9?14.-.69*x:5.8-.239*(x-11.9);
+ float q=(y-jet.y-lead)/max(1.,chord);
+ if(x<27.&&x>3.){
+ float gap=min(abs(q-.14),abs(q-.74));
+ seam+=.47*(1.-smoothstep(.001,.004+fwidth(q),gap));
+ if(q>.74||q<.14)seam+=.29*panel((x-.6)/2.47);
+ if(q<.105){paint=vec3(.58,.65,.72);gloss=.97;}
+ if(q>.52&&q<.74&&x<21.)seam+=.12*panel((x+.19)/1.67);
+ }
+ }
+ paint*=max(.16,1.-seam);
  if(x>27.)paint=mix(paint,vec3(.06,.12,.18),smoothstep(27.,27.1,x));
  ao*=1.-.34*exp(-abs(x-2.9));
  }
@@ -92,6 +105,8 @@ void main(){
  paint=s<.34?vec3(.58,.62,.68):vec3(.095,.165,.25);
  if(s<.34)gloss=.96;
  paint*=1.-.38*panel((s-.33)/2.06);
+ paint*=1.-.21*panel(atan(z-2.87,x-jet.z)*1.91);
+ if(abs(s-.56)<.04)paint=vec3(.83,.87,.89);
  }
  if(id==7.||id==14.){
  float a=atan(z-2.87,x-jet.z);
@@ -109,8 +124,9 @@ void main(){
  vec3 sky=mix(vec3(.48,.67,.91),vec3(1.,.59,.36),min(1.,dusk));
  vec3 sun=mix(vec3(1.,.965,.89),vec3(1.,.65,.36),min(1.,dusk));
  vec3 env=mix(vec3(.17,.21,.25),sky,smoothstep(-.12,.22,R.y));
+ env+=vec3(.49,.47,.44)*exp(-abs(R.y+.045)*15.);
  float spec=pow(max(0.,dot(R,L)),mix(26.,190.,gloss));
- vec3 color=paint*(vec3(.43,.47,.54)+.18*N.y+sun*ndl*.76)*ao;
+ vec3 color=paint*(vec3(.38,.42,.49)+.17*N.y+sun*ndl*.84)*ao;
  color+=env*(.09+.34*fres)*gloss+sun*spec*gloss*1.3+vec3(.095,.105,.118)*fres;
  color*=mix(vec3(1.),vec3(.16,.25,.41),night);
  color+=shine*vec3(1.,.79,.48)*(.85+.15*sin(y*37.));
@@ -120,10 +136,10 @@ void main(){
 void main(){gl_Position=vec4(vec2((gl_VertexID<<1)&2,gl_VertexID&2)*2.-1.,0.,1.);}`
   const clouds = `#version 300 es
 precision highp float;
-uniform sampler2D rnd;
+uniform highp sampler3D rnd;
 uniform vec4 cam,weather,sky;
 out vec4 frag;
-float field(vec2 p){
+float field(vec3 p){
  return .51*texture(rnd,p).r+.245*texture(rnd,p*2.19).r+.135*texture(rnd,p*5.12).r+.073*texture(rnd,p*12.7).r+.037*texture(rnd,p*33.).r;
 }
 void main(){
@@ -135,16 +151,18 @@ void main(){
  if(d>190.)discard;
  float alpha=0.,lum=0.;
  float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
- for(int j=0;j<20;j++){
- float f=(float(j)+jitter)/20.;
+ for(int j=0;j<48;j++){
+ if(float(j)>=sky.z)break;
+ float f=(float(j)+jitter)/sky.z;
  float z=(.5-f)*min(2.85,abs(delta)*1.8)*sign(delta);
- vec2 p=(weather.xy+dir*((z-delta)/uv.y))/930.;
+ vec3 p=vec3(weather.xy+dir*((z-delta)/uv.y),z*1.8)/430.;
  float bulk=field(p);
- float detail=field(p*4.7+vec2(.003*z,.002*z));
- float density=bulk*.82+detail*.18-weather.w+.07-.31*pow(abs(f-.5)*2.,2.);
+ float detail=field(p*3.93);
+ float density=bulk*.77+detail*.23-weather.w+.066-.28*pow(abs(f-.5)*2.,2.);
  if(density<=0.)continue;
- float shade=clamp(.93-f*.97+2.9*(bulk-field(p+vec2(-.00064,.00046)))+.38*(detail-.5),.04,1.);
- float a=(1.-alpha)*min(.96,density*3.4);
+ vec3 sun=vec3(sin(5.28),cos(5.28),mix(1.4,.35,sky.x));
+ float shade=clamp(.83-f*.68+2.15*(bulk-field(p+sun*.0014))+.52*(detail-.5),.04,1.);
+ float a=(1.-alpha)*min(.96,density*68./sky.z);
  alpha+=a;lum+=a*shade;
  if(alpha>.985)break;
  }
@@ -153,7 +171,7 @@ void main(){
  tint=mix(tint,mix(vec3(.32,.32,.43),vec3(1.,.81,.61),lum/alpha),sky.x);
  tint*=1.-sky.y*.75;
  float haze=smoothstep(24.,165.,d);
- frag=vec4(mix(tint,vec3(.8,.865,.94)*(1.-sky.y*.77),haze*.44),alpha*(1.-haze)*smoothstep(.02,.8,abs(delta)));
+ frag=vec4(mix(tint,vec3(.8,.865,.94)*(1.-sky.y*.77),haze*.74),alpha*(1.-haze)*smoothstep(.02,.8,abs(delta)));
 }`
   function init() {
     const canvas = document.createElement('canvas'),
@@ -183,12 +201,12 @@ void main(){
       logo = gl.createTexture()
     let seed = 52
     const bytes = Uint8Array.from(
-      { length: 65536 },
+      { length: 128 ** 3 },
       () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) >>> 24
     )
-    gl.bindTexture(gl.TEXTURE_2D, noise)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 256, 256, 0, gl.RED, gl.UNSIGNED_BYTE, bytes)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+    gl.bindTexture(gl.TEXTURE_3D, noise)
+    gl.texImage3D(gl.TEXTURE_3D, 0, gl.R8, 128, 128, 128, 0, gl.RED, gl.UNSIGNED_BYTE, bytes)
+    gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
     const text = document.createElement('canvas')
     text.width = 512
     text.height = 96
@@ -229,11 +247,16 @@ void main(){
       last = g
       count = data.length / 8
     }
-    return function (ctx, w, h, g, s, az, el, lighting, cover, zoom, full) {
+    return function (ctx, w, h, g, s, az, el, lighting, cover, zoom, full, ultra) {
       if (gl.isContextLost()) throw Error('Graphics context lost')
-      const ratio = full ? 1 : Math.min(2, window.devicePixelRatio || 1, 1920 / w)
+      const ratio = full
+        ? 1
+        : ultra
+          ? Math.min(2, 3840 / w)
+          : Math.min(2, window.devicePixelRatio || 1, 1920 / w)
       const W = Math.round(w * ratio),
         H = Math.round(h * ratio)
+      pixels = W + ' × ' + H
       if (canvas.width !== W || canvas.height !== H) {
         canvas.width = W
         canvas.height = H
@@ -248,7 +271,7 @@ void main(){
       if (cover) {
         gl.disable(gl.DEPTH_TEST)
         gl.useProgram(deck)
-        gl.bindTexture(gl.TEXTURE_2D, noise)
+        gl.bindTexture(gl.TEXTURE_3D, noise)
         gl.uniform4f(gl.getUniformLocation(deck, 'cam'), W, H, -el * 0.49, angle)
         gl.uniform4f(
           gl.getUniformLocation(deck, 'weather'),
@@ -257,7 +280,13 @@ void main(){
           s.alt / 1000,
           cover
         )
-        gl.uniform4f(gl.getUniformLocation(deck, 'sky'), +dusk, +night, 0, 0)
+        gl.uniform4f(
+          gl.getUniformLocation(deck, 'sky'),
+          +dusk,
+          +night,
+          full ? 48 : ultra ? 32 : 16,
+          0
+        )
         gl.drawArrays(gl.TRIANGLES, 0, 3)
       }
       gl.enable(gl.DEPTH_TEST)
@@ -301,5 +330,5 @@ void main(){
       return false
     }
   }
-  return { draw }
+  return { draw, resolution: () => pixels }
 })()

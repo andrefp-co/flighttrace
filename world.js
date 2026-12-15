@@ -445,7 +445,8 @@
         $('wTiles').textContent = note
         dirty = true
       })
-    const auto = $('wRender').value === 'Auto',
+    const ultra = $('wQuality').value === 'Ultra',
+      auto = $('wRender').value === 'Auto',
       magnification = +$('wZoom').value
     Earth.render(
       ctx,
@@ -456,7 +457,8 @@
       -elev * 0.49,
       $('wLight').value,
       !!target,
-      auto ? 0 : +$('wCloud').value
+      auto ? 0 : +$('wCloud').value,
+      ultra
     )
     const gpu =
       auto &&
@@ -471,10 +473,11 @@
         $('wLight').value,
         +$('wCloud').value,
         magnification,
-        !!target
+        !!target,
+        ultra
       )
     $('wBackend').textContent = gpu
-      ? 'WebGL 2 · shaded mesh and cloud volume'
+      ? 'WebGL 2 · ' + Renderer.resolution() + ' px'
       : 'CPU · compatibility mode'
     if (!gpu) {
       if (auto && +$('wCloud').value)
@@ -487,7 +490,8 @@
           -elev * 0.49,
           $('wLight').value,
           !!target,
-          +$('wCloud').value
+          +$('wCloud').value,
+          ultra
         )
       const extent = Math.max(...geometry.size)
       // Reuse the shaded mesh while only scenery and instruments are changing.

@@ -24,7 +24,7 @@ const Trainer = (() => {
       weight * Math.sin(pitch) +
       p.mass * 0.45 * (target.speed - state.speed)
     // Power available falls with height, so the throttle for a given thrust rises with it.
-    const throttle = clamp((thrust * v) / aero.available(model, state.alt), 0, 1)
+    const throttle = clamp((thrust * v) / aero.available(model, state.alt, v), 0, 1)
     const next = aero.step(
       model,
       {

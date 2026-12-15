@@ -489,7 +489,7 @@ test('the ECAD menu checks ratings and downloads a KiCad netlist and a parts lis
   // The diode comes from the library picker, with its model values and part name.
   await page.click('#partsBar button:has-text("+ D")')
   await page.click('text=1N4148')
-  assert.match(await page.inputValue('#net'), /D1 in out IS=2\.52e-9 N=1\.752 \/\/ part=1N4148/)
+  assert.match(await page.inputValue('#net'), /D1 in out IS=2\.52e-9 N=1\.752 RS=0\.568 \/\/ part=1N4148/)
   const choose = async (label) => {
     await page.click('#ecad')
     await page.click('text=' + label)

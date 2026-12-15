@@ -172,7 +172,13 @@ const Hardware = (() => {
       d.part = plan.parts.find((r) => r.ref === d.name)
       // Pin 1 of a diode is the cathode, as in the KiCad standard diode. Other parts keep
       // the first node on pin 1. Pad positions do not move.
-      d.pin = d.type === 'D' ? [2, 1] : [1, 2]
+      d.pin = E.pinOrder(d.type, 1, 2)
+      d.pins = E.pinOrder(d.type, d.a, d.b)
+      d.label =
+        d.type === 'D' && d.part.status !== 'select'
+          ? d.part.text2
+          : E.eng(d.v, d.unit).replace(' u', ' µ').replace('ohm', 'Ω')
+      d.packageName = d.part.package || 'THT'
     }
     const warnings = plan.issues
       .filter((i) => i.status === 'over' || i.status === 'select')
@@ -303,11 +309,17 @@ const Hardware = (() => {
           d.r * 90 +
           ') (layer "F.SilkS") (effects (font (size 0.8 0.8) (thickness 0.12))))',
         '(fp_text value "' +
-          d.v +
-          ' ' +
-          d.unit +
+          d.label +
           '" (at 0 2) (layer "F.Fab") hide (effects (font (size 1 1) (thickness 0.15))))'
       )
+      if (d.type === 'D')
+        lines.push(
+          '(fp_line (start ' +
+            mm(d.pitch - 3) +
+            ' -1) (end ' +
+            mm(d.pitch - 3) +
+            ' 1) (stroke (width 0.24) (type default)) (layer "F.SilkS"))'
+        )
       for (const [idx, n] of [d.a, d.b].entries())
         lines.push(
           '(pad "' +
@@ -374,7 +386,7 @@ const Hardware = (() => {
       '',
     ].join('\n')
     const cell = (v) => (/[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v)
-    // Pin1 and Pin2 follow the pad numbers on the board. X1 and Y1 locate the first node's pad.
+    // Pin1 and Pin2 follow the pad numbers on the board. X1,Y1 locate pin 1. Rotation points from pin 1 to pin 2.
     const bom = [
       'Ref,Value,Unit,Pitch_mm,Pin1,Pin2,X1_mm,Y1_mm,Rotation_deg,Description,Package,Tolerance,Rating,Peak_V,Peak_A,Average_W,Status,Notes',
       ...devices.map((d) =>
@@ -384,11 +396,10 @@ const Hardware = (() => {
           d.type === 'D' && d.part.status !== 'select' ? d.part.text2 : d.v,
           d.type === 'D' && d.part.status !== 'select' ? '' : d.unit,
           (d.pitch * grid).toFixed(2),
-          d.pin[0] === 1 ? d.a : d.b,
-          d.pin[0] === 1 ? d.b : d.a,
-          (d.x * grid).toFixed(3),
-          (d.y * grid).toFixed(3),
-          90 * d.r,
+          ...d.pins,
+          (d.pads[d.pin.indexOf(1)][0] * grid).toFixed(3),
+          (d.pads[d.pin.indexOf(1)][1] * grid).toFixed(3),
+          90 * ((d.r + (d.type === 'D' ? 2 : 0)) % 4),
           d.part.text,
           d.part.package,
           d.part.tolerance,
@@ -421,6 +432,25 @@ const Hardware = (() => {
           ...tracks.filter((t) => t.layer === 'B.Cu').flatMap((t) => line(t.path)),
         ]
       ),
+      ...(devices.some((d) => d.type === 'D')
+        ? {
+            'board-F_SilkS.gbr': layer(
+              [0.24],
+              devices
+                .filter((d) => d.type === 'D')
+                .flatMap((d) => {
+                  const u = d.dx / d.pitch,
+                    v = d.dy / d.pitch
+                  return line(
+                    [-1, 1].map((side) => [
+                      d.x + d.dx - 3 * u - (side * v) / grid,
+                      d.y + d.dy - 3 * v + (side * u) / grid,
+                    ])
+                  )
+                })
+            ),
+          }
+        : {}),
       'board-F_Mask.gbr': layer([1.94], flashes),
       'board-B_Mask.gbr': layer([1.94], flashes),
       'board-Edge_Cuts.gbr': layer(
@@ -439,7 +469,7 @@ const Hardware = (() => {
       'pulse.cir': deck,
       'project.json': JSON.stringify(p, null, 2),
       'README.txt':
-        'Prototype only. Verify all layers, component envelopes, polarity, power, clearances and drill fits independently. Board 50.8 x 38.1 mm, 1.6 mm substrate. All holes plated. J1 is an external buffered input, not a power supply. Diode pin 1 is the cathode, as in the KiCad standard diode, and the netlist line names the anode first. No silkscreen, so mark polarity yourself. BOM parts are generic classes with usual ratings, checked against one simulated pulse only. They are not purchasing codes.' +
+        'Prototype only. Verify all layers, component envelopes, polarity, power, clearances and drill fits independently. Board 50.8 x 38.1 mm, 1.6 mm substrate. All holes plated. J1 is an external buffered input, not a power supply. Diode pin 1 is the cathode, as in the KiCad standard diode, and the netlist line names the anode first. Silk marks diode cathodes only. Recheck polarity on older projects. BOM parts are generic classes with usual ratings, checked against one simulated pulse only. They are not purchasing codes.' +
         (warnings.length
           ? ' Rating warnings: ' + warnings.join(' ')
           : ' No rating warnings for this pulse.'),
@@ -517,7 +547,7 @@ const Hardware = (() => {
       part('PCB • 50.8 × 38.1', 'Block', 50.8, 38.1, 1.6, 40, 30, 0),
       ...board.devices.map((d) =>
         part(
-          d.ref + ' • ' + d.v + ' ' + d.unit,
+          d.ref + ' • ' + d.label,
           'Block',
           d.pitch * grid - (d.type === 'V' ? -2.54 : 1.8),
           2.5,

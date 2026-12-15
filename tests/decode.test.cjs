@@ -416,3 +416,13 @@ test('live capture rejects cells that are not decimal numbers', () => {
   assert.equal(input.skipped, 1)
 })
 module.exports = fixtures
+
+test('DataFlash skips damaged bytes and rejects a false sync inside them', () => {
+  const row = (k) => dfRec(65, BAT[2], [1000000 * (k + 1), 0, 16 - k, 16, k, 0, 0, 0, 0, 0, 1, 1])
+  const garbage = Buffer.concat([Buffer.from([53, 163, 149, 65]), Buffer.alloc(75, 41)])
+  const log = Flight.binary(
+    buffer(Buffer.concat([dfFmt(...BAT), row(0), row(1), garbage, row(3), row(4)]))
+  )
+  assert.deepEqual(values(log.signals['Battery · V']), [16, 15, 13, 12])
+  assert.match(log.notes.join(' '), /skipping 79 bytes/)
+})

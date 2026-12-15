@@ -82,6 +82,12 @@ test('independent script rebuilds the same nets from copper and drill files', (t
     assert.deepEqual(r.board_mm, [50.8, 38.1])
     assert.ok(r.min_clearance_mm >= 0.3)
   }
+  // A diode puts its cathode on pad 1, so the copper must still match the netlist with the pads swapped.
+  const clamp = check(
+    H.files({ ...H.initial, net: 'V1 in 0 5\nR1 in out 1k\nD1 out 0 // part=1N4148', layout: {} })
+  )
+  assert.deepEqual(clamp.problems, [])
+  assert.equal(clamp.pads, 6)
   // The checker must notice a cut trace and a bridge, or a clean result would mean nothing.
   const files = H.files(H.initial),
     lines = files['board-F_Cu.gbr'].split('\n'),

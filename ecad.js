@@ -107,12 +107,13 @@ const Ecad = (() => {
     ],
   }
   // Diode types with their standard ratings. IS and N are commonly published SPICE values
-  // for the type, not a manufacturer guarantee. Series resistance is not simulated.
+  // for the type, not a manufacturer guarantee. RS is an example parameter, not a fitted manufacturer model.
   const diodes = {
     '1N4148': {
       text: 'Small signal switching diode',
       is: 2.52e-9,
       n: 1.752,
+      rs: 0.568,
       vrrm: 100,
       amps: 0.15,
       pkg: 'DO-35',
@@ -122,6 +123,7 @@ const Ecad = (() => {
       text: 'General purpose rectifier',
       is: 7.02767e-9,
       n: 1.80803,
+      rs: 0.034,
       vrrm: 1000,
       amps: 1,
       pkg: 'DO-41',
@@ -132,6 +134,7 @@ const Ecad = (() => {
       text: 'Schottky rectifier',
       is: 3.17e-5,
       n: 1.373,
+      rs: 0.051,
       vrrm: 40,
       amps: 1,
       pkg: 'DO-41',
@@ -446,6 +449,7 @@ const Ecad = (() => {
   }
   // cfg: { net }. result: an optional Circuit.run result for the same netlist.
   // mount 'tht' picks from the through-hole classes the hardware editor's board uses.
+  const pinOrder = (type, a, b) => (type === 'D' ? [b, a] : [a, b])
   function plan(cfg, result, { mount = 'smd' } = {}) {
     const { parts, nodes } = Solver.parse(cfg.net),
       note = notes(cfg.net),
@@ -455,7 +459,7 @@ const Ecad = (() => {
       const s = load[p.name],
         row = choose(p, note[p.name] || {}, s, mount)
       // KiCad pin 1 of a diode is the cathode. Every other part puts the first node on pin 1.
-      row.pins = p.type === 'D' ? [net(p.b), net(p.a)] : [net(p.a), net(p.b)]
+      row.pins = pinOrder(p.type, net(p.a), net(p.b))
       row.nodes = [net(p.a), net(p.b)]
       row.stress = s
         ? {
@@ -631,7 +635,10 @@ const Ecad = (() => {
   }
   // Ready-made netlist lines for the diode types, with the annotation that selects the part.
   const lines = Object.fromEntries(
-    Object.entries(diodes).map(([k, d]) => [k, 'IS=' + d.is + ' N=' + d.n + ' // part=' + k])
+    Object.entries(diodes).map(([k, d]) => [
+      k,
+      'IS=' + d.is + ' N=' + d.n + ' RS=' + d.rs + ' // part=' + k,
+    ])
   )
   return {
     plan,
@@ -640,6 +647,8 @@ const Ecad = (() => {
     stress,
     preferred,
     tolerance,
+    eng,
+    pinOrder,
     library: { resistors, capacitors, leaded, diodes, lines },
   }
 })()

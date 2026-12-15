@@ -74,18 +74,41 @@ const Aero = (() => {
     }
   }
   const density = (h) => 1.225 * (1 - 2.25577e-5 * h) ** 4.25588
-  // Propulsive power in watts at full throttle: rated shaft power in kW, 80 percent propeller
+  // Propulsive power in watts at full throttle: rated shaft power in kW, speed-dependent propeller
   // efficiency, and the Gagg and Farrar lapse for a normally aspirated piston engine,
   // (sigma - 0.117) / 0.883 with sigma the density ratio. Rated power applies at sea level.
-  const available = (p, h) =>
-    800 * p.power * Math.max(0, ((p.densityAt ?? density)(h) / 1.225 - 0.117) / 0.883)
+  // Generic advance-speed envelope. Linear low-speed segment gives finite static thrust.
+  function propEfficiency(v) {
+    const curve = [
+      [0, 0],
+      [20, 0.48],
+      [35, 0.69],
+      [48, 0.79],
+      [56, 0.8],
+      [65, 0.79],
+      [95, 0.62],
+      [140, 0.3],
+    ]
+    for (let i = 1; i < curve.length; i++) {
+      const [x, y] = curve[i - 1],
+        [x1, y1] = curve[i]
+      if (v <= x1) return y + ((y1 - y) * (Math.max(v, 0) - x)) / (x1 - x)
+    }
+    return 0.3
+  }
+  const available = (p, h, v = 56) =>
+    1000 *
+    propEfficiency(v) *
+    p.power *
+    Math.max(0, ((p.densityAt ?? density)(h) / 1.225 - 0.117) / 0.883)
   function trim(p, h = p.height, v = p.speed, bank = 0) {
     const { area, k, slope } = design(p),
       rho = density(h),
       q = 0.5 * rho * v * v
     const cl = (p.mass * g) / (q * area * Math.cos(bank * rad))
     const alpha = (cl - 0.2) / slope / rad
-    const throttle = (q * area * ((p.geometry?.cd0 ?? p.cd0) + k * cl * cl) * v) / available(p, h)
+    const throttle =
+      (q * area * ((p.geometry?.cd0 ?? p.cd0) + k * cl * cl) * v) / available(p, h, v)
     const stall = Math.sqrt(
       (2 * p.mass * g) / (rho * area * (p.geometry?.max ?? p.clmax) * Math.cos(bank * rad))
     )
@@ -123,7 +146,7 @@ const Aero = (() => {
     const cd = (p.geometry?.cd0 ?? p.cd0) + k * cl * cl + 0.4 * excess
     const lift = q * area * cl,
       drag = q * area * cd,
-      thrust = (available(p, s.h) * s.throttle) / Math.max(15, s.v)
+      thrust = (available(p, s.h, Math.max(1, s.v)) * s.throttle) / Math.max(1, s.v)
     return {
       rho,
       q,
@@ -201,13 +224,13 @@ const Aero = (() => {
     for (let v = 15; v <= 110; v++) {
       const t = trim(p, p.height, v)
       if (v < t.stall) continue
-      const drag = (t.throttle * available(p, p.height)) / v
+      const drag = (t.throttle * available(p, p.height, v)) / v
       rows.push({
         v,
         drag,
         ld: (p.mass * g) / drag,
         kw: (drag * v) / 1000,
-        roc: (available(p, p.height) - drag * v) / (p.mass * g),
+        roc: (available(p, p.height, v) - drag * v) / (p.mass * g),
         alpha: t.alpha,
         area: d.area,
       })
@@ -221,6 +244,7 @@ const Aero = (() => {
     design,
     density,
     available,
+    propEfficiency,
     trim,
     start,
     loads,
