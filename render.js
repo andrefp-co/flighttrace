@@ -77,7 +77,7 @@ void main(){
  }
  vec2 uv=vec2((y-10.9)/8.,(z-6.18)/1.42);
  if(local.x>0.)uv.x=1.-uv.x;
- if(all(greaterThan(uv,vec2(0)))&&all(lessThan(uv,vec2(1))))paint=mix(paint,vec3(.045,.07,.11),texture(mark,uv).a);
+ if(all(greaterThan(uv,vec2(0)))&&all(lessThan(uv,vec2(1))))paint=mix(paint,vec3(.045,.07,.11),texture(mark,vec2(uv.x*359./1024.,1.-(1.-uv.y)*72./512.)).a);
  ao*=1.-.38*exp(-abs(z-4.)*1.4)*smoothstep(0.,1.,y-jet.y)*smoothstep(0.,2.,jet.y+15.-y);
  }
  if(id==1.||id==2.||id==9.){paint=vec3(.018,.052,.09);gloss=.92;shine=.07+.7*night;}
@@ -115,8 +115,13 @@ void main(){
  if(id==16.){
  float s=y-jet.x+.62*z;
  paint=vec3(.04,.085,.145);
- if(abs(s-3.5)<.38||abs(s-4.53)<.16)paint=vec3(.78,.88,.93);
- if(abs(s-5.)<.09)paint=vec3(.38,.68,.81);
+ if(abs(s-6.35)<.28)paint=vec3(.78,.88,.93);
+ if(abs(s-7.)<.09)paint=vec3(.38,.68,.81);
+ vec2 badgeUV=vec2((y-jet.x+6.26)/3.42,(z-9.24)/3.93);
+ if(all(greaterThan(badgeUV,vec2(0.)))&&all(lessThan(badgeUV,vec2(1.)))){
+ vec4 badge=texture(mark,vec2((540.+badgeUV.x*444.)/1024.,1.-(1.-badgeUV.y)*510./512.));
+ paint=mix(paint,badge.rgb,badge.a);
+ }
  }
  }else if(tone<0.){paint=vec3(.03,.07,.13);gloss=.95;}
  float fres=pow(1.-max(0.,-dot(N,V)),4.);
@@ -208,11 +213,14 @@ void main(){
     gl.texImage3D(gl.TEXTURE_3D, 0, gl.R8, 128, 128, 128, 0, gl.RED, gl.UNSIGNED_BYTE, bytes)
     gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
     const text = document.createElement('canvas')
-    text.width = 512
-    text.height = 96
+    // Pack the original wordmark and tail insignia into a single local decal atlas.
+    text.width = 1024
+    text.height = 512
     const ctx = text.getContext('2d')
-    ctx.font = 'italic 900 102px Arial'
-    ctx.fillText('S W O R T', 2, 85, 500)
+    const word = document.getElementById('swPrint'),
+      badge = document.getElementById('swEmblem')
+    if (word.naturalWidth) ctx.drawImage(word, 0, 0, 359, 72)
+    if (badge.naturalWidth) ctx.drawImage(badge, 540, 0, 444, 510)
     gl.bindTexture(gl.TEXTURE_2D, logo)
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, text)

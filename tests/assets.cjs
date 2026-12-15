@@ -6,7 +6,7 @@ for (const page of ['index.html', 'analyzer.html', 'research.html']) {
   const ids = Array.from(src.matchAll(/\bid="([^"]+)"/g), (m) => m[1])
   assert.equal(new Set(ids).size, ids.length, 'Duplicate ID in ' + page)
   for (const [, file, stamp] of src.matchAll(
-    /(?:src|href)="([^":?]+\.(?:css|js|svg|jpg|webp))(\?v=\d+)?"/g
+    /(?:src|href)="([^":?]+\.(?:css|js|svg|jpg|webp|png))(\?v=\d+)?"/g
   )) {
     assert(fs.existsSync(file), file)
     assert(stamp, 'Missing cache stamp for ' + file)

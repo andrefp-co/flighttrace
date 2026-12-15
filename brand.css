@@ -1,0 +1,78 @@
+@font-face {
+  font-family: 'Bebas Neue';
+  src: url('brand/bebasneue-BebasNeue-Regular.ttf?v=32') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'DM Mono';
+  src: url('brand/dmmono-DMMono-Regular.ttf?v=32') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+header a.logo,
+header nav.suite a.suiteLogo {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+}
+img.swEmblem {
+  display: block;
+  height: 32px;
+  width: 28px;
+  object-fit: contain;
+}
+img.swWord {
+  display: inline-block;
+  height: 14px;
+  width: 70px;
+  object-fit: contain;
+  vertical-align: middle;
+}
+header .product {
+  font:
+    400 22px/1 'Bebas Neue',
+    sans-serif;
+  letter-spacing: 0.04em;
+}
+#pcb h3,
+#powerDesk .rail h1,
+#powerDesk .work h1 {
+  font:
+    400 18px/1.15 'Bebas Neue',
+    sans-serif;
+  letter-spacing: 0.055em;
+}
+#pcb #pcInspect,
+#pcb #pcParts button,
+#pcb #pcReadout,
+#pcb #pcInfo,
+#pcb #pcNet,
+#worldRead,
+#coords,
+#worldReadout,
+#pcState {
+  font-family: 'DM Mono', monospace;
+  font-weight: 400;
+}
+#pcb .pcTop b img,
+.worldTop strong img,
+small img.swWord {
+  width: 60px;
+  height: 12px;
+}
+@media (max-width: 760px) {
+  header a.logo,
+  header nav.suite a.suiteLogo {
+    gap: 4px;
+  }
+  img.swWord {
+    width: 55px;
+    height: 11px;
+  }
+  img.swEmblem {
+    height: 26px;
+    width: 23px;
+  }
+}

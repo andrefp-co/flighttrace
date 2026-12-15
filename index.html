@@ -12,22 +12,34 @@
       content="default-src 'self'; connect-src https://api.weather.gov https://gibs.earthdata.nasa.gov; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
     />
     <title>SWORT FlightTrace | Engineering studio</title>
-    <link rel="icon" href="favicon.svg?v=31" />
-    <link rel="stylesheet" href="studio.css?v=31" />
-    <link rel="stylesheet" href="designer.css?v=31" />
-    <link rel="stylesheet" href="bench.css?v=31" />
-    <link rel="stylesheet" href="suite.css?v=31" />
-    <link rel="stylesheet" href="shell.css?v=31" />
-    <link rel="stylesheet" href="review.css?v=31" />
-    <link rel="stylesheet" href="systems.css?v=31" />
-    <link rel="stylesheet" href="world.css?v=31" />
-    <link rel="stylesheet" href="pcb.css?v=31" />
-    <link rel="stylesheet" href="studio27.css?v=31" />
+    <link rel="icon" href="brand/favicon-32x32.png?v=32" />
+    <link rel="stylesheet" href="studio.css?v=32" />
+    <link rel="stylesheet" href="designer.css?v=32" />
+    <link rel="stylesheet" href="bench.css?v=32" />
+    <link rel="stylesheet" href="suite.css?v=32" />
+    <link rel="stylesheet" href="shell.css?v=32" />
+    <link rel="stylesheet" href="review.css?v=32" />
+    <link rel="stylesheet" href="systems.css?v=32" />
+    <link rel="stylesheet" href="world.css?v=32" />
+    <link rel="stylesheet" href="pcb.css?v=32" />
+    <link rel="stylesheet" href="studio27.css?v=32" />
+    <link rel="stylesheet" href="brand.css?v=32" />
   </head>
   <body>
+    <img hidden id="swPaper" alt="" src="brand/emblem-paper.png?v=32" /><img
+      hidden
+      id="swPrint"
+      alt=""
+      src="brand/wordmark-light-72h.png?v=32"
+    />
     <output id="chartTip" hidden></output>
     <header>
-      <a class="logo" href="./"><img src="favicon.svg?v=31" width="33" alt="" />SWORT</a
+      <a class="logo" href="./"
+        ><img id="swEmblem" class="swEmblem" src="brand/emblem.webp?v=32" alt="" /><img
+          class="swWord"
+          src="brand/wordmark.png?v=32"
+          srcset="brand/wordmark-light-72h.png?v=32 3x"
+          alt="SWORT" /></a
       ><span class="product">FlightTrace</span>
       <nav class="suite">
         <button id="modelTab">CAD</button><button id="worldOpen">World</button
@@ -521,21 +533,21 @@ speed_kmh = v * 3.6</pre
       </p>
       <div id="formats"></div>
     </dialog>
-    <script src="engine.js?v=31"></script>
-    <script src="data/fixture.js?v=31"></script>
-    <script src="compute.js?v=31"></script>
-    <script src="dynamics.js?v=31"></script>
-    <script src="airframe.js?v=31"></script>
-    <script src="assembly.js?v=31"></script>
-    <script src="data/overview.js?v=31"></script>
-    <script src="earth.js?v=31"></script>
-    <script src="scenery.js?v=31"></script>
-    <script src="charts.js?v=31"></script>
-    <script src="studio.js?v=31"></script>
-    <script src="study.js?v=31"></script>
-    <script src="workbench.js?v=31"></script>
-    <script src="bundle.js?v=31"></script>
-    <script src="components.js?v=31"></script>
+    <script src="engine.js?v=32"></script>
+    <script src="data/fixture.js?v=32"></script>
+    <script src="compute.js?v=32"></script>
+    <script src="dynamics.js?v=32"></script>
+    <script src="airframe.js?v=32"></script>
+    <script src="assembly.js?v=32"></script>
+    <script src="data/overview.js?v=32"></script>
+    <script src="earth.js?v=32"></script>
+    <script src="scenery.js?v=32"></script>
+    <script src="charts.js?v=32"></script>
+    <script src="studio.js?v=32"></script>
+    <script src="study.js?v=32"></script>
+    <script src="workbench.js?v=32"></script>
+    <script src="bundle.js?v=32"></script>
+    <script src="components.js?v=32"></script>
     <dialog id="features">
       <div class="pcLine"><strong>Part features</strong><button id="ftClose">Close</button></div>
       <label
@@ -554,7 +566,7 @@ speed_kmh = v * 3.6</pre
       <p id="ftNote"></p>
       <button class="white" id="ftMake">Apply feature</button>
     </dialog>
-    <script src="designer.js?v=31"></script>
+    <script src="designer.js?v=32"></script>
     <dialog id="copilot">
       <form method="dialog"><button style="float: right">Close</button></form>
       <h2>Project assistant</h2>
@@ -571,18 +583,25 @@ speed_kmh = v * 3.6</pre
         /><button class="white">Ask</button>
       </form>
     </dialog>
-    <script src="circuit.js?v=31"></script>
-    <script src="ecad.js?v=31"></script>
-    <script src="instruments.js?v=31"></script>
-    <script src="assistant.js?v=31"></script>
-    <script src="navigation.js?v=31"></script>
-    <script src="commands.js?v=31"></script>
-    <script src="editor.js?v=31"></script>
-    <script src="shell.js?v=31"></script>
-    <script src="frame.js?v=31"></script>
+    <script src="circuit.js?v=32"></script>
+    <script src="ecad.js?v=32"></script>
+    <script src="instruments.js?v=32"></script>
+    <script src="assistant.js?v=32"></script>
+    <script src="navigation.js?v=32"></script>
+    <script src="commands.js?v=32"></script>
+    <script src="editor.js?v=32"></script>
+    <script src="shell.js?v=32"></script>
+    <script src="frame.js?v=32"></script>
     <dialog id="reviewWindow" aria-labelledby="reviewTitle">
       <div class="revRow">
-        <small>SWORT &nbsp; / &nbsp; BENCH &nbsp; / &nbsp; SIMULATION</small
+        <small
+          ><img
+            class="swWord"
+            src="brand/wordmark.png?v=32"
+            srcset="brand/wordmark-light-72h.png?v=32 3x"
+            alt="SWORT"
+          />
+          &nbsp; / &nbsp; BENCH &nbsp; / &nbsp; SIMULATION</small
         ><button id="revClose">Close</button>
       </div>
       <h2 id="reviewTitle">Compare a design change</h2>
@@ -661,8 +680,8 @@ speed_kmh = v * 3.6</pre
         >
       </div>
     </dialog>
-    <script src="review.js?v=31"></script>
-    <script src="review-ui.js?v=31"></script>
+    <script src="review.js?v=32"></script>
+    <script src="review-ui.js?v=32"></script>
 
     <dialog class="labModal" id="projectHub">
       <div class="sysbar">
@@ -713,11 +732,18 @@ speed_kmh = v * 3.6</pre
       </div>
       <p id="wireMessage" role="status"></p>
     </dialog>
-    <script src="diagnostics.js?v=31"></script>
-    <script src="systems.js?v=31"></script>
+    <script src="diagnostics.js?v=32"></script>
+    <script src="systems.js?v=32"></script>
     <dialog id="worldLab" aria-label="World exploration">
       <div class="worldTop">
-        <strong>SWORT <span> / WORLD</span></strong
+        <strong
+          ><img
+            class="swWord"
+            src="brand/wordmark.png?v=32"
+            srcset="brand/wordmark-light-72h.png?v=32 3x"
+            alt="SWORT"
+          />
+          <span> / WORLD</span></strong
         ><button id="worldPause">Fly</button><button id="worldReset">Restart</button
         ><select id="wCamera" aria-label="Camera">
           <option>Chase</option>
@@ -892,14 +918,22 @@ speed_kmh = v * 3.6</pre
         supports Undo.
       </p>
     </dialog>
-    <script src="fleet.js?v=31"></script>
-    <script src="atmosphere.js?v=31"></script>
-    <script src="render.js?v=31"></script>
-    <script src="trainer.js?v=31"></script>
-    <script src="world.js?v=31"></script>
+    <script src="fleet.js?v=32"></script>
+    <script src="atmosphere.js?v=32"></script>
+    <script src="render.js?v=32"></script>
+    <script src="trainer.js?v=32"></script>
+    <script src="world.js?v=32"></script>
     <dialog id="pcb" aria-label="Hardware editor">
       <div class="pcTop">
-        <b>SWORT <span>/ Hardware</span></b>
+        <b
+          ><img
+            class="swWord"
+            src="brand/wordmark.png?v=32"
+            srcset="brand/wordmark-light-72h.png?v=32 3x"
+            alt="SWORT"
+          />
+          <span>/ Hardware</span></b
+        >
         <div id="pcTabs">
           <button>Schematic</button><button>PCB layout</button><button>3D board</button
           ><button>Firmware</button><button>BOM</button>
@@ -1060,9 +1094,9 @@ speed_kmh = v * 3.6</pre
         </aside>
       </div>
     </dialog>
-    <script src="hardware.js?v=31"></script>
-    <script src="scope.js?v=31"></script>
-    <script src="pcb.js?v=31"></script>
+    <script src="hardware.js?v=32"></script>
+    <script src="scope.js?v=32"></script>
+    <script src="pcb.js?v=32"></script>
     <dialog id="studyPanel">
       <div class="pcLine"><b>Verification studies</b><button id="sClose">Close</button></div>
       <label
@@ -1078,9 +1112,9 @@ speed_kmh = v * 3.6</pre
       <pre id="sResults"></pre>
       <button id="sFoam">OpenFOAM case ZIP ↓</button><button id="sCsv">Profile CSV ↓</button>
     </dialog>
-    <script src="foam.js?v=31"></script>
-    <script src="studies.js?v=31"></script>
-    <script src="study-panel.js?v=31"></script>
-    <script src="session.js?v=31"></script>
+    <script src="foam.js?v=32"></script>
+    <script src="studies.js?v=32"></script>
+    <script src="study-panel.js?v=32"></script>
+    <script src="session.js?v=32"></script>
   </body>
 </html>

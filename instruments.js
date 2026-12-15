@@ -416,7 +416,9 @@ $('uhd').onclick = () => {
       c.fillRect(0, 0, 1280, 720)
       c.fillStyle = 'white'
       c.font = '18px monospace'
-      c.fillText('SWORT   /   ' + key + '    ·    ' + data.length + ' samples', 46, 48)
+      const mark = $('swPrint')
+      if (mark.naturalWidth) c.drawImage(mark, 46, 31, 100, 20)
+      c.fillText('/   ' + key + '    ·    ' + data.length + ' samples', 164, 48)
       c.translate(16, 75)
       graph(c, 1248, 620, [data], 't', key, 0, data.at(-1).t || 1, null)
       if (data.length === 1) c.fillText(String(data[0][key]), 200, 300)

@@ -503,11 +503,16 @@
     c.strokeRect(3, 3, W - 6, sheetHeight - 6)
     c.fillStyle = '#455b70'
     c.textAlign = 'left'
-    c.fillText(
-      'SWORT    /    ' + (ladder ? 'TRANSIENT ANALYSIS' : 'NAMED NETS') + '    /    01',
-      18,
-      24
-    )
+    const badge = $('swPaper'),
+      word = $('swPrint')
+    if (badge.naturalWidth) c.drawImage(badge, 16, 10, 24, 28)
+    if (word.naturalWidth) {
+      c.save()
+      c.filter = 'brightness(0)'
+      c.drawImage(word, 47, 18, 60, 12)
+      c.restore()
+    }
+    c.fillText('/    ' + (ladder ? 'TRANSIENT ANALYSIS' : 'NAMED NETS') + '    /    01', 116, 24)
     c.textAlign = 'right'
     c.fillText(
       (1000 * row.t).toFixed(3) + ' ms     ' + devices.length + ' PARTS',
