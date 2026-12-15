@@ -38,6 +38,15 @@
       }
     }
   }
+  // Exports always describe the last rebuilt board. A stale draft or a board with errors
+  // must not leave through any path, including a handler called while its button is disabled.
+  function current(f, routed = true) {
+    return guard(() => {
+      if (dirty) throw Error('Rebuild before exporting. The draft differs from the last build.')
+      if (routed && b.errors.length) throw Error('Fix before exporting: ' + b.errors.join(' · '))
+      return f()
+    })
+  }
   function estimate() {
     try {
       $('pcZ').textContent =
@@ -212,14 +221,14 @@
   $('pcRun').onclick = guard(() => load(read()))
   $('pcLoad').onclick = guard(() => load({ ...H.initial, net: demos[$('pcDemo').selectedIndex] }))
   $('pcRead').onclick = guard(() => load({ ...H.initial, net: Lab.save().net }))
-  $('pcSend').onclick = guard(() => {
+  $('pcSend').onclick = current(() => {
     if (!confirm('Replace the Bench circuit and controller with this pulse test?')) return
     Lab.validate(b.cfg)
     dlg.close()
     $('labTab').click()
     Lab.restore(b.cfg)
     $('solve').click()
-  })
+  }, false)
   $('pcImport').onclick = () => $('pcFile').click()
   $('pcFile').onchange = guard(async () => {
     const f = $('pcFile').files[0]
@@ -227,10 +236,10 @@
     if (!f || f.size > 32768) throw Error('Use a board JSON under 32 KB')
     load(JSON.parse(await f.text()))
   })
-  $('pcSave').onclick = () => downloadText('board.json', JSON.stringify(p, null, 2))
-  $('pcIno').onclick = () => downloadText('drive.ino', b.sketch)
-  $('pcBom').onclick = guard(() => downloadText('bom.csv', H.files(p)['bom.csv']))
-  $('pcKi').onclick = guard(() => downloadText('board.kicad_pcb', H.files(p)['board.kicad_pcb']))
+  $('pcSave').onclick = current(() => downloadText('board.json', JSON.stringify(p, null, 2)), false)
+  $('pcIno').onclick = current(() => downloadText('drive.ino', b.sketch), false)
+  $('pcBom').onclick = current(() => downloadText('bom.csv', H.files(p)['bom.csv']))
+  $('pcKi').onclick = current(() => downloadText('board.kicad_pcb', H.files(p)['board.kicad_pcb']))
   $('pcLayer').onchange = guard(() => {
     if (dirty) {
       $('pcLayer').value = p.returnLayer
@@ -239,14 +248,14 @@
     load({ ...p, returnLayer: $('pcLayer').value })
   })
   $('pcView').onchange = () => (lastShape = '')
-  $('pcPack').onclick = guard(() => {
+  $('pcPack').onclick = current(() => {
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([H.zip(H.files(p))], { type: 'application/zip' }))
     a.download = 'FlightTrace-board.zip'
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 15000)
   })
-  $('pcCad').onclick = guard(() => {
+  $('pcCad').onclick = current(() => {
     const list = Assembly.check(H.models(b))
     if (!confirm('Replace the CAD assembly with the board envelopes? CAD Undo restores it.')) return
     dlg.close()

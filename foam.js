@@ -22,7 +22,15 @@ function channelCase({ gap = 0.004, rho = 1000, mu = 0.001, gradient = 50, n = 1
       body +
       '\n'
   }
-  const dt = Math.min((gap * gap) / nu / 200, (L / 16 / ((gradient * gap * gap) / (8 * mu))) * 0.4)
+  // Three limits: resolve the start-up transient, hold the Courant number at 0.4, and keep the
+  // viscous number nu dt / dy^2 at or below one. Without the last one the 64 cell case stops
+  // with a floating point exception at step 14 in OpenFOAM v1912.
+  const dy = gap / n
+  const dt = Math.min(
+    (gap * gap) / nu / 200,
+    (L / 16 / ((gradient * gap * gap) / (8 * mu))) * 0.4,
+    (dy * dy) / nu
+  )
   const steps = Math.ceil((1.5 * gap * gap) / nu / dt)
   if (steps > 100000) throw Error('Too many time steps for this verification case')
   put(

@@ -523,6 +523,44 @@ test('the ECAD menu checks ratings and downloads a KiCad netlist and a parts lis
   assert.deepEqual(page.problems, [])
   await page.context().close()
 })
+test('a stale or failed hardware draft cannot be exported by any handler', async () => {
+  const page = await visit('index.html#pcb')
+  await page.waitForFunction(() => /Basic checks passed/.test($('pcState').textContent))
+  const ids = ['pcKi', 'pcPack', 'pcBom', 'pcIno', 'pcSave', 'pcCad', 'pcSend']
+  const escapes = async () => {
+    const got = [],
+      note = (d) => got.push(d.suggestedFilename())
+    page.on('download', note)
+    // Call the handlers directly, as a script or a stray shortcut could, not through the buttons.
+    await page.evaluate((ids) => ids.forEach((i) => $(i).onclick()), ids)
+    await page.waitForTimeout(600)
+    page.off('download', note)
+    return got
+  }
+  const disabled = () => page.evaluate((ids) => ids.filter((i) => $(i).disabled), ids)
+  await page.fill('#pcNet', 'V1 in 0 5\nR1 in out 2k\nC1 out 0 1u\nR2 out 0 10k')
+  assert.deepEqual(await disabled(), ids)
+  assert.deepEqual(await escapes(), [])
+  assert.match(await page.textContent('#pcState'), /Rebuild before exporting/)
+  await page.fill('#pcNet', 'V1 in 0 5\nR1 in out 1k\nR2 out out 1k')
+  await page.click('#pcRun')
+  assert.match(await page.textContent('#pcState'), /Use two distinct nodes/)
+  assert.deepEqual(await escapes(), [])
+  // A dead short across the input is rebuilt, reported, and its artwork stays locked.
+  await page.fill('#pcNet', 'V1 in 0 5\nR1 in 0 1')
+  await page.click('#pcRun')
+  assert.match(await page.textContent('#pcState'), /above the 3 A header rating/)
+  assert.deepEqual(
+    (await escapes()).sort(),
+    ['board.json', 'drive.ino'],
+    'only the project file and the sketch may leave'
+  )
+  await page.fill('#pcNet', 'V1 in 0 5\nR1 in out 1k\nC1 out 0 1u\nR2 out 0 10k')
+  await page.click('#pcRun')
+  assert.deepEqual(await disabled(), [])
+  assert.deepEqual(page.problems, [])
+  await page.context().close()
+})
 test('a project from an older schema opens with defaults for the missing parts', async () => {
   const page = await visit('index.html')
   const current = JSON.parse(await project(page))

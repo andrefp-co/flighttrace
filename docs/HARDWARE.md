@@ -2,7 +2,7 @@
 
 [Open PCB](https://andrefp-co.github.io/flighttrace/#pcb) and load the RC pulse. The schematic, placement, 3D preview, waveform, firmware and fabrication package share one netlist. Changes stay local until you explicitly share a revision. The board has its own single autosave slot. Save JSON before replacing it. Only rebuilt drafts persist.
 
-1. Choose **Wire pins**. Pick a source terminal, then a destination terminal to assign the destination to that net. Ground is 0. Edit the text for new nodes or to split a net. Rebuild before exporting. The active trace remains the previous computation while you edit.
+1. Choose **Wire pins**. Pick a source terminal, then a destination terminal to assign the destination to that net. Ground is 0. Edit the text for new nodes or to split a net. Rebuild before exporting. The active trace remains the previous computation while you edit, and every export is refused until the draft is rebuilt.
 2. Try **Set R1 to 2k** in Edit proposal. Preview peak branch current, accept and undo. Free-form requests need a compatible local browser language model. Only one parsed passive value can change. Check the proposed reference and units.
 3. Drag parts in PCB layout or rotate about pin 1. Choose Back return to route net 0 through plated pads on B.Cu. Other routes stay on F.Cu. Isolate either layer to inspect the result. A greedy grid search may fail on routable boards. Reposition components and retry. The square in the preview identifies pin 1. Physical pads are round.
 4. Inspect the assembly in 3D. Opening it in CAD replaces the draft with independent board, package and pad envelopes. Undo restores the previous assembly. Traces and pins are preview details. CAD edits do not update copper. The substrate is solid with no drill cutouts.
@@ -40,7 +40,68 @@ The wrapper returns console output only. To keep raw waveforms, use your own ngs
 
 ## Verification notes
 
-- On the default pulse board, Gerbonara 1.6.3 parsed five Gerber layers and eight drill hits. ngspice 44.2 ran the pulse deck. A host C++ harness checked pin setup and a 5 ms high, 5 ms low cycle. Physical validation remains open.
+- On the default pulse board, Gerbonara 1.6.3 parsed five Gerber layers and eight drill hits. ngspice 44.2 ran the pulse deck. See the independent pass below for measured differences. A host C++ harness checked pin setup and a 5 ms high, 5 ms low cycle. Physical validation remains open.
 - At 10 N, 250 × 25 × 5 mm and 69 GPa, the 16-element beam deflected 2.89855 mm at its tip.
 - For a 4 mm gap, 50 Pa/m gradient, 0.001 Pa s viscosity and 1000 kg/m³, the analytical mean is 0.06666667 m/s. The browser gives 0.06640625 m/s with 16 intervals. OpenFOAM v1912 averaged 0.06718747 and 0.06679685 m/s across 16 × 16 and 16 × 32 uniform cells at 24 s. These results test one simple problem.
 - OpenFOAM surfaceCheck reported a single closed surface with no illegal triangles for the 787-9 pressure shell exported separately. This does not qualify the entire assembly for CFD.
+
+## Independent hardware pass
+
+Run in a Linux container with Node 22, Python 3, ngspice 42, avr-gcc 7.3.0 with the Arduino AVR core 1.8.6, simavr 1.6, OpenFOAM v1912 and Docker 29.9.3. Everything below is simulation or file inspection. No board was made, no hardware was flashed and nothing was measured on a bench.
+
+### Defects found and corrected
+
+| Defect | Before | After | Regression test |
+| --- | --- | --- | --- |
+| Export handlers ran on a stale or failed draft when called directly | Five files left the editor: board, ZIP, project, BOM and sketch | None while stale. With a routing or rating error only the project file and the sketch | Browser check "a stale or failed hardware draft cannot be exported by any handler" |
+| A near short across the input passed basic checks | `V1 in 0 5`, `R1 in 0 0.001` exported with 5 kA through J1 | Refused above the 3 A header rating. Branches above about 1.05 A carry a trace current warning (IPC-2221, 0.32 mm, 35 µm, 10 °C rise) | `tests/hardware.test.cjs` |
+| Preview used the display step for the solve | Worst difference from ngspice 11.4 mV on the RC starter and 225 mV on the RLC starter | 1.4 mV and 31 mV, by solving on a step eight times finer | `tests/hardware.test.cjs`, exact RC charge within 2 mV |
+| The exported OpenFOAM case stopped at 64 cells | Floating point exception at step 14 of icoFoam | Completes. Time step now also holds ν Δt / Δy² at or below one | `tests/hardware.test.cjs` |
+
+### Measurements
+
+Preview against a direct ngspice 42 run of the exported `pulse.cir`, node `out`, 794 samples each, reltol 1e-6:
+
+| Circuit | RMS | Maximum | Peak of signal |
+| --- | ---: | ---: | ---: |
+| RC pulse | 0.817 mV | 1.422 mV | 4.527 V |
+| RC pulse with R1 set to 2k | 0.495 mV | 0.715 mV | 3.959 V |
+| Divider at 3.3 V | below 0.001 mV | below 0.001 mV | 2.200 V |
+| Diode clamp, 1N4148 model | below 0.001 mV | below 0.001 mV | 0.651 V |
+| RLC | 6.122 mV | 30.797 mV | 5.792 V |
+| RC pulse, 1 ms high and low | 0.180 mV | 0.290 mV | 3.032 V |
+
+Copper and holes. `python3 -I tools/gerber-nets.py <unpacked ZIP>` parses both copper layers and the drill file with its own reader, joins touching copper and plated holes, and compares the islands with the netlist. On 8 chosen boards and 20 boards from a seeded random generator it found no short, no open, no floating copper and no missing pad. Minimum copper clearance was 0.315 mm, minimum annular ring 0.4 mm and minimum copper to board edge 1.0 mm. A cut trace and an added bridge were both reported. Of 400 random drafts the editor refused 380, mostly for overlap, edge placement or an unrouted net.
+
+CAD envelopes. The board solid measures 50.8 × 38.1 × 1.6 mm. Every pad solid is centred on its artwork position with zero difference and is 1.8 mm across. Part envelopes are centred between their pads. They are fixed placeholder boxes (5.82 × 2.5 mm for 7.62 mm parts) and do not follow the library part, so a 10 mm electrolytic is larger than its box.
+
+Firmware. `drive.ino` compiled for an Arduino Uno with no warnings at `-Wall -Wextra` (2,614 bytes of flash for the default sketch). Run in simavr at 16 MHz and read from the port trace:
+
+| Sketch | High | Low |
+| --- | ---: | ---: |
+| Pin 8, 5 ms and 5 ms | 5.010 ms | 5.011 ms |
+| Pin 6, 7 ms and 3 ms | 7.012 ms | 3.012 ms |
+| Pin 2, 1 ms and 1 ms | 1.008 ms | 1.008 ms |
+
+Each phase is 8 to 12 µs longer than requested, which is 0.8 percent at 1 ms. The browser pulse and the ngspice deck use the nominal times.
+
+Review room. Two tabs of one profile exchanged a revision through the local room and the receiver loaded it only after accepting. Oversized, non-text and netlist-free messages were ignored. A revision with an invalid netlist was offered and then refused on load. Text containing markup was shown as text. Two separate browser profiles on one machine connected over WebRTC and exchanged a revision. Two physical devices were not available.
+
+Container wrapper. Docker Hub and the Amazon public mirror both refused image downloads from this environment, so `python:3.12-slim`, `gcc:14` and the `tools/Dockerfile` image were not tested. A stand-in image built from local files was tagged with the expected names to exercise the wrapper itself: the job ran as user 65534 with a read-only root, no network and no host files. An endless loop was stopped at 20 s, a memory hog was killed, forks stopped at 30 children, output beyond 1 MiB ended the job, a missing image failed without falling back to the host, and no container was left behind.
+
+OpenFOAM v1912, exported channel case, mean velocity at 24 s against the analytical 0.06666667 m/s:
+
+| Cells across the gap | Mean velocity | Error | Flux in + flux out |
+| ---: | ---: | ---: | ---: |
+| 16 | 0.06718747 m/s | +0.781% | 1.4e-18 m³/s |
+| 32 | 0.06679685 m/s | +0.195% | 1.1e-18 m³/s |
+| 64 | 0.06669919 m/s | +0.049% | 8.9e-20 m³/s |
+
+The error falls by a factor of four per refinement, as a second order scheme should. Wall flux is zero and the cross-stream velocity stays below 4e-13 m/s. The 16 and 32 cell values equal the ones recorded earlier.
+
+### Not done
+
+- No board was ordered, no firmware was uploaded and no design was sent anywhere.
+- KiCad, a CAM viewer and Gerbonara were not run here. Copper was checked by the script above only.
+- WebRTC between two physical devices, and the real Docker images, as described above.
+- Solder mask, silkscreen, drill tolerances and manufacturing rules were not assessed.

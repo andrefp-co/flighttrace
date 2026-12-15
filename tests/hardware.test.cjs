@@ -57,3 +57,65 @@ test('local tools do not bind hosts or automatically pull images', () => {
   }
   assert.throws(() => args('unexpected'))
 })
+test('independent script rebuilds the same nets from copper and drill files', (t) => {
+  const cp = require('node:child_process'),
+    fs = require('node:fs'),
+    os = require('node:os'),
+    path = require('node:path')
+  if (cp.spawnSync('python3', ['--version']).error) return t.skip('python3 is not installed')
+  const check = (files) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ft-board-'))
+    for (const [name, text] of Object.entries(files)) {
+      fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true })
+      fs.writeFileSync(path.join(dir, name), text)
+    }
+    const out = cp.spawnSync('python3', ['-I', 'tools/gerber-nets.py', dir], { encoding: 'utf8' })
+    fs.rmSync(dir, { recursive: true })
+    return JSON.parse(out.stdout)
+  }
+  for (const p of [H.initial, { ...H.initial, returnLayer: 'B.Cu' }]) {
+    const r = check(H.files(p))
+    assert.deepEqual(r.problems, [])
+    assert.equal(r.pads, 8)
+    assert.equal(r.nets, 3)
+    assert.equal(r.copper_islands, 3)
+    assert.deepEqual(r.board_mm, [50.8, 38.1])
+    assert.ok(r.min_clearance_mm >= 0.3)
+  }
+  // The checker must notice a cut trace and a bridge, or a clean result would mean nothing.
+  const files = H.files(H.initial),
+    lines = files['board-F_Cu.gbr'].split('\n'),
+    draws = lines.flatMap((l, i) => (l.endsWith('D01*') ? [i] : []))
+  lines[draws[5]] = lines[draws[5]].replace('D01*', 'D02*')
+  assert.match(check({ ...files, 'board-F_Cu.gbr': lines.join('\n') }).problems.join(), /OPEN/)
+  const bridge = files['board-F_Cu.gbr'].replace(
+    'M02*',
+    'X5715000Y19050000D02*\nX5715000Y16510000D01*\nM02*'
+  )
+  assert.match(check({ ...files, 'board-F_Cu.gbr': bridge }).problems.join(), /SHORT/)
+})
+test('preview follows the exact RC charge within 2 mV and refuses an overloaded input', () => {
+  // V1 5 V through R1 1k into C1 1u with R2 10k to ground: Thevenin 5 x 10/11 V, tau (1k || 10k) x 1u.
+  const b = H.compile(H.initial),
+    tau = ((1000 * 10000) / 11000) * 1e-6
+  let worst = 0
+  for (const r of b.rows.filter((r) => r.command))
+    worst = Math.max(worst, Math.abs(r.v_out - ((5 * 10) / 11) * (1 - Math.exp(-r.t / tau))))
+  assert.ok(worst < 0.002, 'worst error ' + worst)
+  const short = H.compile({ ...H.initial, net: 'V1 in 0 5\nR1 in 0 1' })
+  assert.match(short.errors.join(), /J1 would carry 5 A peak, above the 3 A header rating/)
+  assert.throws(() => H.files({ ...H.initial, net: 'V1 in 0 5\nR1 in 0 1' }), /header rating/)
+  const warm = H.compile({ ...H.initial, net: 'V1 in 0 5\nR1 in 0 2.5' })
+  assert.deepEqual(warm.errors, [])
+  assert.match(warm.warnings.join(' '), /R1: 2 A peak is above about 1\.05 A for a 0\.32 mm trace/)
+})
+test('exported flow case keeps the viscous number at or below one on every mesh', () => {
+  const foam = require('../foam')
+  for (const n of [16, 32, 64]) {
+    const dt = +foam({ n })['system/controlDict'].match(/deltaT ([\d.e-]+)/)[1],
+      dy = 0.004 / n
+    assert.ok((1e-6 * dt) / (dy * dy) <= 1 + 1e-12, 'n ' + n)
+  }
+  // The 16 cell case is unchanged, so its recorded OpenFOAM result still applies.
+  assert.match(foam({ n: 16 })['system/controlDict'], /deltaT 0\.02;/)
+})

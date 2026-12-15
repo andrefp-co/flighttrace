@@ -159,8 +159,12 @@ const Hardware = (() => {
       .map((s, i) => (i === src.line ? 'V1 ' + nodes[src.a] + ' 0 DRIVE ' + src.v : s))
       .join('\n')
     const cfg = { ...C.presets.rc, net, duration, steps, code: 'command = t < ' + on / 1000 }
-    const solved = C.run(cfg),
-      { rows } = solved
+    // Backward Euler damps ringing, so solve on a step eight times finer than the display
+    // and keep every eighth row. Against ngspice 42 this cut the worst error on the RLC
+    // starter from 225 mV to 31 mV, and on the RC starter from 11.4 mV to 1.4 mV.
+    const fine = 8,
+      solved = C.run({ ...cfg, steps: steps * fine }),
+      rows = solved.rows.filter((_, i) => (i + 1) % fine === 0)
     // Parts come from the shared library, checked against this pulse. A part outside its
     // rating is a warning: the board still routes, and the BOM and README carry the note.
     const plan = E.plan(cfg, solved, { mount: 'tht' })
@@ -190,7 +194,24 @@ const Hardware = (() => {
       '}',
       '',
     ].join('\n')
-    return { devices, rows, deck, sketch, cfg, warnings, ...route(devices, p.returnLayer) }
+    // 0.32 mm of 35 um outer copper carries about 1.05 A for a 10 C rise (IPC-2221).
+    for (const d of devices)
+      if (d.type !== 'V' && d.part.stress?.peakA > 1.05)
+        warnings.push(
+          d.ref +
+            ': ' +
+            d.part.stress.peakA +
+            ' A peak is above about 1.05 A for a 0.32 mm trace (IPC-2221, 10 C rise, 35 um copper).'
+        )
+    const routed = route(devices, p.returnLayer)
+    // J1 is a logic-level input on a 2.54 mm header. Beyond the header rating the design is
+    // not a test board for this input, so it is refused rather than warned about.
+    const drawn = devices.find((d) => d.type === 'V').part.stress?.peakA
+    if (drawn > 3)
+      routed.errors.push(
+        'J1 would carry ' + drawn + ' A peak, above the 3 A header rating. Add series resistance'
+      )
+    return { devices, rows, deck, sketch, cfg, warnings, ...routed }
   }
   function route(devices, returnLayer) {
     const errors = [],
