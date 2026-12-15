@@ -741,7 +741,7 @@ function restoreRun(data) {
     populate(saved.draft || p)
     setView(0)
     restoreProject(saved)
-    if (activeStudio && location.hash) window.dispatchEvent(new Event('hashchange'))
+    if (activeStudio) window.dispatchEvent(new Event('hashchange'))
   } catch (error) {
     try {
       if (before.p) launch(before.p, before.rows)

@@ -1812,7 +1812,7 @@ const Designer = (() => {
     let worker, timer
     try {
       const buffer = await file.arrayBuffer()
-      worker = new Worker('step-worker.js?v=42')
+      worker = new Worker('step-worker.js?v=43')
       const meshes = await new Promise((resolve, reject) => {
         worker.onerror = () => reject(Error('STEP worker unavailable'))
         worker.onmessage = (e) =>
@@ -1896,6 +1896,17 @@ const Designer = (() => {
   }
   return {
     flightStatus,
+    reviewAssembly() {
+      if (!parts) restore(null)
+      return { built: A.build(parts, params), draft: !!sketch }
+    },
+    reviewSelection(index) {
+      if (!sketch && index >= 0 && parts?.[index]) {
+        $('partFilter').value = ''
+        isolated = false
+        select(index)
+      }
+    },
     linkedPCB() {
       return parts?.find((a) => a.linkedPCB)?.linkedPCB
     },

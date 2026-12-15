@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://andrefp-co.github.io/flighttrace/"><img src="docs/images/banner.jpg" alt="SWORT FlightTrace. Aircraft, circuits, boards and flight logs in one browser project." width="100%" /></a>
+  <a href="https://andrefp-co.github.io/flighttrace/"><img src="docs/images/assembly-drawing.png" alt="SWORT FlightTrace assembly drawing with four projections, dimensions and component masses." width="100%" /></a>
 </p>
 
 <p align="center">
@@ -24,7 +24,9 @@
 
 # SWORT FlightTrace
 
-**Build a mechanism, simulate the circuit that drives it and analyze the results in one browser project.** FlightTrace also includes a flight simulator, aircraft editor, electrical bus model and log analysis tools. There is nothing to install and no account.
+[Open the assembly drawing](https://andrefp-co.github.io/flighttrace/?v=43#drawing) to inspect the current project. Select a part in the model tree to see its dimensions and mass, then choose **Edit component** to work on it in CAD. Return to **Drawing** to review the updated geometry. Flight simulation is under **Flight**.
+
+The sheet shows world-axis bounds, including hidden geometry. **Measure** reads the projected distance between two clicks in a single orthographic view. It does not snap to edges. Export the parts list as CSV or print an [A3 reference sheet](docs/assembly-reference.pdf). Views use independent scales. Recorded run checks describe the loaded telemetry and can predate your edits.
 
 **Open in your browser** · [FreeCAD](https://andrefp-co.github.io/flighttrace/?desk=freecad#cad) · [KiCad](https://andrefp-co.github.io/flighttrace/?desk=kicad#pcb) · [Screenshots, library credits and sync limits](docs/BROWSER.md)
 

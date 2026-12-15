@@ -1,0 +1,402 @@
+#drawingDesk {
+  display: grid;
+  grid-template-columns: 215px minmax(0, 1fr) 235px;
+  grid-template-rows: 40px minmax(325px, 1fr) clamp(164px, 23vh, 239px);
+  height: calc(100dvh - 76px);
+  min-height: 550px;
+  background: #e8eaeb;
+  color: #232729;
+  line-height: 1.35;
+  font-size: 13px;
+  --rule: #c8cbcd;
+  --muted: #555d61;
+}
+#drawingDesk[hidden] {
+  display: none;
+}
+#drawingDesk :is(button, select, input) {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  font: inherit;
+  color: inherit;
+  padding: 5px 9px;
+  height: auto;
+  white-space: nowrap;
+}
+#drawingDesk button:hover,
+#drawingDesk button[aria-pressed='true'] {
+  background: #e0e4e6;
+  border-color: #c4c9cc;
+}
+#drawingDesk :focus-visible {
+  outline: 2px solid #757d81;
+  outline-offset: -2px;
+}
+#drawingDesk .drTools,
+#drawingDesk .drTabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #fff;
+  border-bottom: 1px solid var(--rule);
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: thin;
+  padding: 0 10px;
+  font-size: 12px;
+}
+#drawingDesk .drTools {
+  grid-column: 1/-1;
+}
+#drawingDesk .drTools > :not(div) {
+  flex: none;
+  width: auto;
+}
+.drTools strong {
+  font-size: 13px;
+  border-right: 1px solid var(--rule);
+  padding: 2px 15px 2px 4px;
+}
+.drTools div {
+  flex: 1;
+}
+#drawingDesk #drEdit {
+  background: #252a2c;
+  color: #fff;
+  padding-inline: 14px;
+}
+#drawingDesk #drPlane,
+#drawingDesk #drFilter {
+  background: white;
+  border: 1px solid var(--rule);
+  color-scheme: light;
+}
+#drawingDesk #drZoomIn,
+#drawingDesk #drZoomOut {
+  font-size: 17px;
+}
+#drawingDesk .drTree,
+#drawingDesk .drInspector {
+  background: #f8f9fa;
+  min-width: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#drawingDesk .drTree {
+  grid-column: 1;
+  grid-row: 2/4;
+  border-right: 1px solid var(--rule);
+}
+#drawingDesk .drInspector {
+  grid-column: 3;
+  grid-row: 2/4;
+  border-left: 1px solid var(--rule);
+}
+#drawingDesk h2,
+#drawingDesk h3 {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 9px 13px;
+  background: #e9ebec;
+  border-bottom: 1px solid var(--rule);
+  margin: 0;
+}
+#drawingDesk h3,
+.drTree h2:not(:first-child) {
+  border-top: 1px solid var(--rule);
+}
+#drawingDesk #drFilter {
+  margin: 10px;
+  width: calc(100% - 20px);
+  font-size: 12px;
+}
+#drawingDesk .drTree button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border-radius: 0;
+  text-align: left;
+  padding: 6px 14px;
+  gap: 9px;
+  overflow: hidden;
+}
+#drNodes {
+  padding-bottom: 18px;
+}
+#drNodes button span {
+  font: 11px var(--mono);
+  color: #666;
+}
+#drNodes button b {
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#drNodes button:first-child b {
+  font-weight: 600;
+}
+#drawingDesk #drNodes button:not(:first-child) {
+  padding-left: 25px;
+}
+#drawingDesk #drNodes button[aria-pressed='true'] {
+  background: #dfe4e6;
+  border-color: transparent;
+  box-shadow: inset 3px 0 #474f54;
+}
+#drawingDesk .drTree h2 + button {
+  margin-top: 6px;
+}
+#drProperties > strong {
+  display: block;
+  font-size: 14px;
+  padding: 14px;
+  overflow-wrap: anywhere;
+}
+#drProperties > div {
+  display: grid;
+  grid-template-columns: 45% 55%;
+  border-bottom: 1px solid #dde0e1;
+}
+#drProperties > div > * {
+  padding: 7px 12px;
+  font-size: 12px;
+}
+#drProperties > div b {
+  border-left: 1px solid #dde0e1;
+  background: white;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+#drProperties p {
+  margin: 15px;
+  color: var(--muted);
+  font-size: 12px;
+}
+#drPaper {
+  display: flex;
+  overflow: auto;
+  min-width: 0;
+  min-height: 0;
+  background: #c7cbce;
+  scrollbar-width: thin;
+  color-scheme: light;
+}
+#drDrawing {
+  display: block;
+  margin: auto;
+  max-width: none;
+  flex: none;
+  height: auto;
+  aspect-ratio: 24/17;
+  box-shadow: 0 1px 4px #0004;
+  cursor: zoom-in;
+}
+#drawingDesk .drBottom {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  background: white;
+  border-top: 1px solid #9da3a6;
+  grid-column: 2;
+  grid-row: 3;
+}
+#drawingDesk .drTabs {
+  flex: none;
+  min-height: 33px;
+  padding: 0 8px;
+}
+#drawingDesk .drTabs button {
+  padding: 7px 13px;
+  border-radius: 0;
+  border: 0;
+}
+#drawingDesk .drTabs button[aria-pressed='true'] {
+  background: transparent;
+  box-shadow: inset 0 -2px #25292c;
+  font-weight: 600;
+}
+#drSummary {
+  margin-left: auto;
+  padding: 0 8px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.drGrid {
+  overflow: auto;
+  flex: 1;
+  scrollbar-width: thin;
+  color-scheme: light;
+}
+#drawingDesk table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  white-space: nowrap;
+}
+#drawingDesk :is(th, td) {
+  text-align: left;
+  font-weight: 400;
+  padding: 4px 11px;
+  border: 0;
+  border-right: 1px solid #d9dddf;
+  border-bottom: 1px solid #e1e3e4;
+}
+#drawingDesk th {
+  position: sticky;
+  top: 0;
+  color: #333;
+  background: #eceff0;
+  font-weight: 600;
+}
+#drawingDesk table button {
+  padding: 0;
+  border: 0;
+}
+#drawingDesk tr[data-index] {
+  cursor: pointer;
+}
+#drawingDesk tr[data-index] td:nth-child(n + 4),
+#drawingDesk th:nth-child(n + 4) {
+  text-align: right;
+}
+#drawingDesk tbody tr:hover,
+#drawingDesk tbody tr.drSelected {
+  background: #e6eaec;
+}
+body:has(#drawingDesk:not([hidden])) #statusbar {
+  background: #f4f5f6;
+  color: #444;
+  border-color: #c0c4c7;
+}
+body:has(#drawingDesk:not([hidden])) #statusbar * {
+  color: #363c40;
+}
+@media (min-width: 1001px) {
+  body > header nav.suite {
+    background: #e5e8ea;
+    border-right: 1px solid #b9bfc2;
+  }
+  body > header nav.suite > button,
+  body > header nav.suite > button.divider {
+    background: transparent;
+    color: #31393e;
+    height: clamp(43px, 6.6vh, 59px);
+  }
+  body > header nav.suite > button.divider {
+    border-top-color: #bbb !important;
+  }
+  body > header nav.suite > button:hover {
+    color: #161819;
+    background: #d2d8da;
+  }
+  body > header nav.suite > button[aria-pressed='true'] {
+    background: #fff;
+    color: #121718;
+    box-shadow: inset 3px 0 #24282b;
+  }
+}
+@media (max-width: 1170px) {
+  #drawingDesk {
+    grid-template-columns: 177px minmax(0, 1fr) 200px;
+  }
+}
+@media (max-width: 1000px) {
+  #drawingDesk {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto minmax(285px, 56vw) 205px auto;
+    height: auto;
+  }
+  #drawingDesk .drTools {
+    min-height: 40px;
+    padding: 4px;
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  #drawingDesk .drTools :is(strong, div) {
+    display: none;
+  }
+  #drawingDesk .drTools :is(button, select) {
+    padding: 5px 6px;
+  }
+  #drawingDesk table:has(#drRows tr:first-child > td:last-child:nth-child(4)) {
+    white-space: normal;
+  }
+  #drawingDesk :is(td, th) {
+    padding: 4px;
+  }
+  #drPaper {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  #drawingDesk .drBottom {
+    grid-column: 1/-1;
+    grid-row: 3;
+  }
+  #drawingDesk .drTree {
+    grid-column: 1;
+    grid-row: 4;
+  }
+  #drawingDesk .drInspector {
+    grid-column: 2;
+    grid-row: 4;
+  }
+  #drProperties > div > * {
+    padding: 6px;
+    font-size: 11px;
+  }
+}
+@media print {
+  @page assembly-reference {
+    size: A3 landscape;
+    margin: 6mm;
+  }
+  body:has(#drawingDesk:not([hidden])) {
+    page: assembly-reference;
+    padding: 0 !important;
+    margin: 0;
+    background: white;
+  }
+  body:has(#drawingDesk:not([hidden])) > :not(#drawingDesk),
+  #drawingDesk > :not(#drPaper) {
+    display: none !important;
+  }
+  body #drawingDesk:not([hidden]),
+  #drawingDesk #drPaper {
+    display: block;
+    background: white;
+    overflow: visible;
+    height: auto;
+    min-height: 0;
+  }
+  #drawingDesk #drDrawing {
+    display: block;
+    margin: auto;
+    width: 98% !important;
+    height: auto;
+    box-shadow: none;
+  }
+}
+#drPaper {
+  position: relative;
+}
+#drReading {
+  position: absolute;
+  top: 9px;
+  left: 12px;
+  z-index: 2;
+  padding: 6px 10px;
+  background: #272a2c;
+  color: white;
+  font: 12px var(--mono);
+  pointer-events: none;
+}
+@media print {
+  #drReading {
+    display: none;
+  }
+}

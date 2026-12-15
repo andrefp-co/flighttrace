@@ -57,6 +57,7 @@ window.Shell = (() => {
       { label: 'Restore supply defaults', disabled: mode !== 'power', run: click('resetBus') },
     ],
     View: () => [
+      { label: 'Assembly drawing', run: click('drawingTab') },
       ...Object.values(desks).map((label, i) => ({
         label,
         key: String(i + 1),
@@ -232,16 +233,28 @@ window.Shell = (() => {
     if (el.dataset.state !== state) el.dataset.state = state
   }
   function refresh() {
-    put(cells.desk, desks[mode] || '')
+    put(cells.desk, desks[mode] || (mode === 'drawing' ? 'Drawing' : ''))
     const name = Object.keys(sources).find((k) => sources[k] === mode),
       r = reports.get(name)
     put(cells.state, r ? r.text.split('\n')[0] : mode === 'fly' ? 'Space to fly or pause' : '')
     tag(cells.state, r?.state || '')
-    put(cells.samples, rows.length + (rows.length === 1 ? ' sample' : ' samples'))
-    put(cells.units, $('units').textContent)
+    put(
+      cells.samples,
+      mode === 'drawing'
+        ? 'Reference geometry'
+        : rows.length + (rows.length === 1 ? ' sample' : ' samples')
+    )
+    put(cells.units, mode === 'drawing' ? 'mm · kg' : $('units').textContent)
     put(cells.saved, $('saved').textContent)
     const count = problems().length
-    put(cells.issues, count ? count + (count === 1 ? ' problem' : ' problems') : 'No problems')
+    put(
+      cells.issues,
+      count
+        ? count + (count === 1 ? ' problem' : ' problems')
+        : mode === 'drawing'
+          ? 'Console'
+          : 'No problems'
+    )
     tag(cells.issues, count ? 'error' : 'ok')
     const id = { fly: 'plot', power: 'powerGraph', code: 'result', lab: 'wave' }[mode],
       s = id && Plot.state(id)

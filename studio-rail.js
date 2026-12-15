@@ -3,6 +3,7 @@
 ;(() => {
   const byId = (id) => document.getElementById(id)
   const icons = {
+    drawingTab:'M4 2h12l4 4v16H4zM15 2v6h5M7 12h10M7 16h6M7 19h4',
     modelTab: 'M12 2 3 7v10l9 5 9-5V7L12 2ZM3 7l9 5 9-5M12 12v10',
     powerTab: 'M2 12h4l2-6 4 12 4-12 2 6h4',
     pcOpen: 'M3 3h18v18H3zM3 9h5l3 3v5m3-14v5h3m4 7h-5v6M6 16h1M17 8h1',

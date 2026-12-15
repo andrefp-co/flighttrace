@@ -18,7 +18,7 @@
     logo.className = 'suiteLogo'
     logo.href = './'
     logo.innerHTML =
-      '<img class="swEmblem" src="brand/emblem.webp?v=42" alt=""><img class="swWord" src="brand/wordmark.png?v=42" srcset="brand/wordmark-light-72h.png?v=42 3x" alt="SWORT">'
+      '<img class="swEmblem" src="brand/emblem.webp?v=43" alt=""><img class="swWord" src="brand/wordmark.png?v=43" srcset="brand/wordmark-light-72h.png?v=43 3x" alt="SWORT">'
     nav.append(logo)
     for (const [label, url] of tabs) {
       const a = document.createElement('a')
@@ -29,6 +29,7 @@
     }
   } else {
     const routes = {
+      drawingTab: '#drawing',
       modelTab: '#cad',
       worldOpen: '#world',
       flyTab: '#flight',
@@ -61,6 +62,7 @@
           )
             return
           const dest = {
+            drawing: '#drawing',
             model: '#cad',
             power: '#electrical',
             lab: '#bench',

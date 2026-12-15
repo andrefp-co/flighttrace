@@ -151,6 +151,7 @@
   }
   function route() {
     const dest = {
+      '#drawing': 'drawing',
       '#cad': 'model',
       '#electrical': 'power',
       '#bench': 'lab',
@@ -173,7 +174,7 @@
       $('labTab').click()
       $('openReview').click()
     } else if (dest) $(dest + 'Tab').click()
-    else desk('fly')
+    else desk('drawing')
   }
   async function boot() {
     $('alert').textContent = 'Preparing the example flight'
@@ -213,7 +214,7 @@
     } else {
       if (!restored) {
         busInputs.limit.value = 2.2
-        $('projectName').value = 'Teton · Banked turn'
+        $('projectName').value = 'Teton 01'
         exampleFlight(false)
         seek(rows.length - 1)
       }

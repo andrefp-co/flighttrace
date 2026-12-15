@@ -55,15 +55,18 @@ function desk(next) {
   if (next !== 'fly') setRunning(false)
   if (next === 'fly' && ready) Designer.flightStatus()
   mode = next
+  $('drawingDesk').hidden = mode !== 'drawing'
+  if (mode === 'drawing' && ready) Drawing.open()
   $('sim').hidden = mode !== 'fly'
   $('designer').hidden = mode !== 'model'
   if (mode === 'model' && ready) requestAnimationFrame(() => Designer.open())
-  $('bench').hidden = mode === 'model' || mode === 'fly'
+  $('bench').hidden = mode === 'drawing' || mode === 'model' || mode === 'fly'
   for (const k of ['power', 'code', 'lab']) $(k + 'Desk').hidden = k !== next
-  for (const k of ['model', 'fly', 'power', 'code', 'lab'])
+  for (const k of ['drawing', 'model', 'fly', 'power', 'code', 'lab'])
     $(k + 'Tab').setAttribute('aria-pressed', k === mode)
   document.body.classList.toggle('model', mode === 'model')
   $('purpose').textContent = {
+    drawing: 'Drawing',
     fly: 'Fly the design and compare recorded runs.',
     model: 'Assembly',
     lab: 'Test circuits and motion.',
@@ -87,9 +90,7 @@ function desk(next) {
   if (
     mode === 'fly' &&
     ready &&
-    (!location.hash ||
-      !['#cad', '#bench', '#electrical', '#code'].includes(location.hash) ||
-      activeStudio)
+    (activeStudio || location.hash === '#flight' || location.hash === '#world')
   )
     Scenery.showPhotos()
   $('chartTip').hidden = true
@@ -99,6 +100,7 @@ function desk(next) {
       dirty = true
     })
 }
+$('drawingTab').onclick = () => desk('drawing')
 $('flyTab').onclick = () => setView(0)
 $('modelTab').onclick = () => setView(3)
 $('powerTab').onclick = () => desk('power')
