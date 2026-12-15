@@ -1,5 +1,7 @@
 # FreeCAD and KiCad desktop workflows
 
+For integrated editing, simulation and live checks see [Local engines in FlightTrace](LIVE.md).
+
 Download the [editable plate](https://andrefp-co.github.io/flighttrace/docs/native/plate.FCStd) or the [RLC project ZIP](https://andrefp-co.github.io/flighttrace/docs/native/rlc-kicad.zip). These are independent examples. The plate demonstrates a cutout. The RLC circuit uses the PCB editor's standard rectangular board.
 
 ## Edit a solid in FreeCAD

@@ -273,6 +273,6 @@ if App.GuiUp:
       'board.json': JSON.stringify(p, null, 2),
     }
   }
-  return { macro, outline, project }
+  return { macro, outline, project, geometry }
 })()
 if (typeof module !== 'undefined') module.exports = NativeDesign

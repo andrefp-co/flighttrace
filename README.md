@@ -26,6 +26,8 @@
 
 **Build a mechanism, simulate the circuit that drives it and analyze the results in one browser project.** FlightTrace also includes a flight simulator, aircraft editor, electrical bus model and log analysis tools. There is nothing to install and no account.
 
+**[Live engineering workspace](docs/LIVE.md)** · Run `npm run studio` for local FreeCAD geometry, KiCad plots and rule checks, and ngspice waveform comparison. In PCB, select **KiCad + SPICE**. In CAD, select **Engines**.
+
 [FreeCAD and KiCad workflows](docs/NATIVE.md) · [Editable FreeCAD plate](docs/native/plate.FCStd) · [KiCad RLC project](docs/native/rlc-kicad.zip)
 
 ## From a schematic to a board
@@ -191,6 +193,8 @@ The first lists the commands. The second reruns the bus margin study above and r
 | [Working paper](docs/PAPER.md) | ALFA and NASA dataset study and data sources |
 
 ## Privacy and licensing
+
+Optional [native engines](docs/LIVE.md) process the current sketch or board on your computer via a loopback server. The published site requires a pairing key to run those jobs.
 
 The studio autosaves one project in browser storage on this site. Select **Saved locally** to clear it and pause saving. Export JSON before clearing site data or changing devices. Imported recordings stay in memory. Sending a simulated run to the analyzer keeps its telemetry in that tab’s session storage.
 

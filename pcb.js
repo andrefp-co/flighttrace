@@ -114,6 +114,7 @@
   function select(i) {
     $('scopeResult').textContent = 'Selected branch · time_s,voltage_v'
     sel = i
+    Live.select(i)
     const d = b.devices[i]
     $('pcX').value = (d.x * H.grid).toFixed(3)
     $('pcY').value = (d.y * H.grid).toFixed(3)
@@ -145,6 +146,8 @@
     ;[...$('pcParts').children].forEach((v, j) => v.setAttribute('aria-pressed', i === j))
   }
   function stale() {
+    Live.cancel()
+    $('liveBoard').hidden = true
     dirty = true
     $('draftBoard').hidden = false
     dlg.classList.add('unbuilt')
@@ -193,7 +196,7 @@
     }
     return data
   }
-  function load(data) {
+  function load(data, syncing = true) {
     data = cleanBoard(data)
     $('pcUndo').disabled = $('pcApply').disabled = true
     $('pcNote').textContent = 'Set a passive value, or use the on-device model when available.'
@@ -251,7 +254,46 @@
     capture()
     describe()
     show(mode)
+    if (syncing) syncMount()
   }
+  function syncMount() {
+    if (dirty || b.errors.length) return
+    const item = currentBoard()
+    if (!Designer.save()?.parts.some((a) => a.boardId === item.id)) return
+    try {
+      if (Designer.mount(item.id, item.name, H.models(b), stamp(b), true))
+        $('pcState').textContent += '   /   CAD synced'
+    } catch (e) {
+      status('CAD sync paused · ' + e.message, true)
+    }
+  }
+  function liveCheck() {
+    if (dlg.open && mode === 5 && !dirty)
+      Live.check(p, b, {
+        select,
+        index: () => sel,
+        move: (x, y, r) => guard(() => place(x, y, r))(),
+      })
+    else Live.cancel()
+  }
+  $('liveRetry').onclick = liveCheck
+  window.addEventListener('engineschanged', liveCheck)
+  $('boardName').addEventListener('change', syncMount)
+  window.addEventListener('sketchclosed', () => {
+    for (const item of boards) {
+      if (
+        item.draft ||
+        item.result.errors.length ||
+        !Designer.save()?.parts.some((a) => a.boardId === item.id)
+      )
+        continue
+      try {
+        Designer.mount(item.id, item.name, H.models(item.result), stamp(item.result), true)
+      } catch (e) {
+        status('CAD sync paused · ' + e.message, true)
+      }
+    }
+  })
   let wire = null,
     terminals = [],
     lastShape = ''
@@ -279,6 +321,7 @@
       'Drag to orbit  /  Component envelopes',
       'Arduino  /  Drive through a buffer',
       'Parts  /  SI units',
+      'Select a part  /  Drag a footprint  /  Probe a net',
     ][i]
     for (const [id, n] of [
       ['pcWire', 0],
@@ -291,7 +334,9 @@
     ])
       $(id).hidden = n !== i
     view.hidden = i > 2
-    $('pcText').hidden = i < 3
+    $('liveBoard').hidden = i !== 5 || dirty
+    liveCheck()
+    $('pcText').hidden = i < 3 || i === 5
     $('pcText').textContent =
       i === 3
         ? b.sketch
@@ -924,6 +969,7 @@
   $('pcOpen').onclick = () => {
     if (dlg.open) return
     dlg.showModal()
+    liveCheck()
     setRunning(false)
     describe()
     prev = performance.now()
@@ -1117,6 +1163,7 @@
     }
   })
   dlg.onclose = () => {
+    Live.cancel()
     cancelAnimationFrame(raf)
     if (peer) drop()
     if (!$('powerDesk').hidden) testPower()
@@ -1220,7 +1267,7 @@
     $('boardWatts').value = item.watts
     sel = 0
     fit()
-    load(item.built)
+    load(item.built, false)
     if (draft) {
       for (const k of ['Net', 'Pin', 'On', 'Off']) $('pc' + k).value = draft[k]
       stale()

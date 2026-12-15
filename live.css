@@ -1,0 +1,179 @@
+#liveBoard:not([hidden]) {
+  display: grid;
+  position: absolute;
+  inset: 0;
+  grid-template-rows: auto auto minmax(170px, 1fr) auto auto auto;
+  gap: 8px;
+  padding: 14px;
+  overflow: auto;
+  background: #181818;
+  color: #eee;
+  font: 12px/1.5 system-ui;
+}
+.liveTools {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+#liveLink,
+#liveRead {
+  margin-left: auto;
+}
+#livePaper {
+  background: #faf9f5;
+  position: relative;
+  color: #444;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+#liveImage {
+  position: absolute;
+  width: 94%;
+  height: 90%;
+  object-fit: contain;
+}
+#liveHint {
+  max-width: 28em;
+  text-align: center;
+  padding: 14px;
+}
+#liveTrace {
+  width: 100%;
+  max-height: 162px;
+  cursor: crosshair;
+  font: 11px monospace;
+  fill: #ccc;
+}
+#liveChecks,
+#liveStats,
+#liveRead {
+  font: 12px/1.4 monospace;
+  color: #ddd;
+  overflow-wrap: anywhere;
+}
+#liveChecks {
+  max-height: 72px;
+  overflow: auto;
+}
+#engineSetup {
+  width: min(450px, 90vw);
+  background: #171717;
+  color: #fafafa;
+  border: 1px solid #555;
+  padding: 24px;
+  font: 14px/1.55 system-ui;
+}
+#engineSetup::backdrop {
+  background: #0008;
+}
+#engineSetup h2 {
+  margin-top: 0;
+  font-size: 19px;
+}
+#engineSetup form {
+  float: right;
+}
+#engineSetup pre,
+#engineSetup input {
+  padding: 10px;
+  background: #252525;
+  color: #eee;
+}
+#engineSetup a {
+  color: inherit;
+}
+#engineSetup #engineState {
+  color: #ecc17d;
+}
+#designer .liveForm {
+  width: 100%;
+  padding: 10px;
+  background: #ededeb;
+  box-sizing: border-box;
+  border-left: 2px solid #333;
+  display: grid;
+  gap: 6px;
+  font: 12px/1.45 system-ui;
+  color: #202020;
+}
+#designer .liveForm [hidden] {
+  display: none;
+}
+#designer .liveForm output {
+  font: 11px/1.5 monospace;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+#designer #ribbon {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+#ribbon button {
+  flex-shrink: 0;
+}
+#pcb #liveTab {
+  border-color: #777;
+}
+#pcb #liveTab[aria-pressed='true'] {
+  background: white;
+  color: #181818;
+}
+#designer:not(:has(#drawTools:not([hidden]))) #shapePalette {
+  display: none;
+}
+#designer #drawTools .liveForm {
+  grid-template-columns: 1fr;
+  padding: 10px;
+  margin: 10px 0;
+  display: grid;
+}
+#designer #drawTools .liveForm label {
+  color: #333;
+  grid-template-columns: 1fr 50%;
+}
+#designer #drawTools #skRadiusRow[hidden] {
+  display: none;
+}
+#designer #drawTools label,
+#designer #shapePalette label {
+  color: #444;
+}
+#pcb #pcTabs #liveTab[aria-pressed='true'] {
+  background: #383838;
+  color: white;
+}
+#pcb #pcTabs button {
+  padding: 8px 9px;
+}
+#liveBoard #livePaper {
+  display: block;
+  overflow: auto;
+  padding: 10px;
+}
+#livePlot {
+  display: block;
+  min-height: 145px;
+}
+#livePlot .partHit {
+  cursor: pointer;
+  fill: transparent;
+  stroke: transparent;
+  touch-action: none;
+}
+#livePlot .partHit:hover,
+#livePlot .partHit[aria-pressed='true'] {
+  fill: #aa660d10;
+  stroke: #8a5416;
+}
+@media (min-width: 1150px) {
+  #designer #ribbon button:not(.white),
+  #designer #ribbon button.white {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+}
+#designer:has(#drawTools:not([hidden])) #liveConnect {
+  pointer-events: auto;
+}

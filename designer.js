@@ -200,7 +200,14 @@ const Designer = (() => {
     else focusPart()
   }
   $('editBoard').onclick = () => ProjectBoards.open(parts[selected]?.boardId)
-  function mount(id, name, models, boardStamp) {
+  function mount(id, name, models, boardStamp, sync = false) {
+    const existing = parts?.find((q) => q.boardId === id)
+    if (
+      sync &&
+      (!existing ||
+        (existing.boardStamp === boardStamp && existing.name === 'B' + id + ' · ' + name))
+    )
+      return false
     if (sketch) throw Error('Finish or cancel the open CAD sketch before mounting a board.')
     if (!parts) restore(null)
     const faces = A.build(models, params).faces
@@ -225,12 +232,21 @@ const Designer = (() => {
       boardStamp,
       name: 'B' + id + ' · ' + name,
       shape: { points, index, tone: 112 },
-      hidden: false,
+      hidden: sync ? existing.hidden : false,
     }
     const next = parts.slice()
     const at = i < 0 ? parts.length : i
     next[at] = part
     A.check(next)
+    if (sync) {
+      parts = next
+      for (const state of [...history, ...future]) {
+        const old = state.parts.find((q) => q.boardId === id)
+        if (old) Object.assign(old, { name: part.name, boardStamp, shape: part.shape })
+      }
+      refresh()
+      return true
+    }
     remember()
     parts = next
     selected = at
@@ -539,6 +555,20 @@ const Designer = (() => {
     if (a?.profile)
       add(pick, 'button', 'Edit sketch / depth').onclick = () => startSketch(a.profile, selected)
     $('kind').textContent = a?.boardId ? 'PCB B' + a.boardId : a ? A.types[a.type] : ''
+    if (a?.profile) {
+      const note = add(
+        pick,
+        'p',
+        (a.kernel || 'Browser') +
+          ' · ' +
+          (a.profile.edge || 'sharp') +
+          ' · ' +
+          a.profile.depth +
+          ' mm' +
+          (a.solidVolume ? ' · ' + (a.solidVolume / 1000).toFixed(3) + ' cm³' : '')
+      )
+      note.style.color = '#444'
+    }
     if (a?.boardId) {
       const note = add(
         pick,
@@ -1370,6 +1400,8 @@ const Designer = (() => {
       loops,
       plane: $('skPlane').value,
       depth: $('ftDepth').valueAsNumber,
+      edge: $('skEdgeMode').value,
+      radius: $('skEdgeMode').value === 'sharp' ? 2 : $('skRadius').valueAsNumber,
       offset: $('skOffset').valueAsNumber,
     }
   }
@@ -1405,8 +1437,66 @@ const Designer = (() => {
     hoverPoint = null
     skUpdate()
   }
+  let pending,
+    solidJob,
+    solidKey,
+    previewId = 0
+  function kernel(q) {
+    const k = JSON.stringify(q)
+    if (!solidJob || solidKey !== k) {
+      solidKey = k
+      solidJob = Live.job('solid', q).catch((e) => {
+        if (solidKey === k) solidJob = null
+        throw e
+      })
+    }
+    return solidJob
+  }
+  function updateKernel() {
+    const id = ++previewId
+    clearTimeout(pending)
+    if (!sketch) return
+    request()
+    const q = profileData(),
+      note = $('skKernel')
+    $('skRadiusRow').hidden = q.edge === 'sharp'
+    note.textContent = Live.connected()
+      ? 'FreeCAD · waiting for closed profile'
+      : 'Browser mesh · connect for FreeCAD'
+    if (loops.some((r) => r.length < 3)) return
+    pending = setTimeout(async () => {
+      try {
+        Profiles.extrude(q)
+        if (!Live.connected()) {
+          Live.preview(q)
+          note.textContent = 'Browser mesh · profile valid'
+          return
+        }
+        note.textContent = 'FreeCAD · rebuilding…'
+        const result = await kernel(q)
+        if (id === previewId)
+          note.textContent =
+            'FreeCAD ' +
+            result.version +
+            ' · valid solid\n' +
+            (result.volume / 1000).toFixed(3) +
+            ' cm³   /   ' +
+            (result.area / 100).toFixed(2) +
+            ' cm²'
+      } catch (e) {
+        if (id === previewId) note.textContent = e.message
+      }
+    }, 380)
+  }
+  for (const k of ['ftDepth', 'skOffset', 'skRadius', 'skEdgeMode'])
+    $(k).addEventListener('input', updateKernel)
+  window.addEventListener('engineschanged', () => {
+    solidJob = null
+    updateKernel()
+  })
   function skUpdate(note = '') {
     if (!sketch) return
+    updateKernel()
     $('skState').textContent = sketch.length + ' points'
     $('skHelp').textContent =
       note ||
@@ -1441,6 +1531,8 @@ const Designer = (() => {
     editId = edit
     $('skPlane').value = q.plane
     $('ftDepth').value = q.depth
+    $('skEdgeMode').value = q.edge || 'sharp'
+    $('skRadius').value = q.radius ?? 2
     $('skOffset').value = q.offset
     $('drawTools').hidden = false
     $('drawTools').parentElement.scrollTop = 0
@@ -1454,6 +1546,7 @@ const Designer = (() => {
   }
   function stopSketch() {
     sketch = null
+    updateKernel()
     loops = []
     vertexDrag = -1
     hoverPoint = null
@@ -1463,6 +1556,7 @@ const Designer = (() => {
     fitView()
     tree()
     message(hint)
+    window.dispatchEvent(new Event('sketchclosed'))
     request()
   }
   function sketchAction(fn) {
@@ -1504,7 +1598,13 @@ const Designer = (() => {
     c.lineWidth = 1.7
     c.strokeStyle = '#252525'
     c.beginPath()
-    for (const r of loops) {
+    let drawn = loops
+    try {
+      drawn = Live.rounded(profileData())
+    } catch {
+      /* show raw sketch until valid */
+    }
+    for (const r of drawn) {
       r.forEach((q, i) => {
         const p = toScreen(q)
         if (i) c.lineTo(...p)
@@ -1627,10 +1727,16 @@ const Designer = (() => {
     skUpdate('Extracted ' + r.length + ' loops. Inspect before extrusion.')
   })
   $('skFree').onclick = sketchAction(() => {
+    if (profileData().edge !== 'sharp')
+      throw Error(
+        'The macro exports sharp profiles. Use STEP via FreeCAD or STL for the finished mesh.'
+      )
     downloadText('FlightTrace.FCMacro', NativeDesign.macro(profileData()))
     skUpdate('FreeCAD → Macro → Macros → select FlightTrace.FCMacro → Execute. Save as FCStd.')
   })
   $('skEdge').onclick = sketchAction(() => {
+    if (profileData().edge !== 'sharp')
+      throw Error('Outline export requires sharp corners. Select Sharp first.')
     downloadText('outline.kicad_pcb', NativeDesign.outline(profileData()))
     skUpdate('Open outline.kicad_pcb in KiCad. Check Edge.Cuts before placing components.')
   })
@@ -1638,24 +1744,44 @@ const Designer = (() => {
     if (loops.some((r) => r.length < 3)) throw Error('Complete all outlines')
     downloadText('profile-mm.dxf', Profiles.dxf(loops))
   })
-  $('extrude').onclick = sketchAction(() => {
-    const q = profileData(),
-      shape = Profiles.extrude(q)
-    const next = parts.slice(),
-      i = editId < 0 ? parts.length : editId
-    next[i] = {
-      ...(next[i] || { ...A.make(7), name: 'Extrusion ' + (i + 1), role: 3 }),
-      shape,
-      profile: structuredClone(q),
+  $('extrude').onclick = async () => {
+    if (!sketch || $('extrude').disabled) return
+    $('extrude').disabled = true
+    try {
+      const q = structuredClone(profileData()),
+        target = loops
+      Profiles.extrude(q)
+      const result = Live.connected() ? await kernel(q) : null
+      if (
+        !sketch ||
+        target !== loops ||
+        JSON.stringify(profileData()) !== JSON.stringify(q) ||
+        !!result !== Live.connected()
+      )
+        return
+      const shape = result?.shape ?? Live.preview(q)
+      const next = parts.slice(),
+        i = editId < 0 ? parts.length : editId
+      next[i] = {
+        ...(next[i] || { ...A.make(7), name: 'Extrusion ' + (i + 1), role: 3 }),
+        shape,
+        profile: q,
+        kernel: result ? 'FreeCAD ' + result.version : 'Browser',
+        solidVolume: result?.volume,
+      }
+      A.check(next)
+      remember()
+      parts = next
+      selected = i
+      refresh(true)
+      stopSketch()
+      if (parts.length > 1) focusPart()
+    } catch (e) {
+      if (sketch) $('skHelp').textContent = e.message
+    } finally {
+      $('extrude').disabled = false
     }
-    A.check(next)
-    remember()
-    parts = next
-    selected = i
-    refresh(true)
-    stopSketch()
-    if (parts.length > 1) focusPart()
-  })
+  }
   $('stepIn').onclick = () => $('stepFile').click()
   $('stepFile').onchange = async (e) => {
     const file = e.target.files[0]
@@ -1675,7 +1801,7 @@ const Designer = (() => {
     let worker, timer
     try {
       const buffer = await file.arrayBuffer()
-      worker = new Worker('step-worker.js?v=37')
+      worker = new Worker('step-worker.js?v=38')
       const meshes = await new Promise((resolve, reject) => {
         worker.onerror = () => reject(Error('STEP worker unavailable'))
         worker.onmessage = (e) =>

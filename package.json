@@ -4,6 +4,8 @@
   "scripts": {
     "test": "node --test tests/*.cjs",
     "test:browser": "node tests/browser/ui.spec.cjs",
+    "verify:studio": "node tools/verify-studio.cjs",
+    "studio": "node api/studio.cjs",
     "api": "node api/server.cjs",
     "format": "npx --yes prettier@3.5.3 --write \"*.{js,html,css}\" \"{tests,tools,api}/*.cjs\""
   },
