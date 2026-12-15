@@ -442,7 +442,7 @@
           c.fillStyle = active === d.pads[x ? 1 : 0][2] ? '#ffed70' : '#cc914e'
           c.beginPath()
           if (d.pin[x ? 1 : 0] !== 1) c.arc(x, 0, 1.42, 0, 7)
-          else c.rect(-1.42, -1.42, 2.84, 2.84)
+          else c.rect(x - 1.42, -1.42, 2.84, 2.84)
           c.fill()
           c.fillStyle = '#0c1517'
           c.beginPath()
