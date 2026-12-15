@@ -28,6 +28,8 @@
 
 ## From a schematic to a board
 
+[Electrical](https://andrefp-co.github.io/flighttrace/#electrical) tracks the accessory supply and up to eight project boards. Mount a board in CAD, assign its mass and compare power demand, wiring loss and battery reserve. [Connect a subsystem](docs/HARDWARE.md#connect-a-subsystem).
+
 [Open PCB](https://andrefp-co.github.io/flighttrace/#pcb) to inspect a wired ladder, highlight a net, edit a pulse circuit, inspect branch current, place through-hole parts and export an editable KiCad board, Gerbers, drill file, BOM, SPICE deck and Arduino sketch together. Use [CAD](https://andrefp-co.github.io/flighttrace/#cad) for editable rounded plates, four-view drawings, beam FEA and a channel-flow OpenFOAM case. [Scope, checks and limitations](docs/HARDWARE.md).
 
 ## Explore an aircraft at full scale

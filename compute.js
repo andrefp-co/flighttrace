@@ -207,15 +207,22 @@ const Compute = (() => {
       throw Error('Invalid pack profile or initial charge')
     const monitor = compile(source, ports)
     if (!monitor.keys.includes('warning')) throw Error('Define a warning output')
-    const R = b.resistance / 1000
+    const boards = b.boards_w ?? 0
+    if (!Number.isFinite(boards) || boards < 0 || boards > 8000)
+      throw Error('Invalid additional board demand')
+    const harness = b.harness ?? 0
+    if (!Number.isFinite(harness) || harness < 0 || harness > 5000)
+      throw Error('Harness resistance must be 0 to 5000 mΩ')
+    const R = (b.resistance + harness) / 1000
     let remaining = b.ah * ((b.initialPct ?? 100) / 100),
       last = 0,
       prev = 0
     const data = rows.map((r) => {
       if (!Number.isFinite(r.t) || r.t < last) throw Error('Expected ordered sample times')
       remaining = Math.max(0, remaining - ((r.t - last) * prev) / 3600)
-      const demand =
-        b.computer + b.sensors + b.radio + b.servos * (0.15 + (0.85 * Math.abs(r.bank)) / 65)
+      if (!Number.isFinite(r.bank)) throw Error('Invalid bank angle')
+      const servo_w = b.servos * (0.15 + 0.85 * Math.min(1, Math.abs(r.bank) / 65))
+      const demand = b.computer + b.sensors + b.radio + servo_w + boards
       const input = (demand * 100) / b.efficiency
       const soc_pct = (100 * remaining) / b.ah,
         ocv_v = ocv(b, remaining / b.ah)
@@ -244,6 +251,15 @@ const Compute = (() => {
         soc_pct,
         ocv_v,
         demand_w: demand,
+        servo_w,
+        boards_w: boards,
+        delivered_w: online ? demand : 0,
+        pack_v: online ? ocv_v - (current * b.resistance) / 1000 : 0,
+        harness_drop_v: (current * harness) / 1000,
+        harness_loss_w: (current * current * harness) / 1000,
+        pack_loss_w: (current * current * b.resistance) / 1000,
+        converter_loss_w: online ? Math.max(0, input - demand) : 0,
+        unserved_w: online ? 0 : demand,
         online: +online,
         values: result,
       }

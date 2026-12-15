@@ -70,6 +70,7 @@ const Designer = (() => {
     $('drawTools').hidden = true
   }
   function restore(state) {
+    isolated = false
     token++
     history.length = future.length = 0
     if (!state) {
@@ -151,7 +152,7 @@ const Designer = (() => {
   }
   function refresh(fit = false) {
     rebuild()
-    if (fit) fitView()
+    if (fit || (isolated && selected < 0)) fitView()
     tree()
     properties()
     request()
@@ -159,8 +160,69 @@ const Designer = (() => {
   function open() {
     if (!parts) restore(null)
     refresh(!built)
+    if (isolated)
+      message(
+        'Isolated part · Show all restores the full assembly. Enter measured mass in Properties.'
+      )
+  }
+  let isolated = false
+  function focusPart() {
+    if (sketch || !built?.components[selected]) return
+    const box = built.components[selected]
+    center = box.center.slice()
+    radius = Math.max(0.002, ...box.size.map((v) => v / 2))
+    zoom = 1
+    pan = [0, 0]
+    isolated = true
+    $('focusPart').textContent = 'Show all (' + parts.length + ')'
+    message('Isolated · Fit restores the assembly. Set measured mass in properties.')
+    request()
+  }
+  $('focusPart').onclick = () => {
+    if (isolated) camera(4)
+    else focusPart()
+  }
+  $('editBoard').onclick = () => ProjectBoards.open(parts[selected]?.boardId)
+  function mount(id, name, models, boardStamp) {
+    if (!parts) restore(null)
+    const faces = A.build(models, params).faces
+    const points = [],
+      index = [],
+      positions = new Map()
+    for (const face of faces)
+      for (const v of face.v.slice(0, 3)) {
+        const key = v.join(',')
+        if (!positions.has(key)) {
+          positions.set(key, points.length / 3)
+          points.push(...v)
+        }
+        index.push(positions.get(key))
+      }
+    const i = parts.findIndex((q) => q.boardId === id)
+    const part = {
+      ...A.make(7),
+      ...(i >= 0 ? parts[i] : {}),
+      role: 3,
+      boardId: id,
+      boardStamp,
+      name: 'B' + id + ' · ' + name,
+      shape: { points, index, tone: 112 },
+      hidden: false,
+    }
+    const next = parts.slice()
+    const at = i < 0 ? parts.length : i
+    next[at] = part
+    A.check(next)
+    remember()
+    parts = next
+    selected = at
+    $('partFilter').value = ''
+    refresh()
+    focusPart()
   }
   function fitView() {
+    isolated = false
+    $('focusPart').textContent = 'Focus'
     center = [0, 0, 0]
     radius = 6
     pan = [0, 0]
@@ -261,6 +323,12 @@ const Designer = (() => {
       }
     }
     const hidden = new Set(parts.flatMap((a, i) => (a.hidden ? [i] : [])))
+    if (isolated && !target && selected >= 0) {
+      hidden.clear()
+      parts.forEach((_, i) => {
+        if (i !== selected) hidden.add(i)
+      })
+    }
     Airframe.draw(c, built.faces, cx, cy, scale, yaw, tilt, 0, 0, {
       cad: true,
       ortho: true,
@@ -358,6 +426,9 @@ const Designer = (() => {
       })
   )
   function tree() {
+    $('focusPart').disabled = selected < 0
+    $('focusPart').textContent = isolated ? 'Show all (' + parts.length + ')' : 'Focus'
+    $('editBoard').hidden = !parts[selected]?.boardId
     $('count').textContent = parts.length + (parts.length === 1 ? ' part' : ' parts')
     $('nodes').replaceChildren()
     for (const [i, a] of parts.entries()) {
@@ -368,6 +439,8 @@ const Designer = (() => {
       add(b, 'span', a.name)
       b.setAttribute('aria-pressed', i === selected)
       b.onclick = () => select(i)
+      b.title = 'Double-click to isolate'
+      b.ondblclick = focusPart
       row.oncontextmenu = (e) => {
         e.preventDefault()
         partMenu(i, e.clientX, e.clientY)
@@ -384,6 +457,7 @@ const Designer = (() => {
   }
   function select(i) {
     selected = i
+    if (isolated) focusPart()
     tree()
     properties()
     request()
@@ -454,7 +528,15 @@ const Designer = (() => {
     pick.replaceChildren()
     const a = parts[selected]
     $('editActions').hidden = !a
-    $('kind').textContent = a ? A.types[a.type] : ''
+    $('kind').textContent = a?.boardId ? 'PCB B' + a.boardId : a ? A.types[a.type] : ''
+    if (a?.boardId) {
+      const note = add(
+        pick,
+        'p',
+        'Board envelope · enter measured mass. Use the PCB editor to update the layout.'
+      )
+      note.style.color = '#444'
+    }
     $('conditions').replaceChildren()
     for (const [key, title] of [
       ['speed', 'Speed · m/s'],
@@ -560,7 +642,15 @@ const Designer = (() => {
       a.role = role.selectedIndex
       refresh()
     }
-    numeric(pick, 'Mass · kg', a.mass, 0, 10000, 1, (v) => (a.mass = v)).disabled = !!a.material
+    numeric(
+      pick,
+      'Mass · kg',
+      a.mass,
+      0,
+      10000,
+      a.boardId ? 0.001 : 1,
+      (v) => (a.mass = v)
+    ).disabled = !!a.material
     numeric(pick, 'CG offset Y · m', a.offset, -100, 100, 0.05, (v) => (a.offset = v))
     if (a.type >= 6) {
       add(pick, 'h3', 'Local dimensions · mm')
@@ -706,6 +796,8 @@ const Designer = (() => {
     try {
       const a = structuredClone(parts[selected])
       delete a.uid
+      delete a.boardId
+      delete a.boardStamp
       delete a.datum
       delete a.delta
       a.name = (a.name + ' copy').slice(0, 70)
@@ -952,7 +1044,7 @@ const Designer = (() => {
       params: Object.fromEntries(Object.keys(Aero.defaults).map((k) => [k, base[k]])),
       selected: -1,
     })
-    setView(3)
+    $('modelTab').click()
     refresh(true)
   }
   $('editActive').onclick = $('fromFlight').onclick = () => loadSettings(p)
@@ -1034,6 +1126,32 @@ const Designer = (() => {
     })
   }
   $('surface').onclick = () => downloadText('draft.obj', Airframe.obj(built.faces))
+  function flightStatus() {
+    $('flightDesign').hidden = !parts
+    if (!parts) return
+    const same =
+      JSON.stringify(p?.assembly) === JSON.stringify(parts) &&
+      Object.entries(params).every(([k, v]) => k === 'mass' || p?.[k] === v)
+    $('flightRevision').textContent = same
+      ? 'Flight uses current CAD'
+      : 'CAD draft · ' + parts.length + ' parts. Flight retains the prior run.'
+    $('useDraft').hidden = same
+  }
+  $('useDraft').onclick = () => {
+    if (!parts) return
+    rebuild()
+    if (!flight) {
+      $('modelTab').click()
+      return
+    }
+    if (
+      rows.length > 1 &&
+      !confirm('Start a new run with this assembly? Export the current run first to keep it.')
+    )
+      return
+    $('send').click()
+  }
+  $('inspectCad').onclick = () => $('modelTab').click()
   $('send').onclick = () => {
     if (!flight) return
     const model = { ...flight, assembly: snapshot().parts }
@@ -1041,7 +1159,7 @@ const Designer = (() => {
       launch(model)
       $('preset').selectedIndex = 3
       populate(model)
-      setView(0)
+      $('flyTab').click()
     } catch (err) {
       message(err.message)
     }
@@ -1099,7 +1217,7 @@ const Designer = (() => {
         : rotate || e.button === 2 || !(id >= 0) || spread
           ? 'rotate'
           : 'move'
-    if (type === 'move') select(id)
+    if (type === 'move' && selected !== id) select(id)
     dragging = {
       x,
       y,
@@ -1171,7 +1289,11 @@ const Designer = (() => {
   }
   scene.onwheel = (e) => {
     e.preventDefault()
-    zoom = clamp(zoom * Math.exp(-e.deltaY * 0.001), 0.08, 20)
+    const old = zoom
+    zoom = clamp(zoom * Math.exp(-e.deltaY * 0.001), 0.08, 250)
+    const dx = e.offsetX - scene.clientWidth / 2,
+      dy = e.offsetY - scene.clientHeight / 2
+    pan = [dx - ((dx - pan[0]) * zoom) / old, dy - ((dy - pan[1]) * zoom) / old]
     request()
   }
   window.addEventListener('keydown', (e) => {
@@ -1196,7 +1318,7 @@ const Designer = (() => {
       $('duplicate').click()
     }
     if (command || e.altKey) return
-    if (letter === 'f') $('camera').children[4].click()
+    if (!command && letter === 'f') e.shiftKey ? focusPart() : camera(4)
     if (letter === 'h' && selected >= 0 && !sketch)
       visibility((a, j) => (j === selected ? !a.hidden : a.hidden))
     if ((e.key === 'Delete' || e.key === 'Backspace') && selected >= 0) $('deleteCAD').click()
@@ -1285,7 +1407,7 @@ const Designer = (() => {
     let worker, timer
     try {
       const buffer = await file.arrayBuffer()
-      worker = new Worker('step-worker.js?v=34')
+      worker = new Worker('step-worker.js?v=35')
       const meshes = await new Promise((resolve, reject) => {
         worker.onerror = () => reject(Error('STEP worker unavailable'))
         worker.onmessage = (e) =>
@@ -1367,5 +1489,15 @@ const Designer = (() => {
       Lab.payload(geometry.mass)
     } else message('Enter a positive part mass first.')
   }
-  return { open, restore, save, validate, loadSettings, paint, reference: reset }
+  return {
+    flightStatus,
+    mount,
+    open,
+    restore,
+    save,
+    validate,
+    loadSettings,
+    paint,
+    reference: reset,
+  }
 })()

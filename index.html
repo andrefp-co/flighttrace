@@ -12,33 +12,33 @@
       content="default-src 'self'; connect-src https://api.weather.gov https://gibs.earthdata.nasa.gov; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
     />
     <title>SWORT FlightTrace | Engineering studio</title>
-    <link rel="icon" href="brand/favicon-32x32.png?v=34" />
-    <link rel="stylesheet" href="studio.css?v=34" />
-    <link rel="stylesheet" href="designer.css?v=34" />
-    <link rel="stylesheet" href="bench.css?v=34" />
-    <link rel="stylesheet" href="suite.css?v=34" />
-    <link rel="stylesheet" href="shell.css?v=34" />
-    <link rel="stylesheet" href="review.css?v=34" />
-    <link rel="stylesheet" href="systems.css?v=34" />
-    <link rel="stylesheet" href="world.css?v=34" />
-    <link rel="stylesheet" href="pcb.css?v=34" />
-    <link rel="stylesheet" href="studio27.css?v=34" />
-    <link rel="stylesheet" href="brand.css?v=34" />
+    <link rel="icon" href="brand/favicon-32x32.png?v=35" />
+    <link rel="stylesheet" href="studio.css?v=35" />
+    <link rel="stylesheet" href="designer.css?v=35" />
+    <link rel="stylesheet" href="bench.css?v=35" />
+    <link rel="stylesheet" href="suite.css?v=35" />
+    <link rel="stylesheet" href="shell.css?v=35" />
+    <link rel="stylesheet" href="review.css?v=35" />
+    <link rel="stylesheet" href="systems.css?v=35" />
+    <link rel="stylesheet" href="world.css?v=35" />
+    <link rel="stylesheet" href="pcb.css?v=35" />
+    <link rel="stylesheet" href="studio27.css?v=35" />
+    <link rel="stylesheet" href="brand.css?v=35" />
   </head>
   <body>
-    <img hidden id="swPaper" alt="" src="brand/emblem-paper.png?v=34" /><img
+    <img hidden id="swPaper" alt="" src="brand/emblem-paper.png?v=35" /><img
       hidden
       id="swPrint"
       alt=""
-      src="brand/wordmark-light-72h.png?v=34"
+      src="brand/wordmark-light-72h.png?v=35"
     />
     <output id="chartTip" hidden></output>
     <header>
       <a class="logo" href="./"
-        ><img id="swEmblem" class="swEmblem" src="brand/emblem.webp?v=34" alt="" /><img
+        ><img id="swEmblem" class="swEmblem" src="brand/emblem.webp?v=35" alt="" /><img
           class="swWord"
-          src="brand/wordmark.png?v=34"
-          srcset="brand/wordmark-light-72h.png?v=34 3x"
+          src="brand/wordmark.png?v=35"
+          srcset="brand/wordmark-light-72h.png?v=35 3x"
           alt="SWORT" /></a
       ><span class="product">FlightTrace</span>
       <nav class="suite">
@@ -137,14 +137,17 @@
       <div id="powerDesk" class="desk">
         <div class="rail">
           <h1>Accessory bus</h1>
-          <p>Model a separate DC supply for onboard equipment.</p>
+          <p>
+            Base loads plus linked boards. Exclude board power from the base values to avoid
+            counting it twice.
+          </p>
           <div id="busFields"></div>
           <button id="resetBus">Restore supply defaults</button>
         </div>
         <div class="work">
           <div class="title">
             <h1>DC bus</h1>
-            <button id="toBoard">Schematic / PCB</button>
+            <button id="toBoard">Manage boards</button>
             <button id="powerCSV">Export CSV</button>
           </div>
           <div class="diagram">
@@ -152,11 +155,20 @@
               <small>BATTERY</small><b id="voc"></b><span id="rating"></span>
             </div>
             <div class="source">
-              <small>DC CONVERTER</small><b id="busV"></b><span id="amps"></span>
+              <small>CONVERTER INPUT</small><b id="busV"></b><span id="amps"></span>
             </div>
             <div class="branches" id="branches"></div>
           </div>
+          <div id="wiringDrop"></div>
           <div id="readouts"></div>
+          <section id="boardBudget">
+            <div class="title">
+              <h2>Project boards</h2>
+              <span>Additional loads · after converter</span>
+            </div>
+            <div id="boardRows"></div>
+            <div id="balance"></div>
+          </section>
           <div class="title">
             <h2>Recorded load</h2>
             <select aria-label="Bus signal" id="busSignal">
@@ -166,6 +178,13 @@
               <option value="ocv_v">Open circuit · V</option>
               <option value="soc_pct">Charge · %</option>
               <option value="demand_w">Demand · W</option>
+              <option value="delivered_w">Delivered · W</option>
+              <option value="harness_loss_w">Harness loss · W</option>
+              <option value="harness_drop_v">Cable drop · V</option>
+              <option value="pack_v">Pack terminals · V</option>
+              <option value="pack_loss_w">Pack loss · W</option>
+              <option value="converter_loss_w">Converter loss · W</option>
+              <option value="unserved_w">Unserved · W</option>
               <option value="warning">Warning flag</option>
             </select>
           </div>
@@ -338,7 +357,10 @@ speed_kmh = v * 3.6</pre
           ></canvas>
           <div id="camera">
             <button>ISO</button><button>Top</button><button>Front</button><button>Side</button
-            ><button>Fit</button><button id="spread">Explode</button>
+            ><button>Fit</button><button id="spread">Explode</button
+            ><button id="focusPart" title="Isolate selection (Shift F). Fit restores all.">
+              Focus</button
+            ><button id="editBoard" hidden>PCB ↗</button>
           </div>
           <div id="viewCube">
             <button title="Top">Top</button><button title="Front">Front</button
@@ -379,7 +401,12 @@ speed_kmh = v * 3.6</pre
         </select>
         <canvas id="blueprint" aria-label="Aircraft geometry preview"></canvas>
         <div id="spec"></div>
-        <button id="editActive" hidden>Open assembly in CAD</button>
+        <div id="flightDesign" hidden>
+          <p id="flightRevision"></p>
+          <button id="useDraft">Use CAD &amp; restart</button>
+          <button id="inspectCad">Edit CAD</button>
+        </div>
+        <button id="editActive" hidden>Copy active flight to CAD</button>
         <div id="settings"></div>
         <div class="apply">
           <p id="error" role="status"></p>
@@ -533,21 +560,21 @@ speed_kmh = v * 3.6</pre
       </p>
       <div id="formats"></div>
     </dialog>
-    <script src="engine.js?v=34"></script>
-    <script src="data/fixture.js?v=34"></script>
-    <script src="compute.js?v=34"></script>
-    <script src="dynamics.js?v=34"></script>
-    <script src="airframe.js?v=34"></script>
-    <script src="assembly.js?v=34"></script>
-    <script src="data/overview.js?v=34"></script>
-    <script src="earth.js?v=34"></script>
-    <script src="scenery.js?v=34"></script>
-    <script src="charts.js?v=34"></script>
-    <script src="studio.js?v=34"></script>
-    <script src="study.js?v=34"></script>
-    <script src="workbench.js?v=34"></script>
-    <script src="bundle.js?v=34"></script>
-    <script src="components.js?v=34"></script>
+    <script src="engine.js?v=35"></script>
+    <script src="data/fixture.js?v=35"></script>
+    <script src="compute.js?v=35"></script>
+    <script src="dynamics.js?v=35"></script>
+    <script src="airframe.js?v=35"></script>
+    <script src="assembly.js?v=35"></script>
+    <script src="data/overview.js?v=35"></script>
+    <script src="earth.js?v=35"></script>
+    <script src="scenery.js?v=35"></script>
+    <script src="charts.js?v=35"></script>
+    <script src="studio.js?v=35"></script>
+    <script src="study.js?v=35"></script>
+    <script src="workbench.js?v=35"></script>
+    <script src="bundle.js?v=35"></script>
+    <script src="components.js?v=35"></script>
     <dialog id="features">
       <div class="pcLine"><strong>Part features</strong><button id="ftClose">Close</button></div>
       <label
@@ -566,7 +593,7 @@ speed_kmh = v * 3.6</pre
       <p id="ftNote"></p>
       <button class="white" id="ftMake">Apply feature</button>
     </dialog>
-    <script src="designer.js?v=34"></script>
+    <script src="designer.js?v=35"></script>
     <dialog id="copilot">
       <form method="dialog"><button style="float: right">Close</button></form>
       <h2>Project assistant</h2>
@@ -583,22 +610,22 @@ speed_kmh = v * 3.6</pre
         /><button class="white">Ask</button>
       </form>
     </dialog>
-    <script src="circuit.js?v=34"></script>
-    <script src="ecad.js?v=34"></script>
-    <script src="instruments.js?v=34"></script>
-    <script src="assistant.js?v=34"></script>
-    <script src="navigation.js?v=34"></script>
-    <script src="commands.js?v=34"></script>
-    <script src="editor.js?v=34"></script>
-    <script src="shell.js?v=34"></script>
-    <script src="frame.js?v=34"></script>
+    <script src="circuit.js?v=35"></script>
+    <script src="ecad.js?v=35"></script>
+    <script src="instruments.js?v=35"></script>
+    <script src="assistant.js?v=35"></script>
+    <script src="navigation.js?v=35"></script>
+    <script src="commands.js?v=35"></script>
+    <script src="editor.js?v=35"></script>
+    <script src="shell.js?v=35"></script>
+    <script src="frame.js?v=35"></script>
     <dialog id="reviewWindow" aria-labelledby="reviewTitle">
       <div class="revRow">
         <small
           ><img
             class="swWord"
-            src="brand/wordmark.png?v=34"
-            srcset="brand/wordmark-light-72h.png?v=34 3x"
+            src="brand/wordmark.png?v=35"
+            srcset="brand/wordmark-light-72h.png?v=35 3x"
             alt="SWORT"
           />
           &nbsp; / &nbsp; BENCH &nbsp; / &nbsp; SIMULATION</small
@@ -680,8 +707,8 @@ speed_kmh = v * 3.6</pre
         >
       </div>
     </dialog>
-    <script src="review.js?v=34"></script>
-    <script src="review-ui.js?v=34"></script>
+    <script src="review.js?v=35"></script>
+    <script src="review-ui.js?v=35"></script>
 
     <dialog class="labModal" id="projectHub">
       <div class="sysbar">
@@ -732,15 +759,15 @@ speed_kmh = v * 3.6</pre
       </div>
       <p id="wireMessage" role="status"></p>
     </dialog>
-    <script src="diagnostics.js?v=34"></script>
-    <script src="systems.js?v=34"></script>
+    <script src="diagnostics.js?v=35"></script>
+    <script src="systems.js?v=35"></script>
     <dialog id="worldLab" aria-label="World exploration">
       <div class="worldTop">
         <strong
           ><img
             class="swWord"
-            src="brand/wordmark.png?v=34"
-            srcset="brand/wordmark-light-72h.png?v=34 3x"
+            src="brand/wordmark.png?v=35"
+            srcset="brand/wordmark-light-72h.png?v=35 3x"
             alt="SWORT"
           />
           <span> / WORLD</span></strong
@@ -771,7 +798,17 @@ speed_kmh = v * 3.6</pre
             <button id="saveWorld">Save flight</button
             ><button id="restoreWorld">Resume saved</button>
           </div>
-          <a href="deck.html" style="display:block;padding:9px;background:#eee;color:#161616;text-align:center">Open JSBSim cockpit ↗</a>
+          <a
+            href="deck.html"
+            style="
+              display: block;
+              padding: 9px;
+              background: #eee;
+              color: #161616;
+              text-align: center;
+            "
+            >Open JSBSim cockpit ↗</a
+          >
           <h2>Flight conditions</h2>
           <button id="trainerStart">Start force-based trainer</button>
           <p id="trainerInfo"></p>
@@ -919,23 +956,25 @@ speed_kmh = v * 3.6</pre
         supports Undo.
       </p>
     </dialog>
-    <script src="fleet.js?v=34"></script>
-    <script src="atmosphere.js?v=34"></script>
-    <script src="render.js?v=34"></script>
-    <script src="trainer.js?v=34"></script>
-    <script src="envelope.js?v=34"></script>
-    <script src="world.js?v=34"></script>
+    <script src="fleet.js?v=35"></script>
+    <script src="atmosphere.js?v=35"></script>
+    <script src="render.js?v=35"></script>
+    <script src="trainer.js?v=35"></script>
+    <script src="envelope.js?v=35"></script>
+    <script src="world.js?v=35"></script>
     <dialog id="pcb" aria-label="Hardware editor">
       <div class="pcTop">
         <b
           ><img
             class="swWord"
-            src="brand/wordmark.png?v=34"
-            srcset="brand/wordmark-light-72h.png?v=34 3x"
+            src="brand/wordmark.png?v=35"
+            srcset="brand/wordmark-light-72h.png?v=35 3x"
             alt="SWORT"
           />
-          <span>/ Hardware</span></b
+          <span id="boardProject">Project boards</span></b
         >
+        <span id="boardSaved"></span><button id="boardAssembly">CAD</button
+        ><button id="boardElectrical">Electrical</button>
         <div id="pcTabs">
           <button>Schematic</button><button>PCB layout</button><button>3D board</button
           ><button>Firmware</button><button>BOM</button>
@@ -945,13 +984,38 @@ speed_kmh = v * 3.6</pre
       </div>
       <div class="pcGrid">
         <aside>
+          <h3>Project boards</h3>
+          <div class="pcLine">
+            <select id="boardList" aria-label="Project board"></select
+            ><button id="newBoard">+ New</button>
+          </div>
+          <input id="boardName" aria-label="Board name" maxlength="48" placeholder="Board name" />
+          <label
+            >Accessory bus<select id="boardPolicy">
+              <option value="off">Excluded · bench only</option>
+              <option value="manual">Additional rated load</option>
+              <option value="pulse">Additional pulse average</option>
+            </select></label
+          >
+          <label hidden
+            >Rated power · W<input id="boardWatts" type="number" min="0" max="1000" step="any"
+          /></label>
+          <p>
+            One subsystem per board. Pulse averages use one cycle from rest at J1. Driver losses
+            excluded.
+          </p>
+          <button id="boardReturn">Mount in CAD</button>
+          <button id="removeBoard">Remove</button>
+          <button id="oldBoard" hidden>Import old local board</button>
           <h3>01 / Circuit</h3>
           <div class="pcLine">
             <select id="pcDemo" aria-label="Starter circuit">
               <option>RC pulse</option>
               <option>Divider</option>
               <option>Diode clamp</option>
-              <option>RLC</option></select
+              <option>RLC</option>
+              <option>Sensor low-pass</option>
+              <option>Filtered divider</option></select
             ><button id="pcLoad">Load</button>
           </div>
           <p>SPICE · ref / node + / node − / value</p>
@@ -1033,10 +1097,15 @@ speed_kmh = v * 3.6</pre
               <option>Both layers</option>
               <option>F.Cu</option>
               <option>B.Cu</option></select
-            ><button id="pcRotate">Rotate 90°</button><button id="pcCad">Open in CAD</button
+            ><button id="pcRotate">Rotate 90°</button><button id="pcCad">Mount / update CAD</button
             ><button id="pcIno">Arduino .ino ↓</button><button id="pcBom">BOM CSV ↓</button>
           </div>
           <div id="pcStage">
+            <div id="draftBoard" hidden>
+              <strong>Unbuilt circuit</strong
+              ><span>Check the netlist and pulse timing to refresh this board.</span
+              ><button id="rebuildNow">Rebuild &amp; simulate</button>
+            </div>
             <canvas id="pcCanvas"></canvas>
             <pre id="pcText" hidden></pre>
           </div>
@@ -1096,9 +1165,9 @@ speed_kmh = v * 3.6</pre
         </aside>
       </div>
     </dialog>
-    <script src="hardware.js?v=34"></script>
-    <script src="scope.js?v=34"></script>
-    <script src="pcb.js?v=34"></script>
+    <script src="hardware.js?v=35"></script>
+    <script src="scope.js?v=35"></script>
+    <script src="pcb.js?v=35"></script>
     <dialog id="studyPanel">
       <div class="pcLine"><b>Verification studies</b><button id="sClose">Close</button></div>
       <label
@@ -1114,9 +1183,9 @@ speed_kmh = v * 3.6</pre
       <pre id="sResults"></pre>
       <button id="sFoam">OpenFOAM case ZIP ↓</button><button id="sCsv">Profile CSV ↓</button>
     </dialog>
-    <script src="foam.js?v=34"></script>
-    <script src="studies.js?v=34"></script>
-    <script src="study-panel.js?v=34"></script>
-    <script src="session.js?v=34"></script>
+    <script src="foam.js?v=35"></script>
+    <script src="studies.js?v=35"></script>
+    <script src="study-panel.js?v=35"></script>
+    <script src="session.js?v=35"></script>
   </body>
 </html>

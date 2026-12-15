@@ -327,3 +327,168 @@
 #pcInspect {
   overflow-wrap: anywhere;
 }
+
+#pcb #boardName,
+#pcb #boardPolicy {
+  display: block;
+  width: 100%;
+  margin: 6px 0 10px;
+}
+#pcb #boardList {
+  flex: 1;
+  min-width: 0;
+}
+#pcb #boardWatts {
+  width: 74px;
+}
+#pcb label[hidden],
+#pcb button[hidden] {
+  display: none;
+}
+#boardProject {
+  display: inline-block;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+#boardBudget {
+  border: 1px solid #383838;
+  background: #161616;
+  margin: 14px 0;
+  font-size: 12px;
+  color: #aaa;
+}
+#boardBudget .title {
+  margin: 0;
+  padding: 10px 13px;
+}
+#boardBudget h2 {
+  margin: 0;
+  color: #eee;
+  font-size: 14px;
+}
+#boardRows button {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  width: 100%;
+  text-align: left;
+  align-items: center;
+  padding: 10px 13px;
+  border: 0;
+  border-top: 1px solid #383838;
+  background: #202020;
+  border-radius: 0;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+#boardRows button:hover {
+  background: #333;
+}
+#boardRows strong {
+  text-align: right;
+}
+#balance {
+  display: flex;
+  gap: 14px;
+  justify-content: space-between;
+  padding: 12px;
+  flex-wrap: wrap;
+  border-top: 1px solid #333;
+}
+#balance strong {
+  display: block;
+  color: #eee;
+  margin-top: 4px;
+  font:
+    12px 'DM Mono',
+    monospace;
+}
+#boardBudget {
+  display: block;
+}
+#wiringDrop {
+  color: #bebebe;
+  line-height: 1.6;
+  font:
+    12px 'DM Mono',
+    monospace;
+}
+#boardBudget .title {
+  display: flex;
+  justify-content: space-between;
+}
+#boardRows span:nth-child(2) {
+  color: #bbb;
+}
+#pcb #boardReturn {
+  background: #eee;
+  color: #111;
+}
+#pcb #boardReturn:disabled {
+  color: #888;
+  background: #222;
+}
+#boardRows {
+  max-height: 180px;
+  overflow: auto;
+}
+#powerDesk .diagram {
+  min-height: 206px;
+  padding: 13px;
+  margin: 10px 0;
+}
+#powerDesk .branches {
+  gap: 7px;
+}
+#powerDesk .branches div {
+  padding: 8px;
+}
+#powerDesk #readouts {
+  margin: 10px 0;
+}
+#draftBoard:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  z-index: 2;
+  background: #171717;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 14px;
+  text-align: center;
+  padding: 24px;
+  color: #ccc;
+}
+#draftBoard strong {
+  font-size: 18px;
+  color: white;
+}
+#pcb.unbuilt :is(#pcScope, #pcInfo, #pcParts, #pcInspect, #pcTime, #pcPlay) {
+  visibility: hidden;
+}
+#boardSaved {
+  font-size: 11px;
+  margin-right: 8px;
+}
+#flightDesign {
+  background: #1a1a1a;
+  border: 1px solid #393939;
+  margin: 8px 0;
+  padding: 9px;
+}
+#flightDesign p {
+  color: #ccc;
+  font-size: 12px;
+  margin: 0 0 6px;
+}
+#flightDesign button {
+  font-size: 11px;
+}
+#camera {
+  max-width: 95%;
+  flex-wrap: wrap;
+  justify-content: center;
+}

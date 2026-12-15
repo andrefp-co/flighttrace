@@ -18,7 +18,7 @@
     logo.className = 'suiteLogo'
     logo.href = './'
     logo.innerHTML =
-      '<img class="swEmblem" src="brand/emblem.webp?v=34" alt=""><img class="swWord" src="brand/wordmark.png?v=34" srcset="brand/wordmark-light-72h.png?v=34 3x" alt="SWORT">'
+      '<img class="swEmblem" src="brand/emblem.webp?v=35" alt=""><img class="swWord" src="brand/wordmark.png?v=35" srcset="brand/wordmark-light-72h.png?v=35 3x" alt="SWORT">'
     nav.append(logo)
     for (const [label, url] of tabs) {
       const a = document.createElement('a')
@@ -28,15 +28,49 @@
       nav.append(a)
     }
   } else {
-    for (const [i, button] of [...nav.querySelectorAll('button')].entries()) {
+    const routes = {
+      modelTab: '#cad',
+      worldOpen: '#world',
+      flyTab: '#flight',
+      powerTab: '#electrical',
+      pcOpen: '#pcb',
+      labTab: '#bench',
+      codeTab: '#code',
+    }
+    for (const [id, hash] of Object.entries(routes)) {
+      const button = document.getElementById(id)
       button.addEventListener('click', () => {
-        if (location.protocol !== 'file:')
-          history.replaceState(
-            null,
-            '',
-            tabs.filter(([, url]) => url.startsWith('./#'))[i][1].slice(2)
-          )
+        if (location.protocol === 'file:' || location.hash === hash) return
+        const method = activeStudio && !window.followingRoute ? 'pushState' : 'replaceState'
+        history[method](null, '', hash)
       })
+    }
+    for (const [id, hash] of [
+      ['pcb', '#pcb'],
+      ['worldLab', '#world'],
+    ]) {
+      // The dialogs occur after this script in the document.
+      document.addEventListener(
+        'close',
+        (e) => {
+          if (
+            e.target.id !== id ||
+            location.hash !== hash ||
+            e.target.open ||
+            location.protocol === 'file:'
+          )
+            return
+          const dest = {
+            model: '#cad',
+            power: '#electrical',
+            lab: '#bench',
+            code: '#code',
+            fly: '#flight',
+          }[mode]
+          if (dest) history.replaceState(null, '', dest)
+        },
+        true
+      )
     }
   }
 })()

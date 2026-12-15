@@ -135,6 +135,20 @@
     }
   }
   function navigate() {
+    window.followingRoute = true
+    try {
+      for (const [id, hash] of [
+        ['pcb', '#pcb'],
+        ['worldLab', '#world'],
+      ]) {
+        if ($(id).open && location.hash !== hash) $(id).close()
+      }
+      route()
+    } finally {
+      window.followingRoute = false
+    }
+  }
+  function route() {
     const dest = {
       '#cad': 'model',
       '#electrical': 'power',

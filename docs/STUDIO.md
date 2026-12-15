@@ -64,7 +64,7 @@ The mesh has six visibility groups with an exploded inspection view. Use Top for
 
 ### Electrical and firmware
 
-The DC model treats the battery as a selectable open-circuit voltage in series with a resistor. Loads in watts sum computer, sensors, radio and servo demand. Servo demand is its configured peak times 0.15 + 0.85 × |bank in degrees| / 65. Input power P is load divided by fractional converter efficiency. The low-current solution is I = 2P / (V + sqrt(V² − 4RP)). Actual input voltage is V − IR. The diagram reports this converter input, while branch labels show configured values. Remaining capacity subtracts the previous sample current times elapsed hours. The model marks depleted charge or a negative discriminant offline. It omits transient responses, thermal limits, cell imbalance and hysteresis, propulsion power and aircraft feedback.
+The DC model treats the battery as a selectable open-circuit voltage in series with a resistor. Series resistance R includes the pack and the round-trip harness. Loads in watts sum computer, sensors, radio, servo demand and [enabled board loads](HARDWARE.md#connect-a-subsystem). Servo demand is its configured peak times 0.15 + 0.85 × min(1, |bank in degrees| / 65). Input power P is load divided by fractional converter efficiency. The low-current solution is I = 2P / (V + sqrt(V² − 4RP)). Actual input voltage is V − IR. The diagram reports this converter input, while branch labels show the last requested loads. The CSV distinguishes pack terminal voltage, converter input voltage, I²R losses in the pack and wiring, converter loss, delivered power and unserved demand. Remaining capacity subtracts the previous sample current times elapsed hours. The model marks depleted charge or a negative discriminant offline. It omits transient responses, thermal limits, cell imbalance and hysteresis, propulsion power and aircraft feedback.
 
 The monitor runs once per recorded frame. Edit its assignments and define a numeric warning flag. **Test monitor** re-evaluates the entire run. **C++ header** emits a C++17 function with the monitor's inputs and outputs in documented order. Structured source ZIP exports include a host check that compares C++ values with browser results within 1e-9 times the larger of one and the reference magnitude.
 
@@ -86,7 +86,7 @@ For regression checks run `node tests/compute.test.cjs` and `node tests/dynamics
 
 ## Assembly editor
 
-[Open CAD](https://andrefp-co.github.io/flighttrace/#cad). The assembly is a separate draft until **Test in flight** starts a new simulation. Switching to Flight by itself returns to the existing run. Use **From flight** to replace the draft with the current aircraft. **New** clears the assembly. **Touring** restores the six-part starter. Undo restores the previous design. Export project JSON before leaving the page.
+[Open CAD](https://andrefp-co.github.io/flighttrace/#cad). The assembly is a separate draft until **Test in flight** starts a new simulation. Switching to Flight by itself returns to the existing run. Choose **Use CAD & restart** to apply the draft from Flight. On the CAD canvas the wheel zooms toward the pointer. **Shift F** isolates the selected part and **F** returns to the full assembly. Use **From flight** to replace the draft with the current aircraft. **New** clears the assembly. **Touring** restores the six-part starter. Undo restores the previous design. Export project JSON before leaving the page.
 
 ### Build and edit
 

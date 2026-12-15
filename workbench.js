@@ -53,6 +53,7 @@ function csvText(data) {
 }
 function desk(next) {
   if (next !== 'fly') setRunning(false)
+  if (next === 'fly' && ready) Designer.flightStatus()
   mode = next
   $('sim').hidden = mode !== 'fly'
   $('designer').hidden = mode !== 'model'
@@ -108,6 +109,9 @@ for (const [key, label] of Object.entries(names)) {
   Object.assign(input, { type: 'number', min, max, step: 'any', value })
   input.oninput = testPower
 }
+const harness = add(add($('busFields'), 'label', 'Harness loop · mΩ'), 'input')
+Object.assign(harness, { id: 'harness', type: 'number', min: 0, max: 5000, step: 'any', value: 0 })
+harness.oninput = testPower
 const profile = add(add($('busFields'), 'label', 'Pack model'), 'select')
 profile.add(new Option('Fixed OCV', 'fixed'))
 profile.add(new Option('Li-ion curve', 'li-ion'))
@@ -115,13 +119,16 @@ const charge = add(add($('busFields'), 'label', 'Initial charge · %'), 'input')
 Object.assign(charge, { type: 'number', min: 0, max: 100, value: 100 })
 profile.onchange = charge.oninput = testPower
 function setBus(b) {
+  harness.value = b.harness === null ? '' : (b.harness ?? 0)
   profile.value = b.profile ?? 'fixed'
   charge.value = b.initialPct ?? 100
   for (const k in busInputs) busInputs[k].value = b[k]
 }
-function busValues() {
+function busValues(includeBoards = true) {
   return {
+    ...(includeBoards ? { boards_w: globalThis.ProjectBoards?.total() ?? 0 } : {}),
     ...Object.fromEntries(Object.entries(busInputs).map(([k, input]) => [k, input.valueAsNumber])),
+    harness: harness.valueAsNumber,
     profile: profile.value,
     initialPct: charge.valueAsNumber,
   }
@@ -135,7 +142,8 @@ function projectState() {
     review: globalThis.ReviewSettings?.save(),
     design: Designer.save(),
     name: $('projectName').value,
-    bus: busValues(),
+    bus: busValues(false),
+    boards: globalThis.ProjectBoards?.save(),
     monitor: $('firmware').value,
     scripts,
     draft: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, siInput(k)])),
@@ -149,6 +157,7 @@ function validateProject(raw) {
       bus: Compute.defaults,
       scripts: [Compute.script, '', ''],
     }
+  ProjectBoards.validate(raw.boards)
   if (raw.design) Designer.validate(raw.design)
   const { name, bus, monitor, scripts, draft } = raw
   if (
@@ -164,12 +173,15 @@ function validateProject(raw) {
       throw Error('Invalid aircraft editor value')
   for (const k in busInputs)
     if (bus?.[k] !== null && !Number.isFinite(bus?.[k])) throw Error('Invalid electrical value')
+  if (bus.harness != null && !Number.isFinite(bus.harness))
+    throw Error('Invalid harness resistance')
   if (raw.lab) Lab.validate(raw.lab)
   return raw
 }
 function restoreProject(data) {
   Designer.restore(data.design)
   $('projectName').value = data.name
+  ProjectBoards.restore(data.boards)
   setBus(data.bus)
   $('firmware').value = data.monitor
   Lab.restore(data.lab)
@@ -182,6 +194,7 @@ function restoreProject(data) {
   $('dataset').options[2] = new Option('Imported log')
   $('dataset').options[2].disabled = true
   external = null
+  Designer.flightStatus()
 }
 function metrics(id, items) {
   $(id).replaceChildren()
@@ -251,6 +264,8 @@ function testPower() {
   $('readouts').replaceChildren()
   for (const id of ['voc', 'rating', 'busV', 'amps']) $(id).textContent = '…'
   canvas('powerGraph')
+  $('wiringDrop').textContent = $('balance').textContent = ''
+  globalThis.ProjectBoards?.summary()
   try {
     const b = busValues()
     power = Compute.circuit(b, rows, $('firmware').value)
@@ -261,15 +276,36 @@ function testPower() {
     $('busV').textContent = r.bus_v.toFixed(2) + ' V'
     $('amps').textContent = r.current.toFixed(2) + ' A'
     for (const k of ['computer', 'sensors', 'radio', 'servos']) {
-      const block = add($('branches'), 'div', names[k].split(' ·')[0])
-      add(block, 'strong', b[k] + ' W')
+      const block = add($('branches'), 'div', k === 'servos' ? 'Servos' : names[k].split(' ·')[0])
+      add(block, 'strong', (k === 'servos' ? r.servo_w.toFixed(2) : b[k]) + ' W')
     }
+    const fmt = (v) => (v < 1 ? (v * 1000).toFixed(2) + ' mW' : v.toFixed(2) + ' W')
+    if (r.boards_w > 0) add(add($('branches'), 'div', 'Boards'), 'strong', fmt(r.boards_w))
+    for (const [key, val] of [
+      ['Boards', r.boards_w],
+      ['Pack loss', r.pack_loss_w],
+      ['Wiring loss', r.harness_loss_w],
+      ['Converter loss', r.converter_loss_w],
+      ['Delivered', r.delivered_w],
+      ['Unserved', r.unserved_w],
+    ]) {
+      const cell = add($('balance'), 'span', key)
+      add(cell, 'strong', fmt(val))
+    }
+    $('wiringDrop').textContent =
+      'Pack ' +
+      r.pack_v.toFixed(3) +
+      ' V   /   Cable drop ' +
+      r.harness_drop_v.toFixed(3) +
+      ' V   /   ' +
+      b.efficiency +
+      '% conversion'
     const peak = data.reduce((a, r) => Math.max(a, r.current), 0)
     const flags = data.filter((r) => r.values.warning !== 0),
       offline = data.filter((r) => !r.online)
     metrics('readouts', [
       ['Peak current', peak.toFixed(2) + ' A', peak > b.limit ? 'error' : ''],
-      ['Final load', r.demand_w.toFixed(1) + ' W'],
+      ['Final demand', r.demand_w.toFixed(2) + ' W'],
       [
         'Reserve',
         r.remaining_ah.toFixed(3) + ' Ah · ' + r.soc_pct.toFixed(1) + '%',

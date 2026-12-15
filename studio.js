@@ -229,6 +229,7 @@ function launch(a, record) {
   rows = record || [capture(initial)]
   cameraCenter = p.assembly ? Assembly.bounds(faces).center : null
   seek(record ? record.length - 1 : 0)
+  if (ready) Designer.flightStatus()
   $('error').textContent = ''
 }
 function apply() {
@@ -740,6 +741,7 @@ function restoreRun(data) {
     populate(saved.draft || p)
     setView(0)
     restoreProject(saved)
+    if (activeStudio && location.hash) window.dispatchEvent(new Event('hashchange'))
   } catch (error) {
     try {
       if (before.p) launch(before.p, before.rows)

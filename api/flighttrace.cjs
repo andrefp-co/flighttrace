@@ -385,7 +385,7 @@ const commands = {
     run: bus,
     summary: 'Run the accessory power bus and monitor logic against a flight.',
     input: {
-      bus: 'Optional overrides: volts, ah, resistance, efficiency, computer, sensors, radio, servos, limit, threshold',
+      bus: 'Optional overrides: volts, ah, resistance, harness (round-trip mΩ), boards_w, efficiency, computer, sensors, radio, servos, limit, threshold',
       monitor: 'Optional monitor script that defines warning',
       rows: 'Recorded flight rows with t and bank, or omit and pass simulate settings',
       rows_out: 'false omits per-frame rows',

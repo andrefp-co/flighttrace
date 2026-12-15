@@ -24,6 +24,8 @@
     'V1 in 0 3.3\nR1 in out 1k\nR2 out 0 2k',
     'V1 in 0 5\nR1 in out 1k\nD1 out 0 ' + Ecad.library.lines['1N4148'],
     'V1 in 0 5\nR1 in a 100\nL1 a out 10m\nC1 out 0 1u',
+    'V1 sensor 0 3.3\nR1 sensor adc 1k\nC1 adc 0 100n',
+    'V1 signal 0 5\nR1 signal sense 3300\nR2 sense 0 4700\nC1 sense 0 100n',
   ]
   function status(msg, bad = false) {
     $('pcState').textContent = msg
@@ -144,12 +146,25 @@
   }
   function stale() {
     dirty = true
+    $('draftBoard').hidden = false
+    dlg.classList.add('unbuilt')
+    capture()
+    describe()
     $('pcChange').disabled = true
-    for (const id of ['pcKi', 'pcPack', 'pcCad', 'pcSend', 'pcSave', 'pcBom', 'pcIno'])
+    for (const id of [
+      'pcKi',
+      'pcPack',
+      'pcCad',
+      'boardReturn',
+      'pcSend',
+      'pcSave',
+      'pcBom',
+      'pcIno',
+    ])
       $(id).disabled = true
     status('Draft changed · rebuild to refresh the last simulation', true)
   }
-  function load(data) {
+  function cleanBoard(data) {
     if (
       !data ||
       JSON.stringify(data).length > 32768 ||
@@ -175,6 +190,10 @@
         )
       ),
     }
+    return data
+  }
+  function load(data) {
+    data = cleanBoard(data)
     $('pcUndo').disabled = $('pcApply').disabled = true
     $('pcNote').textContent = 'Set a passive value, or use the on-device model when available.'
 
@@ -187,6 +206,8 @@
     b = result
     mesh = null
     dirty = false
+    $('draftBoard').hidden = true
+    dlg.classList.remove('unbuilt')
     for (const k of ['Net', 'On', 'Off', 'Pin']) $('pc' + k).value = p[k.toLowerCase()]
     const pick = $('pcHighlight'),
       before = pick.value
@@ -203,8 +224,17 @@
     })
     select(Math.min(sel, b.devices.length - 1))
     const pass = !b.errors.length
-    for (const id of ['pcKi', 'pcPack', 'pcCad', 'pcSend', 'pcSave', 'pcBom', 'pcIno'])
-      $(id).disabled = !pass && ['pcKi', 'pcPack', 'pcCad', 'pcBom'].includes(id)
+    for (const id of [
+      'pcKi',
+      'pcPack',
+      'pcCad',
+      'boardReturn',
+      'pcSend',
+      'pcSave',
+      'pcBom',
+      'pcIno',
+    ])
+      $(id).disabled = !pass && ['pcKi', 'pcPack', 'pcCad', 'boardReturn', 'pcBom'].includes(id)
     status(
       pass
         ? b.devices.length +
@@ -215,12 +245,8 @@
         : b.errors.join(' · '),
       !pass
     )
-    try {
-      localStorage.setItem(key, JSON.stringify(p))
-      $('pcLocal').textContent = 'Saved on this device · independent of Studio projects'
-    } catch {
-      $('pcLocal').textContent = 'Storage unavailable · use Save JSON'
-    }
+    capture()
+    describe()
     show(mode)
   }
   let wire = null,
@@ -291,8 +317,17 @@
     }
   }
   for (const k of ['Net', 'On', 'Off', 'Pin']) $('pc' + k).oninput = stale
-  $('pcRun').onclick = guard(() => load(read()))
-  $('pcLoad').onclick = guard(() => load({ ...H.initial, net: demos[$('pcDemo').selectedIndex] }))
+  $('rebuildNow').onclick = $('pcRun').onclick = guard(() => load(read()))
+  $('pcLoad').onclick = guard(() => {
+    const select = $('pcDemo')
+    load({ ...H.initial, net: demos[select.selectedIndex] })
+    const item = currentBoard()
+    if (item.name.endsWith(' · example') || /^Board [0-9]+$/.test(item.name)) {
+      item.name = select.selectedOptions[0].text + ' · example'
+      $('boardName').value = item.name
+      drawOptions()
+    }
+  })
   $('pcRead').onclick = guard(() => load({ ...H.initial, net: Lab.save().net }))
   $('pcSend').onclick = current(() => {
     if (!confirm('Replace the Bench circuit and controller with this pulse test?')) return
@@ -328,12 +363,11 @@
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 15000)
   })
-  $('pcCad').onclick = current(() => {
-    const list = Assembly.check(H.models(b))
-    if (!confirm('Replace the CAD assembly with the board envelopes? CAD Undo restores it.')) return
+  $('boardReturn').onclick = $('pcCad').onclick = current(() => {
+    const item = currentBoard()
+    Designer.mount(item.id, item.name, H.models(b), stamp(b))
     dlg.close()
     $('modelTab').click()
-    Designer.reference(list)
   })
   for (const v of $('pcAdd').children)
     v.onclick = () => {
@@ -820,6 +854,12 @@
       raf = requestAnimationFrame(frame)
       return
     }
+    if (dirty) {
+      $('pcReadout').textContent = 'Simulation pending'
+      prev = now
+      raf = requestAnimationFrame(frame)
+      return
+    }
     if (playing) t = (t + Math.max(0, Math.min(100, now - prev)) / 8000) % 1
     prev = now
     const row = b.rows[Math.round(t * (b.rows.length - 1))],
@@ -875,11 +915,8 @@
   $('pcOpen').onclick = () => {
     if (dlg.open) return
     dlg.showModal()
-    try {
-      if (!b) load(JSON.parse(localStorage.getItem(key)) || H.initial)
-    } catch {
-      load(H.initial)
-    }
+    setRunning(false)
+    describe()
     prev = performance.now()
     raf = requestAnimationFrame(frame)
   }
@@ -1073,6 +1110,287 @@
   dlg.onclose = () => {
     cancelAnimationFrame(raf)
     if (peer) drop()
+    if (!$('powerDesk').hidden) testPower()
   }
+  // A board lives in the same revision as the airframe, including unreconstructed text.
+  // Keep compiled results out of JSON and derive power from the solver on every restore.
+  let boards = [],
+    active = 0
+  const fresh = (id = 1) => ({
+    id,
+    name: id === 1 ? 'RC pulse · example' : 'Board ' + id,
+    policy: 'off',
+    watts: '0',
+    built: { ...structuredClone(H.initial), returnLayer: 'F.Cu' },
+    draft: null,
+  })
+  const currentBoard = () => boards[active]
+  const pulse = (result) => {
+    const end = result.rows.at(-1)
+    return Math.max(0, end.energy_j / end.t)
+  }
+  function capture() {
+    const item = currentBoard()
+    if (!item || !p) return
+    item.built = p
+    item.result = b
+    item.draft = dirty
+      ? Object.fromEntries(['Net', 'Pin', 'On', 'Off'].map((k) => [k, $('pc' + k).value]))
+      : null
+  }
+  let serial = 1
+  function nextId() {
+    return ++serial
+  }
+  function saveBoards() {
+    capture()
+    return {
+      active,
+      serial,
+      items: boards.map(({ id, name, built, draft, policy, watts }) => ({
+        id,
+        name,
+        built,
+        draft,
+        policy,
+        watts,
+      })),
+    }
+  }
+  function validateBoards(raw) {
+    if (raw === undefined) return
+    if (
+      !Number.isInteger(raw?.active) ||
+      !Array.isArray(raw.items) ||
+      !raw.items.length ||
+      raw.items.length > 8 ||
+      raw.active < 0 ||
+      raw.active >= raw.items.length
+    )
+      throw Error('Invalid project boards')
+    const seen = new Set()
+    for (const item of raw.items) {
+      const { id, name, built, draft, policy, watts } = item
+      if (
+        !Number.isInteger(id) ||
+        id < 1 ||
+        id > 999999 ||
+        seen.has(id) ||
+        typeof name !== 'string' ||
+        name.length > 48 ||
+        !['off', 'pulse', 'manual'].includes(policy) ||
+        typeof watts !== 'string' ||
+        watts.length > 30 ||
+        !Number.isFinite(+watts) ||
+        JSON.stringify(item).length > 45000
+      )
+        throw Error('Invalid board entry')
+      seen.add(id)
+      if (
+        draft !== null &&
+        ['Net', 'Pin', 'On', 'Off'].some(
+          (k) => typeof draft?.[k] !== 'string' || draft[k].length > (k === 'Net' ? 4096 : 80)
+        )
+      )
+        throw Error('Invalid board draft')
+      H.compile(cleanBoard(built))
+    }
+  }
+  function switchBoard(i) {
+    active = i
+    const item = currentBoard(),
+      draft = item.draft
+    if (peer) drop()
+    proposal = undo = null
+    $('boardName').value = item.name
+    $('boardPolicy').value = item.policy
+    $('boardWatts').value = item.watts
+    sel = 0
+    fit()
+    load(item.built)
+    if (draft) {
+      for (const k of ['Net', 'Pin', 'On', 'Off']) $('pc' + k).value = draft[k]
+      stale()
+    }
+    describe()
+  }
+  function restoreBoards(raw) {
+    const src = raw || { active: 0, items: [fresh()] }
+    boards = src.items.map(({ id, name, built, draft, policy, watts }) => {
+      const data = cleanBoard(built)
+      return { id, name, built: data, draft, policy, watts, result: H.compile(data) }
+    })
+    serial = Math.max(
+      ...boards.map((q) => q.id),
+      Number.isInteger(src.serial) && src.serial < 999999 ? src.serial : 1
+    )
+    switchBoard(src.active)
+  }
+  function drawOptions() {
+    $('boardList').replaceChildren(
+      ...boards.map((item, i) => new Option('B' + item.id + '  /  ' + (item.name || 'Untitled'), i))
+    )
+    $('boardList').selectedIndex = active
+    $('newBoard').disabled = boards.length >= 8
+    $('removeBoard').disabled = boards.length < 2
+  }
+  function describe() {
+    drawOptions()
+    const item = currentBoard()
+    $('boardWatts').parentElement.hidden = item.policy !== 'manual'
+    $('boardProject').textContent = $('projectName').value + '  /  B' + item.id
+    $('pcLocal').textContent =
+      'Included in project JSON and snapshots. ' +
+      (dirty
+        ? 'Draft pending rebuild.'
+        : 'Last build · ' + (pulse(b) * 1000).toPrecision(4) + ' mW pulse average.')
+    $('boardReturn').textContent = Designer.save()?.parts.some((a) => a.boardId === item.id)
+      ? 'Update in CAD'
+      : 'Mount in CAD'
+  }
+  const stamp = (result) =>
+    JSON.stringify(result.devices.map((d) => [d.ref, d.type, d.x, d.y, d.dx, d.dy, d.pitch]))
+  function demands() {
+    capture()
+    return boards.map((item) => {
+      const { policy, result, draft, watts } = item
+      const invalid =
+        policy === 'pulse' && (draft || result.errors.length || result.warnings.length)
+      const value =
+        policy === 'manual' ? (watts === '' ? NaN : +watts) : policy === 'pulse' ? pulse(result) : 0
+      return {
+        id: item.id,
+        name: item.name,
+        policy,
+        draft: !!draft,
+        watts: value,
+        problem: invalid
+          ? 'Rebuild and resolve board issues'
+          : !Number.isFinite(value) || value < 0 || value > 1000
+            ? 'Enter 0 to 1000 W'
+            : '',
+      }
+    })
+  }
+  function total() {
+    return demands().reduce((sum, item) => {
+      if (item.problem) throw Error('B' + item.id + ' · ' + item.problem)
+      return sum + item.watts
+    }, 0)
+  }
+  function summary() {
+    const container = $('boardRows')
+    container.replaceChildren()
+    const parts = Designer.save()?.parts || []
+    for (const [i, item] of demands().entries()) {
+      const row = add(container, 'button')
+      const mounted = parts.find((a) => a.boardId === item.id)
+      add(
+        row,
+        'span',
+        'B' + item.id + '  /  ' + (item.name || 'Untitled') + (item.draft ? ' · draft' : '')
+      )
+      add(
+        row,
+        'span',
+        mounted
+          ? mounted.boardStamp !== stamp(boards[i].result)
+            ? 'CAD · update needed'
+            : !mounted.mass
+              ? 'CAD · mass unset'
+              : 'CAD · ' + (mounted.mass * 1000).toFixed(1) + ' g'
+          : 'Unmounted'
+      )
+      add(
+        row,
+        'strong',
+        item.problem ||
+          (item.policy === 'off'
+            ? 'Excluded'
+            : (item.policy === 'manual' ? 'Rated ' : 'Pulse ') + item.watts.toPrecision(4) + ' W') +
+            '  ›'
+      )
+      row.onclick = () => {
+        capture()
+        switchBoard(i)
+        $('pcOpen').click()
+      }
+    }
+  }
+  $('boardList').onchange = guard(() => {
+    const i = $('boardList').selectedIndex
+    capture()
+    switchBoard(i)
+  })
+  $('newBoard').onclick = guard(() => {
+    if (boards.length >= 8) return
+    capture()
+    const item = fresh(nextId())
+    item.draft = { Net: 'V1 in 0 5\n', On: '5', Off: '5', Pin: '8' }
+    boards.push(item)
+    switchBoard(boards.length - 1)
+    show(0)
+    $('boardName').select()
+  })
+  $('boardName').oninput = () => {
+    currentBoard().name = $('boardName').value
+    drawOptions()
+  }
+  $('boardPolicy').onchange = () => {
+    currentBoard().policy = $('boardPolicy').value
+    describe()
+  }
+  $('boardWatts').oninput = () => (currentBoard().watts = $('boardWatts').value)
+  $('boardElectrical').onclick = () => {
+    dlg.close()
+    $('powerTab').click()
+  }
+  $('boardAssembly').onclick = () => {
+    dlg.close()
+    $('modelTab').click()
+  }
+  $('removeBoard').onclick = guard(() => {
+    if (boards.length < 2) return
+    if (Designer.save()?.parts.some((part) => part.boardId === currentBoard().id))
+      throw Error('Remove the mounted part from CAD first.')
+    if (!confirm('Remove this board and its draft from the project?')) return
+    boards.splice(active, 1)
+    switchBoard(0)
+  })
+  $('oldBoard').onclick = guard(() => {
+    const text = localStorage.getItem(key)
+    if (!text) throw Error('No prior standalone board on this device')
+    const built = cleanBoard(JSON.parse(text))
+    H.compile(built)
+    if (boards.length >= 8) throw Error('Project limit reached')
+    capture()
+    boards.push({ ...fresh(nextId()), name: 'Imported standalone board', built })
+    switchBoard(boards.length - 1)
+  })
+  try {
+    $('oldBoard').hidden = !localStorage.getItem(key)
+  } catch {
+    $('oldBoard').hidden = true
+  }
+  globalThis.ProjectBoards = {
+    save: saveBoards,
+    restore: restoreBoards,
+    validate: validateBoards,
+    total,
+    summary,
+    open(id) {
+      const i = boards.findIndex((a) => a.id === id)
+      if (i < 0) return
+      capture()
+      switchBoard(i)
+      $('pcOpen').click()
+    },
+  }
+  restoreBoards()
+  const reflectSave = () => {
+    $('boardSaved').textContent = $('saved').textContent
+  }
+  new MutationObserver(reflectSave).observe($('saved'), { childList: true, subtree: true })
+  reflectSave()
   $('pcClose').onclick = () => dlg.close()
 })()
