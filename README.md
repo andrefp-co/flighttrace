@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://andrefp-co.github.io/flighttrace/"><img src="docs/images/banner.jpg" alt="SWORT FlightTrace. Aircraft design, flight simulation, circuits and log analysis." width="100%" /></a>
+  <a href="https://andrefp-co.github.io/flighttrace/"><img src="docs/images/banner.jpg" alt="SWORT FlightTrace. Aircraft, circuits, boards and flight logs in one browser project." width="100%" /></a>
 </p>
 
 <p align="center">
@@ -71,8 +71,10 @@
 | **Electrical.** Size an accessory supply against the recorded flight and test monitor logic. Limits and flagged spans are drawn on the plot. | **Bench.** Solve a netlist with a motor and load, DC or transient, with readings in engineering units. |
 | [![Code workspace](docs/images/code.jpg)](https://andrefp-co.github.io/flighttrace/#code) | [![Log analysis](docs/images/logs.jpg)](https://andrefp-co.github.io/flighttrace/analyzer.html) |
 | **Code.** Derive new signals with a small expression language. Every faulty line is listed at once. | **Log analysis.** Review PX4 ULog and CSV recordings with search, statistics and export. |
+| [![World view](docs/images/world.jpg)](https://andrefp-co.github.io/flighttrace/#world) | [![Hardware editor](docs/images/pcb.jpg)](https://andrefp-co.github.io/flighttrace/#pcb) |
+| **World.** Fly a prescribed path over global relief and cloud, change the atmosphere and export a 4K frame. | **PCB.** Wire a pulse circuit, place through-hole parts and export KiCad, Gerbers, drill, BOM and sketch. |
 
-All screenshots show simulated data. See also a [3840 × 2160 flight render](teton-4k.jpg).
+All screenshots show simulated data. The banner is a World view frame rendered by the app. See also a [3840 × 2160 flight render](teton-4k.jpg).
 
 ## Quick start
 
