@@ -53,7 +53,7 @@ const chartLeft = 66,
   chartRight = 16
 // Shared display palette for canvases. CSS uses the same values as custom properties.
 const palette = {
-  accent: '#4c9aff',
+  accent: '#e0e0df',
   reference: '#f0883e',
   ok: '#3fb950',
   warn: '#d29922',
@@ -99,7 +99,7 @@ function ticksFor(lo, hi, count) {
     text: (v) => (big >= 1e6 || step < 1e-8 ? v.toExponential(2) : v.toFixed(decimals)),
   }
 }
-const traceColors = ['#4c9aff', '#f0883e', '#3fb950', '#db61a2', '#e3b341', '#a371f7']
+const traceColors = ['#e0e0df', '#f0883e', '#3fb950', '#db61a2', '#e3b341', '#a371f7']
 // Measurement cursors per canvas id. Shift click places A, then B, then starts again.
 const plotState = new Map()
 const Plot = {

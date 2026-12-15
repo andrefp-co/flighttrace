@@ -1,0 +1,688 @@
+/* One shared toolbar and workspace rail. Keep editing tools in their own workbench. */
+.frameIcon {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+  pointer-events: none;
+}
+body > header .project {
+  background: none;
+  border: 0;
+  flex: 1;
+  min-width: 0;
+  gap: 10px;
+  padding: 0;
+  margin-left: 20px;
+}
+body > header .project :is(#purpose, #scope, span) {
+  display: none;
+}
+body > header .project #projectName {
+  width: clamp(105px, 12vw, 210px);
+  min-width: 65px;
+  text-overflow: ellipsis;
+  padding: 4px 6px;
+  font-weight: 500;
+  font-size: 13px;
+  border-left: 1px solid #383838;
+  border-radius: 0;
+  padding-left: 14px;
+}
+body > header #menubar {
+  margin: 0;
+  gap: 0;
+}
+body > header #menubar button {
+  padding-inline: 7px;
+  color: #bdbdbd;
+}
+body > header #menubar button:hover {
+  color: white;
+}
+body > header .right {
+  gap: 4px;
+  margin-left: 6px;
+}
+body > header :is(.right, .project) button:not(#menubar button),
+#designer #ribbon button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  font-size: 12px;
+  border-radius: 4px;
+  padding: 6px 9px;
+}
+body > header .right button:not(#export),
+body > header #saved,
+body > header #demoRun {
+  background: transparent;
+  border: 1px solid transparent;
+}
+body > header #saved {
+  order: 1;
+  color: #aaa;
+  font-size: 11px;
+}
+body > header #demoRun {
+  margin-left: auto;
+  order: 2;
+  color: #ddd;
+}
+body > header .right button:not(#export):hover,
+body > header #demoRun:hover {
+  background: #303030;
+}
+body > header #help {
+  font-size: 15px;
+}
+body > header #export {
+  background: #eee;
+  color: #161616;
+}
+body > header .project :is(#uhd, #relief) {
+  display: none !important;
+}
+body > header .product {
+  font-size: 14px;
+  white-space: nowrap;
+  padding-left: 12px;
+  margin-left: 12px;
+}
+body > header .logo {
+  gap: 7px;
+}
+body > header .swEmblem {
+  height: 28px;
+  width: auto;
+}
+body > header .swWord {
+  height: 13px;
+  width: auto;
+}
+body > header #toolPanel {
+  text-align: left;
+}
+body > header #toolPanel :is(button, a) {
+  justify-content: start;
+}
+.actionList {
+  margin: 0;
+  background: #222;
+  border: 1px solid #444;
+  padding: 5px;
+  border-radius: 6px;
+  width: 196px;
+  box-shadow: 0 7px 20px #0003;
+}
+.actionList button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 9px;
+  background: none;
+  border: 0;
+  color: #eee;
+  font: 13px var(--ui-font);
+}
+.actionList button:hover {
+  background: #393939;
+}
+#designer #ribbon {
+  gap: 2px;
+  flex-wrap: nowrap;
+  overflow: auto;
+  min-height: 46px;
+}
+#designer #ribbon button:not(#send) {
+  border-color: transparent;
+  color: #373737;
+  background: transparent;
+}
+#designer #ribbon button:hover:not(#send),
+#designer #ribbon button[aria-pressed='true']:not(#send) {
+  background: #e9e9e9;
+  color: #111;
+}
+#designer #ribbon #send {
+  background: #222;
+  color: white;
+}
+#designer #ribbon i {
+  border-color: #ddd;
+  flex: none;
+}
+#designer #ribbon :is(button, select) {
+  flex-shrink: 0;
+}
+#designer #ribbon #sketch {
+  font-weight: 600;
+}
+#designer #ribbon #undoCAD,
+#designer #ribbon #redoCAD {
+  font-size: 17px;
+  padding: 0 7px;
+}
+#designer .cadrail {
+  background: #f8f8f8;
+}
+#designer .cadrail h3 {
+  font-size: 13px;
+  color: #232323;
+}
+#designer .cadrail :is(button, input, select) {
+  border-radius: 3px;
+}
+#designer #camera {
+  border-radius: 4px;
+}
+#designer #camera button {
+  font-size: 12px;
+}
+#statusbar {
+  font: 11px var(--ui-font);
+  font-variant-numeric: tabular-nums;
+  background: #121212;
+}
+#sim .views {
+  padding: 0;
+  background: transparent;
+  gap: 0;
+}
+#sim .views button {
+  border-radius: 0;
+  padding: 8px 11px;
+  border-bottom: 2px solid transparent;
+  font-size: 12px;
+  color: #bcbcbc;
+}
+#sim .views button[aria-pressed='true'] {
+  background: transparent;
+  border-color: #f7f7f7;
+  color: white;
+}
+#sim :is(button, select, input) {
+  border-radius: 3px;
+}
+#sim .stage,
+#sim #numbers,
+#sim article > section {
+  border: 0;
+  border-radius: 0;
+}
+#sim article > section {
+  margin-top: 0;
+  border-top: 1px solid #353535;
+}
+#sim #numbers {
+  border-top: 1px solid #353535;
+  background: #181818;
+}
+#sim #numbers span {
+  padding: 8px 16px;
+  color: #bcbcbc;
+  font: 11px var(--ui-font);
+}
+#sim #numbers b {
+  font: 500 18px/1.4 var(--ui-font);
+  font-variant-numeric: tabular-nums;
+}
+#sim .transport {
+  padding-inline: 14px;
+  background: #141414;
+}
+#sim .title h2 {
+  font-size: 13px;
+}
+#sim .title button {
+  font-size: 12px;
+}
+#sim #settings summary {
+  font-size: 13px;
+}
+#sim #settings label {
+  font-size: 12px;
+}
+#sim #settings input {
+  background: #1b1b1b;
+  border-color: #393939;
+  font-variant-numeric: tabular-nums;
+}
+#sim .controls label {
+  margin-top: 10px;
+}
+#sim #plot {
+  height: 100px;
+}
+#sim article > footer {
+  padding: 7px 14px;
+  background: #101010;
+  font: 11px var(--ui-font);
+}
+#sim .top {
+  padding: 0 14px 0 5px;
+  height: 42px;
+}
+#sim #full {
+  padding: 1px 5px;
+}
+#sim .controls,
+#sim .plots {
+  padding: 12px 16px;
+}
+#sim aside {
+  background: #181818;
+}
+#sim aside #preset {
+  background: #222;
+}
+#sim aside #spec {
+  border-block: 1px solid #333;
+  padding-block: 10px;
+}
+#sim .tag {
+  border-radius: 2px;
+}
+@media (min-width: 1001px) {
+  body {
+    --rail: 74px;
+    padding-left: var(--rail);
+  }
+  body > header {
+    height: 52px;
+    margin-left: calc(-1 * var(--rail));
+    padding: 0 16px;
+    gap: 0;
+    background: #101010;
+    flex-wrap: nowrap;
+  }
+  body > header nav.suite {
+    position: fixed;
+    top: 52px;
+    bottom: 24px;
+    left: 0;
+    width: var(--rail);
+    height: auto;
+    margin: 0;
+    padding: 6px 0;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: none;
+    background: #111;
+    border-right: 1px solid #313131;
+    z-index: 40;
+    gap: 0;
+  }
+  body > header nav.suite > button,
+  body > header nav.suite > button.divider {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex-direction: column;
+    background: none;
+    border: 0 !important;
+    border-radius: 0;
+    font-size: 11px;
+    font-weight: 500;
+    color: #afafaf;
+    padding: 0 !important;
+    margin: 0;
+    height: clamp(49px, 7.1vh, 66px);
+    line-height: 1.1;
+  }
+  body > header nav.suite > button.divider {
+    margin-top: 7px;
+    border-top: 1px solid #313131 !important;
+  }
+  body > header nav.suite > button:hover {
+    background: #232323;
+    color: #fff;
+  }
+  body > header nav.suite > button[aria-pressed='true'] {
+    background: #292929;
+    color: white;
+    box-shadow: inset 3px 0 #eee;
+  }
+  body > header nav.suite > button .frameIcon {
+    width: 21px;
+    height: 21px;
+    stroke-width: 1.45;
+  }
+  body > header nav.suite > #toolMenu {
+    margin-top: auto;
+  }
+  #sim {
+    grid-template-columns: 266px minmax(0, 1fr);
+  }
+  #sim article {
+    padding: 0;
+  }
+  #sim .transport {
+    height: 46px;
+  }
+  #sim .top {
+    background: #141414;
+  }
+  #sim:not(.model) .stage:not(:fullscreen) {
+    height: clamp(330px, calc(100dvh - 412px), 1300px);
+  }
+  #sim.model .stage:not(:fullscreen) {
+    height: clamp(375px, calc(100dvh - 252px), 1300px);
+  }
+  #sim,
+  .desk {
+    min-height: calc(100dvh - 76px);
+  }
+  #sim aside,
+  .desk .rail {
+    max-height: calc(100dvh - 76px);
+  }
+  #designer .board {
+    height: calc(100dvh - 218px);
+  }
+  #sim :is(.controls, .plots) {
+    background: #131313;
+  }
+  #designer .board .cadrail {
+    max-height: none;
+  }
+}
+@media (min-width: 1001px) and (max-width: 1320px) {
+  body > header .product,
+  body > header .project #demoRun {
+    display: none !important;
+  }
+  body > header .project {
+    margin-left: 10px;
+  }
+  body > header #menubar button {
+    padding-inline: 5px;
+  }
+  body > header .project #projectName {
+    width: 99px;
+  }
+  body > header .right button .frameIcon {
+    display: none;
+  }
+}
+@media (max-width: 1000px) {
+  body > header {
+    display: flex;
+    align-items: center;
+    height: auto;
+    min-height: 0;
+    flex-wrap: wrap;
+    padding: 6px 9px 0;
+    gap: 4px;
+  }
+  body > header nav.suite {
+    order: 3;
+    flex-basis: 100%;
+    margin: 0;
+    gap: 0;
+    align-items: center;
+    height: 38px;
+    overflow: auto;
+    scrollbar-width: none;
+  }
+  body > header nav.suite > button .frameIcon,
+  body > header .product,
+  body > header .project #menubar,
+  body > header .project #demoRun,
+  body > header .right button .frameIcon {
+    display: none !important;
+  }
+  body > header .project {
+    height: 30px;
+    margin: 0;
+    flex: 1;
+  }
+  body > header .right {
+    margin-left: auto;
+    gap: 1px;
+  }
+  body > header :is(.right, .project) button:not(#menubar button) {
+    font-size: 12px;
+    padding: 5px;
+  }
+  body > header .project #projectName {
+    padding: 4px 5px;
+    width: 100%;
+    border: 0;
+  }
+  #sim .top {
+    height: auto;
+    min-height: 46px;
+    padding: 4px;
+  }
+  #sim .views button {
+    padding: 6px;
+  }
+}
+@media (max-width: 650px) {
+  body > header .logo .swWord,
+  body > header #saved {
+    display: none !important;
+  }
+  body > header .right #assistant,
+  body > header .right #versions,
+  body > header .right #open {
+    font-size: 0;
+    gap: 0;
+  }
+  body > header .right :is(#assistant, #versions, #open) svg.frameIcon {
+    display: block !important;
+  }
+  body > header .right button {
+    min-height: 30px;
+  }
+  body > header .right #help {
+    width: 23px;
+  }
+  body > header nav.suite > button {
+    font-size: 12px;
+  }
+  #sim #numbers span {
+    padding: 7px;
+  }
+  #sim #numbers b {
+    font-size: 14px;
+  }
+}
+#sim #demoRun {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  background: transparent;
+  border-color: #353535;
+}
+#sim #demoRun:hover {
+  background: #333;
+}
+#sim #demoRun .frameIcon {
+  width: 13px;
+  height: 13px;
+}
+#powerDesk .rail h1,
+#powerDesk .work h1,
+#pcb h3,
+.desk :is(h1, h2, h3, h4) {
+  font: 600 14px/1.3 var(--ui-font) !important;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.desk .rail,
+.desk .work {
+  border-radius: 0;
+}
+.desk :is(input, button, select) {
+  border-radius: 3px;
+}
+#desktop #boardSources {
+  margin-bottom: 17px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #383838;
+}
+#desktop #boardSources button {
+  display: block;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  width: 100%;
+  padding: 7px 5px;
+  color: #ccc;
+}
+#desktop #boardSources #brLive {
+  color: white;
+  font-weight: 600;
+}
+#desktop #boardSources button:hover {
+  background: #303030;
+}
+#desktop #blTools strong {
+  font-size: 14px;
+  border-right: 1px solid #444;
+  padding-right: 14px;
+  margin-right: 8px;
+}
+#desktop #blTools {
+  border-bottom: 1px solid #303030;
+}
+#desktop .dtHead {
+  padding: 0 14px;
+  gap: 8px;
+  min-height: 48px;
+  background: #101010;
+}
+#desktop .dtHead button:not(#dtBack, #dtSave) {
+  height: 46px;
+  background: none;
+  color: #bbb;
+  border: 0;
+  border-radius: 0;
+  padding: 0 10px;
+}
+#desktop .dtHead button[aria-pressed='true'] {
+  color: white !important;
+  box-shadow: inset 0 -2px white;
+}
+#desktop .dtHead button:not(#dtBack):hover {
+  background: #262626;
+}
+#desktop .dtHead #dtTitle {
+  text-align: right;
+  padding-right: 8px;
+}
+#desktop #dtStatus {
+  font: 12px var(--ui-font);
+  color: #bbb;
+  background: #101010;
+}
+#desktop #blDesk article {
+  background: #111;
+}
+#desktop #blDesk :is(input, button, select) {
+  border-radius: 3px;
+}
+#desktop #brModes button,
+#desktop .brTabs button {
+  border-radius: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  font-weight: 500;
+  background: transparent;
+  color: #bbb;
+}
+#desktop :is(#brModes, .brTabs) button[aria-pressed='true'] {
+  border-bottom-color: #eee;
+  background: #2b2b2b;
+  color: #fff;
+}
+#desktop #blDesk .brSummary {
+  border-radius: 2px;
+  border-left: 2px solid #888;
+}
+#desktop #blDesk .brSummary summary {
+  color: #ddd;
+}
+#desktop .brBar {
+  padding-bottom: 8px;
+  border-bottom: 1px solid #2a2a2a;
+}
+#pcb .pcActions #pcTabs [aria-pressed='true'] {
+  color: #fff;
+}
+#desktop [hidden],
+body > header [hidden],
+#sim [hidden] {
+  display: none !important;
+}
+@media (max-width: 850px) {
+  #desktop #boardSources {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+  #desktop #boardSources button {
+    width: auto;
+    font-size: 12px;
+    padding: 5px;
+  }
+  #desktop .dtHead {
+    gap: 2px;
+    padding: 3px;
+  }
+  #desktop .dtHead button:not(#dtSave) {
+    height: 34px;
+    padding: 5px;
+    font-size: 12px;
+  }
+  #desktop #dtTitle {
+    display: none;
+  }
+  #sim #demoRun {
+    font-size: 11px;
+    padding: 4px;
+  }
+}
+#sim #demoRun {
+  color: #eee;
+  font-weight: 500;
+}
+@media (max-width: 650px) {
+  body > header .right :is(#assistant, #versions, #open):not(#menubar button) {
+    font-size: 0;
+    gap: 0;
+    padding: 7px;
+  }
+  body > header .right {
+    flex: none;
+  }
+  body > header .project {
+    overflow: hidden;
+  }
+  body > header #projectName {
+    flex: 1;
+    min-width: 0 !important;
+  }
+  #sim .top .right {
+    width: 100%;
+    margin: 0;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  #sim #demoRun {
+    margin-right: auto;
+  }
+}

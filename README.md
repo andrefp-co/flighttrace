@@ -78,7 +78,7 @@ Use current Chrome or Edge on Windows. FreeCAD autosaves one document locally an
 
 | | |
 | --- | --- |
-| [![CAD workspace](docs/images/cad.jpg)](https://andrefp-co.github.io/flighttrace/#cad) | [![Flight workspace](docs/images/flight.jpg)](https://andrefp-co.github.io/flighttrace/#flight) |
+| [![CAD workspace](docs/images/studio-cad.jpg)](https://andrefp-co.github.io/flighttrace/#cad) | [![Flight workspace](docs/images/studio-flight.jpg)](https://andrefp-co.github.io/flighttrace/#flight) |
 | **CAD.** Assemble parts, sketch and extrude, import STEP, read mass and stall estimates as you edit. | **Flight.** Fly a point-mass model over Teton terrain, replay it and pin a run for comparison. |
 | [![Electrical workspace](docs/images/electrical.jpg)](https://andrefp-co.github.io/flighttrace/#electrical) | [![Bench workspace](docs/images/bench.jpg)](https://andrefp-co.github.io/flighttrace/#bench) |
 | **Electrical.** Size an accessory supply against the recorded flight and test monitor logic. Limits and flagged spans are drawn on the plot. | **Bench.** Solve a netlist with a motor and load, DC or transient, with readings in engineering units. |

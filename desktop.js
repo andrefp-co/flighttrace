@@ -123,7 +123,7 @@ window.BrowserDesk = (() => {
       if (target !== id) return
       if (data) await ask('open', { data, name: 'FlightTrace' })
       else if (source) {
-        const r = await fetch('data/feature.xml?v=41')
+        const r = await fetch('data/feature.xml?v=42')
         if (!r.ok) throw Error('Missing profile template')
         const bytes = DocumentBridge.make(source, await r.text())
         await ask('open', { data: bytes, name: 'FlightTrace' })
@@ -174,7 +174,7 @@ window.BrowserDesk = (() => {
     try {
       if (!window.flushWorkspace())
         throw Error('Save this project first. Browser storage is unavailable or has changed.')
-      const reg = await navigator.serviceWorker.register('./desktop-worker.js?v=41')
+      const reg = await navigator.serviceWorker.register('./desktop-worker.js?v=42')
       await navigator.serviceWorker.ready
       if (!navigator.serviceWorker.controller)
         await new Promise((resolve, reject) => {
@@ -213,7 +213,21 @@ window.BrowserDesk = (() => {
       status(
         'Fit checks use rectangular bounds · thermal estimates use independent RC models · set measured mass in CAD'
       )
-      board ??= Designer.linkedPCB()
+      if (!board) {
+        board = Designer.linkedPCB()
+        if (board)
+          notice(
+            board.projectId ? 'Following PCB B' + board.projectId : 'Saved assembly · snapshot'
+          )
+        else {
+          try {
+            board = ProjectBoards.review()
+            notice('Project PCB B' + board.projectId + ' · preview')
+          } catch {
+            notice('Choose a board source or finish the PCB build.')
+          }
+        }
+      }
       try {
         renderLink()
       } catch {
@@ -568,6 +582,7 @@ window.BrowserDesk = (() => {
   }
   async function choose(getFile) {
     stopLink()
+    $('blApply').disabled = true
     const token = epoch
     try {
       const [f, h] = await getFile()
@@ -575,6 +590,8 @@ window.BrowserDesk = (() => {
     } catch (e) {
       if (epoch === token)
         notice(e.name === 'AbortError' ? 'Selection cancelled. Watch stopped.' : e.message)
+    } finally {
+      if (epoch === token) $('blApply').disabled = !board
     }
   }
   $('blFile').onchange = (e) => {
@@ -610,6 +627,10 @@ window.BrowserDesk = (() => {
   $('brLive').onclick = () => {
     try {
       const b = ProjectBoards.review()
+      if (board === Designer.linkedPCB() && board?.projectId === b.projectId) {
+        notice('Following PCB B' + b.projectId + ' · CAD linked')
+        return
+      }
       stopLink()
       board = b.projectId === board?.projectId ? Packaging.retain(board, b) : b
       chosen = 0
@@ -860,7 +881,7 @@ window.BrowserDesk = (() => {
       if (!libraries[type]) {
         list.replaceChildren()
         details.replaceChildren()
-        const r = await fetch('data/' + type + '.gz?v=41')
+        const r = await fetch('data/' + type + '.gz?v=42')
         if (!r.ok) throw Error('Cannot load library')
         const data = await r.arrayBuffer()
         const json =

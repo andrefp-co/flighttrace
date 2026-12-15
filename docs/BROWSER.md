@@ -2,6 +2,8 @@
 
 Open [FreeCAD](https://andrefp-co.github.io/flighttrace/?desk=freecad#cad) or [KiCad](https://andrefp-co.github.io/flighttrace/?desk=kicad#pcb) in a current desktop Chrome or Edge browser on Windows. No installation or terminal is needed. Allow site storage and service workers. The first launch saves the studio project and reloads the page to enable shared memory. Back up unsaved recordings first. The browser ports depend on their hosts, connectivity and available memory. Desktop add-ons, workbenches, libraries and peripheral support can differ.
 
+The studio rail switches workspaces. On narrow screens, scroll across the navigation row. **More** opens FreeCAD, KiCad Web, World, Flight deck, Log analysis and Research. In CAD, use **Templates** to start from an aircraft or active flight and **Export** in the drawing toolbar for geometry. The project bar exports the whole project.
+
 Use the top strip to switch editors or return to **Studio**. Switching within the same page keeps both sessions alive. Opening a different page, including Log analysis or Research, ends the session.
 
 ## FreeCAD
@@ -22,7 +24,11 @@ Choose a PCBJam project, then its schematic or board editor. For a first run, se
 
 ## Board Link
 
-[Open Board Link](https://andrefp-co.github.io/flighttrace/?desk=board#cad). Choose **Use project PCB** to see the current built circuit, then pick a part. **Mount in CAD** commits the preview. Once mounted, edits in the inspector update that assembly part. Only one Board Link slot is available. Check the source before replacing a mounted part.
+[Open Board Link](https://andrefp-co.github.io/flighttrace/?desk=board#cad). A saved linked board opens first. Otherwise the studio previews the current valid PCB build without changing the assembly. Choose **Use project PCB** to follow that circuit again.
+
+![Board Link with the current project preview](images/studio-board.jpg)
+
+Pick a part. **Mount in CAD** commits the preview. Once mounted, edits in the inspector update that assembly part. Only one Board Link slot is available. Check the source before replacing a mounted part.
 
 ![Board Link showing a supplier model and clearance warnings](images/board-review.jpg)
 
