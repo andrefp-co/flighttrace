@@ -202,6 +202,14 @@ const Designer = (() => {
   $('editBoard').onclick = () => ProjectBoards.open(parts[selected]?.boardId)
   function mount(id, name, models, boardStamp, sync = false) {
     const existing = parts?.find((q) => q.boardId === id)
+    if (existing?.linkedPCB) {
+      if (!sync) {
+        selected = parts.indexOf(existing)
+        refresh()
+        focusPart()
+      }
+      return false
+    }
     if (
       sync &&
       (!existing ||
@@ -1804,7 +1812,7 @@ const Designer = (() => {
     let worker, timer
     try {
       const buffer = await file.arrayBuffer()
-      worker = new Worker('step-worker.js?v=40')
+      worker = new Worker('step-worker.js?v=41')
       const meshes = await new Promise((resolve, reject) => {
         worker.onerror = () => reject(Error('STEP worker unavailable'))
         worker.onmessage = (e) =>
@@ -1903,14 +1911,23 @@ const Designer = (() => {
     linkPCB(linkedPCB, manual) {
       if (sketch) throw Error('Finish your open sketch first.')
       if (!parts) restore(null)
-      const at = parts.findIndex((a) => a.linkedPCB)
+      let at = parts.findIndex((a) => a.linkedPCB)
+      const target = linkedPCB.projectId
+        ? parts.findIndex((a) => a.boardId === linkedPCB.projectId)
+        : -1
+      if (target >= 0 && at >= 0 && target !== at)
+        throw Error('Remove the other linked board first.')
+      if (target >= 0) at = target
+      const source = { boardId: linkedPCB.projectId, boardStamp: linkedPCB.stamp }
       const shape = BoardLink.mesh(linkedPCB)
       if (at < 0) {
         if (!manual) throw Error('Board no longer mounted.')
-        insert([{ ...A.make(7), role: 3, name: 'KiCad · board envelope', shape, linkedPCB }])
+        insert([
+          { ...A.make(7), ...source, role: 3, name: 'KiCad · board assembly', shape, linkedPCB },
+        ])
       } else {
         const next = parts.slice()
-        next[at] = { ...parts[at], shape, linkedPCB }
+        next[at] = { ...parts[at], ...source, shape, linkedPCB }
         A.check(next)
         remember()
         parts = next

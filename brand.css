@@ -1,12 +1,12 @@
 @font-face {
   font-family: 'Bebas Neue';
-  src: url('brand/bebasneue-BebasNeue-Regular.ttf?v=40') format('truetype');
+  src: url('brand/bebasneue-BebasNeue-Regular.ttf?v=41') format('truetype');
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: 'DM Mono';
-  src: url('brand/dmmono-DMMono-Regular.ttf?v=40') format('truetype');
+  src: url('brand/dmmono-DMMono-Regular.ttf?v=41') format('truetype');
   font-weight: 400;
   font-display: swap;
 }
@@ -77,5 +77,18 @@ small img.swWord {
   }
 }
 
-:root {accent-color: #858585;}
-::selection {background: #575757; color: white;}
+:root {
+  accent-color: #858585;
+}
+::selection {
+  background: #575757;
+  color: white;
+}
+body,
+body :is(button, select, input, summary, nav.suite, label, h2, h3) {
+  font-family: 'Segoe UI', Arial, sans-serif;
+}
+body header nav.suite :is(button, a) {
+  font-weight: 500;
+  letter-spacing: normal;
+}

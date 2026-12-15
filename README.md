@@ -28,7 +28,7 @@
 
 **Open in your browser** · [FreeCAD](https://andrefp-co.github.io/flighttrace/?desk=freecad#cad) · [KiCad](https://andrefp-co.github.io/flighttrace/?desk=kicad#pcb) · [Screenshots, library credits and sync limits](docs/BROWSER.md)
 
-[Board Link](https://andrefp-co.github.io/flighttrace/?desk=board#cad) reads a KiCad PCB or single-board ZIP. Inspect pins, search nets and mount an approximate board envelope in CAD. Link a local file to follow saved changes during the session.
+[Board Link](https://andrefp-co.github.io/flighttrace/?desk=board#cad) follows a built project PCB or public GitHub KiCad file without manual transfers. Select a package, rotate the 3D assembly, check connector offsets and estimate temperatures. [Review assumptions, model sources and sync limits](docs/BROWSER.md#board-link).
 
 Use current Chrome or Edge on Windows. FreeCAD autosaves one document locally and updates a linked mesh. KiCad runs in a temporary PCBJam session. Download the project ZIP before reloading or leaving.
 
@@ -200,7 +200,7 @@ The first lists the commands. The second reruns the bus margin study above and r
 
 ## Privacy and licensing
 
-The optional browser editors load third-party code from Virtastic and PCBJam. Opening FreeCAD can pass the selected sketch or linked document to Virtastic's embedded application. Review [browser data handling](docs/BROWSER.md) before using confidential designs.
+Link GitHub requests the selected public board from raw.githubusercontent.com while the watch is active. The optional browser editors load third-party code from Virtastic and PCBJam. Opening FreeCAD can pass the selected sketch or linked document to Virtastic's embedded application. Review [browser data handling](docs/BROWSER.md) before using confidential designs.
 
 Optional [native engines](docs/LIVE.md) process the current sketch or board on your computer via a loopback server. The published site requires a pairing key to run those jobs.
 

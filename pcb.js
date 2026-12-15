@@ -257,6 +257,8 @@
     if (syncing) syncMount()
   }
   function syncMount() {
+    if (!dirty && !b.errors.length)
+      window.dispatchEvent(new CustomEvent('boardbuilt', { detail: currentBoard().id }))
     if (dirty || b.errors.length) return
     const item = currentBoard()
     if (!Designer.save()?.parts.some((a) => a.boardId === item.id)) return
@@ -1535,6 +1537,19 @@
     $('oldBoard').hidden = true
   }
   globalThis.ProjectBoards = {
+    review() {
+      if (dirty || b.errors.length)
+        throw Error('Finish the PCB build and resolve routing errors first.')
+      const data = BoardLink.parse(H.files(p)['board.kicad_pcb'])
+      for (const f of data.components) {
+        const device = b.devices.find((d) => d.ref === f.ref)
+        if (device?.type === 'R' && Number.isFinite(device.part?.stress?.averageW))
+          f.loss = device.part.stress.averageW
+      }
+      data.projectId = currentBoard().id
+      data.stamp = stamp(b)
+      return data
+    },
     save: saveBoards,
     restore: restoreBoards,
     validate: validateBoards,

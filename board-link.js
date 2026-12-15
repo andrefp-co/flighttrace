@@ -162,7 +162,9 @@ const BoardLink = (() => {
     requireBoard(tracks.length <= 20000, 'Over 20,000 track segments')
     return { w, h, thickness, components, tracks }
   }
-  function mesh({ w, h, thickness, components }) {
+  function mesh(board) {
+    const { w, h, thickness } = board,
+      api = typeof module === 'undefined' ? Packaging : require('./packaging')
     const points = [],
       index = []
     function box(x, y, z, a, b, c) {
@@ -182,19 +184,16 @@ const BoardLink = (() => {
         index.push(i + u, i + v, i + s, i + u, i + s, i + t)
     }
     box(0, 0, 0, w, h, thickness)
-    for (const { pads, back } of components) {
-      if (!pads.length) continue
-      const bounds = pads.map(({ x, y, width, height, angle }) => {
-        const r = (angle * Math.PI) / 180,
-          a = Math.abs(Math.cos(r)),
-          b = Math.abs(Math.sin(r)),
-          dx = (a * width + b * height) / 2,
-          dy = (a * height + b * width) / 2
-        return [x - dx, x + dx, y - dy, y + dy]
-      })
-      const lo = (j) => Math.min(...bounds.map((p) => p[j])),
-        hi = (j) => Math.max(...bounds.map((p) => p[j]))
-      box(lo(0), lo(2), back ? -1 : thickness, hi(1) - lo(0), hi(3) - lo(2), 1)
+    for (const { g } of api.analyze(board)) {
+      if (!g) continue
+      const offset = points.length / 3
+      for (let i = 0; i < g.points.length; i += 3)
+        points.push(
+          (g.points[i] - w / 2) / 1000,
+          (h / 2 - g.points[i + 1]) / 1000,
+          g.points[i + 2] / 1000
+        )
+      for (const j of g.index) index.push(j + offset)
     }
     return { points, index, tone: 120 }
   }

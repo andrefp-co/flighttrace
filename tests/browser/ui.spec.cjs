@@ -888,6 +888,56 @@ test('fillet rebuild survives reload and mounted board follows valid edits only'
   assert.deepEqual((await get()).at(-1), changed)
   assert.deepEqual(page.problems, [])
 })
+test('project PCB follows a rebuilt resistor without downloading, retaining model, fit and thermal settings', async () => {
+  const page = await visit('index.html?desk=board#cad')
+  await page.click('#brLive')
+  await page.selectOption('#brModel', '610')
+  assert.match(await page.innerText('#brPanel'), /19.00 mm/)
+  await page.locator('#brPanel').getByRole('button', { name: 'Fit', exact: true }).click()
+  await page.check('#brAlign')
+  await page.fill('#br_targetX', '7')
+  await page.locator('#br_targetX').press('Tab')
+  await page.click('button:text("Align model to target")')
+  assert.match(await page.innerText('#brPanel'), /0.000 mm/)
+  await page.getByRole('button', { name: 'Thermal', exact: true }).click()
+  await page.fill('#br_power', '1')
+  await page.locator('#br_power').press('Tab')
+  assert.match(await page.innerText('#brPanel'), /105.00/)
+  await page.click('#blApply')
+  await page.reload()
+  await page.click('#pcOpen')
+  await page.fill('#pcNet', 'V1 in 0 5\nR1 in out 2k\nC1 out 0 1u\nR2 out 0 10k')
+  await page.click('#pcRun')
+  await page.click('#pcLink')
+  await page.waitForSelector('#blList button')
+  assert.match(await page.innerText('#blList'), /2 k/)
+  assert.equal(await page.inputValue('#brModel'), '610')
+  assert.deepEqual(page.problems, [])
+})
+test('GitHub KiCad link uses raw PCB and refreshes without a downloaded archive', async () => {
+  const page = await visit('index.html?desk=board#cad')
+  page.removeAllListeners('dialog')
+  page.on('dialog', (d) => d.accept('https://github.com/example/design/blob/main/a.kicad_pcb'))
+  let rev = 0
+  await page.route('https://raw.githubusercontent.com/example/design/main/a.kicad_pcb', (r) =>
+    r.fulfill({
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      body:
+        '(kicad_pcb (general(thickness 1.6))(gr_rect (start 0 0)(end ' +
+        ++rev * 10 +
+        ' 20)(layer "Edge.Cuts")))',
+    })
+  )
+  await page.click('#brRemote')
+  await page.click('#blApply')
+  await page.click('#linkedInspect')
+  await page.waitForFunction(
+    () => document.getElementById('blStats').innerText.startsWith('20 ×'),
+    null,
+    { timeout: 10000 }
+  )
+  assert.deepEqual(page.problems, [])
+})
 test('watched KiCad file refreshes in place and a broken save preserves the last board', async () => {
   const page = await visit('index.html?desk=board#cad', {
     init: () => {

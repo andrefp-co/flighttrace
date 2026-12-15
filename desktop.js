@@ -123,7 +123,7 @@ window.BrowserDesk = (() => {
       if (target !== id) return
       if (data) await ask('open', { data, name: 'FlightTrace' })
       else if (source) {
-        const r = await fetch('data/feature.xml?v=40')
+        const r = await fetch('data/feature.xml?v=41')
         if (!r.ok) throw Error('Missing profile template')
         const bytes = DocumentBridge.make(source, await r.text())
         await ask('open', { data: bytes, name: 'FlightTrace' })
@@ -174,7 +174,7 @@ window.BrowserDesk = (() => {
     try {
       if (!window.flushWorkspace())
         throw Error('Save this project first. Browser storage is unavailable or has changed.')
-      const reg = await navigator.serviceWorker.register('./desktop-worker.js?v=40')
+      const reg = await navigator.serviceWorker.register('./desktop-worker.js?v=41')
       await navigator.serviceWorker.ready
       if (!navigator.serviceWorker.controller)
         await new Promise((resolve, reject) => {
@@ -211,7 +211,7 @@ window.BrowserDesk = (() => {
     $('dtTitle').textContent = $('projectName').value
     if (kind === 'board') {
       status(
-        'CAD envelope only · rectangular bounds, pad clusters 1 mm high. Set measured mass in CAD. No electrical or clearance verification.'
+        'Fit checks use rectangular bounds · thermal estimates use independent RC models · set measured mass in CAD'
       )
       board ??= Designer.linkedPCB()
       try {
@@ -312,11 +312,19 @@ window.BrowserDesk = (() => {
     history.replaceState(history.state, '', url)
   }
   function boot() {
+    $('toolPanel').addEventListener('click', () => $('toolPanel').hidePopover())
+    $('toolPanel').addEventListener('beforetoggle', (e) => {
+      if (e.newState === 'open') {
+        const rect = $('toolMenu').getBoundingClientRect()
+        $('toolPanel').style.left = Math.min(innerWidth - 228, Math.max(4, rect.left - 80)) + 'px'
+        $('toolPanel').style.top = rect.bottom + 4 + 'px'
+      }
+    })
     for (const [kind, ids] of Object.entries({
       freecad: ['dtFree', 'browserCAD'],
       kicad: ['dtKi', 'pcBrowser', 'browserPCB'],
       library: ['dtLib', 'pcCatalog', 'partsIndex'],
-      board: ['dtLink', 'pcLink', 'linkedInspect'],
+      board: ['mainBoard', 'dtLink', 'pcLink', 'linkedInspect'],
     }))
       for (const btn of ids) $(btn).onclick = () => open(kind)
     const url = new URL(location.href),
@@ -365,7 +373,28 @@ window.BrowserDesk = (() => {
     chosen = 0
     notice('Choose a file or try the sample board.')
   }
+  function commit(next) {
+    if (board === Designer.linkedPCB()) {
+      Designer.linkPCB(next, false)
+      board = next
+      notice(
+        window.flushWorkspace()
+          ? 'CAD synced · saved locally'
+          : 'CAD changed · export JSON before leaving'
+      )
+    } else {
+      board = next
+      notice('Preview · mount to save these settings')
+    }
+    renderLink()
+  }
+  BoardReview.init(inspect)
   function inspect() {
+    $('brName').textContent = board?.components[chosen]?.ref || ''
+    paintLayout()
+    BoardReview.show(board, chosen, commit, inspect, notice)
+  }
+  function paintLayout() {
     const c = $('blView'),
       ctx = c.getContext('2d'),
       details = $('blDetails'),
@@ -521,7 +550,7 @@ window.BrowserDesk = (() => {
     if (token !== epoch) return
     if (auto && Designer.linkedPCB() !== board)
       throw Error('CAD changed. Review the board before relinking.')
-    board = b
+    board = auto ? Packaging.retain(board, b) : b
     handle = h
     stamp = file.lastModified + ':' + file.size
     chosen = 0
@@ -578,6 +607,90 @@ window.BrowserDesk = (() => {
     stopLink()
     notice('Watch stopped. The CAD snapshot stays in your project.')
   }
+  $('brLive').onclick = () => {
+    try {
+      const b = ProjectBoards.review()
+      stopLink()
+      board = b.projectId === board?.projectId ? Packaging.retain(board, b) : b
+      chosen = 0
+      $('blFind').value = ''
+      renderLink()
+      notice('Following PCB B' + b.projectId + ' · mount once to sync CAD')
+    } catch (e) {
+      notice(e.message)
+    }
+  }
+  window.addEventListener('boardbuilt', (e) => {
+    const mounted = Designer.linkedPCB()
+    const linked = mounted?.projectId === e.detail
+    if (!linked && board?.projectId !== e.detail) return
+    try {
+      const b = Packaging.retain(linked ? mounted : board, ProjectBoards.review())
+      if (linked) Designer.linkPCB(b, false)
+      if (!board || board.projectId === e.detail) {
+        chosen = Math.max(
+          0,
+          b.components.findIndex((f) => f.ref === board?.components[chosen]?.ref)
+        )
+        board = b
+        if (view === 'board') renderLink()
+        notice(linked ? 'Project PCB · CAD updated' : 'Project PCB · preview updated')
+      }
+    } catch (e) {
+      notice('Sync paused · ' + e.message)
+    }
+  })
+  $('brRemote').onclick = async () => {
+    const entered = prompt(
+      'Public .kicad_pcb URL on github.com or raw.githubusercontent.com. Refreshes every minute while this tab is visible.'
+    )
+    if (!entered) return
+    try {
+      const url = new URL(entered)
+      if (url.hostname === 'github.com' && /^\/[^/]+\/[^/]+\/blob\//.test(url.pathname)) {
+        url.hostname = 'raw.githubusercontent.com'
+        url.pathname = url.pathname.replace('/blob/', '/')
+      }
+      if (
+        url.origin !== 'https://raw.githubusercontent.com' ||
+        url.username ||
+        url.password ||
+        url.search ||
+        !/\.kicad_pcb$/i.test(url.pathname)
+      )
+        throw Error('Use a public GitHub PCB URL without query parameters.')
+      let previous = '',
+        rev = 0
+      const h = {
+        name: url.pathname.split('/').pop(),
+        remote: true,
+        async getFile() {
+          const r = await fetch(url, {
+            cache: 'no-store',
+            credentials: 'omit',
+            redirect: 'error',
+            referrerPolicy: 'no-referrer',
+            signal: AbortSignal.timeout(20000),
+          })
+          if (!r.ok) throw Error('GitHub HTTP ' + r.status)
+          if (Number(r.headers.get('content-length')) > 12582912) throw Error('Board too large')
+          const buf = await r.arrayBuffer()
+          const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', buf))).join(
+            '.'
+          )
+          if (hash !== previous) {
+            rev++
+            previous = hash
+          }
+          return new File([buf], h.name, { lastModified: rev })
+        },
+      }
+      notice('Reading public board…')
+      choose(async () => [await h.getFile(), h])
+    } catch (e) {
+      notice(e.message)
+    }
+  }
   $('blFind').oninput = browse
   $('blApply').onclick = () => {
     try {
@@ -592,6 +705,8 @@ window.BrowserDesk = (() => {
   }
   setInterval(async () => {
     if (!watch || waiting || document.hidden) return
+    if (watch.remote && Date.now() < (watch.next || 0)) return
+    if (watch.remote) watch.next = Date.now() + 60000
     const token = epoch
     waiting = true
     try {
@@ -745,7 +860,7 @@ window.BrowserDesk = (() => {
       if (!libraries[type]) {
         list.replaceChildren()
         details.replaceChildren()
-        const r = await fetch('data/' + type + '.gz?v=40')
+        const r = await fetch('data/' + type + '.gz?v=41')
         if (!r.ok) throw Error('Cannot load library')
         const data = await r.arrayBuffer()
         const json =
