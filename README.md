@@ -27,11 +27,11 @@
 
 ## From a schematic to a board
 
-[Open PCB](https://andrefp-co.github.io/flighttrace/#pcb) to wire a pulse circuit, inspect branch current, place through-hole parts and export an editable KiCad board, Gerbers, drill file, BOM, SPICE deck and Arduino sketch together. Use [CAD](https://andrefp-co.github.io/flighttrace/#cad) for editable rounded plates, four-view drawings, beam FEA and a channel-flow OpenFOAM case. [Scope, checks and limitations](docs/HARDWARE.md).
+[Open PCB](https://andrefp-co.github.io/flighttrace/#pcb) to inspect a wired ladder, highlight a net, edit a pulse circuit, inspect branch current, place through-hole parts and export an editable KiCad board, Gerbers, drill file, BOM, SPICE deck and Arduino sketch together. Use [CAD](https://andrefp-co.github.io/flighttrace/#cad) for editable rounded plates, four-view drawings, beam FEA and a channel-flow OpenFOAM case. [Scope, checks and limitations](docs/HARDWARE.md).
 
 ## Explore an aircraft at full scale
 
-[Open the fleet](https://andrefp-co.github.io/flighttrace/#fleet) to edit a 787 reference assembly, estimate laminate skin mass or export STL. [Open World](https://andrefp-co.github.io/flighttrace/#world) to fly a prescribed path over global relief, vary the atmosphere and send a run to Log analysis. Choose **Start force-based trainer** for a light aircraft with speed and climb targets. Try **Front quarter**, **Dusk** and **Cinema** for a clean 4K export. See [data sources and limits](docs/STUDIO.md#aircraft-references-and-world).
+[Open the fleet](https://andrefp-co.github.io/flighttrace/#fleet) to edit a 787 reference assembly, estimate laminate skin mass or export STL. [Open World](https://andrefp-co.github.io/flighttrace/#world) to fly a prescribed path over global relief, vary the atmosphere and send a run to Log analysis. Choose **Start force-based trainer** for a light aircraft with speed and climb targets. Choose **Ultra** for supersampling on compatible hardware. Try **Front quarter**, **Dusk** and **Cinema** for a clean 4K export. See [data sources and limits](docs/STUDIO.md#aircraft-references-and-world).
 
 ## Why did the voltage drop?
 

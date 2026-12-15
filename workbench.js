@@ -1,6 +1,6 @@
 'use strict'
 const names = {
-  volts: 'Open circuit · V',
+  volts: 'Full pack · V',
   ah: 'Capacity · Ah',
   resistance: 'Pack resistance · mΩ',
   efficiency: 'Efficiency · %',
@@ -33,6 +33,8 @@ const sampleNames = {
   climb: 'Climb · m/s',
   n: 'Load · g',
   q: 'Pressure · Pa',
+  soc_pct: 'Charge · %',
+  ocv_v: 'Open circuit · V',
   bus_v: 'Bus · V',
   current: 'Bus · A',
   remaining_ah: 'Charge · Ah',
@@ -106,11 +108,23 @@ for (const [key, label] of Object.entries(names)) {
   Object.assign(input, { type: 'number', min, max, step: 'any', value })
   input.oninput = testPower
 }
+const profile = add(add($('busFields'), 'label', 'Pack model'), 'select')
+profile.add(new Option('Fixed OCV', 'fixed'))
+profile.add(new Option('Li-ion curve', 'li-ion'))
+const charge = add(add($('busFields'), 'label', 'Initial charge · %'), 'input')
+Object.assign(charge, { type: 'number', min: 0, max: 100, value: 100 })
+profile.onchange = charge.oninput = testPower
 function setBus(b) {
+  profile.value = b.profile ?? 'fixed'
+  charge.value = b.initialPct ?? 100
   for (const k in busInputs) busInputs[k].value = b[k]
 }
 function busValues() {
-  return Object.fromEntries(Object.entries(busInputs).map(([k, input]) => [k, input.valueAsNumber]))
+  return {
+    ...Object.fromEntries(Object.entries(busInputs).map(([k, input]) => [k, input.valueAsNumber])),
+    profile: profile.value,
+    initialPct: charge.valueAsNumber,
+  }
 }
 $('firmware').value = Compute.firmware
 $('editor').value = Compute.script
@@ -242,7 +256,7 @@ function testPower() {
     power = Compute.circuit(b, rows, $('firmware').value)
     const { data, monitor } = power,
       r = data.at(-1)
-    $('voc').textContent = b.volts + ' V'
+    $('voc').textContent = r.ocv_v.toFixed(2) + ' V'
     $('rating').textContent = b.ah + ' Ah'
     $('busV').textContent = r.bus_v.toFixed(2) + ' V'
     $('amps').textContent = r.current.toFixed(2) + ' A'
@@ -256,7 +270,11 @@ function testPower() {
     metrics('readouts', [
       ['Peak current', peak.toFixed(2) + ' A', peak > b.limit ? 'error' : ''],
       ['Final load', r.demand_w.toFixed(1) + ' W'],
-      ['Reserve', r.remaining_ah.toFixed(3) + ' Ah', r.remaining_ah <= 0 ? 'error' : ''],
+      [
+        'Reserve',
+        r.remaining_ah.toFixed(3) + ' Ah · ' + r.soc_pct.toFixed(1) + '%',
+        r.remaining_ah <= 0 ? 'error' : '',
+      ],
       [
         'Flagged frames',
         flags.length + ' of ' + data.length,

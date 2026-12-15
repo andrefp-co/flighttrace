@@ -171,31 +171,58 @@ const Compute = (() => {
     '// Monitor sampled at each recorded frame\nmargin = bus_v - threshold\nlow_voltage = margin < 0\noverload = current > limit\nwarning = max(low_voltage, overload)'
   const script =
     '// Derived signals for each recorded sample\nkinetic_j = 0.5 * mass * v * v\npotential_j = mass * 9.80665 * h\nenergy_kj = (kinetic_j + potential_j) / 1000\npropulsive_kw = thrust * v / 1000'
-  const ports = ['t', 'bus_v', 'current', 'remaining_ah', 'threshold', 'limit']
+  const ports = ['t', 'bus_v', 'current', 'remaining_ah', 'threshold', 'limit', 'soc_pct', 'ocv_v']
   function validate(b) {
     for (const [key, [, lo, hi]] of Object.entries(fields)) {
       if (!Number.isFinite(b[key]) || b[key] < lo || b[key] > hi)
         throw Error(key + ' must be between ' + lo + ' and ' + hi)
     }
   }
+  // Normalized, illustrative Li-ion resting curve, referenced to full-pack OCV.
+  const curve = [
+    [0, 3],
+    [0.05, 3.35],
+    [0.15, 3.6],
+    [0.5, 3.75],
+    [0.8, 3.96],
+    [1, 4.2],
+  ]
+  function ocv(b, f) {
+    if (b.profile !== 'li-ion') return b.volts
+    const i = curve.findIndex(([x]) => x >= f)
+    if (i === 0) return (b.volts * 3) / 4.2
+    const [x, y] = curve[i - 1],
+      [u, v] = curve[i]
+    return (b.volts * (y + ((f - x) / (u - x)) * (v - y))) / 4.2
+  }
   // Isolated accessory bus. Solve (Voc - IR)I = P for the low-current root.
   function circuit(b, rows, source) {
     validate(b)
+    if (
+      !['fixed', 'li-ion'].includes(b.profile ?? 'fixed') ||
+      !Number.isFinite(b.initialPct ?? 100) ||
+      (b.initialPct ?? 100) < 0 ||
+      (b.initialPct ?? 100) > 100
+    )
+      throw Error('Invalid pack profile or initial charge')
     const monitor = compile(source, ports)
     if (!monitor.keys.includes('warning')) throw Error('Define a warning output')
     const R = b.resistance / 1000
-    let remaining = b.ah,
+    let remaining = b.ah * ((b.initialPct ?? 100) / 100),
       last = 0,
       prev = 0
     const data = rows.map((r) => {
+      if (!Number.isFinite(r.t) || r.t < last) throw Error('Expected ordered sample times')
       remaining = Math.max(0, remaining - ((r.t - last) * prev) / 3600)
       const demand =
         b.computer + b.sensors + b.radio + b.servos * (0.15 + (0.85 * Math.abs(r.bank)) / 65)
       const input = (demand * 100) / b.efficiency
-      const disc = b.volts * b.volts - 4 * R * input
+      const soc_pct = (100 * remaining) / b.ah,
+        ocv_v = ocv(b, remaining / b.ah)
+      const disc = ocv_v * ocv_v - 4 * R * input
       const online = disc >= 0 && remaining > 0
-      const current = online ? (2 * input) / (b.volts + Math.sqrt(disc)) : 0
-      const bus_v = online ? b.volts - current * R : 0
+      const current = online ? (2 * input) / (ocv_v + Math.sqrt(disc)) : 0
+      const bus_v = online ? ocv_v - current * R : 0
       last = r.t
       prev = current
       const sample = {
@@ -203,6 +230,8 @@ const Compute = (() => {
         bus_v,
         current,
         remaining_ah: remaining,
+        soc_pct,
+        ocv_v,
         threshold: b.threshold,
         limit: b.limit,
       }
@@ -212,6 +241,8 @@ const Compute = (() => {
         bus_v,
         current,
         remaining_ah: remaining,
+        soc_pct,
+        ocv_v,
         demand_w: demand,
         online: +online,
         values: result,

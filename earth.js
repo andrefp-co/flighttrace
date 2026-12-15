@@ -1,5 +1,48 @@
 'use strict'
 const Earth = (() => {
+  let shore
+  function loadCoast() {
+    return new Promise((resolve) => {
+      const script = document.createElement('script')
+      script.src = 'data/coast.js?v=30'
+      script.onerror = () => resolve()
+      script.onload = async () => {
+        try {
+          const bytes = Uint8Array.from(atob(globalThis.ftCoast), (c) => c.charCodeAt(0))
+          const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+          const bits = new Uint8Array(await new Response(stream).arrayBuffer())
+          if (bits.length === 32040000) shore = bits
+        } catch {
+          /* Coarse relief also encodes ocean. */
+        } finally {
+          delete globalThis.ftCoast
+          resolve()
+        }
+      }
+      document.head.append(script)
+    })
+  }
+  function bit(i, j, local) {
+    const col = local ? i : ((i % 21600) + 21600) % 21600
+    const k = local
+      ? 29160000 + j * 600 + (col >> 3)
+      : Math.max(0, Math.min(10799, j)) * 2700 + (col >> 3)
+    return (shore[k] >> (7 - (col & 7))) & 1
+  }
+  function land(x, y, v) {
+    if (!shore) return v < 0.55 ? 0 : 1
+    const local = x >= 324 && x < 353.99 && y >= 810 && y < 839.99
+    const u = local ? (x - 324) * 160 : x * 10,
+      w = local ? (y - 810) * 160 : y * 10
+    const i = Math.floor(u),
+      j = Math.floor(w),
+      a = u - i,
+      b = w - j
+    return (
+      (1 - b) * ((1 - a) * bit(i, j, local) + a * bit(i + 1, j, local)) +
+      b * ((1 - a) * bit(i, j + 1, local) + a * bit(i + 1, j + 1, local))
+    )
+  }
   let grid, pending, map, buf, px
   const step = 2161,
     rad = Math.PI / 180
@@ -26,9 +69,10 @@ const Earth = (() => {
   function load() {
     if (grid) return Promise.resolve()
     if (pending) return pending
+    const coast = loadCoast()
     pending = new Promise((ok, fail) => {
       const script = document.createElement('script')
-      script.src = 'data/relief.js?v=29'
+      script.src = 'data/relief.js?v=30'
       script.onerror = () => fail(Error('Elevation download failed. Retry when online.'))
       script.onload = async () => {
         try {
@@ -37,6 +81,7 @@ const Earth = (() => {
           const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
           const values = new Uint8Array(await new Response(stream).arrayBuffer())
           if (values.length !== 2161 * 1081) throw Error('Invalid relief size')
+          await coast
           grid = values
           ok()
         } catch (e) {
@@ -155,9 +200,13 @@ const Earth = (() => {
           : 'Imagery unavailable · offline relief'
       )
   }
-  function render(ctx, w, h, state, yaw, dip, light, high = false, cloud = 0) {
+  function render(ctx, w, h, state, yaw, dip, light, high = false, cloud = 0, ultra = false) {
     if (!grid) return
-    const W = high ? w : Math.min(1440, w),
+    const W = high
+        ? w
+        : ultra
+          ? Math.min(3840, Math.round(w * Math.min(2, devicePixelRatio || 1)))
+          : Math.min(1920, w),
       H = Math.round((h * W) / w),
       f = 0.84 * W
     if (!buf || buf.width !== W || buf.height !== H) {
@@ -184,7 +233,7 @@ const Earth = (() => {
       horizonG = night ? 45 : dawn ? 167 : 217,
       horizonB = night ? 68 : dawn ? 117 : 237
     for (let j = 0; j < H; j++) {
-      const haze = Math.exp(-Math.abs(j - base) / (W * 0.105)),
+      const haze = Math.exp(-Math.abs(j - base - f * Math.sqrt((2 * alt) / 6371000)) / (W * 0.105)),
         mix = 1 - haze
       const r = 16 * dark * sun * mix + horizonR * haze,
         g = 83 * dark * sun * mix + horizonG * haze,
@@ -205,7 +254,7 @@ const Earth = (() => {
       for (
         let d = 10;
         d < depth && top > 0;
-        d += Math.max(high ? 12 : 29, Math.min(2400, d * (high ? 0.005 : 0.012)))
+        d += Math.max(high ? 12 : 29, Math.min(2400, d * (high || ultra ? 0.002 : 0.008)))
       ) {
         const x = ox + d * dx,
           y = oy + d * dy,
@@ -216,6 +265,8 @@ const Earth = (() => {
           Math.round(base + f * ((alt - z) / d + (d * (1 + ratio * ratio)) / 12742000))
         )
         if (j >= top) continue
+        const coverage = land(x, y, v),
+          water = coverage < 0.5
         const slope = (v - height(x - 0.29, y + 0.29)) * 0.024
         const tint =
           noise(x * 19, y * 19) * 0.5 + noise(x * 5, y * 5) * 0.32 + noise(x * 60, y * 60) * 0.18
@@ -223,12 +274,14 @@ const Earth = (() => {
           snow = Math.min(1, Math.max(0, (z + lat * 61 - 4280) / 610))
         const dry = Math.min(1, Math.max(0, 1 - Math.abs(lat - 26) / 10))
         const a = Math.max(0.45, Math.min(1.37, 0.86 + slope + tint * 0.14)) * sun
-        const haze = Math.exp(-d / (39000 + alt * 2))
+        const haze =
+          Math.exp(-d / (52000 + alt * 3.5)) * Math.min(1, Math.max(0, (depth - d) / 90000))
         let r, g, b
-        if (v < 0.55) {
-          r = 17
-          g = 59 + 14 * tint
-          b = 83 + 17 * tint
+        if (water) {
+          const near = coverage * 2 + noise(x * 40, y * 40) * 0.28
+          r = 11 + 7 * tint
+          g = 50 + 21 * tint + near * 13
+          b = 81 + 24 * tint + near * 9
         } else {
           const stone = Math.min(1, z / 3100),
             t = 1 - snow
@@ -256,7 +309,7 @@ const Earth = (() => {
             b = sample(q + 2) * 1.14
           }
         }
-        if (v < 0.55 && !imagery.size) {
+        if (water && !imagery.size) {
           const shimmer =
             Math.pow(Math.max(0, Math.cos(yaw + ratio - 5.28)), 85) *
             (0.3 + noise(x * 610, y * 300))

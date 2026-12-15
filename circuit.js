@@ -102,15 +102,17 @@ const Circuit = (() => {
         fail('Use two distinct nodes and a value')
       if (type === 'D') {
         // Shockley diode, anode first. Optional IS=amps and N=emission coefficient.
-        const model = { IS: 1e-14, N: 1 },
+        const model = { IS: 1e-14, N: 1, RS: 0 },
           given = new Set()
         for (const field of value ? [value, ...rest] : []) {
           // A bare value is the saturation current: D1 a k 1p means IS=1p.
-          const m = /^(IS|N)=(\S+)$/.exec(field) || (/^[\d.]/.test(field) ? [0, 'IS', field] : null)
-          if (!m || given.has(m[1])) fail('Use diode fields IS= and N= once each')
+          const m =
+            /^(IS|N|RS)=(\S+)$/.exec(field) || (/^[\d.]/.test(field) ? [0, 'IS', field] : null)
+          if (!m || given.has(m[1])) fail('Use diode fields IS=, N= and RS= once each')
           given.add(m[1])
           model[m[1]] = number(m[2])
         }
+        if (model.RS < 0 || model.RS > 1e6) fail('RS must be between 0 and 1 Mohm')
         if (model.IS < 1e-18 || model.IS > 1e-3 || model.N < 0.5 || model.N > 10)
           fail('Use IS from 1e-18 to 1e-3 A and N from 0.5 to 10')
         parts.push({
@@ -120,6 +122,7 @@ const Circuit = (() => {
           b: node(b),
           v: model.IS,
           n: model.N,
+          rs: model.RS,
           mode: 'fixed',
           hz: 0,
           line: ix,
@@ -287,7 +290,11 @@ const Circuit = (() => {
           const e = Math.exp(d.vd / d.vt)
           d.gd = (d.v / d.vt) * e + GMIN
           d.id = d.v * (e - 1) + GMIN * d.vd
-          const ieq = d.id - d.gd * d.vd
+          // Eliminate the internal junction node from the linearized series pair.
+          const scale = 1 + d.rs * d.gd
+          const ieq = (d.id - d.gd * d.vd) / scale
+          d.gd /= scale
+          d.ieq = ieq
           if (!Number.isFinite(d.gd)) stall()
           if (d.a >= 0) {
             M[d.a][d.a] += d.gd
@@ -305,9 +312,10 @@ const Circuit = (() => {
         const u = factor(M, true)(b)
         let settled = true
         for (const d of diodes) {
-          const raw = (u[d.a] ?? 0) - (u[d.b] ?? 0),
-            exact = d.v * Math.expm1(raw / d.vt) + GMIN * raw,
-            tangent = d.id + d.gd * (raw - d.vd)
+          const terminal = (u[d.a] ?? 0) - (u[d.b] ?? 0),
+            tangent = d.ieq + d.gd * terminal,
+            raw = terminal - d.rs * tangent,
+            exact = d.v * Math.expm1(raw / d.vt) + GMIN * raw
           if (
             !Number.isFinite(exact) ||
             Math.abs(exact - tangent) >
@@ -367,7 +375,9 @@ const Circuit = (() => {
         const voltage = (u[d.a] ?? 0) - (u[d.b] ?? 0)
         const amps =
           d.type === 'D'
-            ? d.v * Math.expm1(voltage / d.vt) + GMIN * voltage
+            ? d.rs
+              ? d.ieq + d.gd * voltage
+              : d.v * Math.expm1(voltage / d.vt) + GMIN * voltage
             : d.row != null
               ? u[d.row]
               : d.g * voltage + d.offset
@@ -413,7 +423,10 @@ const Circuit = (() => {
       ].join(' ')
     )
     // One model card per diode. Every other model parameter keeps the simulator default.
-    for (const p of diodes) deck.push('.model FT_' + p.name + ' D(IS=' + p.v + ' N=' + p.n + ')')
+    for (const p of diodes)
+      deck.push(
+        '.model FT_' + p.name + ' D(IS=' + p.v + ' N=' + p.n + (p.rs ? ' RS=' + p.rs : '') + ')'
+      )
     run(cfg)
     return [
       diodes.length ? 'FlightTrace transient with diodes' : 'FlightTrace linear transient',

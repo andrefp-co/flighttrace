@@ -161,7 +161,7 @@ test('diode netlist fields are validated and exported as a model card', () => {
     'D1 a 0 IS=1e-14 IS=1e-13',
     'D1 a 0 IS=0',
     'D1 a 0 N=0.1',
-    'D1 a 0 RS=1',
+    'D1 a 0 RS=-1',
     'D1 a 0 DRIVE 1',
     'D1 a a',
   ])

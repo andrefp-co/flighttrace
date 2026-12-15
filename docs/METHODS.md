@@ -147,3 +147,7 @@ When reporting a parsing issue, include the firmware version, relevant topic nam
 Run `node tests/checks.cjs` from the project root for a simulated worker transfer, a 500,000-row CSV and 1,000 interval comparisons against a direct scan. Add the two optional .ulg paths to check worker parity for PX4 data as well. This harness uses Node's VM and structured cloning. Browser rendering and PDF layout require separate checks.
 
 Built by [Andres Peña](https://github.com/andrefp-co).
+
+### DataFlash recovery
+
+When synchronization fails or the record type is unknown, the reader searches for a known complete record followed by a plausible header or exact end of file. It reports the skipped byte count and resume offset. A candidate FMT must have a consistent length. This cannot detect silent payload damage, authenticate a recovered record or repair the missing interval. Inspect the original before drawing conclusions across a gap.

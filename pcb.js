@@ -72,13 +72,70 @@
       r.peak.toPrecision(4) +
       ' V'
   })
+  $('toBoard').onclick = () => $('pcOpen').click()
+  for (const name of Object.keys(Ecad.library.diodes)) $('pcDiode').add(new Option(name, name))
+  const zoom = { s: 1, x: 0, y: 0 }
+  let previousLayout, pan
+  function fit() {
+    Object.assign(zoom, { s: 1, x: 0, y: 0 })
+    lastShape = ''
+  }
+  $('pcFit').onclick = fit
+  $('pcHighlight').onchange = () => (lastShape = '')
+  view.onwheel = (e) => {
+    if (mode > 1) return
+    e.preventDefault()
+    const s = Math.min(5, Math.max(0.55, zoom.s * Math.exp(-e.deltaY * 0.0015)))
+    zoom.x = e.offsetX - ((e.offsetX - zoom.x) * s) / zoom.s
+    zoom.y = e.offsetY - ((e.offsetY - zoom.y) * s) / zoom.s
+    zoom.s = s
+    lastShape = ''
+  }
+  $('pcChange').onclick = guard(() => {
+    if (dirty) throw Error('Rebuild the draft first')
+    const d = b.devices[sel],
+      lines = p.net.split('\n'),
+      v = $('pcValue').value.trim()
+    if (!v || /[\r\n]/.test(v)) throw Error('Enter a value')
+    lines[d.line] = [d.name, d.a, d.b, Ecad.library.lines[v] || v].join(' ')
+    load({ ...p, net: lines.join('\n') })
+  })
   function select(i) {
     $('scopeResult').textContent = 'Selected branch · time_s,voltage_v'
     sel = i
+    const d = b.devices[i]
+    $('pcX').value = (d.x * H.grid).toFixed(3)
+    $('pcY').value = (d.y * H.grid).toFixed(3)
+    $('pcInspect').textContent =
+      d.ref +
+      '   ' +
+      d.label +
+      '   ' +
+      d.packageName +
+      '\n1 ' +
+      (d.type === 'D' ? 'K  ' : '') +
+      d.pins[0] +
+      '     2 ' +
+      (d.type === 'D' ? 'A  ' : '') +
+      d.pins[1] +
+      '\nOrigin  ' +
+      (d.x * H.grid).toFixed(3) +
+      ' / ' +
+      (d.y * H.grid).toFixed(3) +
+      ' mm    ' +
+      90 * d.r +
+      '°' +
+      '\n' +
+      (d.part.rating || '') +
+      '\n' +
+      (d.part.issues.join(' ') || '')
+    $('pcValue').value = p.net.split('\n')[d.line].trim().split(/\s+/).slice(3).join(' ')
+    $('pcChange').disabled = dirty
     ;[...$('pcParts').children].forEach((v, j) => v.setAttribute('aria-pressed', i === j))
   }
   function stale() {
     dirty = true
+    $('pcChange').disabled = true
     for (const id of ['pcKi', 'pcPack', 'pcCad', 'pcSend', 'pcSave', 'pcBom', 'pcIno'])
       $(id).disabled = true
     status('Draft changed · rebuild to refresh the last simulation', true)
@@ -113,6 +170,8 @@
     $('pcNote').textContent = 'Set a passive value, or use the on-device model when available.'
 
     const result = H.compile(data)
+    previousLayout = null
+    $('pcBack').disabled = true
     p = structuredClone(data)
     p.layout ??= {}
     $('pcLayer').value = p.returnLayer
@@ -120,10 +179,16 @@
     mesh = null
     dirty = false
     for (const k of ['Net', 'On', 'Off', 'Pin']) $('pc' + k).value = p[k.toLowerCase()]
+    const pick = $('pcHighlight'),
+      before = pick.value
+    pick.replaceChildren(new Option('All nets', ''))
+    for (const net of new Set(b.pads.map((p) => p[2])))
+      pick.add(new Option(net === '0' ? 'GND' : net, net))
+    pick.value = [...pick.options].some((o) => o.value === before) ? before : ''
     $('pcParts').replaceChildren()
     b.devices.forEach((d, i) => {
       let item = document.createElement('button')
-      item.append(d.ref, document.createElement('span'))
+      item.append(d.ref + '  ' + d.label, document.createElement('span'))
       item.onclick = () => select(i)
       $('pcParts').append(item)
     })
@@ -165,11 +230,14 @@
 
     loc = null
     drag = null
+    if (mode !== i) fit()
     mode = i
+    $('pcPosition').hidden = i !== 1
+    $('pcFit').hidden = $('pcHighlight').hidden = i > 1
     tabs.forEach((v, j) => v.setAttribute('aria-pressed', i === j))
     $('pcLabel').textContent = [
-      'Named nets  /  Select a branch to edit',
-      'Drag to place  /  Gold square marks pin 1',
+      'Sheet 01  ·  Scroll to zoom  /  Shift drag to pan',
+      'PCB  ·  0.635 mm grid',
       'Drag to orbit  /  Component envelopes',
       'Arduino  /  Drive through a buffer',
       'Parts  /  SI units',
@@ -191,7 +259,12 @@
         ? b.sketch
         : b.devices
             .map((d) =>
-              [d.ref, d.v + ' ' + d.unit, (d.pitch * H.grid).toFixed(2) + ' mm', d.a + ' → ' + d.b]
+              [
+                d.ref,
+                d.label,
+                (d.pitch * H.grid).toFixed(2) + ' mm',
+                '1 ' + d.pins[0] + '   2 ' + d.pins[1],
+              ]
                 .map((x) => String(x).padEnd(16))
                 .join('')
             )
@@ -263,15 +336,28 @@
         k +
         n +
         ' out 0 ' +
-        { R: '10k', C: '1u', L: '1m', D: Ecad.library.lines['1N4148'] }[k]
+        { R: '10k', C: '1u', L: '1m', D: Ecad.library.lines[$('pcDiode').value] }[k]
       stale()
       $('pcNet').focus()
     }
   function place(x, y, r) {
     if (dirty) return status('Rebuild before moving components', true)
     const d = b.devices[sel]
+    const old = p
     load({ ...p, layout: { ...p.layout, [d.name]: [x, y, r] } })
+    previousLayout = old
+    $('pcBack').disabled = false
   }
+  $('pcBack').onclick = guard(() => {
+    if (!dirty && previousLayout) load(previousLayout)
+  })
+  $('pcMove').onclick = guard(() =>
+    place(
+      Math.round($('pcX').valueAsNumber / H.grid),
+      Math.round($('pcY').valueAsNumber / H.grid),
+      b.devices[sel].r
+    )
+  )
   $('pcRotate').onclick = guard(() => {
     const d = b.devices[sel]
     place(d.x, d.y, (d.r + 1) % 4)
@@ -307,6 +393,9 @@
       })
       return
     }
+    const active = $('pcHighlight').value
+    c.translate(zoom.x, zoom.y)
+    c.scale(zoom.s, zoom.s)
     if (mode === 1) {
       const s = Math.min((w - 46) / 80, (h - 80) / 60)
       c.translate(w / 2 - 40 * s, h / 2 - 30 * s)
@@ -331,7 +420,13 @@
           line(
             c,
             tr.path.map(([x, y]) => [x, 60 - y]),
-            tr.layer === 'B.Cu' ? '#498dff' : '#ff5757',
+            active
+              ? active === tr.net
+                ? '#ffdc55'
+                : '#3a475f'
+              : tr.layer === 'B.Cu'
+                ? '#498dff'
+                : '#ff5757',
             0.32 / H.grid
           )
       b.devices.forEach((d, i) => {
@@ -344,9 +439,9 @@
         c.lineWidth = 0.12
         c.strokeRect(-1.9, -2, d.pitch + 3.8, 4)
         for (const x of [0, d.pitch]) {
-          c.fillStyle = '#cc914e'
+          c.fillStyle = active === d.pads[x ? 1 : 0][2] ? '#ffed70' : '#cc914e'
           c.beginPath()
-          if (x) c.arc(x, 0, 1.42, 0, 7)
+          if (d.pin[x ? 1 : 0] !== 1) c.arc(x, 0, 1.42, 0, 7)
           else c.rect(-1.42, -1.42, 2.84, 2.84)
           c.fill()
           c.fillStyle = '#0c1517'
@@ -359,33 +454,13 @@
         c.save()
         c.translate(d.pitch / 2, -3.75)
         if (d.r === 2) c.rotate(Math.PI)
-        const prefix =
-          d.v < 1e-9
-            ? [1e12, 'p']
-            : d.v < 1e-6
-              ? [1e9, 'n']
-              : d.v < 0.001
-                ? [1e6, 'µ']
-                : d.v < 1
-                  ? [1e3, 'm']
-                  : d.v >= 1e3
-                    ? [0.001, 'k']
-                    : [1, '']
-        c.fillText(
-          d.ref +
-            '  ' +
-            Number((d.v * prefix[0]).toPrecision(4)) +
-            prefix[1] +
-            (d.type === 'R' ? 'Ω' : d.unit),
-          0,
-          0,
-          15
-        )
+        c.fillText(d.ref + '  ' + d.label, 0, 0, 16)
         c.restore()
         c.fillStyle = '#92c6f4'
         c.font = '1.25px monospace'
         c.fillText(d.a, 0, 3.3, 4)
         c.fillText(d.b, d.pitch, 3.3, 4)
+        if (d.type === 'D') c.fillRect(d.pitch - 3.3, -1.58, 0.55, 3.16)
         c.restore()
       })
       if (drag) {
@@ -395,52 +470,137 @@
       }
       return
     }
-    const cols = w > 530 ? 2 : 1,
-      n = Math.ceil(b.devices.length / cols),
-      cell = w / cols,
-      dy = Math.min(165, (h - 24) / n),
-      top = (h - n * dy) / 2
-    loc = (x, y) => Math.floor((y - top) / dy) * cols + Math.floor(x / cell)
-    c.fillStyle = '#262a30'
-    for (let x = 10; x < w; x += 18) for (let y = 10; y < h; y += 18) c.fillRect(x, y, 1, 1)
+    // Draw single-chain networks as a ladder. Preserve named terminals for arbitrary topologies.
+    const devices = b.devices,
+      source = devices.find((d) => d.type === 'V'),
+      series = devices.filter((d) => d.b !== '0'),
+      shunts = devices.filter((d) => d !== source && d.b === '0')
+    const chain = [source.a]
+    const ladder =
+      series.every((d) => {
+        if (chain.at(-1) !== d.a || chain.includes(d.b)) return false
+        chain.push(d.b)
+        return true
+      }) &&
+      shunts.every((d) => d.a === chain.at(-1)) &&
+      shunts.length
+    const cols = ladder
+      ? series.length + shunts.length + (series.length ? 0 : 1)
+      : Math.max(2, Math.ceil(Math.sqrt(devices.length)))
+    const W = ladder ? (cols - 1) * 225 + 290 : cols * 280,
+      sheetHeight = ladder ? 438 : Math.ceil(devices.length / cols) * 154 + 100
+    const scale = Math.min((w - 16) / W, (h - 16) / sheetHeight, 1.65),
+      ox = (w - W * scale) / 2,
+      oy = (h - sheetHeight * scale) / 2
+    c.fillStyle = '#f7f8f7'
+    c.fillRect(-zoom.x / zoom.s, -zoom.y / zoom.s, w / zoom.s, h / zoom.s)
+    c.translate(ox, oy)
+    c.scale(scale, scale)
+    c.fillStyle = '#c6cdd0'
+    for (let x = 5; x < W; x += 12)
+      for (let y = 5; y < sheetHeight; y += 12) c.fillRect(x, y, 1.2, 1.2)
+    c.strokeStyle = '#b6c2c9'
+    c.strokeRect(3, 3, W - 6, sheetHeight - 6)
+    c.fillStyle = '#455b70'
+    c.textAlign = 'left'
+    c.fillText(
+      'SWORT    /    ' + (ladder ? 'TRANSIENT ANALYSIS' : 'NAMED NETS') + '    /    01',
+      18,
+      24
+    )
+    c.textAlign = 'right'
+    c.fillText(
+      (1000 * row.t).toFixed(3) + ' ms     ' + devices.length + ' PARTS',
+      W - 18,
+      sheetHeight - 20
+    )
+    c.textAlign = 'center'
+    const Y = 105,
+      G = 315,
+      X = (i) => 110 + i * 225,
+      ink = (n) => (!active ? '#167158' : active === n ? '#0073ed' : '#9daeb7')
+    const link = (n, pts) => line(c, pts, ink(n), active === n ? 3 : 1.8)
+    if (ladder) {
+      link('0', [
+        [X(0), G],
+        [X(cols - 1), G],
+      ])
+      link(chain.at(-1), [
+        [X(series.length), Y],
+        [X(cols - 1), Y],
+      ])
+      for (let i = 0; i < cols; i++) {
+        const x = X(i),
+          n = chain[Math.min(i, chain.length - 1)]
+        c.fillStyle = ink(n)
+        if (i < chain.length) {
+          c.fillText(n, x, Y - 38)
+          c.fillText((row['v_' + n] ?? 0).toFixed(3) + ' V', x, Y - 21)
+        }
+        if (i >= series.length && i && i < cols - 1)
+          for (const y of [Y, G]) {
+            c.fillStyle = ink(y === Y ? n : '0')
+            c.beginPath()
+            c.arc(x, y, 3.6, 0, 7)
+            c.fill()
+          }
+      }
+      const x = X(0)
+      link('0', [
+        [x, G],
+        [x, G + 18],
+        [x - 10, G + 18],
+        [x, G + 29],
+        [x + 10, G + 18],
+        [x, G + 18],
+      ])
+      c.fillStyle = ink('0')
+      c.fillText('GND', x, G + 43)
+    }
     terminals = []
-    b.devices.forEach((d, i) => {
+    const hits = []
+    loc = (x, y) => hits.findIndex((q) => Math.abs(x - q.x) < q.w && Math.abs(y - q.y) < q.h)
+    devices.forEach((d, i) => {
+      const seriesIndex = series.indexOf(d),
+        vertical = ladder && seriesIndex < 0
+      const x = ladder
+        ? vertical
+          ? X(d === source ? 0 : cols - shunts.length + shunts.indexOf(d))
+          : X(seriesIndex) + 112.5
+        : ((i % cols) + 0.5) * 280
+      const y = ladder ? (vertical ? 210 : Y) : 100 + Math.floor(i / cols) * 154
+      const half = ladder ? (vertical ? 105 : 112.5) : 90
+      hits.push({
+        x: ox + scale * x,
+        y: oy + scale * y,
+        w: scale * (vertical ? 76 : 83),
+        h: scale * (vertical ? 78 : 55),
+      })
       c.save()
-      c.translate(((i % cols) + 0.5) * cell, (Math.floor(i / cols) + 0.5) * dy)
-      const k = Math.min(1.22, cell / 280, dy / 102)
-      for (const side of [-1, 1])
+      c.translate(x, y)
+      if (vertical) c.rotate(Math.PI / 2)
+      const color = sel === i ? '#075dc1' : '#802221'
+      for (const side of [-1, 1]) {
+        const n = side < 0 ? d.a : d.b
+        link(n, [
+          [side * 22, 0],
+          [side * half, 0],
+        ])
         terminals.push({
-          x: ((i % cols) + 0.5) * cell + side * 94 * k,
-          y: (Math.floor(i / cols) + 0.5) * dy + top,
+          x: ox + scale * (x + (vertical ? 0 : side * 62)),
+          y: oy + scale * (y + (vertical ? side * 62 : 0)),
           d,
           side,
         })
-      c.scale(k, k)
-      const color = sel === i ? '#89daca' : '#b5bfce'
-      c.strokeStyle = sel === i ? '#47766e' : '#272c33'
-      c.fillStyle = '#14171c'
-      c.beginPath()
-      c.roundRect(-129, -46, 258, 92, 6)
-      c.fill()
-      c.stroke()
-      line(
-        c,
-        [
-          [-78, 0],
-          [-22, 0],
-        ],
-        color,
-        2
-      )
-      line(
-        c,
-        [
-          [22, 0],
-          [78, 0],
-        ],
-        color,
-        2
-      )
+        if (wire !== null) {
+          c.fillStyle = '#1676ee'
+          c.beginPath()
+          c.arc(side * 62, 0, 7, 0, 7)
+          c.fill()
+        }
+      }
+      c.strokeStyle = color
+      c.lineWidth = 2
       if (d.type === 'R')
         line(
           c,
@@ -533,19 +693,28 @@
         for (let j = 0; j < 4; j++) c.arc(-16.5 + 11 * j, 0, 5.5, Math.PI, 2 * Math.PI)
         c.stroke()
       }
-      c.fillStyle = '#d0d9e4'
-      c.fillText(d.ref + '   ' + d.v + ' ' + d.unit, 0, -28)
-      c.fillText(d.a, -101, 0, 42)
-      c.fillText(d.b, 101, 0, 42)
-      if (wire !== null)
-        for (const side of [-1, 1]) {
-          c.strokeStyle = '#86ead8'
-          c.lineWidth = 1.8
-          c.strokeRect(side * 99 - 24, -14, 48, 28)
-        }
       const current = row['i_' + d.name]
+      c.save()
+      if (vertical) c.rotate(-Math.PI / 2)
       c.fillStyle = color
-      c.fillText((current * 1000).toPrecision(4) + ' mA', 0, 28)
+      c.textAlign = vertical ? 'left' : 'center'
+      c.font = 'bold 14px monospace'
+      c.fillText(d.ref, vertical ? 24 : 0, vertical ? -17 : -39)
+      c.font = '13px monospace'
+      c.fillText(d.label, vertical ? 24 : 0, vertical ? 1 : -21, 116)
+      c.fillStyle = '#375775'
+      c.fillText(
+        Number((current * 1000).toPrecision(3)) + ' mA',
+        vertical ? 24 : 0,
+        vertical ? 21 : 26,
+        120
+      )
+      if (!ladder) {
+        c.fillText(d.a, -99, -14, 70)
+        c.fillText(d.b, 99, -14, 70)
+      }
+      c.restore()
+      c.fillStyle = '#0080cb'
       if (Math.abs(current) > 1e-10)
         for (const side of [-1, 1]) {
           c.beginPath()
@@ -556,8 +725,13 @@
     })
   }
   view.onpointerdown = (e) => {
-    const x = e.offsetX,
-      y = e.offsetY
+    if (mode < 2 && (e.shiftKey || e.button === 1)) {
+      pan = [e.offsetX - zoom.x, e.offsetY - zoom.y]
+      view.setPointerCapture(e.pointerId)
+      return
+    }
+    const x = mode === 2 ? e.offsetX : (e.offsetX - zoom.x) / zoom.s,
+      y = mode === 2 ? e.offsetY : (e.offsetY - zoom.y) / zoom.s
     if (mode === 0 && loc) {
       if (wire !== null) {
         if (dirty) return status('Rebuild before wiring', true)
@@ -601,24 +775,31 @@
     if (drag) view.setPointerCapture(e.pointerId)
   }
   view.onpointermove = (e) => {
+    if (pan) {
+      zoom.x = e.offsetX - pan[0]
+      zoom.y = e.offsetY - pan[1]
+      lastShape = ''
+      return
+    }
     if (!drag) return
     if (mode === 2) {
       az = drag.az + (e.offsetX - drag.x) / 100
       el = drag.el - (e.offsetY - drag.y) / 100
     }
     if (mode === 1) {
-      const [u, v] = loc(e.offsetX, e.offsetY)
+      const [u, v] = loc((e.offsetX - zoom.x) / zoom.s, (e.offsetY - zoom.y) / zoom.s)
       drag.xx = Math.round(u - drag.u)
       drag.yy = Math.round(v - drag.v)
     }
   }
   view.onpointerup = guard(() => {
     lastShape = ''
+    pan = null
     const a = drag
     drag = null
     if (mode === 1 && a) place(a.xx, a.yy, b.devices[sel].r)
   })
-  view.onpointercancel = () => (drag = null)
+  view.onpointercancel = () => (pan = drag = null)
   function frame(now) {
     if (!dlg.open) return
     if (now - prev < 30) {
@@ -722,6 +903,7 @@
       d = b.devices.find((v) => v.name === name)
     if (!d) throw Error('No matching branch. Try Set R1 to 2k.')
     const lines = p.net.split('\n')
+    if (d.type === 'D') throw Error('Use the selection inspector for diode models')
     lines[d.line] = [name, d.a, d.b, value].join(' ')
     const next = { ...p, net: lines.join('\n') },
       test = H.compile(next)

@@ -491,10 +491,36 @@ const Flight = (() => {
     const partial = () => d.notes.add('Partial final DataFlash record omitted')
     if (u[0] !== 163 || u[1] !== 149 || u[2] !== 128)
       throw Error('Expected a binary DataFlash FMT header.')
+    // Accept a complete record only at a known boundary, with a second
+    // plausible header or exact EOF. Never infer a layout from payload bytes.
+    function packet(q) {
+      if (u[q] !== 163 || u[q + 1] !== 149) return 0
+      if (u[q + 2] !== 128) return formats.get(u[q + 2])?.len || 0
+      if (q + 89 > u.length || u[q + 4] < 3) return 0
+      const size = Array.from(str(q + 9, 16)).reduce((n, c) => n + sizes[c], 3)
+      return size === u[q + 4] && /^\w{1,4}$/.test(str(q + 5, 4)) ? 89 : 0
+    }
     for (let p = 0; p < u.length; ) {
-      if (u[p] !== 163 || (u[p + 1] !== 149 && p + 1 < u.length)) {
+      if (
+        u[p] !== 163 ||
+        (p + 1 < u.length && u[p + 1] !== 149) ||
+        (p + 3 <= u.length && u[p + 2] !== 128 && !formats.has(u[p + 2]))
+      ) {
         if (u.subarray(p).every((b) => b === 255 || b === 0)) break
-        throw Error('DataFlash sync lost at byte ' + p)
+        let q = p + 1
+        for (; q < u.length; q++) {
+          const len = packet(q)
+          if (len && (q + len === u.length || packet(q + len))) break
+        }
+        if (q === u.length) throw Error('DataFlash sync lost at byte ' + p)
+        d.notes.add(
+          'DataFlash recovered at byte ' +
+            q +
+            ' after skipping ' +
+            (q - p) +
+            ' bytes. Inspect the time gap.'
+        )
+        p = q
       }
       if (p + 3 > u.length) {
         partial()

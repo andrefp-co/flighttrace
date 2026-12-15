@@ -218,7 +218,7 @@ Measured limits of this diode support:
 - A source step applied straight through a diode into a discharged capacitor (`V1 in 0 12`, `D1 in out`, `R1 out 0 1k`, `C1 out 0 10u`) is wrong by 134 mV at the first sample with 1,000 steps and by 144 mV with 2,000. That first-sample error does not shrink with the step. RMS error over the run falls from 4.33 to 3.36 mV. Add series resistance or ignore the first samples.
 - A node that connects to the rest of the circuit only through blocked junctions is held by the 1e-12 S conductance alone. Its voltage is weakly determined and can carry rounding noise.
 - In 34,264 random diode netlists (seeded generator, up to five nodes and eight branches), 24,063 solved and all of those satisfied Kirchhoff's current law at the last sample to 1e-6 relative plus 1e-10 A. 10,178 were rejected with another error, in a smaller sample always the singular or divergent message. 23 stopped with the convergence error, 18 of them with a dangling branch. None of the random cases was compared with ngspice.
-- The model has no series resistance, junction capacitance, breakdown or temperature dependence. SPICE source and gmin stepping are not implemented, so a circuit that needs them fails with the convergence error.
+- These legacy cases use zero series resistance and omit junction capacitance, breakdown or temperature dependence. SPICE source and gmin stepping are not implemented, so a circuit that needs them fails with the convergence error.
 
 `node --test tests/nonlinear.test.cjs` checks the DC table and eight rectifier samples against these recorded ngspice 42 values without needing ngspice, and asserts that every linear preset still produces bit-identical rows.
 
@@ -239,7 +239,7 @@ Limits, stated plainly:
 
 - KiCad itself was not run. The netlist was read by a third party parser, not imported into Pcbnew, and no board was laid out. Footprint names follow the KiCad standard libraries but were not resolved against an installed library.
 - The library is small and generic: four chip resistor sizes, three X7R sizes, three aluminium electrolytic sizes and three diode types. Ratings are the usual ones for the package or type. They are not taken from a specific manufacturer part, and no part was measured.
-- Diode IS and N are commonly published SPICE values for the type. The solver has no series resistance, capacitance or breakdown, so forward drop at high current is optimistic.
+- Diode IS and N are commonly published SPICE values for the type. Library inserts now include nominal RS. Older lines without RS retain zero series resistance. Capacitance and breakdown remain unmodeled.
 - The rating check sees only the run that was solved. It uses average dissipation and peak voltage, not temperature, pulse ratings, ripple current, DC bias loss in ceramics or tolerances.
 - Sources and the motor become two pin headers because they are off board. Inductors get no footprint: the tool reports the peak current and leaves the choice to the designer.
 
