@@ -600,7 +600,14 @@
     status('Loading global elevation…')
     $('vehicle').value = i
     try {
-      await Earth.load()
+      await Promise.all([
+        Earth.load(),
+        ...['swPrint', 'swEmblem'].map((id) =>
+          $(id)
+            .decode()
+            .catch(() => {})
+        ),
+      ])
       if (!dialog.open) return
       region()
       cancelAnimationFrame(raf)

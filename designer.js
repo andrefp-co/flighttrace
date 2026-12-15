@@ -986,12 +986,17 @@ const Designer = (() => {
     ctx.strokeStyle = '#26374b'
     ctx.strokeRect(36, 36, 2328, 1628)
     ctx.fillStyle = '#182b44'
+    const paper = document.getElementById('swPaper'),
+      word = document.getElementById('swPrint')
+    if (paper.naturalWidth) ctx.drawImage(paper, 65, 53, 63, 72)
+    if (word.naturalWidth) {
+      ctx.save()
+      ctx.filter = 'brightness(0)'
+      ctx.drawImage(word, 148, 73, 160, 32)
+      ctx.restore()
+    }
     ctx.font = 'bold 32px system-ui'
-    ctx.fillText(
-      'SWORT   /   ' + (selected >= 0 ? parts[selected].name : 'Visible assembly'),
-      78,
-      100
-    )
+    ctx.fillText('/   ' + (selected >= 0 ? parts[selected].name : 'Visible assembly'), 331, 100)
     ctx.font = '23px monospace'
     ctx.fillText('REFERENCE ONLY    /    WORLD BOUNDS IN MM    /    NOT TO SCALE', 78, 1620)
     const sizes = box.size.map((v) => (v * 1000).toFixed(3))
@@ -1280,7 +1285,7 @@ const Designer = (() => {
     let worker, timer
     try {
       const buffer = await file.arrayBuffer()
-      worker = new Worker('step-worker.js?v=32')
+      worker = new Worker('step-worker.js?v=33')
       const meshes = await new Promise((resolve, reject) => {
         worker.onerror = () => reject(Error('STEP worker unavailable'))
         worker.onmessage = (e) =>
