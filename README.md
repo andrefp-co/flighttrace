@@ -26,6 +26,8 @@
 
 **Build a mechanism, simulate the circuit that drives it and analyze the results in one browser project.** FlightTrace also includes a flight simulator, aircraft editor, electrical bus model and log analysis tools. There is nothing to install and no account.
 
+[FreeCAD and KiCad workflows](docs/NATIVE.md) · [Editable FreeCAD plate](docs/native/plate.FCStd) · [KiCad RLC project](docs/native/rlc-kicad.zip)
+
 ## From a schematic to a board
 
 [Electrical](https://andrefp-co.github.io/flighttrace/#electrical) tracks the accessory supply and up to eight project boards. Mount a board in CAD, assign its mass and compare power demand, wiring loss and battery reserve. [Connect a subsystem](docs/HARDWARE.md#connect-a-subsystem) or [estimate wiring losses, protection trips and backup transfer](docs/HARDWARE.md#board-distribution-study).

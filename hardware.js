@@ -278,7 +278,7 @@ const Hardware = (() => {
     return { tracks, pads, errors }
   }
   // Embedded footprints retain the generated pad centers. KiCad Y points down.
-  function kicad(devices, tracks) {
+  function kicad(devices, tracks, project) {
     const names = [...new Set(devices.flatMap((d) => [d.a, d.b]))]
     const net = (n) => names.indexOf(n) + 1
     const mm = (t) => Number((t * grid).toFixed(5))
@@ -292,47 +292,65 @@ const Hardware = (() => {
       ...names.map((n) => '(net ' + net(n) + ' "' + n + '")'),
       '(gr_rect (start 0 0) (end 50.8 38.1) (stroke (width 0.1) (type default)) (fill none) (layer "Edge.Cuts"))',
     ]
-    for (const d of devices) {
-      lines.push(
-        '(footprint "SWORT_THT_' +
-          d.pitch +
-          '" (layer "F.Cu") (at ' +
-          pt(d.pads[0]) +
-          ' ' +
-          d.r * 90 +
-          ') (attr through_hole)',
-        '(fp_text reference "' +
-          d.ref +
-          '" (at ' +
-          mm(d.pitch / 2) +
-          ' -1.8 ' +
-          d.r * 90 +
-          ') (layer "F.SilkS") (effects (font (size 0.8 0.8) (thickness 0.12))))',
-        '(fp_text value "' +
-          d.label +
-          '" (at 0 2) (layer "F.Fab") hide (effects (font (size 1 1) (thickness 0.15))))'
-      )
-      if (d.type === 'D')
-        lines.push(
-          '(fp_line (start ' +
-            mm(d.pitch - 3) +
-            ' -1) (end ' +
-            mm(d.pitch - 3) +
-            ' 1) (stroke (width 0.24) (type default)) (layer "F.SilkS"))'
-        )
-      for (const [idx, n] of [d.a, d.b].entries())
-        lines.push(
-          '(pad "' +
-            d.pin[idx] +
-            '" thru_hole circle (at ' +
-            mm(d.pitch * idx) +
-            ' 0) (size 1.8 1.8) (drill 1) (layers "*.Cu" "*.Mask") (net ' +
-            net(n) +
-            ' "' +
-            n +
-            '"))'
-        )
-      lines.push(')')
+    for (const [i, d] of devices.entries()) {
+      const name = 'SWORT_THT_' + d.pitch
+      const key = project?.key(d)
+      function footprint(library) {
+        const angle = library ? 0 : d.r * 90
+        const rows = [
+          library
+            ? '(footprint "' +
+              key +
+              '" (version 20221018) (generator flighttrace) (layer "F.Cu") (attr through_hole)'
+            : '(footprint "' +
+              (project ? 'SWORT:' + key : name) +
+              '" (layer "F.Cu") ' +
+              (project ? '(path "/' + project.id(i + 1) + '") ' : '') +
+              '(at ' +
+              pt(d.pads[0]) +
+              ' ' +
+              angle +
+              ') (attr through_hole)',
+          '(fp_text reference "' +
+            (library ? 'REF**' : d.ref) +
+            '" (at ' +
+            mm(d.pitch / 2) +
+            ' -1.8 ' +
+            angle +
+            ') (layer "F.SilkS") (effects (font (size 0.8 0.8) (thickness 0.12))))',
+          '(fp_text value "' +
+            (library ? key : d.label) +
+            '" (at 0 2) (layer "F.Fab") hide (effects (font (size 1 1) (thickness 0.15))))',
+        ]
+        if (d.type === 'D') {
+          const mark = mm(d.pitch - 3)
+          rows.push(
+            '(fp_line (start ' +
+              mark +
+              ' -1) (end ' +
+              mark +
+              ' 1) (stroke (width 0.24) (type default)) (layer "F.SilkS"))'
+          )
+        }
+        for (const [idx, n] of [d.a, d.b].entries()) {
+          const tag = library ? '' : ' (net ' + net(n) + ' "' + n + '")'
+          const rotation = project ? ' ' + angle : ''
+          rows.push(
+            '(pad "' +
+              d.pin[idx] +
+              '" thru_hole circle (at ' +
+              mm(d.pitch * idx) +
+              ' 0' +
+              rotation +
+              ') (size 1.8 1.8) (drill 1) (layers "*.Cu" "*.Mask")' +
+              tag +
+              ')'
+          )
+        }
+        return rows.concat(')')
+      }
+      lines.push(...footprint(false))
+      if (project) project.libs['SWORT.pretty/' + key + '.kicad_mod'] = footprint(true).join('\n')
     }
     for (const t of tracks) {
       let a = t.path[0]
@@ -356,7 +374,7 @@ const Hardware = (() => {
     }
     return lines.concat(')', '').join('\n')
   }
-  function files(p) {
+  function files(p, project) {
     const { devices, tracks, pads, errors, deck, sketch, warnings } = compile(p)
     if (errors.length) throw Error(errors.join(', '))
     const pt = ([x, y]) => 'X' + Math.round(x * grid * 1e6) + 'Y' + Math.round(y * grid * 1e6)
@@ -415,7 +433,7 @@ const Hardware = (() => {
       ),
     ].join('\n')
     return {
-      'board.kicad_pcb': kicad(devices, tracks),
+      'board.kicad_pcb': kicad(devices, tracks, project),
       'board-F_Cu.gbr': layer(
         [1.8, 0.32],
         [

@@ -529,7 +529,9 @@ test('the ECAD menu checks ratings and downloads a KiCad netlist and a parts lis
 test('a stale or failed hardware draft cannot be exported by any handler', async () => {
   const page = await visit('index.html#pcb')
   await page.waitForFunction(() => /Basic checks passed/.test($('pcState').textContent))
-  const ids = ['pcKi', 'pcPack', 'pcBom', 'pcIno', 'pcSave', 'pcCad', 'pcSend']
+  const [zip] = await Promise.all([page.waitForEvent('download'), page.click('#pcProject')])
+  assert.equal(zip.suggestedFilename(), 'FlightTrace-KiCad.zip')
+  const ids = ['pcProject', 'pcKi', 'pcPack', 'pcBom', 'pcIno', 'pcSave', 'pcCad', 'pcSend']
   const escapes = async () => {
     const got = [],
       note = (d) => got.push(d.suggestedFilename())
@@ -773,6 +775,13 @@ test('sketch draft survives reload, extrudes a hole and updates the same compone
   await page.click('#addCut')
   await page.fill('#skWidth', '20')
   await page.click('#skCircle')
+  for (const [button, name] of [
+    ['#skFree', 'FlightTrace.FCMacro'],
+    ['#skEdge', 'outline.kicad_pcb'],
+  ]) {
+    const [d] = await Promise.all([page.waitForEvent('download'), page.click(button)])
+    assert.equal(d.suggestedFilename(), name)
+  }
   await page.waitForFunction(
     () =>
       JSON.parse(localStorage.getItem('swort.flighttrace.autosave.1')).workspace.design?.drawing

@@ -152,6 +152,7 @@
     describe()
     $('pcChange').disabled = true
     for (const id of [
+      'pcProject',
       'pcKi',
       'pcPack',
       'pcCad',
@@ -225,6 +226,7 @@
     select(Math.min(sel, b.devices.length - 1))
     const pass = !b.errors.length
     for (const id of [
+      'pcProject',
       'pcKi',
       'pcPack',
       'pcCad',
@@ -234,7 +236,8 @@
       'pcBom',
       'pcIno',
     ])
-      $(id).disabled = !pass && ['pcKi', 'pcPack', 'pcCad', 'boardReturn', 'pcBom'].includes(id)
+      $(id).disabled =
+        !pass && ['pcProject', 'pcKi', 'pcPack', 'pcCad', 'boardReturn', 'pcBom'].includes(id)
     status(
       pass
         ? b.devices.length +
@@ -357,12 +360,17 @@
     load({ ...p, returnLayer: $('pcLayer').value })
   })
   $('pcView').onchange = () => (lastShape = '')
-  $('pcPack').onclick = current(() => {
+  function archive(files, name) {
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([H.zip(H.files(p))], { type: 'application/zip' }))
-    a.download = 'FlightTrace-board.zip'
+    a.href = URL.createObjectURL(new Blob([H.zip(files)], { type: 'application/zip' }))
+    a.download = name
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 15000)
+  }
+  $('pcPack').onclick = current(() => archive(H.files(p), 'FlightTrace-board.zip'))
+  $('pcProject').onclick = current(() => {
+    archive(NativeDesign.project(p), 'FlightTrace-KiCad.zip')
+    status('Extract the ZIP and open board.kicad_pro in KiCad. Keep both libraries beside it.')
   })
   $('boardReturn').onclick = $('pcCad').onclick = current(() => {
     const item = currentBoard()

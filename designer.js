@@ -1626,6 +1626,14 @@ const Designer = (() => {
     fitSketch()
     skUpdate('Extracted ' + r.length + ' loops. Inspect before extrusion.')
   })
+  $('skFree').onclick = sketchAction(() => {
+    downloadText('FlightTrace.FCMacro', NativeDesign.macro(profileData()))
+    skUpdate('FreeCAD → Macro → Macros → select FlightTrace.FCMacro → Execute. Save as FCStd.')
+  })
+  $('skEdge').onclick = sketchAction(() => {
+    downloadText('outline.kicad_pcb', NativeDesign.outline(profileData()))
+    skUpdate('Open outline.kicad_pcb in KiCad. Check Edge.Cuts before placing components.')
+  })
   $('skDxf').onclick = sketchAction(() => {
     if (loops.some((r) => r.length < 3)) throw Error('Complete all outlines')
     downloadText('profile-mm.dxf', Profiles.dxf(loops))
@@ -1667,7 +1675,7 @@ const Designer = (() => {
     let worker, timer
     try {
       const buffer = await file.arrayBuffer()
-      worker = new Worker('step-worker.js?v=36')
+      worker = new Worker('step-worker.js?v=37')
       const meshes = await new Promise((resolve, reject) => {
         worker.onerror = () => reject(Error('STEP worker unavailable'))
         worker.onmessage = (e) =>
