@@ -12,17 +12,25 @@ const Envelope = (() => {
     const profile = limits[type]
     if (!profile || s.failure) return s
     const [up, down, kts, mach] = profile
-    const load = s.load >= 0 ? s.load / up : s.load / down
-    const speed = Math.max(s.ias / kts, s.mach / mach)
+    const g = s.load ?? 1,
+      ias = s.ias ?? 0,
+      m = s.mach ?? 0
+    if (![g, ias, m, dt].every(Number.isFinite)) return s
+    const load = g >= 0 ? g / up : g / down
+    const speed = Math.max(ias / kts, m / mach)
     const severity = Math.max(load, speed)
-    const damage = Math.min(1, (s.damage || 0) + dt * (Math.max(0, severity - 1) ** 2 * 3))
+    const add = dt * (Math.max(0, severity - 1) ** 2 * 3)
+    const damage = Math.min(1, (s.damage || 0) + add)
+    // The label names whichever cause did more of the damage, not the last step.
+    const fast = (s.fast || 0) + (speed > load ? add : 0)
     const warning = severity > 1 ? (speed > load ? 'OVERSPEED' : 'LOAD LIMIT') : ''
     return {
       ...s,
       damage,
+      fast,
       warning,
       failure:
-        damage >= 1 ? (warning === 'OVERSPEED' ? 'Overspeed failure' : 'Structural overload') : '',
+        damage >= 1 ? (fast * 2 >= damage ? 'Overspeed failure' : 'Structural overload') : '',
     }
   }
   function turn(s, demand, type, dt, density, speedTarget) {

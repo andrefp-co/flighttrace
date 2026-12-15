@@ -224,7 +224,9 @@ const Profiles = (() => {
       .split(/\r?\n/)
       .map((s) => s.split('#')[0].trim())
       .filter(Boolean)
-    if (!/^[+\-.0-9]/.test(lines[0])) lines.shift()
+    // A name such as "20-32C AIRFOIL" starts with a digit, so test for two numbers.
+    const first = (lines[0] || '').split(/[\s,]+/)
+    if (first.length !== 2 || first.some((v) => !Number.isFinite(Number(v)))) lines.shift()
     const pts = lines.map((l) => l.split(/[\s,]+/).map(Number))
     if (pts.some((r) => r.length !== 2 || r.some((v) => !Number.isFinite(v))))
       throw Error('Expected X Y coordinates')

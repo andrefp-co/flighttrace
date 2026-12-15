@@ -43,7 +43,7 @@ const Distribution = (() => {
     const disc = c.rail ** 2 - 4 * ohm * watts
     const current = disc >= 0 ? (2 * watts) / (c.rail + Math.sqrt(disc)) : 0
     const trip = disc < 0 ? 'No DC solution' : current > c.limit ? 'Overcurrent trip' : ''
-    const loss = trip ? 0 : ohm * current ** 2
+    const loss = trip ? 0 : Math.min(watts, ohm * current ** 2)
     const volts = trip ? 0 : c.rail - ohm * current
     const label =
       c.rail +

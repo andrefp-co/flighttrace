@@ -202,6 +202,13 @@ function validateProject(raw) {
   return raw
 }
 function restoreProject(data) {
+  // A CAD part may point at a board that is no longer in the project. Drop the link.
+  const ids = new Set((data.boards?.items || []).map((q) => q.id))
+  for (const part of data.design?.parts || [])
+    if (part.boardId != null && !ids.has(part.boardId)) {
+      delete part.boardId
+      delete part.boardStamp
+    }
   Designer.restore(data.design)
   $('projectName').value = data.name
   ProjectBoards.restore(data.boards)

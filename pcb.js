@@ -1142,7 +1142,11 @@
   }
   let serial = 1
   function nextId() {
-    return ++serial
+    if (serial < 999999) return ++serial
+    // Past the largest id a saved project accepts, reuse the lowest free one.
+    let id = 1
+    while (boards.some((q) => q.id === id)) id++
+    return id
   }
   function saveBoards() {
     capture()

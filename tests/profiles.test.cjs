@@ -142,3 +142,15 @@ test('simpleFoam log reader keeps the first pressure correction', () => {
   assert.equal(parse(['Time = 7', ...lines].join('\n'))[0].p, 3e-5)
   assert.throws(() => parse('no log here'))
 })
+test('a feed at its maximum power point never loses more than it delivers', () => {
+  const c = { ...D.defaults, route: 'manual', rail: 3.3, length: 0, contact: 90, limit: 50 }
+  assert.ok(D.solve(c, 30.25, [0, 0, 0]).loss <= 30.25)
+})
+test('an airfoil name that starts with a digit is read as a header', () => {
+  const body = '\n1 0\n.5 .1\n0 0\n.5 -.1\n1 0'
+  assert.deepEqual(
+    Profiles.dat('20-32C AIRFOIL' + body, 100),
+    Profiles.dat('NACA TEST' + body, 100)
+  )
+  assert.deepEqual(Profiles.dat(body.trim(), 100), Profiles.dat('NACA TEST' + body, 100))
+})

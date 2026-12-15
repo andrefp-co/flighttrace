@@ -791,6 +791,21 @@ test('sketch draft survives reload, extrudes a hole and updates the same compone
   assert.equal(next.length, 1)
   assert.equal(next[0].uid, one.uid)
   assert.equal(next[0].profile.depth, 40)
+  // Deleting the part under an open sketch must not rebuild onto its neighbour.
+  await page.click('#duplicate')
+  await page.getByText('Edit sketch / depth', { exact: true }).click()
+  await page.fill('#ftDepth', '55')
+  await page.click('#extrude')
+  await page.locator('#nodes button').first().click()
+  await page.getByText('Edit sketch / depth', { exact: true }).click()
+  // The button is covered by the sketch tools. The context menu reaches the same handler.
+  await page.evaluate(() => document.getElementById('deleteCAD').click())
+  await page.click('#extrude')
+  const kept = JSON.parse(await project(page)).workspace.design.parts
+  assert.equal(kept.length, 1)
+  assert.equal(kept[0].profile.depth, 55)
+  await page.keyboard.press('Escape')
+  await page.locator('#nodes button').first().click()
   await page.click('#sketch')
   await page.fill('#skOffset', '10')
   await page.click('#skSlice')

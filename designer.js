@@ -1362,6 +1362,7 @@ const Designer = (() => {
   let loops = [],
     loopId = 0,
     editId = -1,
+    editKey = '',
     vertexDrag = -1,
     hoverPoint
   const mm = (x) => Math.round(10000 * x) / 10000
@@ -1439,6 +1440,7 @@ const Designer = (() => {
     checkDrawing(q)
     loops = structuredClone(q.loops)
     editId = edit
+    editKey = edit < 0 ? '' : JSON.stringify(parts[edit]?.profile)
     $('skPlane').value = q.plane
     $('ftDepth').value = q.depth
     $('skOffset').value = q.offset
@@ -1633,6 +1635,9 @@ const Designer = (() => {
   $('extrude').onclick = sketchAction(() => {
     const q = profileData(),
       shape = Profiles.extrude(q)
+    // The list can change under an open sketch by delete, duplicate or undo.
+    if (editId >= 0 && JSON.stringify(parts[editId]?.profile) !== editKey)
+      throw Error('The edited part changed. Press Esc and open the sketch again')
     const next = parts.slice(),
       i = editId < 0 ? parts.length : editId
     next[i] = {
@@ -1667,7 +1672,7 @@ const Designer = (() => {
     let worker, timer
     try {
       const buffer = await file.arrayBuffer()
-      worker = new Worker('step-worker.js?v=36')
+      worker = new Worker('step-worker.js?v=37')
       const meshes = await new Promise((resolve, reject) => {
         worker.onerror = () => reject(Error('STEP worker unavailable'))
         worker.onmessage = (e) =>

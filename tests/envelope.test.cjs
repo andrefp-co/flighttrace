@@ -37,3 +37,11 @@ test('airport approach points towards the selected end of every runway', async (
       assert.ok(Math.abs(runway([['', o.lat, o.lon], r.start, r.width]).heading - r.heading) < 0.15)
     }
 })
+test('the failure names the main cause and missing readings do no harm', () => {
+  assert.equal(assess({ ias: 100, load: 1 }, 'trainer', 1).damage, 0)
+  assert.equal(assess({ ias: 100, mach: NaN, load: 1 }, 'trainer', 1).damage, undefined)
+  let s = { ias: 300, mach: 0.3, load: 1 }
+  while ((s.damage || 0) < 0.99) s = assess(s, 'trainer', 0.001)
+  s = assess({ ...s, ias: 100, load: 9 }, 'trainer', 1)
+  assert.equal(s.failure, 'Overspeed failure')
+})
