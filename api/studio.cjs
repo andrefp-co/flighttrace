@@ -168,6 +168,8 @@ const types = {
   webp: 'image/webp',
   svg: 'image/svg+xml',
   json: 'application/json',
+  gz: 'application/octet-stream',
+  xml: 'application/xml',
   woff2: 'font/woff2',
   csv: 'text/csv',
   ico: 'image/x-icon',

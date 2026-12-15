@@ -26,7 +26,11 @@
 
 **Build a mechanism, simulate the circuit that drives it and analyze the results in one browser project.** FlightTrace also includes a flight simulator, aircraft editor, electrical bus model and log analysis tools. There is nothing to install and no account.
 
-**[Live engineering workspace](docs/LIVE.md)** · Run `npm run studio` for local FreeCAD geometry, KiCad plots and rule checks, and ngspice waveform comparison. In PCB, select **KiCad + SPICE**. In CAD, select **Engines**.
+**Open in your browser** · [FreeCAD](https://andrefp-co.github.io/flighttrace/?desk=freecad#cad) · [KiCad](https://andrefp-co.github.io/flighttrace/?desk=kicad#pcb) · [Screenshots, library credits and sync limits](docs/BROWSER.md)
+
+Use current Chrome or Edge on Windows. FreeCAD autosaves one document locally and updates a linked mesh. KiCad runs in a temporary PCBJam session. Download the project ZIP before reloading or leaving.
+
+**[Optional local engineering workspace](docs/LIVE.md)** · Run `npm run studio` for local FreeCAD geometry, KiCad plots and rule checks, and ngspice waveform comparison. In PCB, select **KiCad + SPICE**. In CAD, select **Engines**.
 
 [FreeCAD and KiCad workflows](docs/NATIVE.md) · [Editable FreeCAD plate](docs/native/plate.FCStd) · [KiCad RLC project](docs/native/rlc-kicad.zip)
 
@@ -193,6 +197,8 @@ The first lists the commands. The second reruns the bus margin study above and r
 | [Working paper](docs/PAPER.md) | ALFA and NASA dataset study and data sources |
 
 ## Privacy and licensing
+
+The optional browser editors load third-party code from Virtastic and PCBJam. Opening FreeCAD can pass the selected sketch or linked document to Virtastic's embedded application. Review [browser data handling](docs/BROWSER.md) before using confidential designs.
 
 Optional [native engines](docs/LIVE.md) process the current sketch or board on your computer via a loopback server. The published site requires a pairing key to run those jobs.
 

@@ -34,6 +34,7 @@
       return false
     }
   }
+  window.flushWorkspace = () => active && persist()
   function queue() {
     if (!active) return
     clearTimeout(timer)
@@ -227,6 +228,7 @@
     if (restored) baseline = saveProject()
     persist()
     window.addEventListener('hashchange', navigate)
+    BrowserDesk.boot()
     requestAnimationFrame(loop)
   }
   populate(Aero.defaults)

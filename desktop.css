@@ -1,0 +1,205 @@
+#desktop {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  background: #151515;
+  color: #eee;
+  border: 0;
+  font: 13px/1.4 system-ui;
+}
+#desktop[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.dtHead,
+#dtStatus {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  background: #191919;
+  border-bottom: 1px solid #393939;
+  flex-wrap: wrap;
+}
+#desktop button,
+#desktop select,
+#desktop input {
+  border: 1px solid #484848;
+  color: #eee;
+  background: #222;
+  padding: 7px 11px;
+  font: 13px/1.4 system-ui;
+  border-radius: 4px;
+  height: auto;
+}
+#desktop button:hover {
+  background: #393939;
+}
+#desktop button[aria-pressed='true'],
+#desktop #dtRetry {
+  background: #f8f8f6;
+  color: #171717;
+}
+#dtTitle {
+  font: 12px monospace;
+  flex: 1;
+  color: #aaa;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}
+#desktop a {
+  font-size: 12px;
+  color: #ccc;
+  padding: 6px;
+}
+#dtStage {
+  position: relative;
+  min-height: 0;
+}
+#dtStage iframe {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  border: none;
+  background: #fafafa;
+}
+#desktop [hidden] {
+  display: none !important;
+}
+#dtGate {
+  max-width: 520px;
+  margin: 14vh auto;
+  padding: 30px;
+  font-size: 15px;
+  line-height: 1.65;
+}
+#dtGate h2 {
+  font-size: 25px;
+}
+#dtGate p {
+  color: #ccc;
+}
+#dtStatus {
+  font: 12px/1.45 monospace;
+  min-height: 32px;
+  border-top: 1px solid #484848;
+}
+#pcb .pcTop {
+  gap: 4px;
+}
+#pcb .pcTop button {
+  padding-inline: 7px;
+}
+@media (min-width: 1000px) {
+  body header nav.suite :is(button, a) {
+    padding-inline: 4px;
+  }
+  body header nav.suite {
+    min-width: 0;
+    overflow-x: auto;
+    gap: 3px;
+  }
+}
+#desktop .dtHead {
+  height: auto;
+  min-height: 48px;
+  justify-content: flex-start;
+}
+#dtLibrary {
+  display: grid;
+  grid-template-columns: minmax(260px, 26%) minmax(0, 1fr) minmax(200px, 21%);
+  position: absolute;
+  inset: 0;
+}
+#dtLibrary aside,
+#dtDetails {
+  overflow: auto;
+  padding: 18px;
+  background: #1d1d1d;
+}
+#dtLibrary aside:first-child {
+  display: grid;
+  grid-template-rows: auto auto auto auto minmax(0, 1fr);
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#dtList {
+  overflow: auto;
+}
+#dtLibrary h2 {
+  font-size: 18px;
+  margin: 5px 0 13px;
+  overflow-wrap: anywhere;
+}
+#dtDetails {
+  background: #101010;
+  border-inline: 1px solid #444;
+  padding: 32px;
+}
+#dtDetails small,
+#dtCount {
+  color: #bbb;
+  font: 12px monospace;
+}
+#dtDetails button {
+  margin: 0 5px 8px 0;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+#dtDetails canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #242422;
+}
+#dtDetails table {
+  width: 100%;
+  font: 13px monospace;
+  border-collapse: collapse;
+}
+#dtDetails td {
+  padding: 7px;
+  border-bottom: 1px solid #343434;
+  overflow-wrap: anywhere;
+}
+#dtDetails tr:first-child {
+  color: #aaa;
+}
+#dtList button,
+#dtFavorites button {
+  display: block;
+  width: 100%;
+  border: 0;
+  text-align: left;
+  font: 12px/1.65 monospace;
+  overflow-wrap: anywhere;
+  margin-bottom: 2px;
+}
+@media (max-width: 800px) {
+  #dtLibrary {
+    grid-template-columns: 1fr;
+    grid-template-rows: 35% 50% 15%;
+  }
+  #dtLibrary aside,
+  #dtDetails {
+    padding: 9px;
+  }
+  #dtTitle {
+    display: none;
+  }
+  #dtLibrary h2 {
+    font-size: 14px;
+    margin: 0;
+  }
+  #dtLibrary aside:first-child {
+    gap: 3px;
+  }
+}

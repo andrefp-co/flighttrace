@@ -1,4 +1,4 @@
-import { runway } from './flight.mjs?v=38'
+import { runway } from './flight.mjs?v=39'
 export function scenery(C, buildings) {
   const view = new C.Viewer('globe', {
     baseLayer: false,
@@ -41,7 +41,7 @@ export function scenery(C, buildings) {
     })
     .catch(() => console.warn('Natural Earth overview unavailable'))
   async function localMap(name) {
-    const tiles = await (await fetch('deck/' + name + '.json?v=38')).json()
+    const tiles = await (await fetch('deck/' + name + '.json?v=39')).json()
     const grid = new C.WebMercatorTilingScheme()
     const xs = tiles.map((t) => t[0]),
       ys = tiles.map((t) => t[1])

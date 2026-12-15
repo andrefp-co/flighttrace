@@ -164,6 +164,7 @@ function projectState() {
     lab: Lab.save(),
     review: globalThis.ReviewSettings?.save(),
     design: Designer.save(),
+    browser: globalThis.BrowserDesk?.save(),
     name: $('projectName').value,
     bus: busValues(false),
     boards: globalThis.ProjectBoards?.save(),
@@ -202,6 +203,7 @@ function validateProject(raw) {
   return raw
 }
 function restoreProject(data) {
+  globalThis.BrowserDesk?.restore(data.browser)
   Designer.restore(data.design)
   $('projectName').value = data.name
   ProjectBoards.restore(data.boards)

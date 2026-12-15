@@ -9,43 +9,43 @@
     />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; connect-src 'self' http://127.0.0.1:8790 https://api.weather.gov https://gibs.earthdata.nasa.gov; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
+      content="default-src 'self'; frame-src https://freecad.virtastic.app https://demo.pcbjam.com; connect-src 'self' http://127.0.0.1:8790 https://api.weather.gov https://gibs.earthdata.nasa.gov; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
     />
     <title>SWORT FlightTrace | Engineering studio</title>
-    <link rel="icon" href="brand/favicon-32x32.png?v=38" />
-    <link rel="stylesheet" href="studio.css?v=38" />
-    <link rel="stylesheet" href="designer.css?v=38" />
-    <link rel="stylesheet" href="bench.css?v=38" />
-    <link rel="stylesheet" href="suite.css?v=38" />
-    <link rel="stylesheet" href="shell.css?v=38" />
-    <link rel="stylesheet" href="review.css?v=38" />
-    <link rel="stylesheet" href="systems.css?v=38" />
-    <link rel="stylesheet" href="world.css?v=38" />
-    <link rel="stylesheet" href="pcb.css?v=38" />
-    <link rel="stylesheet" href="studio27.css?v=38" />
-    <link rel="stylesheet" href="brand.css?v=38" />
+    <link rel="icon" href="brand/favicon-32x32.png?v=39" />
+    <link rel="stylesheet" href="studio.css?v=39" />
+    <link rel="stylesheet" href="designer.css?v=39" />
+    <link rel="stylesheet" href="bench.css?v=39" />
+    <link rel="stylesheet" href="suite.css?v=39" />
+    <link rel="stylesheet" href="shell.css?v=39" />
+    <link rel="stylesheet" href="review.css?v=39" />
+    <link rel="stylesheet" href="systems.css?v=39" />
+    <link rel="stylesheet" href="world.css?v=39" />
+    <link rel="stylesheet" href="pcb.css?v=39" />
+    <link rel="stylesheet" href="studio27.css?v=39" />
+    <link rel="stylesheet" href="brand.css?v=39" />
   </head>
   <body>
-    <img hidden id="swPaper" alt="" src="brand/emblem-paper.png?v=38" /><img
+    <img hidden id="swPaper" alt="" src="brand/emblem-paper.png?v=39" /><img
       hidden
       id="swPrint"
       alt=""
-      src="brand/wordmark-light-72h.png?v=38"
+      src="brand/wordmark-light-72h.png?v=39"
     />
     <output id="chartTip" hidden></output>
     <header>
       <a class="logo" href="./"
-        ><img id="swEmblem" class="swEmblem" src="brand/emblem.webp?v=38" alt="" /><img
+        ><img id="swEmblem" class="swEmblem" src="brand/emblem.webp?v=39" alt="" /><img
           class="swWord"
-          src="brand/wordmark.png?v=38"
-          srcset="brand/wordmark-light-72h.png?v=38 3x"
+          src="brand/wordmark.png?v=39"
+          srcset="brand/wordmark-light-72h.png?v=39 3x"
           alt="SWORT" /></a
       ><span class="product">FlightTrace</span>
       <nav class="suite">
-        <button id="modelTab">CAD</button><button id="worldOpen">World</button
+        <button id="modelTab">CAD</button><button id="browserCAD">FreeCAD</button><button id="worldOpen">World</button
         ><a href="deck.html">Flight deck</a><button id="flyTab" aria-pressed="true">Flight</button
         ><button id="powerTab">Electrical</button><button id="pcOpen">PCB</button
-        ><button id="labTab">Bench</button><button id="codeTab">Code</button
+        ><button id="browserPCB">KiCad</button><button id="partsIndex">Libraries</button><button id="labTab">Bench</button><button id="codeTab">Code</button
         ><a href="analyzer.html">Log analysis</a><a href="research.html">Research</a>
       </nav>
       <div class="right">
@@ -651,21 +651,21 @@ speed_kmh = v * 3.6</pre
       </p>
       <div id="formats"></div>
     </dialog>
-    <script src="engine.js?v=38"></script>
-    <script src="data/fixture.js?v=38"></script>
-    <script src="compute.js?v=38"></script>
-    <script src="dynamics.js?v=38"></script>
-    <script src="airframe.js?v=38"></script>
-    <script src="assembly.js?v=38"></script>
-    <script src="data/overview.js?v=38"></script>
-    <script src="earth.js?v=38"></script>
-    <script src="scenery.js?v=38"></script>
-    <script src="charts.js?v=38"></script>
-    <script src="studio.js?v=38"></script>
-    <script src="study.js?v=38"></script>
-    <script src="workbench.js?v=38"></script>
-    <script src="bundle.js?v=38"></script>
-    <script src="components.js?v=38"></script>
+    <script src="engine.js?v=39"></script>
+    <script src="data/fixture.js?v=39"></script>
+    <script src="compute.js?v=39"></script>
+    <script src="dynamics.js?v=39"></script>
+    <script src="airframe.js?v=39"></script>
+    <script src="assembly.js?v=39"></script>
+    <script src="data/overview.js?v=39"></script>
+    <script src="earth.js?v=39"></script>
+    <script src="scenery.js?v=39"></script>
+    <script src="charts.js?v=39"></script>
+    <script src="studio.js?v=39"></script>
+    <script src="study.js?v=39"></script>
+    <script src="workbench.js?v=39"></script>
+    <script src="bundle.js?v=39"></script>
+    <script src="components.js?v=39"></script>
     <dialog id="features">
       <div class="pcLine"><strong>Part features</strong><button id="ftClose">Close</button></div>
       <label
@@ -684,13 +684,13 @@ speed_kmh = v * 3.6</pre
       <p id="ftNote"></p>
       <button class="white" id="ftMake">Apply feature</button>
     </dialog>
-    <script src="vendor/earcut.js?v=38"></script>
-    <script src="profiles.js?v=38"></script>
-    <script src="data/sections.js?v=38"></script>
-    <script src="native.js?v=38"></script>
-    <link rel="stylesheet" href="live.css?v=38" />
-    <script src="live.js?v=38"></script>
-    <script src="designer.js?v=38"></script>
+    <script src="vendor/earcut.js?v=39"></script>
+    <script src="profiles.js?v=39"></script>
+    <script src="data/sections.js?v=39"></script>
+    <script src="native.js?v=39"></script>
+    <link rel="stylesheet" href="live.css?v=39" />
+    <script src="live.js?v=39"></script>
+    <script src="designer.js?v=39"></script>
     <dialog id="copilot">
       <form method="dialog"><button style="float: right">Close</button></form>
       <h2>Project assistant</h2>
@@ -707,22 +707,22 @@ speed_kmh = v * 3.6</pre
         /><button class="white">Ask</button>
       </form>
     </dialog>
-    <script src="circuit.js?v=38"></script>
-    <script src="ecad.js?v=38"></script>
-    <script src="instruments.js?v=38"></script>
-    <script src="assistant.js?v=38"></script>
-    <script src="navigation.js?v=38"></script>
-    <script src="commands.js?v=38"></script>
-    <script src="editor.js?v=38"></script>
-    <script src="shell.js?v=38"></script>
-    <script src="frame.js?v=38"></script>
+    <script src="circuit.js?v=39"></script>
+    <script src="ecad.js?v=39"></script>
+    <script src="instruments.js?v=39"></script>
+    <script src="assistant.js?v=39"></script>
+    <script src="navigation.js?v=39"></script>
+    <script src="commands.js?v=39"></script>
+    <script src="editor.js?v=39"></script>
+    <script src="shell.js?v=39"></script>
+    <script src="frame.js?v=39"></script>
     <dialog id="reviewWindow" aria-labelledby="reviewTitle">
       <div class="revRow">
         <small
           ><img
             class="swWord"
-            src="brand/wordmark.png?v=38"
-            srcset="brand/wordmark-light-72h.png?v=38 3x"
+            src="brand/wordmark.png?v=39"
+            srcset="brand/wordmark-light-72h.png?v=39 3x"
             alt="SWORT"
           />
           &nbsp; / &nbsp; BENCH &nbsp; / &nbsp; SIMULATION</small
@@ -804,8 +804,8 @@ speed_kmh = v * 3.6</pre
         >
       </div>
     </dialog>
-    <script src="review.js?v=38"></script>
-    <script src="review-ui.js?v=38"></script>
+    <script src="review.js?v=39"></script>
+    <script src="review-ui.js?v=39"></script>
 
     <dialog class="labModal" id="projectHub">
       <div class="sysbar">
@@ -856,15 +856,15 @@ speed_kmh = v * 3.6</pre
       </div>
       <p id="wireMessage" role="status"></p>
     </dialog>
-    <script src="diagnostics.js?v=38"></script>
-    <script src="systems.js?v=38"></script>
+    <script src="diagnostics.js?v=39"></script>
+    <script src="systems.js?v=39"></script>
     <dialog id="worldLab" aria-label="World exploration">
       <div class="worldTop">
         <strong
           ><img
             class="swWord"
-            src="brand/wordmark.png?v=38"
-            srcset="brand/wordmark-light-72h.png?v=38 3x"
+            src="brand/wordmark.png?v=39"
+            srcset="brand/wordmark-light-72h.png?v=39 3x"
             alt="SWORT"
           />
           <span> / WORLD</span></strong
@@ -1053,19 +1053,19 @@ speed_kmh = v * 3.6</pre
         supports Undo.
       </p>
     </dialog>
-    <script src="fleet.js?v=38"></script>
-    <script src="atmosphere.js?v=38"></script>
-    <script src="render.js?v=38"></script>
-    <script src="trainer.js?v=38"></script>
-    <script src="envelope.js?v=38"></script>
-    <script src="world.js?v=38"></script>
+    <script src="fleet.js?v=39"></script>
+    <script src="atmosphere.js?v=39"></script>
+    <script src="render.js?v=39"></script>
+    <script src="trainer.js?v=39"></script>
+    <script src="envelope.js?v=39"></script>
+    <script src="world.js?v=39"></script>
     <dialog id="pcb" aria-label="Hardware editor">
       <div class="pcTop">
         <b
           ><img
             class="swWord"
-            src="brand/wordmark.png?v=38"
-            srcset="brand/wordmark-light-72h.png?v=38 3x"
+            src="brand/wordmark.png?v=39"
+            srcset="brand/wordmark-light-72h.png?v=39 3x"
             alt="SWORT"
           />
           <span id="boardProject">Project boards</span></b
@@ -1076,7 +1076,7 @@ speed_kmh = v * 3.6</pre
           <button>Schematic</button><button>PCB layout</button><button>3D board</button
           ><button>Firmware</button><button>BOM</button><button id="liveTab">KiCad + SPICE</button>
         </div>
-        <button id="pcProject" title="Schematic, board, project libraries and BOM">KiCad project ↓</button><button id="pcKi">PCB file ↓</button><button id="pcPack" class="white">Gerbers ZIP ↓</button
+        <button id="pcBrowser">KiCad Web</button><button id="pcCatalog">Libraries</button><button id="pcProject" title="Schematic, board, project libraries and BOM">KiCad project ↓</button><button id="pcKi">PCB file ↓</button><button id="pcPack" class="white">Gerbers ZIP ↓</button
         ><button id="pcClose">Close</button>
       </div>
       <div class="pcGrid">
@@ -1281,9 +1281,9 @@ speed_kmh = v * 3.6</pre
         </aside>
       </div>
     </dialog>
-    <script src="hardware.js?v=38"></script>
-    <script src="scope.js?v=38"></script>
-    <script src="distribution.js?v=38"></script>
+    <script src="hardware.js?v=39"></script>
+    <script src="scope.js?v=39"></script>
+    <script src="distribution.js?v=39"></script>
     <dialog id="engineSetup">
       <form method="dialog"><button>Close</button></form>
       <h2>Local engines</h2><p id="engineState"></p>
@@ -1293,7 +1293,7 @@ speed_kmh = v * 3.6</pre
       <button id="engineToggle" hidden>Use browser solver</button><div id="pairFields"><input type="password" id="pairKey" autocomplete="off" placeholder="Terminal key" aria-label="Terminal pairing key"><button id="pairGo">Connect</button><button id="pairOff">Disconnect</button></div>
       <p><a target="_blank" rel="noopener" href="https://github.com/andrefp-co/flighttrace/blob/main/docs/LIVE.md">Setup and supported features ↗</a></p>
     </dialog>
-    <script src="pcb.js?v=38"></script>
+    <script src="pcb.js?v=39"></script>
     <dialog id="studyPanel">
       <div class="pcLine"><b>Verification studies</b><button id="sClose">Close</button></div>
       <label
@@ -1312,10 +1312,41 @@ speed_kmh = v * 3.6</pre
       <p id="residuals"></p>
       <button id="sFoam">OpenFOAM case ZIP ↓</button><button id="sCsv">Profile CSV ↓</button>
     </dialog>
-    <script src="external-flow.js?v=38"></script>
-    <script src="foam.js?v=38"></script>
-    <script src="studies.js?v=38"></script>
-    <script src="study-panel.js?v=38"></script>
-    <script src="session.js?v=38"></script>
+    <script src="external-flow.js?v=39"></script>
+    <script src="foam.js?v=39"></script>
+    <script src="studies.js?v=39"></script>
+    <script src="study-panel.js?v=39"></script>
+    <link rel="stylesheet" href="desktop.css?v=39" />
+    <dialog id="desktop">
+      <header class="dtHead">
+        <button id="dtBack">← Studio</button>
+        <button id="dtFree">FreeCAD</button><button id="dtKi">KiCad</button><button id="dtLib">Libraries</button>
+        <span id="dtTitle"></span><button id="dtSave">Sync now</button>
+        <a id="dtExternal" target="_blank" rel="noopener noreferrer">Open separately ↗</a>
+      </header>
+      <div id="dtStage">
+        <div id="dtLibrary" hidden>
+          <aside>
+            <h2>Project library</h2>
+            <select id="dtKind" aria-label="Library">
+              <option value="symbols">KiCad · Symbols</option>
+              <option value="footprints">KiCad · Footprints</option>
+              <option value="materials">FreeCAD · Materials</option>
+            </select>
+            <input type="search" id="dtSearch" aria-label="Search library" placeholder="Filter by part or family" />
+            <span id="dtCount"></span><div id="dtList"></div>
+          </aside>
+          <article id="dtDetails"></article>
+          <aside><h2>Saved to project</h2><div id="dtFavorites"></div>
+          <p>Reference list only. Saving an item does not place it or supply an electrical model.</p>
+          <a href="https://github.com/andrefp-co/flighttrace/blob/main/docs/BROWSER.md" target="_blank" rel="noopener">Sources and licenses ↗</a></aside>
+        </div>
+        <div id="dtGate" hidden><h2 id="dtHeading"></h2><p id="dtInfo"></p><button id="dtRetry">Retry</button></div>
+      </div>
+      <footer id="dtStatus" role="status"></footer>
+    </dialog>
+    <script src="document-bridge.js?v=39"></script>
+    <script src="desktop.js?v=39"></script>
+    <script src="session.js?v=39"></script>
   </body>
 </html>

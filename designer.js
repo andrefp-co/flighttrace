@@ -836,6 +836,7 @@ const Designer = (() => {
     try {
       const a = structuredClone(parts[selected])
       delete a.uid
+      delete a.browserSolid
       delete a.boardId
       delete a.boardStamp
       delete a.datum
@@ -1801,7 +1802,7 @@ const Designer = (() => {
     let worker, timer
     try {
       const buffer = await file.arrayBuffer()
-      worker = new Worker('step-worker.js?v=38')
+      worker = new Worker('step-worker.js?v=39')
       const meshes = await new Promise((resolve, reject) => {
         worker.onerror = () => reject(Error('STEP worker unavailable'))
         worker.onmessage = (e) =>
@@ -1885,6 +1886,21 @@ const Designer = (() => {
   }
   return {
     flightStatus,
+    syncFree(id, shape) {
+      if (sketch) throw Error('Finish the open sketch before updating the assembly.')
+      if (!parts) restore(null)
+      const at = parts.findIndex((a) => a.browserSolid === id)
+      if (at < 0) {
+        insert([{ ...A.make(6), name: 'FreeCAD · linked solid', role: 3, shape, browserSolid: id }])
+      } else {
+        const next = parts.slice()
+        next[at] = { ...parts[at], shape }
+        A.check(next)
+        remember()
+        parts = next
+        refresh()
+      }
+    },
     mount,
     open,
     restore,
