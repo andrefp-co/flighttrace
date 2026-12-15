@@ -127,3 +127,13 @@ The error falls by a factor of four per refinement, as a second order scheme sho
 - KiCad, a CAM viewer and Gerbonara were not run here. Copper was checked by the script above only.
 - WebRTC between two physical devices, and the real Docker images, as described above.
 - Solder mask, silkscreen, drill tolerances and manufacturing rules were not assessed.
+
+## Board distribution study
+
+Choose a project board and an additional load, then expand **Feed, protection & heat**. Ideal preserves earlier calculations. Fixed length uses one-way metres. CAD origin estimates a one-way route from (0,0,0) to the mounted board translation, adding absolute X, Y and Z distances. This Manhattan distance ignores obstacles, orientation, connector offsets, slack and service loops. Changes to board translation affect Electrical when reopened. The branch wire does not add assembly mass.
+
+Each nonideal feed assumes an independent regulated 3.3, 5, 12, 24 or 28 V source behind copper and combined contact resistance. Pulse mode requires the input voltage to match. The copper model uses nominal solid AWG 10 through 30 diameters, resistivity 0.017241 Ω mm²/m at 20 °C and temperature coefficient 0.00393/K. See the [Bureau of Standards copper wire tables](https://nvlpubs.nist.gov/nistpubs/Legacy/circ/nbscircular31e2.pdf). Both conductors contribute. This is a resistance estimate, with no ampacity rating. Enter the contact resistance for the complete loop. The upstream harness field applies separately, before the converter.
+
+The low-current constant-power root supplies each load. An infeasible solution or current above the configured instantaneous threshold opens that branch. Its requested watts become unserved. An open branch does not draw input power. No fuse curve, inrush, current sharing or voltage-dependent device response is modeled. Pulse power comes from a single simulated cycle. The heat display averages sampled resistor and diode dissipation and multiplies by one user-supplied thermal resistance, then adds ambient. This estimates steady temperature under that assumed average. It excludes board conduction, neighboring parts, transient thermal mass, and the contribution of any separate manual load.
+
+**Backup supply** switches to a second fully charged fixed-voltage pack at the first recorded sample at or after the specified time or when primary charge reaches zero. It has its own resistance and Ah counter. The model assumes an ideal transfer without dropout, recharge, automatic brownout switching or a return to the primary. Export CSV to inspect charge counters, branch losses, source selection and unserved power.

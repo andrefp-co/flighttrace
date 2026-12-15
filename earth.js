@@ -4,7 +4,7 @@ const Earth = (() => {
   function loadCoast() {
     return new Promise((resolve) => {
       const script = document.createElement('script')
-      script.src = 'data/coast.js?v=35'
+      script.src = 'data/coast.js?v=36'
       script.onerror = () => resolve()
       script.onload = async () => {
         try {
@@ -72,7 +72,7 @@ const Earth = (() => {
     const coast = loadCoast()
     pending = new Promise((ok, fail) => {
       const script = document.createElement('script')
-      script.src = 'data/relief.js?v=35'
+      script.src = 'data/relief.js?v=36'
       script.onerror = () => fail(Error('Elevation download failed. Retry when online.'))
       script.onload = async () => {
         try {

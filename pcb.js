@@ -324,6 +324,7 @@
     const item = currentBoard()
     if (item.name.endsWith(' · example') || /^Board [0-9]+$/.test(item.name)) {
       item.name = select.selectedOptions[0].text + ' · example'
+      for (const [k, el] of Object.entries(controls)) el.value = item.feed[k]
       $('boardName').value = item.name
       drawOptions()
     }
@@ -1121,6 +1122,7 @@
     name: id === 1 ? 'RC pulse · example' : 'Board ' + id,
     policy: 'off',
     watts: '0',
+    feed: { ...Distribution.defaults },
     built: { ...structuredClone(H.initial), returnLayer: 'F.Cu' },
     draft: null,
   })
@@ -1147,7 +1149,8 @@
     return {
       active,
       serial,
-      items: boards.map(({ id, name, built, draft, policy, watts }) => ({
+      items: boards.map(({ id, name, built, draft, policy, watts, feed }) => ({
+        feed,
         id,
         name,
         built,
@@ -1185,6 +1188,7 @@
         JSON.stringify(item).length > 45000
       )
         throw Error('Invalid board entry')
+      if (item.feed !== undefined) Distribution.validate(item.feed)
       seen.add(id)
       if (
         draft !== null &&
@@ -1202,6 +1206,7 @@
       draft = item.draft
     if (peer) drop()
     proposal = undo = null
+    for (const [k, el] of Object.entries(controls)) el.value = item.feed[k]
     $('boardName').value = item.name
     $('boardPolicy').value = item.policy
     $('boardWatts').value = item.watts
@@ -1216,10 +1221,21 @@
   }
   function restoreBoards(raw) {
     const src = raw || { active: 0, items: [fresh()] }
-    boards = src.items.map(({ id, name, built, draft, policy, watts }) => {
-      const data = cleanBoard(built)
-      return { id, name, built: data, draft, policy, watts, result: H.compile(data) }
-    })
+    boards = src.items.map(
+      ({ id, name, built, draft, policy, watts, feed = Distribution.defaults }) => {
+        const data = cleanBoard(built)
+        return {
+          id,
+          name,
+          built: data,
+          draft,
+          policy,
+          watts,
+          feed: { ...feed },
+          result: H.compile(data),
+        }
+      }
+    )
     serial = Math.max(
       ...boards.map((q) => q.id),
       Number.isInteger(src.serial) && src.serial < 999999 ? src.serial : 1
@@ -1234,7 +1250,69 @@
     $('newBoard').disabled = boards.length >= 8
     $('removeBoard').disabled = boards.length < 2
   }
+  const controls = {}
+  function feedView() {
+    const item = currentBoard(),
+      cfg = item.feed
+    const output = $('feedResult')
+    try {
+      if (dirty) throw Error('Rebuild for a pulse estimate')
+      const d = demands()[active]
+      const lines = Distribution.thermal(b, cfg).map(
+        (r) =>
+          r.ref + '  ' + (r.avg * 1000).toPrecision(3) + ' mW  ' + r.temperature.toFixed(2) + ' °C'
+      )
+      output.textContent = [
+        d.problem || d.branch?.label || 'Excluded',
+        'Cold-cycle heat estimate',
+        ...lines,
+      ].join('\n')
+    } catch (e) {
+      output.textContent = e.message
+    }
+  }
+  for (const [k, title, options] of [
+    ['route', 'Feed', ['ideal', 'manual', 'cad']],
+    ['rail', 'Rail · V', [3.3, 5, 12, 24, 28]],
+    ['gauge', 'Copper AWG', Array.from({ length: 21 }, (_, i) => 10 + i)],
+    ['length', 'One way · m'],
+    ['contact', 'Contacts · mΩ'],
+    ['limit', 'Trip · A'],
+    ['ambient', 'Air · °C'],
+    ['theta', 'Thermal · K/W'],
+  ]) {
+    const el = (controls[k] = add(
+      add($('feedFields'), 'label', title),
+      options ? 'select' : 'input'
+    ))
+    el.id = 'feed_' + k
+    if (options)
+      for (const opt of options)
+        el.add(
+          new Option({ ideal: 'Ideal', manual: 'Fixed length', cad: 'CAD origin' }[opt] || opt, opt)
+        )
+    else {
+      el.type = 'number'
+      el.step = 'any'
+    }
+    el.onchange = () => {
+      const item = currentBoard(),
+        changed = {
+          ...item.feed,
+          [k]: k === 'route' ? el.value : el.value === '' ? NaN : +el.value,
+        }
+      try {
+        Distribution.validate(changed)
+        item.feed = changed
+        feedView()
+      } catch (e) {
+        el.value = item.feed[k]
+        $('feedResult').textContent = e.message
+      }
+    }
+  }
   function describe() {
+    feedView()
     drawOptions()
     const item = currentBoard()
     $('boardWatts').parentElement.hidden = item.policy !== 'manual'
@@ -1252,13 +1330,33 @@
     JSON.stringify(result.devices.map((d) => [d.ref, d.type, d.x, d.y, d.dx, d.dy, d.pitch]))
   function demands() {
     capture()
+    const parts = Designer.save()?.parts || []
     return boards.map((item) => {
       const { policy, result, draft, watts } = item
       const invalid =
         policy === 'pulse' && (draft || result.errors.length || result.warnings.length)
       const value =
         policy === 'manual' ? (watts === '' ? NaN : +watts) : policy === 'pulse' ? pulse(result) : 0
+      let branch
+      if (!invalid && policy !== 'off') {
+        try {
+          if (
+            policy === 'pulse' &&
+            item.feed.route !== 'ideal' &&
+            result.devices.find((d) => d.type === 'V').v !== item.feed.rail
+          )
+            throw Error('Rail must match pulse voltage')
+          branch = Distribution.solve(
+            item.feed,
+            value,
+            parts.find((p) => p.boardId === item.id)?.pos
+          )
+        } catch (e) {
+          return { id: item.id, name: item.name, policy, draft: !!draft, problem: e.message }
+        }
+      }
       return {
+        branch,
         id: item.id,
         name: item.name,
         policy,
@@ -1272,11 +1370,15 @@
       }
     })
   }
-  function total() {
-    return demands().reduce((sum, item) => {
+  function loads() {
+    const loads = { boards_w: 0, branch_loss_w: 0, cut_w: 0 }
+    for (const item of demands()) {
       if (item.problem) throw Error('B' + item.id + ' · ' + item.problem)
-      return sum + item.watts
-    }, 0)
+      loads.boards_w += item.watts
+      loads.branch_loss_w += item.branch?.loss || 0
+      loads.cut_w += item.branch?.cut || 0
+    }
+    return loads
   }
   function summary() {
     const container = $('boardRows')
@@ -1310,6 +1412,8 @@
             : (item.policy === 'manual' ? 'Rated ' : 'Pulse ') + item.watts.toPrecision(4) + ' W') +
             '  ›'
       )
+      if (item.branch && item.branch.label !== 'Ideal branch')
+        add(row, 'small', item.branch.label).className = item.branch.trip ? 'tripped' : ''
       row.onclick = () => {
         capture()
         switchBoard(i)
@@ -1340,7 +1444,10 @@
     currentBoard().policy = $('boardPolicy').value
     describe()
   }
-  $('boardWatts').oninput = () => (currentBoard().watts = $('boardWatts').value)
+  $('boardWatts').oninput = () => {
+    currentBoard().watts = $('boardWatts').value
+    feedView()
+  }
   $('boardElectrical').onclick = () => {
     dlg.close()
     $('powerTab').click()
@@ -1376,7 +1483,7 @@
     save: saveBoards,
     restore: restoreBoards,
     validate: validateBoards,
-    total,
+    loads,
     summary,
     open(id) {
       const i = boards.findIndex((a) => a.id === id)

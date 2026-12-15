@@ -393,3 +393,112 @@ input {
     flex-wrap: wrap;
   }
 }
+#designer :is(#drawTools, #shapePalette) {
+  position: static;
+  display: block;
+  transform: none;
+  white-space: normal;
+  box-shadow: none;
+  border: 0;
+  padding: 0;
+}
+#designer #drawTools[hidden],
+#drawBar {
+  display: none;
+}
+#designer:has(#drawTools:not([hidden]))
+  :is(#camera, #viewCube, .inspector > :not(#drawTools), #empty) {
+  display: none;
+}
+#designer:has(#drawTools:not([hidden])) #ribbon {
+  pointer-events: none;
+  opacity: 0.5;
+}
+#designer:has(#drawTools:not([hidden])) #drawBar {
+  display: flex;
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: white;
+  padding: 5px;
+  border: 1px solid #ccc;
+  align-items: center;
+  gap: 8px;
+  font: 12px system-ui;
+}
+#designer:has(#drawTools:not([hidden])) #scene {
+  cursor: crosshair;
+}
+#designer :is(#drawTools, #shapePalette) :is(input, button, select) {
+  min-width: 0;
+  width: 100%;
+  font: 12px system-ui;
+  padding: 6px;
+  margin: 2px 0;
+  height: auto;
+}
+#designer :is(#drawTools, #shapePalette) label {
+  display: grid;
+  grid-template-columns: 1fr 46%;
+  align-items: center;
+  font-size: 12px;
+}
+#designer :is(#drawTools, #shapePalette) .pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+}
+#designer :is(#drawTools, #shapePalette) #extrude {
+  background: #111;
+  color: white;
+}
+#designer :is(#drawTools, #shapePalette) p,
+#designer :is(#drawTools, #shapePalette) a {
+  font: 12px/1.4 system-ui;
+  color: #454545;
+  margin: 7px 0;
+}
+#designer :is(#drawTools, #shapePalette) #skHelp {
+  color: #784313;
+}
+#designer :is(#drawTools, #shapePalette) h3 {
+  margin: 12px 0 4px;
+}
+#designer .inspector:has(#drawTools:not([hidden])) {
+  display: block;
+  overflow: auto;
+}
+
+#shapePalette {
+  display: none;
+}
+#designer:has(#drawTools:not([hidden])) #shapePalette {
+  display: block;
+}
+#designer:has(#drawTools:not([hidden])) .tree > :not(#shapePalette) {
+  display: none;
+}
+#designer:has(#drawTools:not([hidden])) .tree {
+  display: block;
+  overflow: auto;
+}
+#designer #drawTools[hidden] {
+  display: none;
+}
+#designer #shapePalette a {
+  color: #333;
+}
+#designer #shapePalette {
+  white-space: normal;
+}
+#designer #drawTools #skHelp {
+  min-height: 42px;
+}
+@media (max-width: 920px) {
+  #designer:has(#drawTools:not([hidden])) .board {
+    grid-template-columns: 1fr 1fr;
+  }
+  #designer:has(#drawTools:not([hidden])) .pair {
+    display: block;
+  }
+}

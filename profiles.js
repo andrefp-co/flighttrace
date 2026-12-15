@@ -1,0 +1,248 @@
+'use strict'
+// Profiles are in mm. Positive depth follows the omitted Cartesian axis.
+const Profiles = (() => {
+  const tess = typeof module === 'undefined' ? earcut : require('./vendor/earcut')
+  const axes = { XY: [0, 1, 2], YZ: [1, 2, 0], XZ: [0, 2, 1] }
+  const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+  const close = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6
+  function intersects(a, b, c, d) {
+    for (let k = 0; k < 2; k++)
+      if (
+        Math.max(a[k], b[k]) < Math.min(c[k], d[k]) ||
+        Math.max(c[k], d[k]) < Math.min(a[k], b[k])
+      )
+        return false
+    return cross(a, b, c) * cross(a, b, d) <= 0 && cross(c, d, a) * cross(c, d, b) <= 0
+  }
+  function ring(list, inner) {
+    if (
+      !Array.isArray(list) ||
+      list.length < 3 ||
+      list.length > 512 ||
+      !list.every(
+        (q) =>
+          Array.isArray(q) &&
+          q.length === 2 &&
+          q.every((x) => Number.isFinite(x) && Math.abs(x) <= 100000)
+      )
+    )
+      throw Error('Use 3 to 512 valid points per outline')
+    const r = list.slice()
+    if (close(r[0], r.at(-1))) r.pop()
+    // Collapse redundant samples before tessellation so collinear airfoil stations
+    // cannot produce nearly zero-area end triangles in the STL.
+    for (let i = r.length - 1; i >= 0 && r.length > 3; i--) {
+      const a = r[(i + r.length - 1) % r.length],
+        b = r[i],
+        c = r[(i + 1) % r.length]
+      if (close(a, b) || close(b, c)) throw Error('Remove duplicate points')
+      if (Math.abs(cross(a, b, c)) <= 1e-10 * Math.hypot(a[0] - c[0], a[1] - c[1])) {
+        if ((a[0] - b[0]) * (c[0] - b[0]) + (a[1] - b[1]) * (c[1] - b[1]) >= 0)
+          throw Error('Outline doubles back')
+        r.splice(i, 1)
+      }
+    }
+    let sum = 0
+    for (let i = 0; i < r.length; i++) {
+      const a = r[i],
+        b = r[(i + 1) % r.length]
+      if (close(a, b)) throw Error('Remove duplicate points')
+      sum += a[0] * b[1] - a[1] * b[0]
+      for (let j = i + 2; j < r.length; j++)
+        if (!(i === 0 && j === r.length - 1) && intersects(a, b, r[j], r[(j + 1) % r.length]))
+          throw Error('Outline crosses itself')
+    }
+    if (Math.abs(sum) < 1e-7) throw Error('Outline has no area')
+    if (sum > 0 === inner) r.reverse()
+    return r
+  }
+  function inside(p, r) {
+    let hit = false
+    r.forEach(([x, y], i) => {
+      const [a, b] = r[(i + 1) % r.length]
+      if (y > p[1] !== b > p[1] && p[0] < x + ((p[1] - y) * (a - x)) / (b - y)) hit = !hit
+    })
+    return hit
+  }
+  function extrude({ plane, loops, depth, offset }) {
+    if (
+      !Object.hasOwn(axes, plane) ||
+      !Number.isFinite(depth) ||
+      Math.abs(depth) < 0.01 ||
+      Math.abs(depth) > 1e5 ||
+      !Number.isFinite(offset) ||
+      Math.abs(offset) > 1e5
+    )
+      throw Error('Check plane, offset and nonzero depth in mm')
+    if (!Array.isArray(loops) || !loops.length || loops.length > 17)
+      throw Error('Use one outside profile and up to 16 holes')
+    const rings = loops.map((r, i) => ring(r, i > 0)),
+      flat = rings.flat(),
+      n = flat.length
+    if (n > 1500) throw Error('Maximum 1500 vertices')
+    const holes = []
+    let start = 0
+    for (const [i, r] of rings.entries()) {
+      if (i) holes.push(start)
+      for (const [j, s] of rings.slice(0, i).entries()) {
+        if (inside(r[0], s) !== (j === 0) || inside(s[0], r))
+          throw Error('Holes must be inside the profile and separate')
+        for (let k = 0; k < r.length; k++)
+          for (let l = 0; l < s.length; l++)
+            if (intersects(r[k], r[(k + 1) % r.length], s[l], s[(l + 1) % s.length]))
+              throw Error('Profiles touch or intersect')
+      }
+      start += r.length
+    }
+    const triangles = tess(
+      flat.flat().map((x) => Math.round(x * 1e6)),
+      holes
+    )
+    if (
+      triangles.length !== 3 * (n - 2 + 2 * holes.length) ||
+      tess.deviation(flat.flat(), holes, 2, triangles) > 1e-7
+    )
+      throw Error('Simplify the outline or move the holes')
+    const points = [],
+      index = []
+    const [u, v, w] = axes[plane]
+    for (const h of [offset, offset + depth])
+      for (const [x, y] of flat) {
+        const a = []
+        a[u] = x / 1000
+        a[v] = y / 1000
+        a[w] = h / 1000
+        points.push(...a)
+      }
+    for (let i = 0; i < triangles.length; i += 3) {
+      const a = triangles[i],
+        b = triangles[i + 1],
+        c = triangles[i + 2]
+      index.push(a, c, b, a + n, b + n, c + n)
+    }
+    start = 0
+    for (const r of rings) {
+      for (let j = 0; j < r.length; j++) {
+        const a = start + j,
+          b = start + ((j + 1) % r.length)
+        index.push(a, b, b + n, a, b + n, a + n)
+      }
+      start += r.length
+    }
+    if (depth < 0 !== (plane === 'XZ'))
+      for (let i = 0; i < index.length; i += 3)
+        [index[i + 1], index[i + 2]] = [index[i + 2], index[i + 1]]
+    return { points, index }
+  }
+  function section(mesh, plane, mm) {
+    const [u, v, w] = axes[plane],
+      edges = new Map(),
+      nodes = new Map()
+    const key = (p) => p.map((x) => Math.round(x * 1e5)).join(',')
+    for (const { v: verts } of mesh)
+      for (let i = 1; i < verts.length - 1; i++) {
+        const t = [verts[0], verts[i], verts[i + 1]],
+          pts = []
+        t.forEach((a, j) => {
+          const b = t[(j + 1) % 3],
+            h = mm / 1000
+          if (a[w] < h === b[w] < h) return
+          pts.push([u, v].map((k) => 1000 * (a[k] + ((h - a[w]) * (b[k] - a[k])) / (b[w] - a[w]))))
+        })
+        if (pts.length !== 2 || key(pts[0]) === key(pts[1])) continue
+        for (const [j, p] of pts.entries()) {
+          const id = key(p)
+          nodes.set(id, p)
+          if (!edges.has(id)) edges.set(id, new Set())
+          edges.get(id).add(key(pts[1 - j]))
+        }
+      }
+    if (!edges.size || [...edges.values()].some((s) => s.size !== 2))
+      throw Error('Choose a slice through a closed body, away from faces and edges')
+    const loops = []
+    while (edges.size) {
+      let id = edges.keys().next().value,
+        first = id,
+        prev = null
+      const r = []
+      do {
+        r.push(nodes.get(id))
+        const next = [...edges.get(id)].find((x) => x !== prev)
+        edges.delete(id)
+        prev = id
+        id = next
+      } while (id !== first)
+      for (let k = r.length - 1; k >= 0 && r.length > 3; k--)
+        if (Math.abs(cross(r[(k + r.length - 1) % r.length], r[k], r[(k + 1) % r.length])) < 1e-7)
+          r.splice(k, 1)
+      loops.push(r)
+    }
+    const area = (r) =>
+      Math.abs(r.reduce((s, p, i) => s + cross([0, 0], p, r[(i + 1) % r.length]), 0))
+    return loops.sort((a, b) => area(b) - area(a))
+  }
+  function dxf(loops) {
+    const lines = [
+      0,
+      'SECTION',
+      2,
+      'HEADER',
+      9,
+      '$INSUNITS',
+      70,
+      4,
+      0,
+      'ENDSEC',
+      0,
+      'SECTION',
+      2,
+      'ENTITIES',
+    ]
+    for (const loop of loops) {
+      lines.push(
+        0,
+        'LWPOLYLINE',
+        100,
+        'AcDbEntity',
+        8,
+        'PROFILE',
+        100,
+        'AcDbPolyline',
+        90,
+        loop.length,
+        70,
+        1
+      )
+      for (const [x, y] of loop) lines.push(10, x, 20, y)
+    }
+    return [...lines, 0, 'ENDSEC', 0, 'EOF', ''].join('\n')
+  }
+  function dat(text, chord) {
+    if (text.length > 100000 || !Number.isFinite(chord) || chord <= 0)
+      throw Error('Check chord and coordinate file')
+    const lines = text
+      .split(/\r?\n/)
+      .map((s) => s.split('#')[0].trim())
+      .filter(Boolean)
+    if (!/^[+\-.0-9]/.test(lines[0])) lines.shift()
+    const pts = lines.map((l) => l.split(/[\s,]+/).map(Number))
+    if (pts.some((r) => r.length !== 2 || r.some((v) => !Number.isFinite(v))))
+      throw Error('Expected X Y coordinates')
+    let outline = pts
+    const [m, n] = pts[0] || []
+    if (m > 2 && n > 2 && Number.isInteger(m) && Number.isInteger(n) && m + n === pts.length - 1) {
+      const upper = pts.slice(1, 1 + m).reverse(),
+        lower = pts.slice(1 + m)
+      if (close(upper.at(-1), lower[0])) lower.shift()
+      outline = upper.concat(lower)
+    }
+    if (outline.some((a) => a.some((v) => Math.abs(v) > 2)))
+      throw Error('Use normalized chord coordinates')
+    return ring(
+      outline.map((q) => q.map((v) => v * chord)),
+      false
+    )
+  }
+  return { extrude, section, dxf, dat }
+})()
+if (typeof module !== 'undefined') module.exports = Profiles

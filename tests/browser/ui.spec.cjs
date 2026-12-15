@@ -764,6 +764,83 @@ test('mounted mass reaches Flight only after applying the CAD revision', async (
   assert.equal(await page.innerText('#flightRevision'), 'Flight uses current CAD')
   assert.deepEqual(page.problems, [])
 })
+test('sketch draft survives reload, extrudes a hole and updates the same component', async () => {
+  const page = await visit('index.html#cad')
+  await page.waitForSelector('#nodes button')
+  await page.click('#blank')
+  await page.click('#sketch')
+  await page.click('#skRect')
+  await page.click('#addCut')
+  await page.fill('#skWidth', '20')
+  await page.click('#skCircle')
+  await page.waitForFunction(
+    () =>
+      JSON.parse(localStorage.getItem('swort.flighttrace.autosave.1')).workspace.design?.drawing
+        ?.loops?.length === 2
+  )
+  await page.reload()
+  await page.waitForSelector('#extrude')
+  await page.click('#extrude')
+  await page.waitForSelector('#nodes button')
+  const one = JSON.parse(await project(page)).workspace.design.parts[0]
+  assert.equal(one.profile.loops[1].length, 64)
+  await page.getByText('Edit sketch / depth', { exact: true }).click()
+  await page.fill('#ftDepth', '40')
+  await page.click('#extrude')
+  const next = JSON.parse(await project(page)).workspace.design.parts
+  assert.equal(next.length, 1)
+  assert.equal(next[0].uid, one.uid)
+  assert.equal(next[0].profile.depth, 40)
+  await page.click('#sketch')
+  await page.fill('#skOffset', '10')
+  await page.click('#skSlice')
+  assert.match(await page.innerText('#skHelp'), /Extracted 2 loops/)
+  await page.keyboard.press('Backspace')
+  assert.equal(JSON.parse(await project(page)).workspace.design.parts.length, 1)
+  await page.click('#cancelDraw')
+  await page.click('#studiesOpen')
+  await page.selectOption('#sKind', 'external')
+  assert.match(await page.innerText('#sResults'), /triangles/)
+  const file = page.waitForEvent('download')
+  await page.click('#sFoam')
+  assert.equal((await file).suggestedFilename(), 'part-openfoam.zip')
+  const log = [
+    'Time = 12',
+    ...['p', 'Ux', 'Uy', 'Uz'].map(
+      (k) => 'Solving for ' + k + ', Initial residual = 1e-5, Final residual = 0'
+    ),
+  ].join('\n')
+  await page.setInputFiles('#foamLog', {
+    name: 'case.log',
+    mimeType: 'text/plain',
+    buffer: Buffer.from(log),
+  })
+  await page.waitForFunction(() => $('residuals').textContent.includes('1 samples'))
+  assert.deepEqual(page.problems, [])
+})
+test('CAD branch length changes supply losses, backup switches on the requested frame', async () => {
+  const page = await visit('index.html#pcb')
+  await page.click('#feed summary')
+  await page.selectOption('#boardPolicy', 'manual')
+  await page.fill('#boardWatts', '6')
+  await page.selectOption('#feed_route', 'cad')
+  await page.click('#boardReturn')
+  const first = await page.evaluate(() => ProjectBoards.loads().branch_loss_w)
+  await page.fill('#pospos0', '2')
+  await page.locator('#pospos0').press('Tab')
+  await page.click('#powerTab')
+  assert.ok((await page.evaluate(() => power.data[0].branch_loss_w)) > first)
+  await page.click('#standby summary')
+  await page.check('#backupEnable')
+  assert.match(await page.innerText('#wiringDrop'), /Backup from 30.00 s/)
+  await page.click('#toBoard')
+  await page.fill('#feed_limit', '1')
+  await page.locator('#feed_limit').press('Tab')
+  await page.click('#boardElectrical')
+  assert.equal(await page.evaluate(() => power.data[0].unserved_w), 6)
+  assert.match(await page.innerText('#boardRows'), /Overcurrent trip/)
+  assert.deepEqual(page.problems, [])
+})
 ;(async () => {
   let server
   if (process.argv[2]) base = process.argv[2].replace(/\/?$/, '/')

@@ -492,3 +492,45 @@
   flex-wrap: wrap;
   justify-content: center;
 }
+#feed {
+  margin: 10px 0;
+  padding: 8px;
+  border: 1px solid #444;
+}
+#feed summary {
+  cursor: pointer;
+}
+#feed label {
+  display: grid;
+  grid-template-columns: 1fr 48%;
+  align-items: center;
+  margin: 4px 0;
+}
+#feed input,
+#feed select {
+  width: 100%;
+  padding: 5px;
+}
+#feedResult {
+  white-space: pre-wrap;
+  font-size: 11px;
+}
+#boardRows small {
+  grid-column: 1/-1;
+  color: #ccc;
+  text-align: left;
+  font-size: 12px;
+}
+#boardRows small.tripped {
+  color: #f29a83;
+}
+#standby summary {
+  cursor: pointer;
+  padding: 9px 0;
+}
+#standby label {
+  margin-bottom: 10px;
+}
+#standby input[type='number'] {
+  width: 70px;
+}

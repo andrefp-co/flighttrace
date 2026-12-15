@@ -118,7 +118,23 @@ profile.add(new Option('Li-ion curve', 'li-ion'))
 const charge = add(add($('busFields'), 'label', 'Initial charge · %'), 'input')
 Object.assign(charge, { type: 'number', min: 0, max: 100, value: 100 })
 profile.onchange = charge.oninput = testPower
+const standby = {}
+for (const [key, title, initial] of [
+  ['transfer', 'Transfer · s', 30],
+  ['volts', 'Backup · V', 24],
+  ['ah', 'Capacity · Ah', 2],
+  ['resistance', 'Pack · mΩ', 90],
+]) {
+  const el = add(add($('standby'), 'label', title), 'input')
+  Object.assign(el, { id: 'backup_' + key, type: 'number', step: 'any', value: initial })
+  el.oninput = testPower
+  standby[key] = { el, initial }
+}
+$('backupEnable').onchange = testPower
 function setBus(b) {
+  $('backupEnable').checked = !!b.backup
+  for (const [key, { el, initial }] of Object.entries(standby))
+    el.value = b.backup ? (b.backup[key] ?? '') : initial
   harness.value = b.harness === null ? '' : (b.harness ?? 0)
   profile.value = b.profile ?? 'fixed'
   charge.value = b.initialPct ?? 100
@@ -126,8 +142,15 @@ function setBus(b) {
 }
 function busValues(includeBoards = true) {
   return {
-    ...(includeBoards ? { boards_w: globalThis.ProjectBoards?.total() ?? 0 } : {}),
+    ...(includeBoards ? globalThis.ProjectBoards?.loads() : {}),
     ...Object.fromEntries(Object.entries(busInputs).map(([k, input]) => [k, input.valueAsNumber])),
+    ...($('backupEnable').checked
+      ? {
+          backup: Object.fromEntries(
+            Object.entries(standby).map(([key, { el }]) => [key, el.valueAsNumber])
+          ),
+        }
+      : {}),
     harness: harness.valueAsNumber,
     profile: profile.value,
     initialPct: charge.valueAsNumber,
@@ -272,7 +295,9 @@ function testPower() {
     const { data, monitor } = power,
       r = data.at(-1)
     $('voc').textContent = r.ocv_v.toFixed(2) + ' V'
-    $('rating').textContent = b.ah + ' Ah'
+    $('rating').textContent = r.on_backup
+      ? 'Standby · ' + b.backup.ah + ' Ah'
+      : 'Main · ' + b.ah + ' Ah'
     $('busV').textContent = r.bus_v.toFixed(2) + ' V'
     $('amps').textContent = r.current.toFixed(2) + ' A'
     for (const k of ['computer', 'sensors', 'radio', 'servos']) {
@@ -283,6 +308,7 @@ function testPower() {
     if (r.boards_w > 0) add(add($('branches'), 'div', 'Boards'), 'strong', fmt(r.boards_w))
     for (const [key, val] of [
       ['Boards', r.boards_w],
+      ['Branch loss', r.branch_loss_w],
       ['Pack loss', r.pack_loss_w],
       ['Wiring loss', r.harness_loss_w],
       ['Converter loss', r.converter_loss_w],
@@ -293,6 +319,7 @@ function testPower() {
       add(cell, 'strong', fmt(val))
     }
     $('wiringDrop').textContent =
+      (r.on_backup ? 'Backup from ' + data.find((x) => x.on_backup).t.toFixed(2) + ' s / ' : '') +
       'Pack ' +
       r.pack_v.toFixed(3) +
       ' V   /   Cable drop ' +
@@ -314,17 +341,19 @@ function testPower() {
       [
         'Flagged frames',
         flags.length + ' of ' + data.length,
-        offline.length ? 'error' : flags.length ? 'warn' : 'ok',
+        offline.length || r.cut_w > 0 ? 'error' : flags.length ? 'warn' : 'ok',
       ],
     ])
     status(
       'powerStatus',
       offline.length
         ? 'No supply solution or empty pack at ' + offline[0].t.toFixed(2) + ' s'
-        : flags.length
-          ? 'Warning raised. First flag at ' + flags[0].t.toFixed(2) + ' s'
-          : 'Within limits. No flags in this run.',
-      offline.length ? 'error' : flags.length ? 'warn' : 'ok'
+        : r.cut_w > 0
+          ? 'Board protection open · ' + r.cut_w.toFixed(3) + ' W disconnected'
+          : flags.length
+            ? 'Warning raised. First flag at ' + flags[0].t.toFixed(2) + ' s'
+            : 'Within limits. No flags in this run.',
+      offline.length || r.cut_w > 0 ? 'error' : flags.length ? 'warn' : 'ok'
     )
     $('tests').textContent = data.length + ' frames evaluated · final outputs'
     delete $('build').dataset.stale

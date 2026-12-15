@@ -28,9 +28,9 @@
 
 ## From a schematic to a board
 
-[Electrical](https://andrefp-co.github.io/flighttrace/#electrical) tracks the accessory supply and up to eight project boards. Mount a board in CAD, assign its mass and compare power demand, wiring loss and battery reserve. [Connect a subsystem](docs/HARDWARE.md#connect-a-subsystem).
+[Electrical](https://andrefp-co.github.io/flighttrace/#electrical) tracks the accessory supply and up to eight project boards. Mount a board in CAD, assign its mass and compare power demand, wiring loss and battery reserve. [Connect a subsystem](docs/HARDWARE.md#connect-a-subsystem) or [estimate wiring losses, protection trips and backup transfer](docs/HARDWARE.md#board-distribution-study).
 
-[Open PCB](https://andrefp-co.github.io/flighttrace/#pcb) to inspect a wired ladder, highlight a net, edit a pulse circuit, inspect branch current, place through-hole parts and export an editable KiCad board, Gerbers, drill file, BOM, SPICE deck and Arduino sketch together. Use [CAD](https://andrefp-co.github.io/flighttrace/#cad) for editable rounded plates, four-view drawings, beam FEA and a channel-flow OpenFOAM case. [Scope, checks and limitations](docs/HARDWARE.md).
+[Open PCB](https://andrefp-co.github.io/flighttrace/#pcb) to inspect a wired ladder, highlight a net, edit a pulse circuit, inspect branch current, place through-hole parts and export an editable KiCad board, Gerbers, drill file, BOM, SPICE deck and Arduino sketch together. Use [CAD](https://andrefp-co.github.io/flighttrace/#cad) for editable rounded plates, four-view drawings, beam FEA and [selected-part OpenFOAM cases](docs/PROFILES.md). [Scope, checks and limitations](docs/HARDWARE.md).
 
 ## Explore an aircraft at full scale
 
@@ -118,7 +118,7 @@ The menu bar at the top lists every command with its shortcut. The status bar at
 
 ### Start an aircraft
 
-Choose **CAD → New** to assemble parts, extrude a convex sketch or import STEP. Select an object to edit its dimensions and mass. Drag it to move it, or drag empty space to orbit. Choose **Test in flight** to apply the measured shape and mass distribution. Save the draft and applied flight together as project JSON.
+Choose **CAD → New** to assemble parts, extrude a profile with holes or import STEP. Select an object to edit its dimensions and mass. Drag it to move it, or drag empty space to orbit. Choose **Test in flight** to apply the measured shape and mass distribution. Save the draft and applied flight together as project JSON.
 
 [Assembly handbook, import requirements and worked example](docs/STUDIO.md#assembly-editor)
 

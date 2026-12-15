@@ -210,10 +210,34 @@ const Compute = (() => {
     const boards = b.boards_w ?? 0
     if (!Number.isFinite(boards) || boards < 0 || boards > 8000)
       throw Error('Invalid additional board demand')
+    const cut = b.cut_w ?? 0,
+      loss = b.branch_loss_w ?? 0
+    if (
+      !Number.isFinite(cut) ||
+      cut < 0 ||
+      cut > boards ||
+      !Number.isFinite(loss) ||
+      loss < 0 ||
+      loss > boards - cut
+    )
+      throw Error('Invalid branch power')
     const harness = b.harness ?? 0
     if (!Number.isFinite(harness) || harness < 0 || harness > 5000)
       throw Error('Harness resistance must be 0 to 5000 mΩ')
-    const R = (b.resistance + harness) / 1000
+    const backup = b.backup
+    if (backup) {
+      for (const [key, lo, hi] of [
+        ['volts', 6, 60],
+        ['ah', 0.01, 100],
+        ['resistance', 0, 1000],
+        ['transfer', 0, 1800],
+      ]) {
+        if (!Number.isFinite(backup[key]) || backup[key] < lo || backup[key] > hi)
+          throw Error('Check backup ' + key)
+      }
+    }
+    let supply = b,
+      primary = 0
     let remaining = b.ah * ((b.initialPct ?? 100) / 100),
       last = 0,
       prev = 0
@@ -223,9 +247,18 @@ const Compute = (() => {
       if (!Number.isFinite(r.bank)) throw Error('Invalid bank angle')
       const servo_w = b.servos * (0.15 + 0.85 * Math.min(1, Math.abs(r.bank) / 65))
       const demand = b.computer + b.sensors + b.radio + servo_w + boards
-      const input = (demand * 100) / b.efficiency
-      const soc_pct = (100 * remaining) / b.ah,
-        ocv_v = ocv(b, remaining / b.ah)
+      const output = demand - cut + loss
+      const input = (output * 100) / b.efficiency
+      if (supply === b) {
+        primary = remaining
+        if (backup && (r.t + 1e-9 >= backup.transfer || remaining <= 0)) {
+          supply = { ...backup, profile: 'fixed' }
+          remaining = supply.ah
+        }
+      }
+      const R = (supply.resistance + harness) / 1000
+      const soc_pct = (100 * remaining) / supply.ah,
+        ocv_v = ocv(supply, remaining / supply.ah)
       const disc = ocv_v * ocv_v - 4 * R * input
       const online = disc >= 0 && remaining > 0
       const current = online ? (2 * input) / (ocv_v + Math.sqrt(disc)) : 0
@@ -250,16 +283,21 @@ const Compute = (() => {
         remaining_ah: remaining,
         soc_pct,
         ocv_v,
+        on_backup: +(supply !== b),
+        primary_ah: primary,
+        backup_ah: supply === b ? (backup?.ah ?? 0) : remaining,
         demand_w: demand,
         servo_w,
         boards_w: boards,
-        delivered_w: online ? demand : 0,
-        pack_v: online ? ocv_v - (current * b.resistance) / 1000 : 0,
+        delivered_w: online ? demand - cut : 0,
+        branch_loss_w: online ? loss : 0,
+        cut_w: cut,
+        pack_v: online ? ocv_v - (current * supply.resistance) / 1000 : 0,
         harness_drop_v: (current * harness) / 1000,
         harness_loss_w: (current * current * harness) / 1000,
-        pack_loss_w: (current * current * b.resistance) / 1000,
-        converter_loss_w: online ? Math.max(0, input - demand) : 0,
-        unserved_w: online ? 0 : demand,
+        pack_loss_w: (current * current * supply.resistance) / 1000,
+        converter_loss_w: online ? Math.max(0, input - output) : 0,
+        unserved_w: online ? cut : demand,
         online: +online,
         values: result,
       }

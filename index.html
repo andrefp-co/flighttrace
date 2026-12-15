@@ -12,33 +12,33 @@
       content="default-src 'self'; connect-src https://api.weather.gov https://gibs.earthdata.nasa.gov; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
     />
     <title>SWORT FlightTrace | Engineering studio</title>
-    <link rel="icon" href="brand/favicon-32x32.png?v=35" />
-    <link rel="stylesheet" href="studio.css?v=35" />
-    <link rel="stylesheet" href="designer.css?v=35" />
-    <link rel="stylesheet" href="bench.css?v=35" />
-    <link rel="stylesheet" href="suite.css?v=35" />
-    <link rel="stylesheet" href="shell.css?v=35" />
-    <link rel="stylesheet" href="review.css?v=35" />
-    <link rel="stylesheet" href="systems.css?v=35" />
-    <link rel="stylesheet" href="world.css?v=35" />
-    <link rel="stylesheet" href="pcb.css?v=35" />
-    <link rel="stylesheet" href="studio27.css?v=35" />
-    <link rel="stylesheet" href="brand.css?v=35" />
+    <link rel="icon" href="brand/favicon-32x32.png?v=36" />
+    <link rel="stylesheet" href="studio.css?v=36" />
+    <link rel="stylesheet" href="designer.css?v=36" />
+    <link rel="stylesheet" href="bench.css?v=36" />
+    <link rel="stylesheet" href="suite.css?v=36" />
+    <link rel="stylesheet" href="shell.css?v=36" />
+    <link rel="stylesheet" href="review.css?v=36" />
+    <link rel="stylesheet" href="systems.css?v=36" />
+    <link rel="stylesheet" href="world.css?v=36" />
+    <link rel="stylesheet" href="pcb.css?v=36" />
+    <link rel="stylesheet" href="studio27.css?v=36" />
+    <link rel="stylesheet" href="brand.css?v=36" />
   </head>
   <body>
-    <img hidden id="swPaper" alt="" src="brand/emblem-paper.png?v=35" /><img
+    <img hidden id="swPaper" alt="" src="brand/emblem-paper.png?v=36" /><img
       hidden
       id="swPrint"
       alt=""
-      src="brand/wordmark-light-72h.png?v=35"
+      src="brand/wordmark-light-72h.png?v=36"
     />
     <output id="chartTip" hidden></output>
     <header>
       <a class="logo" href="./"
-        ><img id="swEmblem" class="swEmblem" src="brand/emblem.webp?v=35" alt="" /><img
+        ><img id="swEmblem" class="swEmblem" src="brand/emblem.webp?v=36" alt="" /><img
           class="swWord"
-          src="brand/wordmark.png?v=35"
-          srcset="brand/wordmark-light-72h.png?v=35 3x"
+          src="brand/wordmark.png?v=36"
+          srcset="brand/wordmark-light-72h.png?v=36 3x"
           alt="SWORT" /></a
       ><span class="product">FlightTrace</span>
       <nav class="suite">
@@ -142,6 +142,14 @@
             counting it twice.
           </p>
           <div id="busFields"></div>
+          <details id="standby">
+            <summary>Backup supply</summary>
+            <label><input type="checkbox" id="backupEnable" /> Enable transfer</label>
+            <p>
+              Switch on the first recorded sample at or after this time, or when the primary is
+              empty.
+            </p>
+          </details>
           <button id="resetBus">Restore supply defaults</button>
         </div>
         <div class="work">
@@ -177,6 +185,10 @@
               <option value="remaining_ah">Charge · Ah</option>
               <option value="ocv_v">Open circuit · V</option>
               <option value="soc_pct">Charge · %</option>
+              <option value="on_backup">Backup active</option>
+              <option value="primary_ah">Primary · Ah</option>
+              <option value="backup_ah">Standby · Ah</option>
+              <option value="branch_loss_w">Branch loss · W</option>
               <option value="demand_w">Demand · W</option>
               <option value="delivered_w">Delivered · W</option>
               <option value="harness_loss_w">Harness loss · W</option>
@@ -291,16 +303,15 @@ speed_kmh = v * 3.6</pre
     </div>
     <div id="designer" hidden>
       <div id="ribbon">
-        <button id="planeToggle" aria-pressed="false">Planes</button
+        <button id="sketch" class="white">Sketch / Extrude</button
+        ><button id="planeToggle" aria-pressed="false">Planes</button
         ><button id="sheet">Drawing ↓</button><button id="studiesOpen">FEA / Flow</button
         ><button id="featuresOpen" class="white">Features</button
         ><button id="fleetOpen">Aircraft</button><button id="blank">＋ New</button
         ><button id="factory">Touring</button><button id="fromFlight">From flight</button>
         <button id="stepIn">Import STEP</button
-        ><input type="file" hidden id="stepFile" accept=".stp,.step" /><button id="sketch">
-          Sketch
-        </button>
-        <i></i><button id="undoCAD" title="Undo (Ctrl Z)">↶</button
+        ><input type="file" hidden id="stepFile" accept=".stp,.step" /> <i></i
+        ><button id="undoCAD" title="Undo (Ctrl Z)">↶</button
         ><button id="redoCAD" title="Redo (Ctrl Y)">↷</button> <i></i
         ><button id="moveCAD" aria-pressed="true">Move</button><button id="orbitCAD">Orbit</button
         ><select id="axis" aria-label="Drag constraint">
@@ -323,6 +334,29 @@ speed_kmh = v * 3.6</pre
       </div>
       <div class="board">
         <div class="cadrail tree">
+          <div id="shapePalette">
+            <h3>Dimensioned shapes</h3>
+            <label>Width / Ø <input id="skWidth" type="number" value="100" step="any" /></label>
+            <label>Height <input id="skHeight" type="number" value="60" step="any" /></label>
+            <div class="pair">
+              <button id="skRect">Rectangle</button><button id="skCircle">Circle</button>
+            </div>
+            <p>Replaces the active outline. Center uses the coordinates above.</p>
+            <h3>Airfoil library</h3>
+            <select id="skFoil" aria-label="Airfoil"></select>
+            <button id="importDat">Import .dat airfoil</button
+            ><input id="datInput" type="file" hidden accept=".dat,.txt" />
+            <button id="skAir">Use width as chord</button>
+            <a
+              href="https://m-selig.ae.illinois.edu/ads/coord_database.html"
+              target="_blank"
+              rel="noopener"
+              >UIUC coordinates ↗</a
+            >
+            <h3>Extract from selection</h3>
+            <button id="skSlice">Slice at plane offset</button>
+            <button id="skDxf">Profile DXF ↓</button>
+          </div>
           <div class="cadhead">Assembly <output id="count"></output></div>
           <input id="partFilter" placeholder="Filter parts…" aria-label="Filter parts" />
           <div id="nodes"></div>
@@ -368,13 +402,60 @@ speed_kmh = v * 3.6</pre
           </div>
           <div id="scaleMark"></div>
           <div id="empty">Start with a component or import STEP</div>
-          <div id="drawTools" hidden>
-            <input id="ftDepth" type="number" title="Depth in mm" value="100" style="width: 80px" />
-            mm <button id="extrude" class="white">Finish extrusion</button
-            ><button id="removeVertex">Back</button><button id="cancelDraw">Cancel</button>
+          <div id="drawBar">
+            <b>SKETCH</b> Snap
+            <select id="skGrid" aria-label="Sketch snap">
+              <option value="0">Off</option>
+              <option value=".1">0.1 mm</option>
+              <option value="1" selected>1 mm</option>
+              <option value="10">10 mm</option></select
+            ><button id="skFit">Fit sketch</button>
           </div>
         </div>
         <div class="cadrail inspector">
+          <div id="drawTools" hidden>
+            <div class="cadhead">Sketch <span id="skState"></span></div>
+            <label
+              >Plane
+              <select id="skPlane">
+                <option>XY</option>
+                <option>XZ</option>
+                <option>YZ</option>
+              </select></label
+            >
+            <label>Offset · mm <input type="number" id="skOffset" value="0" step="any" /></label>
+            <label>Depth · mm <input type="number" id="ftDepth" value="20" step="any" /></label>
+            <div class="pair">
+              <button id="extrude">Extrude</button><button id="cancelDraw">Cancel</button>
+            </div>
+            <p id="skHelp" role="status"></p>
+            <h3>Profile</h3>
+            <select id="skLoop" aria-label="Outline"></select>
+            <div class="pair">
+              <button id="addCut">+ Through cut</button><button id="delCut">Remove cut</button>
+            </div>
+            <div class="pair">
+              <button id="removeVertex">Undo point</button><button id="clearLoop">Clear</button>
+            </div>
+            <p>Click to draw. Drag a vertex to move it. Shift drag pans. All dimensions in mm.</p>
+            <div class="pair">
+              <input
+                id="skX"
+                aria-label="Horizontal coordinate"
+                type="number"
+                value="0"
+                step="any"
+              /><input
+                id="skY"
+                aria-label="Vertical coordinate"
+                type="number"
+                value="0"
+                step="any"
+              />
+            </div>
+            <button id="skPoint">Add point (X, Y)</button>
+          </div>
+
           <div class="cadhead">Properties<span id="kind"></span></div>
           <div id="properties"></div>
           <div id="editActions">
@@ -519,12 +600,12 @@ speed_kmh = v * 3.6</pre
       <h2>Project workflow</h2>
       <p>
         In CAD, select New to start empty or From flight to load the current design. Drag a part to
-        translate, drag space to orbit, and use X, Y or Z to lock an axis. Sketch a convex polygon
-        in Top view to extrude a solid-looking surface. Assign a wing role and enter component
-        masses. STEP loads a verified Open Cascade kernel online and parses the file locally. Apply
-        the design, record a flight, then inspect the accessory bus in Electrical or calculate new
-        channels in Code. Export a source ZIP for the geometry, telemetry and a runnable C++ monitor
-        test.
+        translate, drag space to orbit, and use X, Y or Z to lock an axis. Sketch an outline on XY,
+        XZ or YZ and extrude it to a signed depth in millimetres. Assign a wing role and enter
+        component masses. STEP loads a verified Open Cascade kernel online and parses the file
+        locally. Apply the design, record a flight, then inspect the accessory bus in Electrical or
+        calculate new channels in Code. Export a source ZIP for the geometry, telemetry and a
+        runnable C++ monitor test.
       </p>
       <h2>Flight controls</h2>
       <p>
@@ -560,21 +641,21 @@ speed_kmh = v * 3.6</pre
       </p>
       <div id="formats"></div>
     </dialog>
-    <script src="engine.js?v=35"></script>
-    <script src="data/fixture.js?v=35"></script>
-    <script src="compute.js?v=35"></script>
-    <script src="dynamics.js?v=35"></script>
-    <script src="airframe.js?v=35"></script>
-    <script src="assembly.js?v=35"></script>
-    <script src="data/overview.js?v=35"></script>
-    <script src="earth.js?v=35"></script>
-    <script src="scenery.js?v=35"></script>
-    <script src="charts.js?v=35"></script>
-    <script src="studio.js?v=35"></script>
-    <script src="study.js?v=35"></script>
-    <script src="workbench.js?v=35"></script>
-    <script src="bundle.js?v=35"></script>
-    <script src="components.js?v=35"></script>
+    <script src="engine.js?v=36"></script>
+    <script src="data/fixture.js?v=36"></script>
+    <script src="compute.js?v=36"></script>
+    <script src="dynamics.js?v=36"></script>
+    <script src="airframe.js?v=36"></script>
+    <script src="assembly.js?v=36"></script>
+    <script src="data/overview.js?v=36"></script>
+    <script src="earth.js?v=36"></script>
+    <script src="scenery.js?v=36"></script>
+    <script src="charts.js?v=36"></script>
+    <script src="studio.js?v=36"></script>
+    <script src="study.js?v=36"></script>
+    <script src="workbench.js?v=36"></script>
+    <script src="bundle.js?v=36"></script>
+    <script src="components.js?v=36"></script>
     <dialog id="features">
       <div class="pcLine"><strong>Part features</strong><button id="ftClose">Close</button></div>
       <label
@@ -593,7 +674,10 @@ speed_kmh = v * 3.6</pre
       <p id="ftNote"></p>
       <button class="white" id="ftMake">Apply feature</button>
     </dialog>
-    <script src="designer.js?v=35"></script>
+    <script src="vendor/earcut.js?v=36"></script>
+    <script src="profiles.js?v=36"></script>
+    <script src="data/sections.js?v=36"></script>
+    <script src="designer.js?v=36"></script>
     <dialog id="copilot">
       <form method="dialog"><button style="float: right">Close</button></form>
       <h2>Project assistant</h2>
@@ -610,22 +694,22 @@ speed_kmh = v * 3.6</pre
         /><button class="white">Ask</button>
       </form>
     </dialog>
-    <script src="circuit.js?v=35"></script>
-    <script src="ecad.js?v=35"></script>
-    <script src="instruments.js?v=35"></script>
-    <script src="assistant.js?v=35"></script>
-    <script src="navigation.js?v=35"></script>
-    <script src="commands.js?v=35"></script>
-    <script src="editor.js?v=35"></script>
-    <script src="shell.js?v=35"></script>
-    <script src="frame.js?v=35"></script>
+    <script src="circuit.js?v=36"></script>
+    <script src="ecad.js?v=36"></script>
+    <script src="instruments.js?v=36"></script>
+    <script src="assistant.js?v=36"></script>
+    <script src="navigation.js?v=36"></script>
+    <script src="commands.js?v=36"></script>
+    <script src="editor.js?v=36"></script>
+    <script src="shell.js?v=36"></script>
+    <script src="frame.js?v=36"></script>
     <dialog id="reviewWindow" aria-labelledby="reviewTitle">
       <div class="revRow">
         <small
           ><img
             class="swWord"
-            src="brand/wordmark.png?v=35"
-            srcset="brand/wordmark-light-72h.png?v=35 3x"
+            src="brand/wordmark.png?v=36"
+            srcset="brand/wordmark-light-72h.png?v=36 3x"
             alt="SWORT"
           />
           &nbsp; / &nbsp; BENCH &nbsp; / &nbsp; SIMULATION</small
@@ -707,8 +791,8 @@ speed_kmh = v * 3.6</pre
         >
       </div>
     </dialog>
-    <script src="review.js?v=35"></script>
-    <script src="review-ui.js?v=35"></script>
+    <script src="review.js?v=36"></script>
+    <script src="review-ui.js?v=36"></script>
 
     <dialog class="labModal" id="projectHub">
       <div class="sysbar">
@@ -759,15 +843,15 @@ speed_kmh = v * 3.6</pre
       </div>
       <p id="wireMessage" role="status"></p>
     </dialog>
-    <script src="diagnostics.js?v=35"></script>
-    <script src="systems.js?v=35"></script>
+    <script src="diagnostics.js?v=36"></script>
+    <script src="systems.js?v=36"></script>
     <dialog id="worldLab" aria-label="World exploration">
       <div class="worldTop">
         <strong
           ><img
             class="swWord"
-            src="brand/wordmark.png?v=35"
-            srcset="brand/wordmark-light-72h.png?v=35 3x"
+            src="brand/wordmark.png?v=36"
+            srcset="brand/wordmark-light-72h.png?v=36 3x"
             alt="SWORT"
           />
           <span> / WORLD</span></strong
@@ -956,19 +1040,19 @@ speed_kmh = v * 3.6</pre
         supports Undo.
       </p>
     </dialog>
-    <script src="fleet.js?v=35"></script>
-    <script src="atmosphere.js?v=35"></script>
-    <script src="render.js?v=35"></script>
-    <script src="trainer.js?v=35"></script>
-    <script src="envelope.js?v=35"></script>
-    <script src="world.js?v=35"></script>
+    <script src="fleet.js?v=36"></script>
+    <script src="atmosphere.js?v=36"></script>
+    <script src="render.js?v=36"></script>
+    <script src="trainer.js?v=36"></script>
+    <script src="envelope.js?v=36"></script>
+    <script src="world.js?v=36"></script>
     <dialog id="pcb" aria-label="Hardware editor">
       <div class="pcTop">
         <b
           ><img
             class="swWord"
-            src="brand/wordmark.png?v=35"
-            srcset="brand/wordmark-light-72h.png?v=35 3x"
+            src="brand/wordmark.png?v=36"
+            srcset="brand/wordmark-light-72h.png?v=36 3x"
             alt="SWORT"
           />
           <span id="boardProject">Project boards</span></b
@@ -1004,6 +1088,16 @@ speed_kmh = v * 3.6</pre
             One subsystem per board. Pulse averages use one cycle from rest at J1. Driver losses
             excluded.
           </p>
+          <details id="feed">
+            <summary>Feed, protection &amp; heat</summary>
+            <div id="feedFields"></div>
+            <p>
+              CAD uses the board translation from the origin along XYZ. Contacts are total loop
+              resistance. Trip is instantaneous. One assumed thermal resistance applies to all
+              resistors and diodes.
+            </p>
+            <pre id="feedResult"></pre>
+          </details>
           <button id="boardReturn">Mount in CAD</button>
           <button id="removeBoard">Remove</button>
           <button id="oldBoard" hidden>Import old local board</button>
@@ -1165,15 +1259,17 @@ speed_kmh = v * 3.6</pre
         </aside>
       </div>
     </dialog>
-    <script src="hardware.js?v=35"></script>
-    <script src="scope.js?v=35"></script>
-    <script src="pcb.js?v=35"></script>
+    <script src="hardware.js?v=36"></script>
+    <script src="scope.js?v=36"></script>
+    <script src="distribution.js?v=36"></script>
+    <script src="pcb.js?v=36"></script>
     <dialog id="studyPanel">
       <div class="pcLine"><b>Verification studies</b><button id="sClose">Close</button></div>
       <label
         >Model<select id="sKind">
           <option value="beam">Beam FEA</option>
           <option value="channel">Channel flow</option>
+          <option value="external">Selected solid · OpenFOAM</option>
         </select></label
       >
       <div id="sFields"></div>
@@ -1181,11 +1277,14 @@ speed_kmh = v * 3.6</pre
       <p id="sDesc"></p>
       <canvas id="sPlot" style="width: 100%; height: 112px"></canvas>
       <pre id="sResults"></pre>
+      <button id="readFoam" hidden>Read solver log</button><input type="file" hidden id="foamLog" />
+      <p id="residuals"></p>
       <button id="sFoam">OpenFOAM case ZIP ↓</button><button id="sCsv">Profile CSV ↓</button>
     </dialog>
-    <script src="foam.js?v=35"></script>
-    <script src="studies.js?v=35"></script>
-    <script src="study-panel.js?v=35"></script>
-    <script src="session.js?v=35"></script>
+    <script src="external-flow.js?v=36"></script>
+    <script src="foam.js?v=36"></script>
+    <script src="studies.js?v=36"></script>
+    <script src="study-panel.js?v=36"></script>
+    <script src="session.js?v=36"></script>
   </body>
 </html>

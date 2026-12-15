@@ -427,14 +427,14 @@ const Airframe = (() => {
           raw[i] = edge || crease ? 0xff393429 : 0xff000000 | ((m - 12) << 16) | ((m - 3) << 8) | m
           continue
         }
-        // Accent outline and tint mark the selection. Bytes are ABGR: #4c9aff.
-        if (id === selected && edge) raw[i] = 0xffff9a4c
+        // Charcoal outline and warm selection tint, in ABGR order.
+        if (id === selected && edge) raw[i] = 0xff242424
         else if (id === selected)
           raw[i] =
             0xff000000 |
-            (Math.min(255, val * 0.8 + 51) << 16) |
+            (Math.min(255, val * 0.8 + 15) << 16) |
             (Math.min(255, val * 0.8 + 31) << 8) |
-            ((val * 0.8 + 15) | 0)
+            ((val * 0.8 + 44) | 0)
         else if (edge) raw[i] = 0xff000000 | (((val * 0.56) | 0) * 65793)
         else if (
           depth[i] - Math.min(depth[i - 1], depth[i + 1], depth[i - W], depth[i + W]) >
