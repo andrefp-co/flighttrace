@@ -453,6 +453,7 @@ const Designer = (() => {
     $('focusPart').disabled = selected < 0
     $('focusPart').textContent = isolated ? 'Show all (' + parts.length + ')' : 'Focus'
     $('editBoard').hidden = !parts[selected]?.boardId
+    $('linkedInspect').hidden = !parts[selected]?.linkedPCB
     $('count').textContent = parts.length + (parts.length === 1 ? ' part' : ' parts')
     $('nodes').replaceChildren()
     for (const [i, a] of parts.entries()) {
@@ -837,6 +838,7 @@ const Designer = (() => {
       const a = structuredClone(parts[selected])
       delete a.uid
       delete a.browserSolid
+      delete a.linkedPCB
       delete a.boardId
       delete a.boardStamp
       delete a.datum
@@ -1802,7 +1804,7 @@ const Designer = (() => {
     let worker, timer
     try {
       const buffer = await file.arrayBuffer()
-      worker = new Worker('step-worker.js?v=39')
+      worker = new Worker('step-worker.js?v=40')
       const meshes = await new Promise((resolve, reject) => {
         worker.onerror = () => reject(Error('STEP worker unavailable'))
         worker.onmessage = (e) =>
@@ -1886,6 +1888,35 @@ const Designer = (() => {
   }
   return {
     flightStatus,
+    linkedPCB() {
+      return parts?.find((a) => a.linkedPCB)?.linkedPCB
+    },
+    focusPCB() {
+      const i = parts?.findIndex((a) => a.linkedPCB)
+      if (i >= 0) {
+        selected = i
+        $('partFilter').value = ''
+        refresh()
+        focusPart()
+      }
+    },
+    linkPCB(linkedPCB, manual) {
+      if (sketch) throw Error('Finish your open sketch first.')
+      if (!parts) restore(null)
+      const at = parts.findIndex((a) => a.linkedPCB)
+      const shape = BoardLink.mesh(linkedPCB)
+      if (at < 0) {
+        if (!manual) throw Error('Board no longer mounted.')
+        insert([{ ...A.make(7), role: 3, name: 'KiCad · board envelope', shape, linkedPCB }])
+      } else {
+        const next = parts.slice()
+        next[at] = { ...parts[at], shape, linkedPCB }
+        A.check(next)
+        remember()
+        parts = next
+        refresh()
+      }
+    },
     syncFree(id, shape) {
       if (sketch) throw Error('Finish the open sketch before updating the assembly.')
       if (!parts) restore(null)

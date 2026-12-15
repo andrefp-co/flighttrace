@@ -888,6 +888,71 @@ test('fillet rebuild survives reload and mounted board follows valid edits only'
   assert.deepEqual((await get()).at(-1), changed)
   assert.deepEqual(page.problems, [])
 })
+test('watched KiCad file refreshes in place and a broken save preserves the last board', async () => {
+  const page = await visit('index.html?desk=board#cad', {
+    init: () => {
+      window.revision = 1
+      window.showOpenFilePicker = async () => [
+        {
+          name: 'fixture.kicad_pcb',
+          getFile: async () =>
+            new File(
+              [
+                window.revision === 3
+                  ? '('
+                  : '(kicad_pcb (general (thickness 1.6))(gr_rect (start 0 0)(end ' +
+                    window.revision * 10 +
+                    ' 20)(layer "Edge.Cuts")))',
+              ],
+              'fixture.kicad_pcb',
+              { lastModified: window.revision }
+            ),
+        },
+      ]
+    },
+  })
+  await page.click('#blWatch')
+  await page.click('#blApply')
+  await page.click('#linkedInspect')
+  await page.evaluate(() => {
+    window.revision = 2
+  })
+  await page.waitForFunction(
+    () => document.getElementById('blStats').innerText.startsWith('20 ×'),
+    null,
+    { timeout: 9000 }
+  )
+  await page.evaluate(() => {
+    window.revision = 3
+  })
+  await page.waitForFunction(
+    () => document.getElementById('blNotice').innerText.includes('paused'),
+    null,
+    { timeout: 9000 }
+  )
+  assert.match(await page.innerText('#blStats'), /^20 ×/)
+  await page.click('#dtBack')
+  assert.equal((await page.innerText('#nodes')).split('KiCad').length, 2)
+  assert.deepEqual(page.problems, [])
+})
+test('KiCad project preview, mounting and reopen preserve the same assembly part', async () => {
+  const page = await visit('index.html?desk=board#cad')
+  await page.click('#blDemo')
+  await page.waitForSelector('#blList button')
+  assert.match(await page.innerText('#blStats'), /50.8 × 38.1 × 1.6/)
+  assert.match(await page.innerText('#blDetails'), /J1/)
+  await page.click('#blApply')
+  await page.waitForSelector('#nodes button')
+  assert.match(await page.innerText('#nodes'), /KiCad/)
+  await page.reload()
+  await page.click('#partsIndex')
+  await page.click('#dtLink')
+  await page.waitForSelector('#blList button')
+  assert.match(await page.innerText('#blDetails'), /J1/)
+  await page.click('#blApply')
+  assert.equal((await page.innerText('#nodes')).split('KiCad').length, 2)
+  assert.deepEqual(page.problems, [])
+})
 test('browser library search and saved references follow the project', async () => {
   const page = await visit('index.html#cad')
   await page.click('#partsIndex')

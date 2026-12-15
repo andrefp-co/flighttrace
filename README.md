@@ -28,6 +28,8 @@
 
 **Open in your browser** · [FreeCAD](https://andrefp-co.github.io/flighttrace/?desk=freecad#cad) · [KiCad](https://andrefp-co.github.io/flighttrace/?desk=kicad#pcb) · [Screenshots, library credits and sync limits](docs/BROWSER.md)
 
+[Board Link](https://andrefp-co.github.io/flighttrace/?desk=board#cad) reads a KiCad PCB or single-board ZIP. Inspect pins, search nets and mount an approximate board envelope in CAD. Link a local file to follow saved changes during the session.
+
 Use current Chrome or Edge on Windows. FreeCAD autosaves one document locally and updates a linked mesh. KiCad runs in a temporary PCBJam session. Download the project ZIP before reloading or leaving.
 
 **[Optional local engineering workspace](docs/LIVE.md)** · Run `npm run studio` for local FreeCAD geometry, KiCad plots and rule checks, and ngspice waveform comparison. In PCB, select **KiCad + SPICE**. In CAD, select **Engines**.

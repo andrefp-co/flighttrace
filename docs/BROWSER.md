@@ -20,6 +20,18 @@ One active document per link. Changing active documents can replace the saved co
 
 Choose a PCBJam project, then its schematic or board editor. For a first run, select **Demo Board**, **Open in PCB Editor**, then **Download & open** to load the browser package. **Download the project ZIP from PCBJam before leaving or refreshing.** The isolated session is temporary. The editor is independent of the selected FlightTrace project, even when the studio title changes. There is no automatic transfer of nets, boards or simulation models. The FlightTrace PCB tab remains a separate editor.
 
+## Board Link
+
+[Open Board Link](https://andrefp-co.github.io/flighttrace/?desk=board#cad) and choose **Try RLC board** for an example. Select a pad to inspect its component. Search by reference, value, footprint or net. XY coordinates are in millimetres from the upper left of the board bounds, viewed from above.
+
+- **Open PCB / ZIP** previews one KiCad board, including a downloaded PCBJam project. Choose **Mount in CAD** to persist the preview and geometry with the project. The source file stays unchanged.
+- **Link local file** uses the browser's file picker where supported. After mounting, FlightTrace checks the selected file every three seconds while the page is visible. A changed modification time or file size triggers a refresh. Overwrite the same file to update the CAD part. A new download with a different filename needs a new link. File access ends on reload or project switch. The last mounted snapshot stays in CAD.
+- Select the part in CAD and choose **Board Link** to review the watch status, stop watching or replace the linked board. One external board slot per assembly. Updates preserve position, rotation and assigned mass. A read or parsing failure pauses the watch. Select the corrected file again to resume.
+
+This is a one-way packaging preview. The board uses a rectangular bounding box around straight Edge.Cuts geometry. Components use axis-aligned pad envelopes with a nominal 1 mm height on the corresponding face. Parts without pads have no envelope. Cutouts, curved outlines, detailed packages, exact custom pads, copper zones, vias and electrical behavior are outside this preview. Do not use it for clearance sign-off, fabrication or mass estimates. Assign measured mass in CAD. Nets in the inspector are labels from the file, independent of the FlightTrace bus simulation.
+
+Limits include 12 MiB per board, 64 MB per archive, 1,500 footprints, 12,000 pads, 20,000 straight tracks and the existing assembly triangle limit. Large projects may exceed browser autosave capacity. Export JSON if saving fails.
+
 ## Data and credits
 
 [FreeCAD Web by Virtastic](https://freecad.virtastic.app/) and [PCBJam](https://demo.pcbjam.com/) are external applications running in frames. Their hosts receive normal network requests. The FreeCAD frame receives the selected sketch copy or saved document when opened. Files opened inside the editors are accessible to those applications. Check provider terms and data handling before sharing sensitive designs. FlightTrace does not host the editor binaries.

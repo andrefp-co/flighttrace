@@ -203,3 +203,98 @@
     gap: 3px;
   }
 }
+#blDesk {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 230px 1fr 258px;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: #111;
+  gap: 1px;
+}
+#blTools {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  flex-wrap: wrap;
+  background: #202020;
+}
+#blNotice {
+  flex: 1;
+  color: #ddd;
+  overflow-wrap: anywhere;
+}
+#desktop #blApply {
+  background: #eee;
+  color: #151515;
+}
+#blDesk aside,
+#blDesk article {
+  min-width: 0;
+  padding: 16px;
+  overflow: auto;
+  background: #1a1a1a;
+  overflow-wrap: anywhere;
+}
+#blDesk article {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background:
+    radial-gradient(#333 1px, transparent 1px) 0 0/18px 18px,
+    #131313;
+}
+#blView {
+  width: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+#blDesk h3 {
+  margin: 0 0 12px;
+}
+#blEmpty {
+  margin: auto;
+  max-width: 400px;
+  color: #ccc;
+  font-size: 15px;
+  line-height: 1.6;
+}
+#blEmpty h2 {
+  color: white;
+  font-size: 24px;
+}
+#blDesk small,
+#blDetails p {
+  color: #bbb;
+}
+#blList button,
+#blFind {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin-bottom: 5px;
+}
+#desktop #blList button,
+#blDetails div,
+#blStats {
+  font: 13px/1.55 monospace;
+}
+#blDetails div {
+  padding: 6px;
+  border-bottom: 1px solid #343434;
+}
+@media (max-width: 850px) {
+  #blDesk {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto minmax(210px, 1fr) minmax(155px, 1fr);
+    overflow: auto;
+  }
+  #blDesk article {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  #blDesk aside {
+    padding: 9px;
+  }
+}

@@ -23,6 +23,7 @@ window.BrowserDesk = (() => {
     if (id || favorites.length) return { id, plane, offset, favorites }
   }
   function restore(data) {
+    resetLink()
     const next = /^[a-f0-9-]{36}$/.test(data?.id) ? data.id : ''
     if (id !== next && frames.freecad) {
       frames.freecad.remove()
@@ -122,7 +123,7 @@ window.BrowserDesk = (() => {
       if (target !== id) return
       if (data) await ask('open', { data, name: 'FlightTrace' })
       else if (source) {
-        const r = await fetch('data/feature.xml?v=39')
+        const r = await fetch('data/feature.xml?v=40')
         if (!r.ok) throw Error('Missing profile template')
         const bytes = DocumentBridge.make(source, await r.text())
         await ask('open', { data: bytes, name: 'FlightTrace' })
@@ -173,7 +174,7 @@ window.BrowserDesk = (() => {
     try {
       if (!window.flushWorkspace())
         throw Error('Save this project first. Browser storage is unavailable or has changed.')
-      const reg = await navigator.serviceWorker.register('./desktop-worker.js?v=39')
+      const reg = await navigator.serviceWorker.register('./desktop-worker.js?v=40')
       await navigator.serviceWorker.ready
       if (!navigator.serviceWorker.controller)
         await new Promise((resolve, reject) => {
@@ -200,12 +201,28 @@ window.BrowserDesk = (() => {
       freecad: 'dtFree',
       kicad: 'dtKi',
       library: 'dtLib',
+      board: 'dtLink',
     }))
       $(button).setAttribute('aria-pressed', k === kind)
     $('dtLibrary').hidden = !library
     $('dtSave').hidden = kind !== 'freecad'
-    $('dtExternal').hidden = library
+    $('dtExternal').hidden = library || kind === 'board'
+    $('blDesk').hidden = kind !== 'board'
     $('dtTitle').textContent = $('projectName').value
+    if (kind === 'board') {
+      status(
+        'CAD envelope only · rectangular bounds, pad clusters 1 mm high. Set measured mass in CAD. No electrical or clearance verification.'
+      )
+      board ??= Designer.linkedPCB()
+      try {
+        renderLink()
+      } catch {
+        resetLink()
+        renderLink()
+        notice('Invalid saved preview. Reopen the source PCB.')
+      }
+      return
+    }
     if (library) {
       catalog()
       return
@@ -299,12 +316,13 @@ window.BrowserDesk = (() => {
       freecad: ['dtFree', 'browserCAD'],
       kicad: ['dtKi', 'pcBrowser', 'browserPCB'],
       library: ['dtLib', 'pcCatalog', 'partsIndex'],
+      board: ['dtLink', 'pcLink', 'linkedInspect'],
     }))
       for (const btn of ids) $(btn).onclick = () => open(kind)
     const url = new URL(location.href),
       kind = url.searchParams.get('desk')
-    if (kind === 'freecad' || kind === 'kicad') {
-      if (crossOriginIsolated) open(kind, true)
+    if (kind === 'freecad' || kind === 'kicad' || kind === 'board') {
+      if (kind === 'board' || crossOriginIsolated) open(kind, true)
       else if (sessionStorage.getItem('ft.worker.attempt') !== '1') {
         sessionStorage.setItem('ft.worker.attempt', '1')
         open(kind)
@@ -324,6 +342,271 @@ window.BrowserDesk = (() => {
     root.append(el)
     return el
   }
+  let board = null,
+    handle = null,
+    watch = null,
+    epoch = 0,
+    stamp = '',
+    chosen = 0,
+    waiting = false
+  const notice = (text) => {
+    $('blNotice').textContent = text
+  }
+  function stopLink() {
+    epoch++
+    watch = handle = null
+    stamp = ''
+    waiting = false
+    $('blStop').hidden = true
+  }
+  function resetLink() {
+    stopLink()
+    board = null
+    chosen = 0
+    notice('Choose a file or try the sample board.')
+  }
+  function inspect() {
+    const c = $('blView'),
+      ctx = c.getContext('2d'),
+      details = $('blDetails'),
+      b = board
+    details.replaceChildren()
+    ctx.clearRect(0, 0, c.width, c.height)
+    if (!b) return
+    const s = Math.min((c.width - 100) / b.w, (c.height - 100) / b.h)
+    ctx.save()
+    try {
+      ctx.translate((c.width - b.w * s) / 2, (c.height - b.h * s) / 2)
+      ctx.scale(s, s)
+      ctx.fillStyle = '#1f312b'
+      ctx.fillRect(0, 0, b.w, b.h)
+      ctx.strokeStyle = '#9aaea7'
+      ctx.lineWidth = 2 / s
+      ctx.strokeRect(0, 0, b.w, b.h)
+      for (const [x, y, a, d, width, layer] of b.tracks) {
+        ctx.beginPath()
+        ctx.moveTo(x, y)
+        ctx.lineTo(a, d)
+        ctx.lineWidth = width
+        ctx.strokeStyle = layer === 'F.Cu' ? '#e19074' : '#ae91ca'
+        ctx.stroke()
+      }
+      for (const [i, f] of b.components.entries()) {
+        for (const pad of f.pads) {
+          ctx.save()
+          ctx.translate(pad.x, pad.y)
+          ctx.rotate((-pad.angle * Math.PI) / 180)
+          ctx.fillStyle = i === chosen ? '#fff' : '#d2b881'
+          if (pad.round) {
+            ctx.beginPath()
+            ctx.arc(0, 0, pad.width / 2, 0, Math.PI * 2)
+            ctx.fill()
+          } else ctx.fillRect(-pad.width / 2, -pad.height / 2, pad.width, pad.height)
+          if (pad.drill > 0) {
+            ctx.fillStyle = '#101514'
+            ctx.beginPath()
+            ctx.arc(0, 0, pad.drill / 2, 0, Math.PI * 2)
+            ctx.fill()
+          }
+          ctx.restore()
+        }
+        if (i === chosen || b.components.length < 65) {
+          ctx.fillStyle = i === chosen ? '#fff' : '#bec9c4'
+          ctx.font = 'bold ' + 22 / s + 'px monospace'
+          ctx.fillText(f.ref, f.x, f.y - 28 / s)
+        }
+      }
+    } finally {
+      ctx.restore()
+    }
+    const f = b.components[chosen]
+    if (!f) return
+    add(details, 'h3', f.ref + ' · ' + f.value)
+    add(details, 'p', f.footprint)
+    add(
+      details,
+      'p',
+      (f.back ? 'Back' : 'Front') +
+        ' · ' +
+        f.angle +
+        '° · XY ' +
+        f.x.toFixed(3) +
+        ', ' +
+        f.y.toFixed(3) +
+        ' mm'
+    )
+    for (const p of f.pads)
+      add(details, 'div', 'Pin ' + p.pin + '   /   ' + (p.net || 'Unassigned'))
+  }
+  $('blView').onclick = (e) => {
+    if (!board) return
+    const c = e.currentTarget,
+      rect = c.getBoundingClientRect()
+    const s =
+      Math.min(rect.width / c.width, rect.height / c.height) *
+      Math.min((c.width - 100) / board.w, (c.height - 100) / board.h)
+    const x = (e.clientX - rect.left - rect.width / 2) / s + board.w / 2,
+      y = (e.clientY - rect.top - rect.height / 2) / s + board.h / 2
+    let best = Infinity,
+      which = -1
+    board.components.forEach((f, i) => {
+      for (const p of f.pads) {
+        const d = Math.hypot(x - p.x, y - p.y)
+        if (d < best && d < Math.max(9 / s, Math.hypot(p.width, p.height) / 2)) {
+          which = i
+          best = d
+        }
+      }
+    })
+    if (which >= 0) {
+      chosen = which
+      $('blFind').value = ''
+      browse()
+      inspect()
+      $('blList').children[which]?.scrollIntoView({ block: 'nearest' })
+    }
+  }
+  function browse() {
+    const list = $('blList'),
+      q = $('blFind').value.trim().toLowerCase()
+    list.replaceChildren()
+    if (!board) return
+    for (const [i, f] of board.components.entries()) {
+      if (
+        q &&
+        ![f.ref, f.value, f.footprint, ...f.pads.map((p) => p.net)].some((x) =>
+          String(x).toLowerCase().includes(q)
+        )
+      )
+        continue
+      const el = add(list, 'button', f.ref + '   ' + f.value, () => {
+        chosen = i
+        browse()
+        inspect()
+      })
+      el.setAttribute('aria-pressed', chosen === i)
+    }
+  }
+  function renderLink() {
+    const b = board
+    $('blApply').disabled = !b
+    $('blApply').textContent = Designer.linkedPCB() ? 'Update CAD part' : 'Mount in CAD'
+    $('blStats').textContent = b
+      ? [b.w, b.h, b.thickness].map((n) => +n.toFixed(3)).join(' × ') +
+        ' mm   /   ' +
+        b.components.length +
+        ' footprints   /   ' +
+        b.tracks.length +
+        ' straight segments'
+      : 'KiCad PCB or project ZIP'
+    $('blView').hidden = !b
+    $('blEmpty').hidden = !!b
+    browse()
+    inspect()
+  }
+  function mountLink(manual) {
+    Designer.linkPCB(board, manual)
+    if (!window.flushWorkspace())
+      throw Error('CAD updated in memory only. Export JSON before leaving.')
+    watch = handle
+    $('blStop').hidden = !watch
+    notice(
+      (watch ? 'Watching ' + watch.name + ' · ' : 'Snapshot · ') +
+        'Saved locally ' +
+        new Date().toLocaleTimeString()
+    )
+  }
+  async function preview(file, token, h = null, auto = false) {
+    const b = await BoardLink.read(file)
+    if (token !== epoch) return
+    if (auto && Designer.linkedPCB() !== board)
+      throw Error('CAD changed. Review the board before relinking.')
+    board = b
+    handle = h
+    stamp = file.lastModified + ':' + file.size
+    chosen = 0
+    $('blFind').value = ''
+    renderLink()
+    if (auto) mountLink(false)
+    else
+      notice(
+        file.name +
+          ' · ' +
+          (h
+            ? 'Mount to watch this file for saved changes.'
+            : 'Preview only. Mount to save this snapshot.')
+      )
+  }
+  async function choose(getFile) {
+    stopLink()
+    const token = epoch
+    try {
+      const [f, h] = await getFile()
+      if (epoch === token) await preview(f, token, h)
+    } catch (e) {
+      if (epoch === token)
+        notice(e.name === 'AbortError' ? 'Selection cancelled. Watch stopped.' : e.message)
+    }
+  }
+  $('blFile').onchange = (e) => {
+    const f = e.target.files[0]
+    if (f) choose(() => [f])
+    e.target.value = ''
+  }
+  $('blPick').onclick = () => $('blFile').click()
+  $('blWatch').hidden = !window.showOpenFilePicker
+  $('blWatch').onclick = () =>
+    choose(async () => {
+      const [h] = await window.showOpenFilePicker({
+        multiple: false,
+        types: [
+          {
+            description: 'KiCad PCB or ZIP',
+            accept: { 'application/octet-stream': ['.kicad_pcb', '.zip'] },
+          },
+        ],
+      })
+      return [await h.getFile(), h]
+    })
+  $('blDemo').onclick = () =>
+    choose(async () => {
+      const r = await fetch('docs/native/rlc-kicad.zip')
+      if (!r.ok) throw Error('Sample unavailable')
+      return [new File([await r.blob()], 'RLC.zip')]
+    })
+  $('blStop').onclick = () => {
+    stopLink()
+    notice('Watch stopped. The CAD snapshot stays in your project.')
+  }
+  $('blFind').oninput = browse
+  $('blApply').onclick = () => {
+    try {
+      mountLink(true)
+      dlg.close()
+      if ($('pcBrowser').closest('dialog')?.open) $('pcBrowser').closest('dialog').close()
+      $('modelTab').click()
+      Designer.focusPCB()
+    } catch (e) {
+      notice(e.message)
+    }
+  }
+  setInterval(async () => {
+    if (!watch || waiting || document.hidden) return
+    const token = epoch
+    waiting = true
+    try {
+      const f = await watch.getFile()
+      if (token === epoch && stamp !== f.lastModified + ':' + f.size)
+        await preview(f, token, watch, true)
+    } catch (e) {
+      if (token === epoch) {
+        stopLink()
+        notice('Watch paused · ' + e.message)
+      }
+    } finally {
+      if (token === epoch) waiting = false
+    }
+  }, 3000)
   function bookmarks() {
     const box = $('dtFavorites')
     box.replaceChildren()
@@ -462,7 +745,7 @@ window.BrowserDesk = (() => {
       if (!libraries[type]) {
         list.replaceChildren()
         details.replaceChildren()
-        const r = await fetch('data/' + type + '.gz?v=39')
+        const r = await fetch('data/' + type + '.gz?v=40')
         if (!r.ok) throw Error('Cannot load library')
         const data = await r.arrayBuffer()
         const json =
