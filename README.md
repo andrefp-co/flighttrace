@@ -42,6 +42,8 @@ Use current Chrome or Edge on Windows. FreeCAD autosaves one document locally an
 
 [Electrical](https://andrefp-co.github.io/flighttrace/#electrical) tracks the accessory supply and up to eight project boards. Mount a board in CAD, assign its mass and compare power demand, wiring loss and battery reserve. [Connect a subsystem](docs/HARDWARE.md#connect-a-subsystem) or [estimate wiring losses, protection trips and backup transfer](docs/HARDWARE.md#board-distribution-study).
 
+On the [DC distribution sheet](https://andrefp-co.github.io/flighttrace/?v=44#electrical), select TP1 or TP2 to plot pack or converter input voltage. Click the plot to inspect a sample. **Next flag** cycles through warning intervals. **Load analysis** integrates power using the preceding sample over each interval and exports the energy table. **Compare cable** reruns the same load history with a trial copper loop. Applying the result stores its resistance in the project. This fixed-topology accessory model does not calculate ampacity, self-heating or switching transients. **Circuit editor** opens the separate Bench netlist.
+
 [Open PCB](https://andrefp-co.github.io/flighttrace/#pcb) to inspect a wired ladder, highlight a net, edit a pulse circuit, inspect branch current, place through-hole parts and export an editable KiCad board, Gerbers, drill file, BOM, SPICE deck and Arduino sketch together. Use [CAD](https://andrefp-co.github.io/flighttrace/#cad) for editable rounded plates, four-view drawings, beam FEA and [selected-part OpenFOAM cases](docs/PROFILES.md). [Scope, checks and limitations](docs/HARDWARE.md).
 
 ## Explore an aircraft at full scale
@@ -82,7 +84,7 @@ Use current Chrome or Edge on Windows. FreeCAD autosaves one document locally an
 | --- | --- |
 | [![CAD workspace](docs/images/studio-cad.jpg)](https://andrefp-co.github.io/flighttrace/#cad) | [![Flight workspace](docs/images/studio-flight.jpg)](https://andrefp-co.github.io/flighttrace/#flight) |
 | **CAD.** Assemble parts, sketch and extrude, import STEP, read mass and stall estimates as you edit. | **Flight.** Fly a point-mass model over Teton terrain, replay it and pin a run for comparison. |
-| [![Electrical workspace](docs/images/electrical.jpg)](https://andrefp-co.github.io/flighttrace/#electrical) | [![Bench workspace](docs/images/bench.jpg)](https://andrefp-co.github.io/flighttrace/#bench) |
+| [![Electrical workspace](docs/images/dc-study.png)](https://andrefp-co.github.io/flighttrace/#electrical) | [![Bench workspace](docs/images/bench.jpg)](https://andrefp-co.github.io/flighttrace/#bench) |
 | **Electrical.** Size an accessory supply against the recorded flight and test monitor logic. Limits and flagged spans are drawn on the plot. | **Bench.** Solve a netlist with a motor and load, DC or transient, with readings in engineering units. |
 | [![Code workspace](docs/images/code.jpg)](https://andrefp-co.github.io/flighttrace/#code) | [![Log analysis](docs/images/logs.jpg)](https://andrefp-co.github.io/flighttrace/analyzer.html) |
 | **Code.** Derive new signals with a small expression language. Every faulty line is listed at once. | **Log analysis.** Review PX4 ULog and CSV recordings with search, statistics and export. |
@@ -149,7 +151,7 @@ The example is a simulation with assumed accessory loads. The bank-dependent ser
 [Engineering handbook](docs/STUDIO.md) · [Sample CSV](example.csv) · [Report a problem](https://github.com/andrefp-co/flighttrace/issues)
 
 
-On first visit, **Flight** opens a 60-second turn. Choose **Replay**, hover over a chart, or select **Open run in Log analysis** to inspect the same flight with its electrical warnings. Switch the flight display between m/s and metres or knots and feet. Exported data stays in SI units.
+The default drawing includes a recorded 60-second turn under **Flight**. Choose **Replay**, hover over a chart, or select **Open run in Log analysis** to inspect the same flight with its electrical warnings. Switch the flight display between m/s and metres or knots and feet. Exported data stays in SI units.
 
 ## Run locally and test
 

@@ -12,33 +12,33 @@
       content="default-src 'self'; frame-src https://freecad.virtastic.app https://demo.pcbjam.com; connect-src 'self' http://127.0.0.1:8790 https://api.weather.gov https://gibs.earthdata.nasa.gov https://raw.githubusercontent.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
     />
     <title>SWORT FlightTrace | Engineering studio</title>
-    <link rel="icon" href="brand/favicon-32x32.png?v=43" />
-    <link rel="stylesheet" href="studio.css?v=43" />
-    <link rel="stylesheet" href="designer.css?v=43" />
-    <link rel="stylesheet" href="bench.css?v=43" />
-    <link rel="stylesheet" href="suite.css?v=43" />
-    <link rel="stylesheet" href="shell.css?v=43" />
-    <link rel="stylesheet" href="review.css?v=43" />
-    <link rel="stylesheet" href="systems.css?v=43" />
-    <link rel="stylesheet" href="world.css?v=43" />
-    <link rel="stylesheet" href="pcb.css?v=43" />
-    <link rel="stylesheet" href="studio27.css?v=43" />
-    <link rel="stylesheet" href="brand.css?v=43" />
+    <link rel="icon" href="brand/favicon-32x32.png?v=44" />
+    <link rel="stylesheet" href="studio.css?v=44" />
+    <link rel="stylesheet" href="designer.css?v=44" />
+    <link rel="stylesheet" href="bench.css?v=44" />
+    <link rel="stylesheet" href="suite.css?v=44" />
+    <link rel="stylesheet" href="shell.css?v=44" />
+    <link rel="stylesheet" href="review.css?v=44" />
+    <link rel="stylesheet" href="systems.css?v=44" />
+    <link rel="stylesheet" href="world.css?v=44" />
+    <link rel="stylesheet" href="pcb.css?v=44" />
+    <link rel="stylesheet" href="studio27.css?v=44" />
+    <link rel="stylesheet" href="brand.css?v=44" />
   </head>
   <body>
-    <img hidden id="swPaper" alt="" src="brand/emblem-paper.png?v=43" /><img
+    <img hidden id="swPaper" alt="" src="brand/emblem-paper.png?v=44" /><img
       hidden
       id="swPrint"
       alt=""
-      src="brand/wordmark-light-72h.png?v=43"
+      src="brand/wordmark-light-72h.png?v=44"
     />
     <output id="chartTip" hidden></output>
     <header>
       <a class="logo" href="./"
-        ><img id="swEmblem" class="swEmblem" src="brand/emblem.webp?v=43" alt="" /><img
+        ><img id="swEmblem" class="swEmblem" src="brand/emblem.webp?v=44" alt="" /><img
           class="swWord"
-          src="brand/wordmark.png?v=43"
-          srcset="brand/wordmark-light-72h.png?v=43 3x"
+          src="brand/wordmark.png?v=44"
+          srcset="brand/wordmark-light-72h.png?v=44 3x"
           alt="SWORT" /></a
       ><span class="product">FlightTrace</span>
       <nav class="suite">
@@ -134,12 +134,19 @@
         </section>
       </div>
       <div id="powerDesk" class="desk">
-        <div class="rail">
-          <h1>Accessory bus</h1>
-          <p>
-            Base loads plus linked boards. Exclude board power from the base values to avoid
-            counting it twice.
-          </p>
+        <div class="dcBar">
+          <strong>Electrical</strong>
+          <button id="dcView" aria-pressed="true">Distribution</button>
+          <button id="dcLedger" aria-pressed="false">Load analysis</button>
+          <button id="dcCompare">Compare cable</button>
+          <button id="dcFirmware" aria-pressed="false">Monitor code</button>
+          <span></span>
+          <button id="dcCircuit">Circuit editor</button>
+          <button id="toBoard">PCB editor</button>
+          <button id="powerCSV">Export CSV</button>
+        </div>
+        <div class="dcInputs">
+          <h2>Supply parameters</h2>
           <div id="busFields"></div>
           <details id="standby">
             <summary>Backup supply</summary>
@@ -151,33 +158,15 @@
           </details>
           <button id="resetBus">Restore supply defaults</button>
         </div>
-        <div class="work">
-          <div class="title">
-            <h1>DC bus</h1>
-            <button id="toBoard">Manage boards</button>
-            <button id="powerCSV">Export CSV</button>
+        <div class="dcCenter">
+          <div id="dcSheet">
+            <div class="dcHead"><b>E01 &nbsp; / &nbsp; Auxiliary DC distribution</b><span>Single-line diagram</span></div>
+            <div id="dcScroll"><svg id="dcSvg" viewBox="0 0 840 390" aria-label="Select a component or test point to inspect the circuit"></svg></div>
+            <div id="wiringDrop"></div>
           </div>
-          <div class="diagram">
-            <div class="source">
-              <small>BATTERY</small><b id="voc"></b><span id="rating"></span>
-            </div>
-            <div class="source">
-              <small>CONVERTER INPUT</small><b id="busV"></b><span id="amps"></span>
-            </div>
-            <div class="branches" id="branches"></div>
-          </div>
-          <div id="wiringDrop"></div>
-          <div id="readouts"></div>
-          <section id="boardBudget">
-            <div class="title">
-              <h2>Project boards</h2>
-              <span>Additional loads · after converter</span>
-            </div>
-            <div id="boardRows"></div>
-            <div id="balance"></div>
-          </section>
-          <div class="title">
-            <h2>Recorded load</h2>
+          <div hidden id="dcReport"></div>
+          <div class="dcPlot">
+            <div class="dcHead">
             <select aria-label="Bus signal" id="busSignal">
               <option value="current">Current · A</option>
               <option value="bus_v">Bus voltage · V</option>
@@ -198,15 +187,37 @@
               <option value="unserved_w">Unserved · W</option>
               <option value="warning">Warning flag</option>
             </select>
+              <b id="dcValue"></b>
+              <button id="dcMin">Min</button><button id="dcMax">Max</button>
+              <button id="dcNext">Next flag</button>
+            </div>
+            <canvas id="powerGraph" aria-label="Click to inspect a sample. Shift click to set measurement cursors."></canvas>
+            <div class="dcHead">
+              <output id="dcTime"></output>
+              <input type="range" id="dcIndex" aria-label="Inspect recorded sample" min="0" value="0">
+              <span id="dcCount"></span>
+            </div>
+            <p id="powerStatus" role="status"></p>
           </div>
-          <canvas id="powerGraph"></canvas>
-          <p id="powerStatus" role="status"></p>
-          <p>
-            Demand varies with recorded bank angle. The bus powers accessories only. Use Flight to
-            record a turn, then return here to inspect the current trace.
-          </p>
         </div>
-        <div class="rail firmware">
+        <div id="dcInspection">
+          <h2>Operating point</h2>
+          <div id="dcPoint"></div>
+          <h2>Power balance</h2>
+          <div id="balance"></div>
+          <h2>Run summary</h2>
+          <div id="readouts"></div>
+          <section id="boardBudget">
+            <div class="title">
+              <h2>Project boards</h2>
+
+            </div>
+            <div id="boardRows"></div>
+
+          </section>
+          <p>Accessory loads only. Exclude linked boards from base loads. Servo demand follows recorded bank angle.</p>
+        </div>
+        <div class="rail firmware" hidden>
           <div class="title">
             <h2>Firmware monitor</h2>
             <button id="defaultMonitor">Reset</button>
@@ -676,21 +687,21 @@ speed_kmh = v * 3.6</pre
       </p>
       <div id="formats"></div>
     </dialog>
-    <script src="engine.js?v=43"></script>
-    <script src="data/fixture.js?v=43"></script>
-    <script src="compute.js?v=43"></script>
-    <script src="dynamics.js?v=43"></script>
-    <script src="airframe.js?v=43"></script>
-    <script src="assembly.js?v=43"></script>
-    <script src="data/overview.js?v=43"></script>
-    <script src="earth.js?v=43"></script>
-    <script src="scenery.js?v=43"></script>
-    <script src="charts.js?v=43"></script>
-    <script src="studio.js?v=43"></script>
-    <script src="study.js?v=43"></script>
-    <script src="workbench.js?v=43"></script>
-    <script src="bundle.js?v=43"></script>
-    <script src="components.js?v=43"></script>
+    <script src="engine.js?v=44"></script>
+    <script src="data/fixture.js?v=44"></script>
+    <script src="compute.js?v=44"></script>
+    <script src="dynamics.js?v=44"></script>
+    <script src="airframe.js?v=44"></script>
+    <script src="assembly.js?v=44"></script>
+    <script src="data/overview.js?v=44"></script>
+    <script src="earth.js?v=44"></script>
+    <script src="scenery.js?v=44"></script>
+    <script src="charts.js?v=44"></script>
+    <script src="studio.js?v=44"></script>
+    <script src="study.js?v=44"></script>
+    <script src="workbench.js?v=44"></script>
+    <script src="bundle.js?v=44"></script>
+    <script src="components.js?v=44"></script>
     <dialog id="features">
       <div class="pcLine"><strong>Part features</strong><button id="ftClose">Close</button></div>
       <label
@@ -709,13 +720,13 @@ speed_kmh = v * 3.6</pre
       <p id="ftNote"></p>
       <button class="white" id="ftMake">Apply feature</button>
     </dialog>
-    <script src="vendor/earcut.js?v=43"></script>
-    <script src="profiles.js?v=43"></script>
-    <script src="data/sections.js?v=43"></script>
-    <script src="native.js?v=43"></script>
-    <link rel="stylesheet" href="live.css?v=43" />
-    <script src="live.js?v=43"></script>
-    <script src="designer.js?v=43"></script>
+    <script src="vendor/earcut.js?v=44"></script>
+    <script src="profiles.js?v=44"></script>
+    <script src="data/sections.js?v=44"></script>
+    <script src="native.js?v=44"></script>
+    <link rel="stylesheet" href="live.css?v=44" />
+    <script src="live.js?v=44"></script>
+    <script src="designer.js?v=44"></script>
     <dialog id="copilot">
       <form method="dialog"><button style="float: right">Close</button></form>
       <h2>Project assistant</h2>
@@ -732,22 +743,22 @@ speed_kmh = v * 3.6</pre
         /><button class="white">Ask</button>
       </form>
     </dialog>
-    <script src="circuit.js?v=43"></script>
-    <script src="ecad.js?v=43"></script>
-    <script src="instruments.js?v=43"></script>
-    <script src="assistant.js?v=43"></script>
-    <script src="navigation.js?v=43"></script>
-    <script src="commands.js?v=43"></script>
-    <script src="editor.js?v=43"></script>
-    <script src="shell.js?v=43"></script>
-    <script src="frame.js?v=43"></script>
+    <script src="circuit.js?v=44"></script>
+    <script src="ecad.js?v=44"></script>
+    <script src="instruments.js?v=44"></script>
+    <script src="assistant.js?v=44"></script>
+    <script src="navigation.js?v=44"></script>
+    <script src="commands.js?v=44"></script>
+    <script src="editor.js?v=44"></script>
+    <script src="shell.js?v=44"></script>
+    <script src="frame.js?v=44"></script>
     <dialog id="reviewWindow" aria-labelledby="reviewTitle">
       <div class="revRow">
         <small
           ><img
             class="swWord"
-            src="brand/wordmark.png?v=43"
-            srcset="brand/wordmark-light-72h.png?v=43 3x"
+            src="brand/wordmark.png?v=44"
+            srcset="brand/wordmark-light-72h.png?v=44 3x"
             alt="SWORT"
           />
           &nbsp; / &nbsp; BENCH &nbsp; / &nbsp; SIMULATION</small
@@ -829,8 +840,8 @@ speed_kmh = v * 3.6</pre
         >
       </div>
     </dialog>
-    <script src="review.js?v=43"></script>
-    <script src="review-ui.js?v=43"></script>
+    <script src="review.js?v=44"></script>
+    <script src="review-ui.js?v=44"></script>
 
     <dialog class="labModal" id="projectHub">
       <div class="sysbar">
@@ -881,15 +892,15 @@ speed_kmh = v * 3.6</pre
       </div>
       <p id="wireMessage" role="status"></p>
     </dialog>
-    <script src="diagnostics.js?v=43"></script>
-    <script src="systems.js?v=43"></script>
+    <script src="diagnostics.js?v=44"></script>
+    <script src="systems.js?v=44"></script>
     <dialog id="worldLab" aria-label="World exploration">
       <div class="worldTop">
         <strong
           ><img
             class="swWord"
-            src="brand/wordmark.png?v=43"
-            srcset="brand/wordmark-light-72h.png?v=43 3x"
+            src="brand/wordmark.png?v=44"
+            srcset="brand/wordmark-light-72h.png?v=44 3x"
             alt="SWORT"
           />
           <span> / WORLD</span></strong
@@ -1078,19 +1089,19 @@ speed_kmh = v * 3.6</pre
         supports Undo.
       </p>
     </dialog>
-    <script src="fleet.js?v=43"></script>
-    <script src="atmosphere.js?v=43"></script>
-    <script src="render.js?v=43"></script>
-    <script src="trainer.js?v=43"></script>
-    <script src="envelope.js?v=43"></script>
-    <script src="world.js?v=43"></script>
+    <script src="fleet.js?v=44"></script>
+    <script src="atmosphere.js?v=44"></script>
+    <script src="render.js?v=44"></script>
+    <script src="trainer.js?v=44"></script>
+    <script src="envelope.js?v=44"></script>
+    <script src="world.js?v=44"></script>
     <dialog id="pcb" aria-label="Hardware editor">
       <div class="pcTop">
         <b
           ><img
             class="swWord"
-            src="brand/wordmark.png?v=43"
-            srcset="brand/wordmark-light-72h.png?v=43 3x"
+            src="brand/wordmark.png?v=44"
+            srcset="brand/wordmark-light-72h.png?v=44 3x"
             alt="SWORT"
           />
           <span id="boardProject">Project boards</span></b
@@ -1306,9 +1317,9 @@ speed_kmh = v * 3.6</pre
         </aside>
       </div>
     </dialog>
-    <script src="hardware.js?v=43"></script>
-    <script src="scope.js?v=43"></script>
-    <script src="distribution.js?v=43"></script>
+    <script src="hardware.js?v=44"></script>
+    <script src="scope.js?v=44"></script>
+    <script src="distribution.js?v=44"></script>
     <dialog id="engineSetup">
       <form method="dialog"><button>Close</button></form>
       <h2>Local engines</h2><p id="engineState"></p>
@@ -1318,7 +1329,7 @@ speed_kmh = v * 3.6</pre
       <button id="engineToggle" hidden>Use browser solver</button><div id="pairFields"><input type="password" id="pairKey" autocomplete="off" placeholder="Terminal key" aria-label="Terminal pairing key"><button id="pairGo">Connect</button><button id="pairOff">Disconnect</button></div>
       <p><a target="_blank" rel="noopener" href="https://github.com/andrefp-co/flighttrace/blob/main/docs/LIVE.md">Setup and supported features ↗</a></p>
     </dialog>
-    <script src="pcb.js?v=43"></script>
+    <script src="pcb.js?v=44"></script>
     <dialog id="studyPanel">
       <div class="pcLine"><b>Verification studies</b><button id="sClose">Close</button></div>
       <label
@@ -1337,11 +1348,11 @@ speed_kmh = v * 3.6</pre
       <p id="residuals"></p>
       <button id="sFoam">OpenFOAM case ZIP ↓</button><button id="sCsv">Profile CSV ↓</button>
     </dialog>
-    <script src="external-flow.js?v=43"></script>
-    <script src="foam.js?v=43"></script>
-    <script src="studies.js?v=43"></script>
-    <script src="study-panel.js?v=43"></script>
-    <link rel="stylesheet" href="desktop.css?v=43" />
+    <script src="external-flow.js?v=44"></script>
+    <script src="foam.js?v=44"></script>
+    <script src="studies.js?v=44"></script>
+    <script src="study-panel.js?v=44"></script>
+    <link rel="stylesheet" href="desktop.css?v=44" />
     <dialog id="desktop">
       <header class="dtHead">
         <button id="dtBack">← Studio</button>
@@ -1382,14 +1393,32 @@ speed_kmh = v * 3.6</pre
       </div>
       <footer id="dtStatus" role="status"></footer>
     </dialog>
-    <script src="document-bridge.js?v=43"></script>
-    <script src="data/packages.js?v=43"></script><script src="packaging.js?v=43"></script><script src="board-review.js?v=43"></script>
-    <script src="board-link.js?v=43"></script>
-    <script src="desktop.js?v=43"></script>
-    <link rel="stylesheet" href="frame.css?v=43" />
-    <script src="studio-rail.js?v=43"></script>
-    <link rel="stylesheet" href="drawing.css?v=43" />
-    <script src="drawing.js?v=43"></script>
-    <script src="session.js?v=43"></script>
+    <script src="document-bridge.js?v=44"></script>
+    <script src="data/packages.js?v=44"></script><script src="packaging.js?v=44"></script><script src="board-review.js?v=44"></script>
+    <script src="board-link.js?v=44"></script>
+    <script src="desktop.js?v=44"></script>
+    <link rel="stylesheet" href="frame.css?v=44" />
+    <script src="studio-rail.js?v=44"></script>
+    <link rel="stylesheet" href="drawing.css?v=44" />
+    <script src="drawing.js?v=44"></script>
+    <link rel="stylesheet" href="dc-study.css?v=44" />
+    <dialog id="dcCable" aria-labelledby="dcCableTitle">
+      <form method="dialog">
+        <div><strong id="dcCableTitle">R2 &nbsp; / &nbsp; Compare feeder cable</strong><button formnovalidate>Close</button></div>
+        <fieldset>
+          <legend>Copper pair</legend>
+          <label>Gauge · AWG<input id="dcGauge" type="number" min="10" max="30" value="20" required></label>
+          <label>One-way length · m<input id="dcLength" type="number" min="0" max="200" value="2" step="any" required></label>
+          <label>Conductor · °C<input id="dcTemp" type="number" min="-50" max="150" step="any" value="20" required></label>
+          <label>Total contacts · mΩ<input id="dcContact" type="number" min="0" max="1000" step="any" value="10" required></label>
+        </fieldset>
+        <div id="dcComparison" aria-live="polite"></div>
+        <p>Both cases use the same bank history, loads and monitor. The model assumes two equal copper conductors at fixed temperature. It does not check ampacity or predict insulation temperature.</p>
+        <p>Apply saves the calculated loop resistance only. Trial dimensions stay in this tab.</p>
+        <div><button type="button" id="dcApply">Apply loop resistance</button></div>
+      </form>
+    </dialog>
+    <script src="dc-study.js?v=44"></script>
+    <script src="session.js?v=44"></script>
   </body>
 </html>

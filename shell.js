@@ -168,6 +168,7 @@ window.Shell = (() => {
         row.onclick = () => {
           $(sources[item.source] + 'Tab').click()
           const area = { Code: 'editor', Electrical: 'firmware', Bench: 'controller' }[item.source]
+          if (item.line && area === 'firmware') DCStudy.monitor(true)
           if (item.line) CodeEditor.goto($(area), item.line)
         }
       }

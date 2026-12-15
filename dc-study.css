@@ -1,0 +1,529 @@
+#powerDesk:not([hidden]) {
+  display: grid;
+  grid-template-columns: 238px minmax(0, 1fr) 272px;
+  grid-template-rows: 40px minmax(0, 1fr);
+  height: calc(100dvh - 76px);
+  min-height: 650px;
+  background: #f6f7f8;
+  color: #22282c;
+  color-scheme: light;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  --edge: #c7cccf;
+  --line: #e0e3e4;
+}
+#powerDesk [hidden] {
+  display: none !important;
+}
+#powerDesk :is(.dcInputs, .dcCenter, #dcInspection, .firmware) {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 0;
+  background: #f7f8f9;
+  border: 0;
+  scrollbar-width: thin;
+}
+#powerDesk :is(.dcHead, .dcBar) {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 35px;
+  padding: 0 10px;
+  background: white;
+  border-bottom: 1px solid var(--edge);
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+#powerDesk .dcBar {
+  grid-column: 1/-1;
+}
+#powerDesk .dcBar strong {
+  font-size: 13px;
+  padding: 0 18px 0 4px;
+  border-right: 1px solid var(--edge);
+  margin-right: 6px;
+}
+#powerDesk .dcBar span,
+#dcSheet .dcHead b,
+#dcValue {
+  flex: 1;
+}
+#powerDesk :is(button, select, input) {
+  color: inherit;
+  background: white;
+  border-radius: 2px;
+  border: 1px solid var(--edge);
+  font: inherit;
+  line-height: 1.25;
+  box-shadow: none;
+  height: auto;
+  min-height: 0;
+  width: auto;
+  margin: 0;
+  padding: 4px 7px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+#powerDesk button {
+  white-space: nowrap;
+  cursor: pointer;
+}
+#powerDesk button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#powerDesk :is(button:hover, button[aria-pressed='true']) {
+  background: #e3e7e9;
+  border-color: #afb5b8;
+}
+#powerDesk .dcBar button {
+  border-color: transparent;
+}
+#powerDesk :is(#powerCSV, #build) {
+  background: #272d30;
+  color: white;
+  padding-inline: 13px;
+}
+#powerDesk h2 {
+  line-height: 1.4;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: #23282b;
+  background: #e9ebed;
+  padding: 7px 12px;
+  border-block: 1px solid var(--edge);
+  margin: 0;
+  text-transform: none;
+}
+#powerDesk .dcInputs > h2 {
+  display: none;
+}
+#powerDesk :is(#busFields, #standby) {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+#powerDesk :is(#busFields, #standby) label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.3;
+  color: inherit;
+  padding: 3px 11px;
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+}
+#powerDesk :is(#busFields, #standby) input[type='number'] {
+  width: 77px;
+  text-align: right;
+  padding: 3px;
+  appearance: textfield;
+}
+#powerDesk input::-webkit-inner-spin-button {
+  appearance: none;
+}
+#powerDesk :is(input:focus, select:focus, button:focus-visible) {
+  outline: 2px solid #49665b;
+  outline-offset: -1px;
+}
+#powerDesk label:focus-within {
+  background: #e0ebe6;
+}
+#powerDesk summary {
+  background: #e9ebed;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--edge);
+  color: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+#powerDesk #resetBus {
+  margin: 10px;
+}
+#powerDesk p {
+  font-size: 12px;
+  color: #555f62;
+  line-height: 1.5;
+  padding: 8px 12px;
+  margin: 0;
+}
+#powerDesk .dcCenter {
+  display: grid;
+  grid-template-rows: minmax(285px, 1fr) clamp(236px, 33vh, 385px);
+  background: white;
+  border-inline: 1px solid var(--edge);
+}
+#dcSheet {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-width: 0;
+}
+#dcScroll {
+  overflow: auto;
+  display: grid;
+  background: radial-gradient(#d9dddf 0.75px, transparent 0.85px) center / 16px 16px;
+}
+#dcSvg {
+  width: 100%;
+  height: 100%;
+  min-width: 635px;
+  min-height: 282px;
+  align-self: center;
+  fill: #222829;
+  font: 15px var(--mono);
+  text-anchor: middle;
+}
+#dcSvg :is(path, rect, circle) {
+  stroke: #235846;
+  stroke-width: 1.8;
+  fill: none;
+}
+#dcSvg :is(rect, circle) {
+  fill: #fff;
+}
+#dcSvg .dot {
+  fill: #235846;
+}
+#dcSvg .symbol {
+  stroke: #5d3226;
+  stroke-width: 2.2;
+}
+#dcSvg text {
+  paint-order: stroke;
+  stroke: white;
+  stroke-width: 4px;
+}
+#dcSvg [id] {
+  fill: #195340;
+}
+#dcSvg [data-probe] {
+  cursor: pointer;
+}
+#dcSvg [data-probe]:is(:hover, :focus, [aria-pressed='true']) :is(rect, circle) {
+  fill: #edf2ef;
+  stroke-width: 2.8;
+}
+#dcSvg [data-probe]:is(:hover, :focus, [aria-pressed='true']) text {
+  font-weight: 700;
+  fill: #8a3d13;
+}
+#powerDesk #wiringDrop {
+  margin: 0;
+  border-top: 1px solid var(--line);
+  background: #fafbfb;
+  font: 11px/1.45 var(--mono);
+  padding: 6px 10px;
+  color: #444f52;
+}
+#powerDesk .dcPlot {
+  display: grid;
+  grid-template-rows: auto minmax(110px, 1fr) auto auto;
+  border-top: 1px solid var(--edge);
+  min-width: 0;
+}
+#powerDesk #powerGraph {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  border: none;
+  margin: 0;
+  background: white;
+  cursor: crosshair;
+}
+#powerDesk #dcIndex {
+  flex: 1;
+  min-width: 54px;
+  padding: 0;
+  accent-color: #344b43;
+}
+#dcTime,
+#dcCount,
+#dcValue {
+  font: 12px var(--mono);
+  color: #2a3b35;
+}
+#powerDesk #powerStatus {
+  padding: 5px 12px;
+  border: 0;
+  background: #f4f5f5;
+  color: #303b35;
+  min-height: 28px;
+}
+#powerDesk #powerStatus[data-state='warn'] {
+  color: #713900;
+  background: #fff6e6;
+}
+#powerDesk #powerStatus[data-state='error'] {
+  color: #8e2517;
+  background: #fff0ec;
+}
+#powerDesk :is(#readouts, #balance, #dcPoint, #boardBudget) {
+  display: block;
+  background: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+#powerDesk :is(#dcPoint, #balance, #readouts) > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  min-width: 0;
+  min-height: 0;
+  padding: 6px 11px;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+}
+#powerDesk :is(#dcPoint, #balance, #readouts) strong {
+  display: block;
+  font: 12px var(--mono);
+  color: #172122;
+  margin: 0;
+  text-align: right;
+  white-space: normal;
+}
+#powerDesk :is(#dcPoint, #readouts, #balance) strong:is([data-state='error'], [data-state='warn']) {
+  color: #9a421b;
+}
+#powerDesk #boardBudget .title {
+  display: block;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+#powerDesk #boardRows button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  width: 100%;
+  white-space: normal;
+  text-align: left;
+  gap: 5px;
+  border: 0;
+  border-bottom: 1px solid var(--edge);
+  padding: 9px 11px;
+}
+#powerDesk #boardRows button > * {
+  color: #374440;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+}
+#powerDesk #boardRows strong {
+  grid-column: 1/-1;
+  text-align: left;
+}
+#powerDesk .firmware .title,
+#powerDesk .firmware .buttons {
+  display: flex;
+  padding: 8px;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+}
+#powerDesk .firmware h2 {
+  border: none;
+  background: none;
+  padding: 0;
+  flex: 1;
+}
+#powerDesk .firmware .code {
+  color-scheme: dark;
+  background: #191c1d;
+  border-radius: 0;
+}
+#powerDesk #outputs {
+  padding: 12px;
+  color: #303d36;
+  background: white;
+}
+#dcReport {
+  overflow: auto;
+}
+#dcReport table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 12px var(--mono);
+  color: inherit;
+}
+#dcReport :is(th, td) {
+  padding: 4px 10px;
+  text-align: right;
+  border: 1px solid var(--line);
+  white-space: nowrap;
+  color: inherit;
+}
+#dcReport :is(th, td):first-child {
+  text-align: left;
+}
+#dcReport th {
+  background: #f3f4f5;
+  position: sticky;
+  top: 0;
+}
+#dcReport tr:hover {
+  background: #edf2ef;
+}
+#powerDesk #dcReport button {
+  font-family: system-ui;
+  background: none;
+  padding: 0;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 1250px) {
+  #powerDesk:not([hidden]) {
+    grid-template-columns: 211px minmax(0, 1fr) 222px;
+  }
+  #powerDesk #busFields label {
+    font-size: 11px;
+    padding: 3px 6px;
+  }
+  #powerDesk #busFields input[type='number'] {
+    width: 68px;
+  }
+  #dcSvg {
+    min-width: 535px;
+  }
+}
+@media (max-width: 1050px) {
+  #powerDesk:not([hidden]) {
+    height: auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+  }
+  #powerDesk .dcCenter {
+    grid-column: 1/-1;
+    grid-row: 2;
+    grid-template-rows: clamp(305px, 52vw, 530px) 254px;
+  }
+  #powerDesk .dcInputs {
+    border-right: 1px solid var(--edge);
+  }
+  #powerDesk .dcBar {
+    flex-wrap: wrap;
+    padding: 6px;
+  }
+  #powerDesk .dcPlot .dcHead {
+    flex-wrap: wrap;
+    padding: 4px;
+  }
+  #powerDesk .firmware:not([hidden]) {
+    grid-column: 1/-1;
+    grid-row: 3;
+  }
+}
+@media (max-width: 520px) {
+  #powerDesk:not([hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #powerDesk .dcCenter {
+    grid-template-rows: 345px 295px;
+  }
+  #powerDesk .dcBar strong,
+  .dcBar span {
+    display: none;
+  }
+  #powerDesk .dcInputs {
+    grid-row: 4;
+  }
+  #powerDesk :is(.dcBar, .dcPlot) button {
+    padding: 5px;
+  }
+  #dcSvg {
+    min-width: 600px;
+  }
+}
+#dcCable {
+  width: min(580px, 95vw);
+  padding: 0;
+  color: #212629;
+  background: #f7f8f9;
+  border: 1px solid #8e969c;
+  border-radius: 3px;
+  font: 13px system-ui;
+  color-scheme: light;
+}
+#dcCable form > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  background: white;
+  border-block: 1px solid #ccd0d2;
+  overflow: auto;
+}
+#dcCable fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  border: 1px solid #ccd0d2;
+  margin: 15px;
+  padding: 12px;
+}
+#dcCable label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 12px system-ui;
+  color: inherit;
+}
+#dcCable :is(input, button) {
+  background: white;
+  color: inherit;
+  border: 1px solid #afb5b9;
+  border-radius: 2px;
+  padding: 5px 9px;
+  font: inherit;
+}
+#dcCable input {
+  width: 75px;
+}
+#dcCable #dcApply {
+  background: #252a2c;
+  color: white;
+  margin-left: auto;
+}
+#dcCable table {
+  width: 100%;
+  font: 12px var(--mono);
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+#dcCable :is(th, td) {
+  text-align: right;
+  color: inherit;
+  border-bottom: 1px solid #dfe3e6;
+  padding: 7px 5px;
+}
+#dcCable th:first-child {
+  text-align: left;
+  font: 12px system-ui;
+}
+#dcCable p {
+  color: #41494d;
+  line-height: 1.45;
+  padding: 0 15px;
+  font-size: 12px;
+}
+#dcCable input:invalid {
+  border-color: #932e20;
+}
+#dcReport .dcHead {
+  justify-content: space-between;
+}

@@ -233,7 +233,7 @@ function metrics(id, items) {
 function plotData(id, data, k, options) {
   const [c, w, h] = canvas(id)
   if (!data?.length) return
-  graph(c, w, h, [data], 't', k, data[0].t, data.at(-1).t || 1, null, 1, options)
+  graph(c, w, h, [data], 't', k, data[0].t, data.at(-1).t || 1, options?.mark ?? null, 1, options)
 }
 // Status lines carry a state so colour never stands alone: the text always says what happened.
 const reporters = {
@@ -287,50 +287,14 @@ function flaggedSpans(data) {
 function testPower() {
   $('powerCSV').disabled = $('cpp').disabled = true
   $('outputs').textContent = $('tests').textContent = ''
-  $('branches').replaceChildren()
   $('readouts').replaceChildren()
-  for (const id of ['voc', 'rating', 'busV', 'amps']) $(id).textContent = '…'
-  canvas('powerGraph')
-  $('wiringDrop').textContent = $('balance').textContent = ''
   globalThis.ProjectBoards?.summary()
   try {
     const b = busValues()
     power = Compute.circuit(b, rows, $('firmware').value)
-    const { data, monitor } = power,
+    const { data } = power,
       r = data.at(-1)
-    $('voc').textContent = r.ocv_v.toFixed(2) + ' V'
-    $('rating').textContent = r.on_backup
-      ? 'Standby · ' + b.backup.ah + ' Ah'
-      : 'Main · ' + b.ah + ' Ah'
-    $('busV').textContent = r.bus_v.toFixed(2) + ' V'
-    $('amps').textContent = r.current.toFixed(2) + ' A'
-    for (const k of ['computer', 'sensors', 'radio', 'servos']) {
-      const block = add($('branches'), 'div', k === 'servos' ? 'Servos' : names[k].split(' ·')[0])
-      add(block, 'strong', (k === 'servos' ? r.servo_w.toFixed(2) : b[k]) + ' W')
-    }
-    const fmt = (v) => (v < 1 ? (v * 1000).toFixed(2) + ' mW' : v.toFixed(2) + ' W')
-    if (r.boards_w > 0) add(add($('branches'), 'div', 'Boards'), 'strong', fmt(r.boards_w))
-    for (const [key, val] of [
-      ['Boards', r.boards_w],
-      ['Branch loss', r.branch_loss_w],
-      ['Pack loss', r.pack_loss_w],
-      ['Wiring loss', r.harness_loss_w],
-      ['Converter loss', r.converter_loss_w],
-      ['Delivered', r.delivered_w],
-      ['Unserved', r.unserved_w],
-    ]) {
-      const cell = add($('balance'), 'span', key)
-      add(cell, 'strong', fmt(val))
-    }
-    $('wiringDrop').textContent =
-      (r.on_backup ? 'Backup from ' + data.find((x) => x.on_backup).t.toFixed(2) + ' s / ' : '') +
-      'Pack ' +
-      r.pack_v.toFixed(3) +
-      ' V   /   Cable drop ' +
-      r.harness_drop_v.toFixed(3) +
-      ' V   /   ' +
-      b.efficiency +
-      '% conversion'
+    DCStudy.load(data, b)
     const peak = data.reduce((a, r) => Math.max(a, r.current), 0)
     const flags = data.filter((r) => r.values.warning !== 0),
       offline = data.filter((r) => !r.online)
@@ -359,25 +323,10 @@ function testPower() {
             : 'Within limits. No flags in this run.',
       offline.length || r.cut_w > 0 ? 'error' : flags.length ? 'warn' : 'ok'
     )
-    $('tests').textContent = data.length + ' frames evaluated · final outputs'
     delete $('build').dataset.stale
-    $('outputs').textContent = monitor.keys.map((k) => k + '   ' + sig(r.values[k])).join('\n')
-    plotData(
-      'powerGraph',
-      data.map((d) => ({ ...d, warning: d.values.warning })),
-      $('busSignal').value,
-      {
-        bands: flaggedSpans(data),
-        limits: {
-          current: [{ value: b.limit, label: 'Limit ' + b.limit + ' A', side: 'above' }],
-          bus_v: [
-            { value: b.threshold, label: 'Low voltage ' + b.threshold + ' V', side: 'below' },
-          ],
-        }[$('busSignal').value],
-      }
-    )
     $('powerCSV').disabled = $('cpp').disabled = false
   } catch (e) {
+    DCStudy.clear()
     status('powerStatus', e.message, 'error', e.errors)
   }
 }
@@ -392,9 +341,11 @@ $('powerCSV').onclick = () =>
     )
   )
 $('cpp').onclick = () => downloadText('monitor.hpp', power.monitor.header())
-$('build').onclick = $('busSignal').onchange = testPower
+$('build').onclick = testPower
 $('firmware').oninput = () => {
   $('cpp').disabled = $('powerCSV').disabled = true
+  DCStudy.clear()
+  $('powerStatus').textContent = 'Monitor edited. Test to recalculate.'
   $('tests').textContent = 'Edited. Test the monitor to update results.'
   $('build').dataset.stale = 'true'
 }
