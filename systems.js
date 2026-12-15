@@ -172,8 +172,8 @@
     const at = (i) => 24 + 72 * (i < 0 ? nodes.length : i)
     names.forEach((name, i) => {
       const y = at(i)
-      shape('path', { d: 'M132 ' + y + 'H' + (width - 18), stroke: '#56606d' })
-      shape('text', { x: 9, y: y + 4, fill: '#bdc6d0' }).textContent =
+      shape('path', { d: 'M132 ' + y + 'H' + (width - 18), stroke: '#5f5f5f' })
+      shape('text', { x: 9, y: y + 4, fill: '#c5c5c5' }).textContent =
         name === '0' ? '0 · GND' : name
     })
     parts.forEach((p, i) => {
@@ -183,7 +183,7 @@
         dir = Math.sign(yb - ya),
         cy = ya + dir * 36
       const g = shape('g', {
-        stroke: '#d8e1eb',
+        stroke: '#e0e0e0',
         fill: 'none',
         'stroke-width': 1.6,
         tabindex: 0,
@@ -194,7 +194,7 @@
       g.onkeydown = (e) => {
         if (e.key === 'Enter') g.onclick()
       }
-      for (const y of [ya, yb]) shape('circle', { cx: x, cy: y, r: 3, fill: '#9dccfa' }, g)
+      for (const y of [ya, yb]) shape('circle', { cx: x, cy: y, r: 3, fill: '#c7c7c7' }, g)
       shape(
         'path',
         {
@@ -239,10 +239,10 @@
           symbol
         ).textContent = p.type
       }
-      shape('text', { x: -15, y: -dir * 17, fill: '#9dccfa', stroke: 'none' }, symbol).textContent =
+      shape('text', { x: -15, y: -dir * 17, fill: '#c7c7c7', stroke: 'none' }, symbol).textContent =
         '+'
       shape('text', { x: 17, y: -2, fill: '#fff', stroke: 'none' }, symbol).textContent = p.name
-      shape('text', { x: 17, y: 13, fill: '#b4bcc6', stroke: 'none' }, symbol).textContent =
+      shape('text', { x: 17, y: 13, fill: '#bcbcbc', stroke: 'none' }, symbol).textContent =
         p.type === 'D'
           ? 'IS ' + p.v.toExponential(1) + ' A, N ' + Number(p.n.toPrecision(3))
           : Number(p.v.toPrecision(4)) +

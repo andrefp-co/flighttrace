@@ -131,6 +131,7 @@ void main(){
  vec3 env=mix(vec3(.17,.21,.25),sky,smoothstep(-.12,.22,R.y));
  env+=vec3(.49,.47,.44)*exp(-abs(R.y+.045)*15.);
  float spec=pow(max(0.,dot(R,L)),mix(26.,190.,gloss));
+ if(id==1.&&jet.x>50.){paint=vec3(.017,.023,.028);shine=.01;env*=2.4;}
  vec3 color=paint*(vec3(.38,.42,.49)+.17*N.y+sun*ndl*.84)*ao;
  color+=env*(.09+.34*fres)*gloss+sun*spec*gloss*1.3+vec3(.095,.105,.118)*fres;
  color*=mix(vec3(1.),vec3(.16,.25,.41),night);
@@ -166,7 +167,10 @@ void main(){
  float density=bulk*.77+detail*.23-weather.w+.066-.28*pow(abs(f-.5)*2.,2.);
  if(density<=0.)continue;
  vec3 sun=vec3(sin(5.28),cos(5.28),mix(1.4,.35,sky.x));
- float shade=clamp(.83-f*.68+2.15*(bulk-field(p+sun*.0014))+.52*(detail-.5),.04,1.);
+ float nearLight=field(p+sun*.0014);
+ float depth=max(0.,nearLight-weather.w+.035)+.65*max(0.,field(p+sun*.004)-weather.w+.02);
+ float light=exp(-6.5*depth);
+ float shade=clamp(.28+.62*light-.18*f+1.7*(bulk-nearLight)+.35*(detail-.5),.07,1.);
  float a=(1.-alpha)*min(.96,density*68./sky.z);
  alpha+=a;lum+=a*shade;
  if(alpha>.985)break;

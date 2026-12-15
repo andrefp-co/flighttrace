@@ -7,9 +7,9 @@ dialog.labModal {
   margin: auto;
   inset: 0;
   padding: clamp(14px, 3vw, 30px);
-  background: #111316;
-  color: #f1f3f5;
-  border: 1px solid #43464b;
+  background: #131313;
+  color: #f3f3f3;
+  border: 1px solid #464646;
   border-radius: 12px;
   overflow: auto;
   overscroll-behavior: contain;
@@ -18,7 +18,7 @@ dialog.labModal {
   color-scheme: dark;
 }
 .labModal::backdrop {
-  background: #050609ba;
+  background: #060606ba;
   backdrop-filter: blur(5px);
 }
 .labModal h2 {
@@ -37,12 +37,12 @@ dialog.labModal {
   display: block;
   font: 11px/1.6 monospace;
   letter-spacing: 1px;
-  color: #abb4c1;
+  color: #b4b4b4;
 }
 .labModal p,
 #assume p {
   font: 13px/1.55 system-ui;
-  color: #b6bec9;
+  color: #bebebe;
   overflow-wrap: anywhere;
   margin: 14px 0;
 }
@@ -52,36 +52,36 @@ dialog.labModal {
   min-width: 0;
   height: auto;
   padding: 9px 12px;
-  background: #22262b;
-  color: #eef0f2;
-  border: 1px solid #393e45;
+  background: #262626;
+  color: #f0f0f0;
+  border: 1px solid #3e3e3e;
   border-radius: 6px;
   font: 500 13px/1.3 system-ui;
 }
 .labModal button:hover {
-  border-color: #c6d0dc;
-  background: #30353b;
+  border-color: #cfcfcf;
+  background: #353535;
 }
 .labModal :is(button, input, select):focus-visible {
-  outline: 2px solid #95c8ff;
+  outline: 2px solid #c4c4c4;
   outline-offset: 2px;
 }
 .labModal button:is(.primary, .white),
 #diagnose {
-  background: #eaf0f5;
-  color: #101216;
+  background: #efefef;
+  color: #121212;
 }
 .labModal label {
   display: grid;
   gap: 4px;
-  color: #bcc5d0;
+  color: #c4c4c4;
   font: 12px system-ui;
 }
 .labModal input:not([hidden]) {
   display: block;
   width: 100%;
   box-sizing: border-box;
-  background: #0b0d10;
+  background: #0d0d0d;
   font-family: monospace;
 }
 .sysbar {
@@ -99,7 +99,7 @@ dialog.labModal {
 }
 .sysbar.noPrint {
   align-items: end;
-  border-block: 1px solid #34383d;
+  border-block: 1px solid #383838;
   padding: 14px 0;
 }
 .sysbar label {
@@ -112,8 +112,8 @@ dialog.labModal {
 }
 .sysCards div {
   padding: 16px;
-  background: #1b1e23;
-  border: 1px solid #30343b;
+  background: #1e1e1e;
+  border: 1px solid #343434;
   border-radius: 8px;
 }
 .sysCards strong {
@@ -126,13 +126,13 @@ dialog.labModal {
   width: 100%;
   gap: 5px;
   margin: 6px 0;
-  background: #191c20;
+  background: #1c1c1c;
   padding: 13px 16px;
-  border-left: 3px solid #a7c3df;
+  border-left: 3px solid #c0c0c0;
 }
 .sysFinding span {
   font-weight: 400;
-  color: #bec6cf;
+  color: #c5c5c5;
   line-height: 1.45;
 }
 .sysScrollable {
@@ -146,14 +146,14 @@ dialog.labModal {
 .sysScrollable :is(td, th) {
   position: static;
   padding: 9px 8px;
-  border-bottom: 1px solid #303339;
-  color: #e2e5ea;
+  border-bottom: 1px solid #333333;
+  color: #e5e5e5;
   text-align: right;
   white-space: nowrap;
 }
 .sysScrollable th {
-  background: #202328;
-  color: #bfc9d4;
+  background: #232323;
+  color: #c8c8c8;
 }
 .sysScrollable :is(th, td):first-child {
   text-align: left;
@@ -162,7 +162,7 @@ dialog.labModal {
   display: block;
   width: 100%;
   height: auto;
-  background: #090b0d;
+  background: #0b0b0b;
 }
 .branchRow {
   display: grid;
@@ -170,7 +170,7 @@ dialog.labModal {
   gap: 10px;
   align-items: end;
   padding: 10px 0;
-  border-top: 1px solid #33373c;
+  border-top: 1px solid #373737;
 }
 .branchRow code {
   padding-bottom: 7px;
@@ -181,12 +181,12 @@ dialog.labModal {
   margin-bottom: 20px;
 }
 #revisions .sysbar {
-  border-top: 1px solid #373b40;
+  border-top: 1px solid #3b3b3b;
   padding-top: 15px;
 }
 #assume {
   padding: 10px 0;
-  color: #cacdd1;
+  color: #cdcdcd;
 }
 #assume summary {
   cursor: pointer;
@@ -198,8 +198,8 @@ dialog.labModal {
 }
 #versions,
 #schematic {
-  border: 1px solid #636970;
-  color: #f8f9fa;
+  border: 1px solid #696969;
+  color: #f9f9f9;
 }
 @media (max-width: 690px) {
   .sysCards {
@@ -278,8 +278,8 @@ dialog.labModal {
   }
 }
 #wiringMap {
-  background: #0c0e10;
-  border: 1px solid #2b3036;
+  background: #0e0e0e;
+  border: 1px solid #303030;
   border-radius: 7px;
   overflow: auto;
   max-height: 34vh;
@@ -289,7 +289,7 @@ dialog.labModal {
 #wiringMap svg {
   display: block;
   margin: auto;
-  background: radial-gradient(#26292c 1px, transparent 1px);
+  background: radial-gradient(#292929 1px, transparent 1px);
   background-size: 12px 12px;
 }
 #wiringMap g[role] {
@@ -297,7 +297,7 @@ dialog.labModal {
 }
 #wiringMap g[role]:hover,
 #wiringMap g[role]:focus {
-  stroke: #89c4ff;
+  stroke: #bebebe;
 }
 .sysbar h2 {
   flex: 1;

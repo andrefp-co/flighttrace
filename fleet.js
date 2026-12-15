@@ -145,10 +145,25 @@ const Fleet = (() => {
               u = sections[j - 1],
               v = sections[j]
             const [, w, h, z] = u.map((x, i) => x + ((v[i] - x) * (y - u[0])) / (v[0] - u[0]))
-            return vertex([side * (w + 0.077) * Math.cos(t), y, z + (h + 0.077) * Math.sin(t)])
+            return vertex([side * (w + 0.032) * Math.cos(t), y, z + (h + 0.032) * Math.sin(t)])
           }
-          const ring = [corner(a, left), corner(b, left), corner(b, right), corner(a, right)]
-          shape.index.push(ring[0], ring[1], ring[2], ring[0], ring[2], ring[3])
+          const grid = Array.from({ length: 11 }, (_, i) =>
+            Array.from({ length: 13 }, (_, j) => {
+              const u = i / 10,
+                v = j / 12
+              const inset = 0.042 * Math.max(0, 1 - Math.min(j, 12 - j))
+              return corner(
+                a + (b - a) * (inset + (1 - 2 * inset) * u),
+                left + (right - left) * v + 0.02 * u
+              )
+            })
+          )
+          for (let i = 0; i < 10; i++)
+            for (let j = 0; j < 12; j++) {
+              const p = grid[i],
+                q = grid[i + 1]
+              shape.index.push(p[j], q[j], q[j + 1], p[j], q[j + 1], p[j + 1])
+            }
         }
       for (const side of [-1, 1]) {
         const label = side < 0 ? 'Port' : 'Starboard'

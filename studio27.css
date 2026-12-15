@@ -1,6 +1,6 @@
 :root {
-  --accent: #6faeff;
-  --soft: #b4bfcd;
+  --accent: #aaaaaa;
+  --soft: #bebebe;
 }
 body,
 button,
@@ -9,8 +9,8 @@ input {
   font-family: Inter, 'Segoe UI', Arial, sans-serif;
 }
 body header {
-  background: #0c1015;
-  border-color: #303944;
+  background: #101010;
+  border-color: #383838;
 }
 header nav.suite :is(button, a) {
   font-weight: 500;
@@ -23,45 +23,45 @@ header nav.suite [aria-pressed='true'] {
 body .project,
 .worldTop,
 #pcb .pcTop {
-  background: #151a21;
-  border-color: #333c49;
+  background: #1a1a1a;
+  border-color: #3c3c3c;
 }
 #worldLab #worldRail,
 #pcb aside {
-  background: #14191f;
+  background: #191919;
 }
 #worldLab select,
 #worldLab input,
 #pcb input,
 #pcb select {
-  background: #0c1016;
-  border: 1px solid #343e4b;
-  color: #edf3f8;
+  background: #101010;
+  border: 1px solid #3d3d3d;
+  color: #f2f2f2;
 }
 #worldLab :is(button, select):hover,
 #pcb button:hover {
-  border-color: #7798bb;
+  border-color: #959595;
 }
 #worldLab #worldPause,
 #pcTabs [aria-pressed='true'] {
-  background: #eaf2ff;
-  color: #152239;
+  background: #f2f2f2;
+  color: #222222;
   border-color: #fff;
 }
 #designer {
-  --edge: #d5dbe2;
+  --edge: #dbdbdb;
   --bar: white;
-  background: #fcfdff;
-  color: #25364a;
+  background: #fdfdfd;
+  color: #353535;
 }
 #designer :is(.cadrail, #ribbon, #camera, #drawTools, #editActions) {
   background: #fff;
-  color: #26364a;
-  border-color: #d6dee6;
+  color: #353535;
+  border-color: #dddddd;
   box-shadow: none;
 }
 #designer .cadrail {
-  border-inline: 1px solid #d7dde5;
+  border-inline: 1px solid #dddddd;
   padding-inline: 12px;
 }
 #designer #ribbon {
@@ -74,9 +74,9 @@ body .project,
 }
 #designer :is(button, select, input),
 #designer #ribbon button:not(.white) {
-  color: #273749;
+  color: #363636;
   background: #fff;
-  border: 1px solid #d6dee7;
+  border: 1px solid #dddddd;
   box-shadow: none;
 }
 #designer
@@ -94,7 +94,7 @@ body .project,
     summary,
     #empty
   ) {
-  color: #394e63;
+  color: #4c4c4c;
 }
 #designer #nodes button {
   border: 0;
@@ -107,22 +107,22 @@ body .project,
   height: 10px;
   flex-shrink: 0;
   transform: skewY(-22deg);
-  background: #ebeff5;
-  border: 1px solid #8194a6;
-  box-shadow: 3px 2px #abb7c3;
+  background: #efefef;
+  border: 1px solid #929292;
+  box-shadow: 3px 2px #b6b6b6;
 }
 #designer #nodes button[aria-pressed='true'],
 #designer button:hover,
 #designer #ribbon button[aria-pressed='true'],
 #designer #ribbon button:hover {
-  background: #e1eeff;
-  color: #1355a3;
+  background: #ededed;
+  color: #505050;
 }
 #designer #ribbon button.white,
 #designer #rebuildPart {
-  background: #155eba;
+  background: #5a5a5a;
   color: white;
-  border-color: #155eba;
+  border-color: #5a5a5a;
 }
 #designer #rebuildPart {
   width: 100%;
@@ -141,8 +141,8 @@ body .project,
 }
 #designer #camera {
   padding: 3px;
-  border: 1px solid #d2dbe6;
-  box-shadow: 0 2px 8px #294d6e14;
+  border: 1px solid #dadada;
+  box-shadow: 0 2px 8px #49494914;
   top: 12px;
 }
 #designer #camera button,
@@ -150,7 +150,7 @@ body .project,
   border-color: transparent;
 }
 #designer #scaleMark {
-  color: #465978;
+  color: #595959;
   background: #ffffffc9;
 }
 #viewCube {
@@ -169,8 +169,8 @@ body .project,
   font-size: 10px;
   padding: 0;
   transform: skewY(25deg);
-  border: 1px solid #a4b4c5;
-  background: #edf2f7;
+  border: 1px solid #b3b3b3;
+  background: #f2f2f2;
 }
 #designer #viewCube button:first-child {
   transform: matrix(1, -0.466, 1, 0.466, 0, 0);
@@ -180,13 +180,13 @@ body .project,
   transform: skewY(-25deg);
   left: 40px;
   top: 18.65px;
-  background: #dce4ee;
+  background: #e3e3e3;
 }
 #designer #viewCube button:hover {
-  background: #badbff;
+  background: #d8d8d8;
 }
 #designer #ribbon i {
-  border-color: #d8dfe6;
+  border-color: #dedede;
 }
 #designer .board {
   height: calc(100dvh - 274px);
@@ -195,7 +195,7 @@ body .project,
   max-height: 39vh;
 }
 #designer #viewport {
-  background: #fafbfd;
+  background: #fbfbfb;
 }
 @media (max-width: 920px) {
   #designer .board {
@@ -231,17 +231,17 @@ body .project,
   max-width: 124px;
 }
 #pcStage {
-  background: #0d1117;
+  background: #111111;
 }
 #pcState {
-  border-top: 1px solid #323b46;
+  border-top: 1px solid #3a3a3a;
   font:
     12px ui-monospace,
     monospace;
 }
 #pcMain .pcLine {
-  background: #161b23;
+  background: #1b1b1b;
 }
 #pcb #pcTop {
-  background: #141920;
+  background: #191919;
 }

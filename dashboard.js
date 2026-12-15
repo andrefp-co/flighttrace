@@ -89,7 +89,7 @@ function draw() {
       w - 6,
       top + 15
     )
-    c.strokeStyle = ['#4c9aff', '#f0883e', '#db61a2', '#e3b341'][j]
+    c.strokeStyle = ['#969696', '#f0883e', '#db61a2', '#e3b341'][j]
     c.lineWidth = 1.5
     c.beginPath()
     for (let i = 0; i < t.length; i++) c.lineTo(x(t[i]), y(a[i]))

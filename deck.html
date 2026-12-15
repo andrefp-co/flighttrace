@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Flight deck | SWORT FlightTrace</title>
+    <link rel="icon" href="brand/favicon-32x32.png?v=34" />
+    <link rel="stylesheet" href="brand.css?v=34" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/cesium@1.131.0/Build/Cesium/Widgets/widgets.css"
+    />
+    <link rel="stylesheet" href="deck/flight.css?v=34" />
+    <script src="envelope.js?v=34"></script>
+    <script
+      defer
+      crossorigin="anonymous"
+      integrity="sha384-W0LzTQiWiURlw8LASwpRL4/0B+MXygEt8/AY25JrJMhqldeMm3EhD6XY+1K0LglH"
+      src="https://cdn.jsdelivr.net/npm/cesium@1.131.0/Build/Cesium/Cesium.js"
+    ></script>
+    <script type="module" src="deck/app.mjs?v=34"></script>
+  </head>
+  <body>
+    <header>
+      <a href="./#world" title="Back to World"
+        ><img src="brand/emblem.webp?v=34" class="swEmblem" alt="" /><img
+          class="swWord"
+          src="brand/wordmark-light-72h.png?v=34"
+          alt="SWORT" /></a
+      ><b>Flight deck</b> <button id="play" disabled>Fly</button
+      ><button id="restart" disabled>Restart</button> <button id="clear">Hide panel</button
+      ><button id="setup">Setup</button> <button id="review" disabled>Analyze</button
+      ><button id="csv" disabled>CSV</button><button id="ue" disabled>UE5 replay</button
+      ><a href="./#world">World ↗</a>
+    </header>
+    <main>
+      <section>
+        <div id="globe"></div>
+        <canvas id="glass"></canvas>
+        <output id="message" role="status">Starting JSBSim and Cesium…</output>
+        <div id="touch">
+          <button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">↓</button
+          ><button data-key="ArrowUp">↑</button><button data-key="ArrowRight">▶</button>
+        </div>
+      </section>
+      <aside>
+        <h2>Airframe</h2>
+        <select id="model" aria-label="Aircraft">
+          <option value="c172p">C172P · piston</option>
+          <option value="787-8">787-8 · twin jet</option>
+        </select>
+        <h2>Location</h2>
+        <select id="airport" aria-label="Airport">
+          <option value="city">Lower Manhattan · NYC</option>
+        </select>
+        <select id="strip" aria-label="Runway"></select>
+        <p id="detail"></p>
+        <button id="start" disabled>Load flight</button>
+        <h2>Controls</h2>
+        <label
+          >Throttle <output id="powerValue"></output
+          ><input id="power" type="range" min="0" max="1" step=".001"
+        /></label>
+        <label
+          >Flaps
+          <select id="flaps">
+            <option value="0">Up</option>
+            <option value=".33">33%</option>
+            <option value=".66">66%</option>
+            <option value="1">Full</option>
+          </select></label
+        >
+        <label><input id="gear" type="checkbox" /> Gear down</label>
+        <p>
+          ↑ pull · ↓ push · ← → roll<br />A / D rudder · W / S power<br />Space pauses. Release to
+          center.
+        </p>
+        <h2>Flight recorder</h2>
+        <pre id="read"></pre>
+        <h2>Scene</h2>
+        <details>
+          <summary>Worldwide 3D buildings</summary>
+          <p>
+            Optional Cesium ion OSM Buildings. Use a restricted public read token for asset 96188.
+            Cesium receives your token and viewed area. Reload to disconnect.
+          </p>
+          <input
+            type="password"
+            autocomplete="off"
+            id="ion"
+            placeholder="Public ion access token"
+            aria-label="Public Cesium ion token"
+          />
+          <button disabled id="buildings">Connect</button>
+          <p id="ionStatus" role="status"></p>
+        </details>
+        <label><input id="aerial" type="checkbox" /> Stream USGS imagery</label>
+        <p>
+          US locations only. NYC includes local USGS imagery and NYC Open Data buildings. Runways
+          from OurAirports. Airport scenes use a flat field elevation. No building collision or
+          landing model.
+        </p>
+        <p>
+          External resources from jsDelivr and USGS. Imagery requests reveal the viewed area. No ion
+          key required.
+        </p>
+        <a href="docs/FLIGHT-DECK.md">Models, sources and limitations ↗</a>
+      </aside>
+    </main>
+    <footer>
+      SWORT &nbsp; / &nbsp; JSBSim · 120 Hz physics &nbsp; / &nbsp; CesiumJS &nbsp; / &nbsp;
+      Experimental models · simulation only
+    </footer>
+  </body>
+</html>

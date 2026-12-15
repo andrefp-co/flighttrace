@@ -1,6 +1,6 @@
 #pcb {
-  background: #101113;
-  color: #e6e7ec;
+  background: #111111;
+  color: #e8e8e8;
   inset: 0;
   margin: auto;
   width: 100%;
@@ -27,9 +27,9 @@
   font-size: 12px;
 }
 #pcb button[aria-pressed='true'] {
-  background: #343940;
+  background: #393939;
   color: white;
-  border-color: #818a96;
+  border-color: #8a8a8a;
 }
 .pcTop,
 .pcLine,
@@ -41,7 +41,7 @@
 }
 .pcTop {
   padding: 12px 16px;
-  border-bottom: 1px solid #343538;
+  border-bottom: 1px solid #353535;
   flex-wrap: wrap;
 }
 .pcTop b {
@@ -63,7 +63,7 @@
   min-height: 0;
 }
 #pcb aside {
-  background: #191a1c;
+  background: #1a1a1a;
   overflow: auto;
   padding: 16px;
   display: block;
@@ -74,7 +74,7 @@
   font-size: 11px;
   letter-spacing: 0.09em;
   text-transform: uppercase;
-  color: #d8dbe1;
+  color: #dbdbdb;
   margin: 18px 0 12px;
 }
 #pcb h3:first-child {
@@ -83,7 +83,7 @@
 #pcb p {
   line-height: 1.5;
   font-size: 12px;
-  color: #a8abb3;
+  color: #ababab;
   margin: 11px 0;
 }
 #pcNet {
@@ -91,8 +91,8 @@
   height: 166px !important;
   font: 13px/1.7 monospace !important;
   resize: vertical;
-  color: #e4e8ed;
-  background: #0f1011;
+  color: #e8e8e8;
+  background: #101010;
 }
 #pcDemo,
 #pcTime {
@@ -102,7 +102,7 @@
   display: block;
   min-width: 0;
   font: 11px monospace;
-  color: #abb4bb;
+  color: #b3b3b3;
 }
 #pcb label input {
   width: 100%;
@@ -128,12 +128,12 @@
   margin-right: auto;
   font-size: 12px;
   font-weight: 500;
-  color: #bec6cf;
+  color: #c5c5c5;
 }
 #pcStage {
   position: relative;
   flex: 1;
-  background: #0d0f12;
+  background: #0f0f0f;
   overflow: auto;
 }
 #pcCanvas,
@@ -149,10 +149,10 @@
   padding: 22px;
   overflow: auto;
   white-space: pre;
-  color: #b8dce3;
+  color: #d4d4d4;
 }
 #pcState {
-  background: #202428;
+  background: #242424;
   padding: 9px 14px;
   color: #96e5cf;
 }
@@ -253,7 +253,7 @@
 #pcInspect {
   white-space: pre-wrap;
   font: 12px/1.8 monospace;
-  color: #dce9fa;
+  color: #e8e8e8;
   margin: 8px 0 12px;
 }
 #pcb #pcChange,
@@ -264,17 +264,17 @@
 }
 #pcb #pcScope {
   background:
-    linear-gradient(#263440 1px, transparent 1px),
-    linear-gradient(90deg, #263440 1px, transparent 1px), #0e141c;
+    linear-gradient(#323232 1px, transparent 1px),
+    linear-gradient(90deg, #323232 1px, transparent 1px), #141414;
   background-size: 10% 20%;
 }
 #pcb .pcTop {
-  background: #11161c;
-  border-bottom: 1px solid #343f4c;
+  background: #161616;
+  border-bottom: 1px solid #3e3e3e;
 }
 #pcb aside {
-  background: #181e25;
-  border-inline: 1px solid #323c48;
+  background: #1e1e1e;
+  border-inline: 1px solid #3b3b3b;
   padding: 13px;
 }
 #pcb #pcParts button {
@@ -282,15 +282,15 @@
   border: 0;
   border-radius: 0;
   padding: 7px 5px;
-  background: #1e2630;
+  background: #262626;
 }
 #pcb #pcParts button[aria-pressed='true'] {
-  background: #263f59;
-  box-shadow: inset 2px 0 #6bb8ff;
+  background: #3d3d3d;
+  box-shadow: inset 2px 0 #afafaf;
 }
 #pcb h3 {
-  color: #a1b4c9;
-  border-bottom: 1px solid #38414a;
+  color: #b2b2b2;
+  border-bottom: 1px solid #404040;
   padding-bottom: 6px;
 }
 #pcb #pcState {
@@ -302,8 +302,8 @@
   padding: 10px 13px;
 }
 #pcb #pcTabs button[aria-pressed='true'] {
-  background: #24354a;
-  box-shadow: inset 0 -2px #74b7ff;
+  background: #343434;
+  box-shadow: inset 0 -2px #b1b1b1;
 }
 #busFields select {
   width: 100%;

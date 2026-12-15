@@ -12,6 +12,7 @@
 
 <p align="center">
   <a href="https://andrefp-co.github.io/flighttrace/"><b>Open the app</b></a> ·
+  <a href="https://andrefp-co.github.io/flighttrace/deck.html">JSBSim flight deck</a> · <a href="docs/FLIGHT-DECK.md">Cesium and Unreal replay</a> ·
   <a href="https://andrefp-co.github.io/flighttrace/#cad">CAD</a> ·
   <a href="https://andrefp-co.github.io/flighttrace/#bench">Bench</a> ·
   <a href="https://andrefp-co.github.io/flighttrace/#bus-study">Bus margin study</a> ·
@@ -189,6 +190,6 @@ The first lists the commands. The second reruns the bus margin study above and r
 
 The studio autosaves one project in browser storage on this site. Select **Saved locally** to clear it and pause saving. Export JSON before clearing site data or changing devices. Imported recordings stay in memory. Sending a simulated run to the analyzer keeps its telemetry in that tab’s session storage.
 
-No analytics or log uploads. Optional Blue Marble imagery requests visible tiles from NASA GIBS, revealing your approximate viewing region and IP. Peer review shares connection details and explicitly sent board revisions with your peer. Requesting station weather sends the station identifier and your IP address to api.weather.gov. On a cache miss, STEP import tries a local kernel and may download pinned JavaScript and WebAssembly from jsDelivr or unpkg. Both files are hash-checked. STEP files stay local. Enabling Streets requests tiles from OpenStreetMap and reveals the approximate viewing area and your IP address. See [offline STEP setup](docs/STUDIO.md#step-interchange).
+No analytics or log uploads. Flight deck downloads CesiumJS and JSBSim from jsDelivr. Optional USGS and Cesium ion requests reveal the viewed area. See [flight deck data sources](docs/FLIGHT-DECK.md). Optional Blue Marble imagery requests visible tiles from NASA GIBS, revealing your approximate viewing region and IP. Peer review shares connection details and explicitly sent board revisions with your peer. Requesting station weather sends the station identifier and your IP address to api.weather.gov. On a cache miss, STEP import tries a local kernel and may download pinned JavaScript and WebAssembly from jsDelivr or unpkg. Both files are hash-checked. STEP files stay local. Enabling Streets requests tiles from OpenStreetMap and reveals the approximate viewing area and your IP address. See [offline STEP setup](docs/STUDIO.md#step-interchange).
 
 [MIT](LICENSE) covers original FlightTrace code. Third-party materials retain their own terms. See the [PX4 sample notice](PX4-LICENSE.md), [terrain credits](docs/STUDIO.md#teton-aerial-layer-and-4k-output) and [research data sources](docs/PAPER.md). Simulation and research use only.

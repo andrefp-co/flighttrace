@@ -152,7 +152,9 @@
     $('trainerInfo').textContent =
       geometry.vehicle === 3
         ? 'Trainer · speed, path and bank are targets. Limited power and lift.'
-        : 'World · prescribed motion'
+        : geometry.vehicle === -1
+          ? 'CAD · prescribed motion'
+          : 'Speed and path are targets. Stress accumulates beyond simulated limits.'
     reserve = 0
   }
   $('trainerStart').onclick = () => {
@@ -286,6 +288,7 @@
   })
   $('worldPause').onclick = guarded(() => {
     if (flying) return pause()
+    if (state?.failure) return status(state.failure + ' · reset aircraft to restart')
     if (!state || !Earth.ready()) return
     conditions()
     if (state.alt <= Earth.ground(state.lat, state.lon)) {
@@ -361,6 +364,7 @@
       ['path', 'wPath', 28],
       ['speed', 'wSpeed', 120],
     ]) {
+      if (Fleet.models[geometry.vehicle] && (!flying || k !== 'bank')) continue
       const delta = number(id) - state[k]
       state[k] += flying ? clamp(delta * (1 - Math.exp(-dt * 5)), -limit * dt, limit * dt) : delta
     }
@@ -368,7 +372,8 @@
   function fly(dt) {
     const env = conditions(),
       trainer = geometry.vehicle === 3,
-      n = trainer ? Math.floor((dt + reserve) / Aero.dt) : Math.ceil(dt / 0.2)
+      n = trainer ? Math.floor((dt + reserve) / Aero.dt) : Math.ceil(dt / 0.04)
+    const kind = Fleet.models[geometry.vehicle]?.kind
     if (trainer) reserve += dt - n * Aero.dt
     const demand = { path: number('wPath'), speed: number('wSpeed'), bank: number('wBank') }
     for (let j = 0; j < n; j++) {
@@ -381,15 +386,33 @@
         state = Trainer.advance(state, demand, env)
       } else {
         const step = dt / n
+        if (kind) {
+          const air = Atmosphere.at(state.alt, state.speed, env.offset)
+          Envelope.turn(state, demand.path, kind, step, air.density, demand.speed)
+        }
+        const lateral = kind
+          ? (state.load * Math.sin(state.bank * rad)) / Math.max(0.15, Math.cos(state.path * rad))
+          : Math.tan(state.bank * rad)
         state.heading =
-          (state.heading +
-            360 +
-            (step * 9.80665 * Math.tan(state.bank * rad)) / Math.max(25, state.speed) / rad) %
-          360
+          (state.heading + 360 + (step * 9.80665 * lateral) / Math.max(25, state.speed) / rad) % 360
         state = Atmosphere.advance(state, env, step)
         if (state.alt === 85999 && state.path === 0) {
           $('wPath').value = 0
           status('Atmosphere ceiling · leveled at 85,999 m')
+        }
+      }
+      if (kind) {
+        const air = Atmosphere.at(state.alt, state.speed, env.offset)
+        state = Envelope.assess(
+          { ...state, ias: state.speed * Math.sqrt(air.density / 1.225) * 1.94384, mach: air.mach },
+          kind,
+          trainer ? Aero.dt : dt / n
+        )
+        if (state.failure) {
+          saveRow()
+          pause()
+          status(state.failure + ' · reset aircraft to restart')
+          break
         }
       }
       const floor = Earth.ground(state.lat, state.lon)
@@ -567,6 +590,14 @@
         '% power   ' +
         state.load.toFixed(2) +
         ' g'
+    if (state.damage != null)
+      $('worldRead').textContent +=
+        '\n' +
+        state.load.toFixed(2) +
+        ' g · stress ' +
+        Math.round(state.damage * 100) +
+        '% ' +
+        (state.failure || state.warning || '')
     $('airRead').textContent = [
       'Air temp   ' + (a.temperatureK - 273.15).toFixed(2) + ' °C',
       'Pressure   ' + a.pressurePa.toPrecision(5) + ' Pa',

@@ -1,9 +1,9 @@
 :root {
-  --ink: #112737;
-  --sub: #486071;
-  --blue: #1655cc;
-  --line: #d5dfe5;
-  --paper: #f2f5f6;
+  --ink: #242424;
+  --sub: #5d5d5d;
+  --blue: #575757;
+  --line: #dddddd;
+  --paper: #f4f4f4;
 }
 * {
   box-sizing: border-box;
@@ -23,7 +23,7 @@ nav {
 }
 header,
 .plot {
-  background: #0b1a28;
+  background: #181818;
   color: white;
 }
 nav,
@@ -48,7 +48,7 @@ a {
   text-decoration: none;
 }
 nav a {
-  color: #c0cfdd;
+  color: #cdcdcd;
   gap: 8px;
 }
 nav a:first-child {
@@ -156,7 +156,7 @@ label {
 select,
 button {
   background: white;
-  border: 1px solid #bccbd4;
+  border: 1px solid #c9c9c9;
   color: var(--ink);
   cursor: pointer;
   border-radius: 6px;
@@ -210,8 +210,8 @@ input[type='range'] {
 }
 #positions button {
   color: #8df6dd;
-  background: #172f40;
-  border-color: #355264;
+  background: #2c2c2c;
+  border-color: #4d4d4d;
   font: 600 12px monospace;
   height: auto;
 }
@@ -268,7 +268,7 @@ code {
   bottom: 0;
   left: 0;
   height: 5px;
-  background: #a2b7cb;
+  background: #b5b5b5;
 }
 #bars button[aria-pressed='true'] i {
   background: var(--blue);
@@ -394,7 +394,7 @@ body {
   filter: none;
 }
 :root {
-  --blue: #4c9aff;
+  --blue: #969696;
 }
 nav b,
 nav a:hover {
@@ -428,5 +428,5 @@ nav a:hover {
   background: #666;
 }
 #scrub {
-  accent-color: #4c9aff;
+  accent-color: #969696;
 }

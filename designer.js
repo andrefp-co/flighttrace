@@ -203,7 +203,7 @@ const Designer = (() => {
     bg.addColorStop(0, '#4a4a4a')
     bg.addColorStop(0.6, '#272727')
     bg.addColorStop(1, '#151515')
-    c.fillStyle = '#fafbfd'
+    c.fillStyle = '#fbfbfb'
     c.fillRect(0, 0, w, h)
     const project = ([x, y, z]) => {
       x -= center[0]
@@ -224,7 +224,7 @@ const Designer = (() => {
     const floor = sketch ? 0 : center[2] - (tilt === Math.PI / 2 ? 0 : radius * 0.24)
     const R = Math.min(110, Math.ceil(range / spacing))
     for (let j = -R; j <= R; j++) {
-      c.strokeStyle = j === 0 ? '#94aaca88' : sketch ? '#dfe6ec' : '#e9edf155'
+      c.strokeStyle = j === 0 ? '#a9a9a988' : sketch ? '#e5e5e5' : '#ededed55'
       const x = j * spacing
       segment(project([x, -range, floor]), project([x, range, floor]))
       segment(project([-range, x, floor]), project([range, x, floor]))
@@ -249,13 +249,13 @@ const Designer = (() => {
           const pt = project(v)
           c.lineTo(...pt)
           if (i === -1 && j === 1) {
-            c.fillStyle = '#285eaa'
+            c.fillStyle = '#5c5c5c'
             c.fillText(title, ...pt)
           }
         }
         c.closePath()
-        c.strokeStyle = '#467fcbb0'
-        c.fillStyle = '#4a92ef0d'
+        c.strokeStyle = '#7c7c7cb0'
+        c.fillStyle = '#8e8e8e0d'
         c.fill()
         c.stroke()
       }
@@ -277,7 +277,7 @@ const Designer = (() => {
           },
     })
     c.lineWidth = 1
-    c.strokeStyle = '#15427c'
+    c.strokeStyle = '#3f3f3f'
     c.fillStyle = '#fff'
     c.font = '11px monospace'
     if (target) {
@@ -309,7 +309,7 @@ const Designer = (() => {
         c.fillStyle = 'white'
         c.fillText(axes[j], u[0] - 3, u[1] + 4)
       }
-      c.strokeStyle = c.fillStyle = '#235ba9'
+      c.strokeStyle = c.fillStyle = '#595959'
       if (tilt === Math.PI / 2 && yaw === 0) {
         const y = box.hi[1] + 26 / scale
         const l = project([box.lo[0], y, 0]),
@@ -327,19 +327,19 @@ const Designer = (() => {
         c.fillRect(t[0] - 3, t[1] - 3, 6, 6)
       }
       c.closePath()
-      c.fillStyle = '#267ddb27'
+      c.fillStyle = '#75757527'
       c.fill()
       c.stroke()
     }
     const anchor = [51, h - 51]
-    c.fillStyle = '#23303d'
+    c.fillStyle = '#2f2f2f'
     for (const [i, [x, y]] of [
       [ca, sa * se],
       [-sa, ca * se],
       [0, ce],
     ].entries()) {
       if (Math.hypot(x, y) < 0.15) continue
-      c.strokeStyle = c.fillStyle = ['#c63c29', '#24834c', '#3264bd'][i]
+      c.strokeStyle = c.fillStyle = ['#c63c29', '#24834c', '#656565'][i]
       segment(anchor, [51 + 24 * x, h - 51 - 24 * y])
       c.fillText(axes[i], 48 + 34 * x, h - 48 - 34 * y)
     }
@@ -983,9 +983,9 @@ const Designer = (() => {
       box = A.bounds(faces)
     ctx.fillStyle = 'white'
     ctx.fillRect(0, 0, 2400, 1700)
-    ctx.strokeStyle = '#26374b'
+    ctx.strokeStyle = '#363636'
     ctx.strokeRect(36, 36, 2328, 1628)
-    ctx.fillStyle = '#182b44'
+    ctx.fillStyle = '#2a2a2a'
     const paper = document.getElementById('swPaper'),
       word = document.getElementById('swPrint')
     if (paper.naturalWidth) ctx.drawImage(paper, 65, 53, 63, 72)
@@ -1285,7 +1285,7 @@ const Designer = (() => {
     let worker, timer
     try {
       const buffer = await file.arrayBuffer()
-      worker = new Worker('step-worker.js?v=33')
+      worker = new Worker('step-worker.js?v=34')
       const meshes = await new Promise((resolve, reject) => {
         worker.onerror = () => reject(Error('STEP worker unavailable'))
         worker.onmessage = (e) =>

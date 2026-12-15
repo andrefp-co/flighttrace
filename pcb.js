@@ -410,13 +410,13 @@
       c.translate(w / 2 - 40 * s, h / 2 - 30 * s)
       c.scale(s, s)
       loc = (x, y) => [40 + (x - w / 2) / s, 30 - (y - h / 2) / s]
-      c.fillStyle = '#101929'
+      c.fillStyle = '#191919'
       c.fillRect(0, 0, 80, 60)
       c.strokeStyle = '#e8d17b'
       c.lineWidth = 0.14
       c.strokeRect(0, 0, 80, 60)
       c.font = '1.4px monospace'
-      c.fillStyle = '#a4b5cb'
+      c.fillStyle = '#b4b4b4'
       c.fillText('50.80 mm', 40, -0.72)
       c.fillText('F.Cu   /   B.Cu      50.8 × 38.1 mm', 40, 62.1)
       for (let x = 0; x < 80; x += 2)
@@ -432,9 +432,9 @@
             active
               ? active === tr.net
                 ? '#ffdc55'
-                : '#3a475f'
+                : '#474747'
               : tr.layer === 'B.Cu'
-                ? '#498dff'
+                ? '#8d8d8d'
                 : '#ff5757',
             0.32 / H.grid
           )
@@ -442,7 +442,7 @@
         c.save()
         c.translate(d.x, 60 - d.y)
         c.rotate((-d.r * Math.PI) / 2)
-        c.fillStyle = i === sel ? '#a9caff33' : '#23315344'
+        c.fillStyle = i === sel ? '#cacaca33' : '#33333344'
         c.fillRect(1, -1.65, d.pitch - 2, 3.3)
         c.strokeStyle = '#c8dfdd'
         c.lineWidth = 0.12
@@ -453,7 +453,7 @@
           if (d.pin[x ? 1 : 0] !== 1) c.arc(x, 0, 1.42, 0, 7)
           else c.rect(x - 1.42, -1.42, 2.84, 2.84)
           c.fill()
-          c.fillStyle = '#0c1517'
+          c.fillStyle = '#131313'
           c.beginPath()
           c.arc(x, 0, 0.79, 0, 7)
           c.fill()
@@ -465,7 +465,7 @@
         if (d.r === 2) c.rotate(Math.PI)
         c.fillText(d.ref + '  ' + d.label, 0, 0, 16)
         c.restore()
-        c.fillStyle = '#92c6f4'
+        c.fillStyle = '#c0c0c0'
         c.font = '1.25px monospace'
         c.fillText(d.a, 0, 3.3, 4)
         c.fillText(d.b, d.pitch, 3.3, 4)
@@ -505,12 +505,12 @@
     c.fillRect(-zoom.x / zoom.s, -zoom.y / zoom.s, w / zoom.s, h / zoom.s)
     c.translate(ox, oy)
     c.scale(scale, scale)
-    c.fillStyle = '#c6cdd0'
+    c.fillStyle = '#cccccc'
     for (let x = 5; x < W; x += 12)
       for (let y = 5; y < sheetHeight; y += 12) c.fillRect(x, y, 1.2, 1.2)
-    c.strokeStyle = '#b6c2c9'
+    c.strokeStyle = '#c0c0c0'
     c.strokeRect(3, 3, W - 6, sheetHeight - 6)
-    c.fillStyle = '#455b70'
+    c.fillStyle = '#595959'
     c.textAlign = 'left'
     const badge = $('swPaper'),
       word = $('swPrint')
@@ -532,7 +532,7 @@
     const Y = 105,
       G = 315,
       X = (i) => 110 + i * 225,
-      ink = (n) => (!active ? '#167158' : active === n ? '#0073ed' : '#9daeb7')
+      ink = (n) => (!active ? '#167158' : active === n ? '#696969' : '#ababab')
     const link = (n, pts) => line(c, pts, ink(n), active === n ? 3 : 1.8)
     if (ladder) {
       link('0', [
@@ -593,7 +593,7 @@
       c.save()
       c.translate(x, y)
       if (vertical) c.rotate(Math.PI / 2)
-      const color = sel === i ? '#075dc1' : '#802221'
+      const color = sel === i ? '#565656' : '#802221'
       for (const side of [-1, 1]) {
         const n = side < 0 ? d.a : d.b
         link(n, [
@@ -607,7 +607,7 @@
           side,
         })
         if (wire !== null) {
-          c.fillStyle = '#1676ee'
+          c.fillStyle = '#707070'
           c.beginPath()
           c.arc(side * 62, 0, 7, 0, 7)
           c.fill()
@@ -716,7 +716,7 @@
       c.fillText(d.ref, vertical ? 24 : 0, vertical ? -17 : -39)
       c.font = '13px monospace'
       c.fillText(d.label, vertical ? 24 : 0, vertical ? 1 : -21, 116)
-      c.fillStyle = '#375775'
+      c.fillStyle = '#535353'
       c.fillText(
         Number((current * 1000).toPrecision(3)) + ' mA',
         vertical ? 24 : 0,
@@ -728,7 +728,7 @@
         c.fillText(d.b, 99, -14, 70)
       }
       c.restore()
-      c.fillStyle = '#0080cb'
+      c.fillStyle = '#6b6b6b'
       if (Math.abs(current) > 1e-10)
         for (const side of [-1, 1]) {
           c.beginPath()
@@ -850,7 +850,7 @@
         [0, y(0)],
         [w, y(0)],
       ],
-      '#55616b'
+      '#5f5f5f'
     )
     line(
       c,

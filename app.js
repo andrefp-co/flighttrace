@@ -1,6 +1,6 @@
 'use strict'
 const $ = (id) => document.getElementById(id)
-const colors = ['#62cfff', '#a3b6ff', '#ffb477', '#c89aff', '#ff829b', '#9dd773']
+const colors = ['#bbbbbb', '#bcbcbc', '#ffb477', '#b5b5b5', '#ff829b', '#9dd773']
 const fmt = (n) => (Number.isFinite(n) ? Number(n.toFixed(3)).toString() : 'n/a')
 const clamp = (n, a, b) => Math.max(a, Math.min(n, b))
 function stamp(t) {
@@ -514,7 +514,7 @@ function renderCharts() {
       Y = (v) => 10 + ((max + pad - v) / (max - min + 2 * pad)) * (bottom - 10)
     Object.assign(lane, { restore, X, Y, s, bottom })
     lane.range.textContent = count ? fmt(min) + ' to ' + fmt(max) : ''
-    c.fillStyle = '#91a5bb'
+    c.fillStyle = '#a3a3a3'
     if (!count) {
       c.fillText('No samples in interval', 52, 40)
       continue
@@ -522,7 +522,7 @@ function renderCharts() {
     for (let i = 0; i <= 2; i++) {
       const v = min - pad + ((max - min + 2 * pad) * i) / 2,
         y = Y(v)
-      line(c, 50, y, w - 14, y, '#263447')
+      line(c, 50, y, w - 14, y, '#333333')
       c.textAlign = 'right'
       c.fillText(Number(v.toPrecision(4)).toString(), 45, y + 4, 43)
     }
@@ -530,7 +530,7 @@ function renderCharts() {
     for (let i = 0; i <= ticks; i++) {
       const t = start + (i * (end - start)) / ticks,
         x = X(t)
-      line(c, x, 10, x, bottom, '#203042')
+      line(c, x, 10, x, bottom, '#2f2f2f')
       c.textAlign = i === ticks ? 'right' : i ? 'center' : 'left'
       c.fillText(end - start < 3 ? '+' + (t - start).toFixed(3) : stamp(t), x, h - 6)
     }
@@ -570,12 +570,12 @@ function renderMap() {
   const { w, h, c, restore } = layer($('map')),
     pts = data.path
   $('scale').textContent = 'N ↑'
-  for (let x = (w / 2) % 28; x < w; x += 28) line(c, x, 0, x, h, '#192939')
-  for (let y = (h / 2) % 28; y < h; y += 28) line(c, 0, y, w, y, '#192939')
+  for (let x = (w / 2) % 28; x < w; x += 28) line(c, x, 0, x, h, '#272727')
+  for (let y = (h / 2) % 28; y < h; y += 28) line(c, 0, y, w, y, '#272727')
   $('map').onclick = null
   $('map').classList.toggle('seekable', !!pts.length)
   if (!pts.length) {
-    c.fillStyle = '#a4b6cd'
+    c.fillStyle = '#b5b5b5'
     c.textAlign = 'center'
     c.fillText('No valid horizontal positions', w / 2, h / 2)
     $('coords').textContent = 'Track unavailable'
@@ -617,15 +617,15 @@ function renderMap() {
       if (!i || p.t - pts[i - 1].t > gap || (active && pts[i - 1].t < start)) c.moveTo(X(p), Y(p))
       else c.lineTo(X(p), Y(p))
     }
-    c.strokeStyle = active ? colors[0] : '#3e5369'
+    c.strokeStyle = active ? colors[0] : '#515151'
     c.lineWidth = 2
     c.stroke()
   }
   dot(c, X(pts[0]), Y(pts[0]), 5, 'white')
   const meters = 10 ** Math.floor(Math.log10(85 / scale)),
     dist = meters * ([5, 2, 1].find((a) => a * meters * scale <= 86) || 1)
-  line(c, 14, h - 14, 14 + dist * scale, h - 14, '#b3becd', 2)
-  c.fillStyle = '#b3becd'
+  line(c, 14, h - 14, 14 + dist * scale, h - 14, '#bebebe', 2)
+  c.fillStyle = '#bebebe'
   c.fillText(fmt(dist) + ' m', 14, h - 20)
   drawRoute = () => {
     const ctx = restore(),
@@ -638,7 +638,7 @@ function renderMap() {
       return
     }
     dot(ctx, X(p), Y(p), 15, '#ffb47733')
-    dot(ctx, X(p), Y(p), 7, '#101a27')
+    dot(ctx, X(p), Y(p), 7, '#191919')
     dot(ctx, X(p), Y(p), 5, colors[2])
     $('coords').textContent = 'E ' + p.e.toFixed(1) + ' m   ·   N ' + p.n.toFixed(1) + ' m'
   }
@@ -660,9 +660,9 @@ function paint() {
   for (const { restore, s, value, range, color, X, Y, bottom, select, canvas } of lanes) {
     const c = restore(),
       x = X(cursor)
-    line(c, x, 5, x, bottom, '#bcd0e2')
+    line(c, x, 5, x, bottom, '#cecece')
     if (drag)
-      ((c.fillStyle = '#7bb7ff32'), c.fillRect(X(drag.from), 5, x - X(drag.from), bottom - 5))
+      ((c.fillStyle = '#b3b3b332'), c.fillRect(X(drag.from), 5, x - X(drag.from), bottom - 5))
     const point = reading(s, cursor, start, end)
     const ref = reference === null ? null : reading(s, reference)
     const st = stats[select.value]
@@ -847,7 +847,7 @@ function loadFile(file) {
       .then((buf) => done(binary ? Flight.binary(buf) : Flight.csv(new TextDecoder().decode(buf))))
       .catch((e) => fail(e.message))
   } else {
-    worker = new Worker('reader.js?v=33')
+    worker = new Worker('reader.js?v=34')
     worker.onmessage = (e) => done(e.data)
     worker.onerror = () => {
       if (id === job) worker.terminate()
