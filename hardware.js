@@ -101,6 +101,9 @@ const Hardware = (() => {
     off: 5,
     layout: {},
   }
+  function deckMatches(d, card) {
+    return d.v === C.number(card.is) && d.n === card.n && d.rs === C.number(card.rs)
+  }
   function compile(p) {
     const { on, off, pin } = p
     if (
@@ -112,15 +115,20 @@ const Hardware = (() => {
     )
       throw Error('D2 to D12, 1 to 1000 ms per phase')
     const { parts, nodes } = C.parse(p.net)
+    const fixed = p.net.startsWith('* FT-DC\n')
+    const rails = parts.filter((d) => d.type === 'V')
     if (
       parts.length > 12 ||
-      parts.filter((d) => d.type === 'V').length !== 1 ||
-      parts.some((d) => !['R', 'L', 'C', 'D', 'V'].includes(d.type) || d.mode !== 'fixed')
+      !rails.length ||
+      parts.some((d) => !'RLCDV'.includes(d.type) || d.mode !== 'fixed')
     )
-      throw Error('Use one DC source and up to 11 R, L, C or D parts')
-    const src = parts.find((d) => d.type === 'V')
-    if (src.name !== 'V1' || src.b !== -1 || ![3.3, 5].includes(src.v))
-      throw Error('Use V1 in 0 5 or V1 in 0 3.3')
+      throw Error('Use up to 12 sources and R, L, C or D components in total.')
+    const src = rails[0]
+    if (fixed) {
+      if (rails.some((d) => !/^V[1-9]\d?$/.test(d.name) || d.b !== -1 || !(d.v > 0 && d.v <= 48)))
+        throw Error('DC rails require V1 to V99, return 0 and positive voltage up to 48 V.')
+    } else if (rails.length !== 1 || src.name !== 'V1' || src.b !== -1 || ![3.3, 5].includes(src.v))
+      throw Error('Use V1 in 0 5 or V1 in 0 3.3 for pulse mode. Use Schematic for DC rails.')
     const devices = parts.map((d, i) => {
       const pitch = d.type === 'V' ? 4 : d.type === 'C' ? 8 : 12
       const [x, y, r] = p.layout?.[d.name] ?? [
@@ -148,7 +156,7 @@ const Hardware = (() => {
           [x, y, a],
           [x + dx, y + dy, b],
         ],
-        ref: d.type === 'V' ? 'J1' : d.name,
+        ref: d.type === 'V' ? 'J' + d.name.slice(1) : d.name,
         unit: { R: 'ohm', C: 'F', L: 'H', V: 'V', D: 'A Is' }[d.type],
       }
     })
@@ -156,7 +164,7 @@ const Hardware = (() => {
       steps = 2 * (on + off) * Math.max(1, Math.ceil(400 / (on + off)))
     const net = p.net
       .split('\n')
-      .map((s, i) => (i === src.line ? 'V1 ' + nodes[src.a] + ' 0 DRIVE ' + src.v : s))
+      .map((s, i) => (!fixed && i === src.line ? 'V1 ' + nodes[src.a] + ' 0 DRIVE ' + src.v : s))
       .join('\n')
     const cfg = { ...C.presets.rc, net, duration, steps, code: 'command = t < ' + on / 1000 }
     // Backward Euler damps ringing, so solve on a step eight times finer than the display
@@ -178,28 +186,52 @@ const Hardware = (() => {
         d.type === 'D' && d.part.status !== 'select'
           ? d.part.text2
           : E.eng(d.v, d.unit).replace(' u', ' µ').replace('ohm', 'Ω')
+      const vendor = p.net.split('\n')[d.line].match(/\/\/ vendor=(\w+)$/)?.[1]
+      if (
+        d.type === 'D' &&
+        Object.hasOwn(C.vendorCards, vendor) &&
+        deckMatches(d, C.vendorCards[vendor])
+      ) {
+        d.label = vendor
+        d.part.text = vendor + ' simulation model, verify package separately'
+        d.part.issues = ['Generic THT envelope. Select and verify a physical footprint separately.']
+      }
       d.packageName = d.part.package || 'THT'
     }
     const warnings = plan.issues
       .filter((i) => i.status === 'over' || i.status === 'select')
-      .map((i) => (i.ref === 'V1' ? 'J1' : i.ref) + ': ' + i.text)
-    const deck = C.spice({ ...cfg, net: p.net }).replace(
-      /^V1 .+$/m,
-      'V1 ' + nodes[src.a] + ' 0 PULSE(0 ' + src.v + ' 0 1n 1n ' + on + 'm ' + (on + off) + 'm)'
-    )
-    const sketch = [
-      '// External buffered logic source to J1 pin 1, common ground pin 2.',
-      '// Verify interface voltage, load and protection before connecting.',
-      'constexpr int drivePin = ' + pin + ';',
-      'void setup() { pinMode(drivePin, OUTPUT); }',
-      'void loop() {',
-      '  digitalWrite(drivePin, HIGH);',
-      '  delay(' + on + ');',
-      '  digitalWrite(drivePin, LOW);',
-      '  delay(' + off + ');',
-      '}',
-      '',
-    ].join('\n')
+      .map((i) => {
+        const part = devices.find((d) => d.name === i.ref)
+        return (
+          i.ref.replace(/^V/, 'J') +
+          ': ' +
+          (part?.type === 'D' && Object.hasOwn(C.vendorCards, part.label)
+            ? 'Model only. Verify footprint and ratings.'
+            : i.text)
+        )
+      })
+    const rawDeck = C.spice({ ...cfg, net: p.net })
+    const deck = fixed
+      ? rawDeck
+      : rawDeck.replace(
+          /^V1 .+$/m,
+          'V1 ' + nodes[src.a] + ' 0 PULSE(0 ' + src.v + ' 0 1n 1n ' + on + 'm ' + (on + off) + 'm)'
+        )
+    const sketch = fixed
+      ? null
+      : [
+          '// External buffered logic source to J1 pin 1, common ground pin 2.',
+          '// Verify interface voltage, load and protection before connecting.',
+          'constexpr int drivePin = ' + pin + ';',
+          'void setup() { pinMode(drivePin, OUTPUT); }',
+          'void loop() {',
+          '  digitalWrite(drivePin, HIGH);',
+          '  delay(' + on + ');',
+          '  digitalWrite(drivePin, LOW);',
+          '  delay(' + off + ');',
+          '}',
+          '',
+        ].join('\n')
     // 0.32 mm of 35 um outer copper carries about 1.05 A for a 10 C rise (IPC-2221).
     for (const d of devices)
       if (d.type !== 'V' && d.part.stress?.peakA > 1.05)
@@ -210,14 +242,17 @@ const Hardware = (() => {
             ' A peak is above about 1.05 A for a 0.32 mm trace (IPC-2221, 10 C rise, 35 um copper).'
         )
     const routed = route(devices, p.returnLayer)
-    // J1 is a logic-level input on a 2.54 mm header. Beyond the header rating the design is
-    // not a test board for this input, so it is refused rather than warned about.
-    const drawn = devices.find((d) => d.type === 'V').part.stress?.peakA
-    if (drawn > 3)
-      routed.errors.push(
-        'J1 would carry ' + drawn + ' A peak, above the 3 A header rating. Add series resistance'
-      )
-    return { devices, rows, deck, sketch, cfg, warnings, ...routed }
+    for (const d of devices.filter((d) => d.type === 'V')) {
+      const drawn = d.part.stress?.peakA
+      if (drawn > 3)
+        routed.errors.push(
+          d.ref +
+            ' would carry ' +
+            drawn +
+            ' A peak, above the 3 A header rating. Add series resistance'
+        )
+    }
+    return { fixed, devices, rows, deck, sketch, cfg, warnings, ...routed }
   }
   function route(devices, returnLayer) {
     const errors = [],
@@ -483,14 +518,13 @@ const Hardware = (() => {
       ),
       'board-PTH.drl': drill,
       'bom.csv': bom,
-      'drive/drive.ino': sketch,
-      'pulse.cir': deck,
+      ...(sketch ? { 'drive/drive.ino': sketch, 'pulse.cir': deck } : { 'rails.cir': deck }),
       'project.json': JSON.stringify(p, null, 2),
       'README.txt':
-        'Prototype only. Verify all layers, component envelopes, polarity, power, clearances and drill fits independently. Board 50.8 x 38.1 mm, 1.6 mm substrate. All holes plated. J1 is an external buffered input, not a power supply. Diode pin 1 is the cathode, as in the KiCad standard diode, and the netlist line names the anode first. Silk marks diode cathodes only. Recheck polarity on older projects. BOM parts are generic classes with usual ratings, checked against one simulated pulse only. They are not purchasing codes.' +
+        'Prototype only. Verify all layers, component envelopes, polarity, power, clearances and drill fits independently. Board 50.8 x 38.1 mm, 1.6 mm substrate. All holes plated. In pulse mode J1 is a buffered input. In DC mode each J connector represents an external rail with common return on pin 2. Diode pin 1 is the cathode, as in the KiCad standard diode, and the netlist line names the anode first. Silk marks diode cathodes only. Recheck polarity on older projects. BOM parts are generic classes with usual ratings, checked against one simulated interval only. They are not purchasing codes.' +
         (warnings.length
           ? ' Rating warnings: ' + warnings.join(' ')
-          : ' No rating warnings for this pulse.'),
+          : ' No rating warnings for this interval.'),
     }
   }
   // ZIP STORE, UTF-8, deterministic timestamp.

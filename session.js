@@ -230,6 +230,8 @@
     persist()
     window.addEventListener('hashchange', navigate)
     BrowserDesk.boot()
+    if (location.hash === '#electrical' && new URL(location.href).searchParams.get('desk') === 'schematic')
+      $('sheetOpen').click()
     requestAnimationFrame(loop)
   }
   populate(Aero.defaults)

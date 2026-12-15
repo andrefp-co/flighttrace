@@ -40,6 +40,8 @@ Use current Chrome or Edge on Windows. FreeCAD autosaves one document locally an
 
 ## From a schematic to a board
 
+[Open Schematic](https://andrefp-co.github.io/flighttrace/?v=45&desk=schematic#electrical) and select **New board** to place parts and wire pins. The editor supports shared nets across sheets, external DC rails, three diode SPICE models and a coupled thermal estimate. Valid circuits rebuild the PCB and CAD envelope. [Walkthrough, vendor sources and limits](docs/SCHEMATIC.md).
+
 [Electrical](https://andrefp-co.github.io/flighttrace/#electrical) tracks the accessory supply and up to eight project boards. Mount a board in CAD, assign its mass and compare power demand, wiring loss and battery reserve. [Connect a subsystem](docs/HARDWARE.md#connect-a-subsystem) or [estimate wiring losses, protection trips and backup transfer](docs/HARDWARE.md#board-distribution-study).
 
 On the [DC distribution sheet](https://andrefp-co.github.io/flighttrace/?v=44#electrical), select TP1 or TP2 to plot pack or converter input voltage. Click the plot to inspect a sample. **Next flag** cycles through warning intervals. **Load analysis** integrates power using the preceding sample over each interval and exports the energy table. **Compare cable** reruns the same load history with a trial copper loop. Applying the result stores its resistance in the project. This fixed-topology accessory model does not calculate ampacity, self-heating or switching transients. **Circuit editor** opens the separate Bench netlist.

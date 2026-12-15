@@ -251,6 +251,18 @@
         : b.errors.join(' · '),
       !pass
     )
+    $('pcIno').disabled = result.fixed
+    for (const key of ['pcPin', 'pcOn', 'pcOff']) $(key).disabled = result.fixed
+    if (currentBoard().sheet && currentBoard().sheetNet !== data.net) {
+      const old = currentBoard().sheet
+      const fresh = SheetDesign.fromNet(data.net)
+      for (const d of fresh.parts) {
+        const prev = old.parts.find((q) => q.ref === d.ref)
+        if (prev) for (const k of ['page', 'turn', 'x', 'y', 'theta', 'capacity']) d[k] = prev[k]
+      }
+      currentBoard().sheet = { ...old, dc: fresh.dc, parts: fresh.parts }
+      currentBoard().sheetNet = data.net
+    }
     capture()
     describe()
     show(mode)
@@ -341,7 +353,7 @@
     $('pcText').hidden = i < 3 || i === 5
     $('pcText').textContent =
       i === 3
-        ? b.sketch
+        ? (b.sketch ?? 'DC rails use external supplies. No firmware drive.')
         : b.devices
             .map((d) =>
               [
@@ -922,7 +934,8 @@
       d = b.devices[sel]
     $('pcTime').value = 1000 * t
     $('pcReadout').textContent =
-      (1000 * row.t).toFixed(3) + ' ms  /  D' + p.pin + ' ' + (row.command ? 'HIGH' : 'LOW')
+      (1000 * row.t).toFixed(3) +
+      (b.fixed ? ' ms / DC rails' : ' ms  /  D' + p.pin + ' ' + (row.command ? 'HIGH' : 'LOW'))
     b.devices.forEach(
       (v, i) =>
         ($('pcParts').children[i].lastChild.textContent =
@@ -1173,7 +1186,8 @@
   // A board lives in the same revision as the airframe, including unreconstructed text.
   // Keep compiled results out of JSON and derive power from the solver on every restore.
   let boards = [],
-    active = 0
+    active = 0,
+    pendingSheet = null
   const fresh = (id = 1) => ({
     id,
     name: id === 1 ? 'RC pulse · example' : 'Board ' + id,
@@ -1206,7 +1220,9 @@
     return {
       active,
       serial,
-      items: boards.map(({ id, name, built, draft, policy, watts, feed }) => ({
+      ...(pendingSheet ? { pendingSheet } : {}),
+      items: boards.map(({ id, name, built, draft, policy, watts, feed, sheet }) => ({
+        ...(sheet ? { sheet } : {}),
         feed,
         id,
         name,
@@ -1228,8 +1244,10 @@
       raw.active >= raw.items.length
     )
       throw Error('Invalid project boards')
+    if (raw.pendingSheet) SheetDesign.validate(raw.pendingSheet)
     const seen = new Set()
     for (const item of raw.items) {
+      if (item.sheet) SheetDesign.validate(item.sheet)
       const { id, name, built, draft, policy, watts } = item
       if (
         !Number.isInteger(id) ||
@@ -1278,13 +1296,16 @@
   }
   function restoreBoards(raw) {
     const src = raw || { active: 0, items: [fresh()] }
+    pendingSheet = src.pendingSheet || null
     boards = src.items.map(
-      ({ id, name, built, draft, policy, watts, feed = Distribution.defaults }) => {
+      ({ id, name, built, draft, policy, watts, sheet, feed = Distribution.defaults }) => {
         const data = cleanBoard(built)
         return {
           id,
           name,
           built: data,
+          sheet,
+          sheetNet: data.net,
           draft,
           policy,
           watts,
@@ -1378,7 +1399,7 @@
       'Included in project JSON and snapshots. ' +
       (dirty
         ? 'Draft pending rebuild.'
-        : 'Last build · ' + (pulse(b) * 1000).toPrecision(4) + ' mW pulse average.')
+        : 'Last build · ' + (pulse(b) * 1000).toPrecision(4) + ' mW interval average.')
     $('boardReturn').textContent = Designer.save()?.parts.some((a) => a.boardId === item.id)
       ? 'Update in CAD'
       : 'Mount in CAD'
@@ -1397,6 +1418,11 @@
       let branch
       if (!invalid && policy !== 'off') {
         try {
+          if (
+            result.devices.filter((d) => d.type === 'V').length > 1 &&
+            item.feed.route !== 'ideal'
+          )
+            throw Error('Use ideal aggregate for multiple rails, or model each rail separately')
           if (
             policy === 'pulse' &&
             item.feed.route !== 'ideal' &&
@@ -1537,6 +1563,67 @@
     $('oldBoard').hidden = true
   }
   globalThis.ProjectBoards = {
+    sheetState() {
+      capture()
+      const item = currentBoard()
+      return {
+        id: item.id,
+        name: item.name,
+        draft: dirty,
+        net: p.net,
+        result: b,
+        pending: structuredClone(pendingSheet),
+        sheet: structuredClone(item.sheet) || SheetDesign.fromNet(p.net),
+      }
+    },
+    // Store unfinished sheets independently of the last routable board.
+    updateSheet(id, sheet, build) {
+      SheetDesign.validate(sheet)
+      if (id === null) {
+        pendingSheet = structuredClone(sheet)
+        if (boards.length >= 8)
+          throw Error('Project has eight boards. Start a separate project to add more.')
+      } else {
+        if (id !== currentBoard().id || dirty)
+          throw Error('Finish the PCB draft before editing the sheet.')
+        currentBoard().sheet = structuredClone(sheet)
+        currentBoard().sheetNet = p.net
+      }
+      if (!build) return
+      const net = SheetDesign.netlist(sheet)
+      if (id !== null && net === p.net && !b.errors.length) return { id, result: b }
+      const candidate =
+        id === null ? { ...H.initial, layout: {}, returnLayer: 'B.Cu', net } : { ...p, net }
+      const trial = H.compile(candidate)
+      if (trial.errors.length) throw Error(trial.errors.join(' · '))
+      if (id === null) {
+        capture()
+        const item = fresh(nextId())
+        item.built = candidate
+        boards.push(item)
+        pendingSheet = null
+        switchBoard(boards.length - 1)
+      } else load(candidate)
+      const item = currentBoard()
+      item.sheet = structuredClone(sheet)
+      item.sheetNet = net
+      return { id: item.id, result: b }
+    },
+    discardPending() {
+      pendingSheet = null
+    },
+    sheetMount(id) {
+      if (id !== currentBoard().id || dirty || b.errors.length) throw Error('PCB not ready')
+      const item = currentBoard()
+      const existing = Designer.save()?.parts.find((q) => q.boardId === id)
+      if (existing?.linkedPCB) return 'Board Link controls CAD'
+      Designer.mount(id, item.name, H.models(b), stamp(b), !!existing)
+      return 'CAD mounted'
+    },
+    sheetLayout() {
+      show(1)
+      $('pcOpen').click()
+    },
     review() {
       if (dirty || b.errors.length)
         throw Error('Finish the PCB build and resolve routing errors first.')

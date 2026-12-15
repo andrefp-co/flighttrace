@@ -1,0 +1,304 @@
+#sheetDesk {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  position: fixed;
+  inset: 0;
+  background: #f7f8f9;
+  color: #262b2d;
+  font:
+    12px/1.4 system-ui,
+    sans-serif;
+  color-scheme: light;
+  --rule: #c6cbce;
+  font-variant-numeric: tabular-nums;
+}
+#sheetDesk[open] {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr) 258px;
+  grid-template-rows: 44px 39px minmax(0, 1fr) auto;
+}
+#sheetDesk :is(.seheader, .seTools, .senav, .sefooter) {
+  position: static;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  overflow-x: auto;
+  white-space: nowrap;
+  height: auto;
+  min-width: 0;
+  scrollbar-width: thin;
+  background: white;
+  border-bottom: 1px solid var(--rule);
+}
+#sheetDesk :is(.seheader, .sefooter, .seTools) {
+  grid-column: 1/-1;
+}
+#sheetDesk .seheader {
+  background: #191b1c;
+  color: white;
+}
+#sheetDesk .seheader strong {
+  font: 600 14px system-ui;
+  letter-spacing: 0.02em;
+  padding-right: 10px;
+}
+#seBoard {
+  flex: 1;
+  padding-left: 12px;
+  border-left: 1px solid #666;
+}
+#sheetDesk :is(input, button, select) {
+  appearance: auto;
+  font: inherit;
+  line-height: 1.4;
+  color: inherit;
+  background: white;
+  padding: 4px 7px;
+  margin: 0;
+  border-radius: 2px;
+  border: 1px solid #bfc6c8;
+  box-shadow: none;
+  height: auto;
+  width: auto;
+  letter-spacing: 0;
+  text-transform: none;
+}
+#sheetDesk button {
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  flex: none;
+  background: none;
+}
+#sheetDesk .seheader button {
+  border-color: #494d4f;
+}
+#sheetDesk button:hover,
+#sheetDesk button[aria-pressed='true'] {
+  color: #15231e;
+  background: #e0e8e5;
+  border-color: #bbc8c3;
+}
+#sheetDesk button:disabled {
+  opacity: 0.44;
+  cursor: default;
+}
+#sheetDesk button:focus-visible {
+  outline: 2px solid #276e55;
+}
+#sheetDesk :is(#seNew, #seAddPage, #seExample, #seSpice) {
+  border-color: #969d9e;
+}
+#sheetDesk #seNew {
+  background: white;
+  color: #222;
+}
+#sheetDesk :is(#seWire, #seDelete, #seFit) {
+  border-right-color: var(--rule);
+}
+#sheetDesk aside {
+  overflow: auto;
+  scrollbar-width: thin;
+  min-height: 0;
+  background: #f7f8f9;
+  color: inherit;
+  padding: 0;
+}
+#sheetDesk h3 {
+  margin: 0;
+  background: #e6eaec;
+  border-block: 1px solid var(--rule);
+  padding: 7px 10px;
+  font: 600 12px system-ui;
+  letter-spacing: 0;
+  text-transform: none;
+}
+#sheetDesk aside button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 5px 10px;
+}
+#sheetDesk :is(#seAddPage, #seExample) {
+  width: calc(100% - 16px);
+  margin: 8px;
+}
+#sheetDesk aside label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-bottom: 1px solid #dde2e4;
+  font-size: 12px;
+  color: inherit;
+}
+#sheetDesk :is(input, select) {
+  width: 48%;
+  min-width: 0;
+  font: 12px var(--mono);
+  padding: 5px;
+}
+#sheetDesk :is(p, #seChecks) {
+  color: #4a565a;
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 9px 12px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#sheetDesk a {
+  color: #185744;
+  text-decoration: underline;
+}
+#sheetDesk #seWork {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto clamp(145px, 22vh, 260px);
+  height: auto;
+  min-width: 0;
+  max-width: none;
+  padding: 0;
+  overflow: hidden;
+  margin: 0;
+  border-inline: 1px solid var(--rule);
+  background: white;
+}
+#seCanvas {
+  overflow: auto;
+  display: grid;
+  align-items: center;
+  background: #fff;
+  min-height: 0;
+}
+#seGraphic {
+  display: block;
+  touch-action: none;
+  user-select: none;
+  font: 15px var(--mono);
+  fill: #262a2b;
+  width: 100%;
+  height: 100%;
+  min-width: 640px;
+  min-height: 380px;
+}
+#seGraphic [data-ref] {
+  cursor: grab;
+}
+#seGraphic [data-pin] {
+  cursor: crosshair;
+  stroke: #165c48;
+  stroke-width: 2;
+  fill: white;
+}
+#seGraphic [data-pin]:hover,
+#seGraphic [data-pin].start {
+  fill: #db832a;
+  r: 8;
+}
+#seGraphic text {
+  paint-order: stroke;
+  stroke: white;
+  stroke-width: 4px;
+}
+#seGraphic .device {
+  stroke: #6b3327;
+  fill: white;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+#seGraphic .wire {
+  stroke: #186548;
+  stroke-width: 1.9;
+  fill: none;
+}
+#seGraphic .active {
+  stroke: #b36413;
+  stroke-width: 3;
+}
+#seHint {
+  padding: 6px 12px;
+  background: #f4f6f6;
+  border-block: 1px solid var(--rule);
+}
+#sheetDesk #seSpice {
+  margin-left: auto;
+}
+#seResults {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#seResults table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 12px var(--mono);
+  white-space: nowrap;
+}
+#seResults :is(td, th) {
+  color: inherit;
+  text-align: right;
+  padding: 4px 10px;
+  border: 1px solid #dce0e2;
+}
+#seResults :is(td, th):first-child {
+  text-align: left;
+}
+#seResults th {
+  background: #f0f2f3;
+  position: sticky;
+  top: 0;
+}
+#seResults pre {
+  padding: 10px;
+  background: white;
+  color: inherit;
+  font: 12px var(--mono);
+}
+#sheetDesk .sefooter {
+  background: #e7ecea;
+  border-top: 1px solid var(--rule);
+  padding: 6px 12px;
+  white-space: normal;
+}
+#sheetDesk .sefooter[data-error='true'] {
+  color: #7a3413;
+  background: #fff1df;
+}
+@media (max-width: 1100px) {
+  #sheetDesk[open] {
+    grid-template-columns: 157px minmax(0, 1fr) 212px;
+  }
+}
+@media (max-width: 870px) {
+  #sheetDesk[open] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 65vh auto auto;
+    overflow: auto;
+  }
+  #sheetDesk #seWork {
+    grid-column: 1/-1;
+    grid-row: 3;
+    grid-template-rows: minmax(220px, 1fr) auto auto 132px;
+  }
+  #sheetDesk :is(.seheader, .seTools) {
+    flex-wrap: wrap;
+  }
+  #sheetDesk #seStatus {
+    position: sticky;
+    bottom: 0;
+  }
+  #sheetDesk aside label {
+    flex-wrap: wrap;
+  }
+  #sheetDesk :is(input, select) {
+    width: 100%;
+  }
+}

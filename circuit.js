@@ -422,11 +422,23 @@ const Circuit = (() => {
             : p.v,
       ].join(' ')
     )
-    // One model card per diode. Every other model parameter keeps the simulator default.
-    for (const p of diodes)
+    for (const p of diodes) {
+      const id = cfg.net.split('\n')[p.line].match(/\/\/ vendor=(\w+)$/)?.[1]
+      const card = Object.hasOwn(vendorCards, id) ? vendorCards[id] : null
+      const full = card && p.v === number(card.is) && p.n === card.n && p.rs === number(card.rs)
+      if (full) deck.push('* Diodes Incorporated ' + id + ' ' + card.url)
       deck.push(
-        '.model FT_' + p.name + ' D(IS=' + p.v + ' N=' + p.n + (p.rs ? ' RS=' + p.rs : '') + ')'
+        '.model FT_' +
+          p.name +
+          ' D(IS=' +
+          p.v +
+          ' N=' +
+          p.n +
+          (p.rs ? ' RS=' + p.rs : '') +
+          (full ? ' ' + card.extra : '') +
+          ')'
       )
+    }
     run(cfg)
     return [
       diodes.length ? 'FlightTrace transient with diodes' : 'FlightTrace linear transient',
@@ -436,6 +448,31 @@ const Circuit = (() => {
       '',
     ].join('\n')
   }
-  return { parse, run, presets, ports, number, spice }
+  // Published numerical parameters. The in-browser Shockley solver uses IS, N and RS.
+  // Additional device physics stay in the generated SPICE deck.
+  const vendorCards = {
+    '1N4148W': {
+      is: '10.4n',
+      rs: '51.5m',
+      n: 2.07,
+      extra: 'BV=75 IBV=1u CJO=2p M=0.333 TT=5.76n',
+      url: 'https://www.diodes.com/spice/download/1589/1N4148W.spice.txt',
+    },
+    '1N4007G': {
+      is: '65.4p',
+      rs: '42.2m',
+      n: 1.36,
+      extra: 'BV=1000 IBV=5u CJO=14.8p M=0.333 TT=2.88u',
+      url: 'https://www.diodes.com/spice/download/344/1N4007G.spice.txt',
+    },
+    '1N4001G': {
+      is: '65.4p',
+      rs: '42.2m',
+      n: 1.36,
+      extra: 'BV=50 IBV=5u CJO=14.8p M=0.333 TT=2.88u',
+      url: 'https://www.diodes.com/spice/download/395/1N4001G.spice.txt',
+    },
+  }
+  return { parse, run, presets, ports, number, spice, vendorCards }
 })()
 if (typeof module !== 'undefined') module.exports = Circuit
