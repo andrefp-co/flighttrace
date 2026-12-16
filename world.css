@@ -253,3 +253,196 @@
   font-size: 11px;
   color: #b2b2b2;
 }
+#missionStage {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+#missionStrip {
+  background: #14191a;
+  color: #e0e8e5;
+  border-top: 1px solid #394342;
+  padding: 7px 14px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+#missionStrip .runLine,
+#runStages {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#runPhase {
+  color: #8ce3c9;
+  min-width: 82px;
+}
+#runTime,
+#runValue {
+  font:
+    13px ui-monospace,
+    monospace;
+  min-width: 66px;
+}
+#runValue {
+  color: #ffca80;
+}
+#runCount {
+  margin-left: auto;
+  color: #a2b2ae;
+}
+#runPlot {
+  width: 100%;
+  height: clamp(64px, 10vh, 145px);
+  touch-action: none;
+  cursor: crosshair;
+  display: block;
+}
+#runCursor {
+  display: block;
+  margin: 0 10px 0 56px;
+  width: calc(100% - 66px);
+  height: 16px;
+  accent-color: #93cdb9;
+  cursor: pointer;
+}
+#runStages {
+  gap: 2px;
+  overflow: auto;
+}
+#worldLab #runStages button {
+  flex: 1;
+  padding: 6px 9px;
+  border: 0;
+  border-top: 2px solid #43514e;
+  font-size: 12px;
+  background: #202728;
+  white-space: nowrap;
+}
+#worldLab #runStages button[aria-pressed='true'] {
+  color: #97f0cf;
+  border-color: #79d7b3;
+  background: #223832;
+}
+#worldLab #runStages button:disabled {
+  color: #929e9b;
+  opacity: 0.8;
+}
+#worldLab #worldRail {
+  background: #161a1b;
+  border-left: 1px solid #383e3c;
+}
+#worldLab #trainerInfo {
+  color: #bdc9c5;
+  font-size: 12px;
+  line-height: 1.45;
+}
+#worldLab #worldRead {
+  border-radius: 2px;
+  background: #0d1113ce;
+  border-left: 2px solid #86d9be;
+  font-variant-numeric: tabular-nums;
+}
+#worldLab #worldPause {
+  background: #abe7d2;
+  color: #102920;
+  border: 0;
+  min-width: 68px;
+}
+#worldLab .worldTop {
+  background: #101414;
+}
+#worldLab.scripted #worldTouches,
+#worldLab.cinema #missionStrip,
+#worldLab.scripted #worldRail label:has(:is(#wBank, #wSpeed, #wPath, #wAlt)) {
+  display: none;
+}
+#worldLab :is(button, select, input) {
+  border-radius: 3px;
+}
+#fleetOptions {
+  overflow: auto;
+  max-height: 61vh;
+}
+@media (max-width: 1000px) {
+  #runCount {
+    display: none;
+  }
+  #missionStrip .runLine {
+    gap: 6px;
+  }
+  #missionStrip select {
+    min-width: 0;
+    flex: 1;
+  }
+}
+@media (max-width: 780px) {
+  #worldLab #worldRail {
+    height: 27%;
+    box-sizing: border-box;
+    border: 0;
+    border-top: 1px solid #444;
+  }
+  #worldLab #vehicle {
+    font-size: 16px;
+    min-height: 40px;
+  }
+  #missionStrip {
+    padding: 5px 6px;
+  }
+  #runPhase,
+  #runTime,
+  #runValue {
+    font-size: 11px;
+    min-width: 0;
+  }
+  #runPlot {
+    height: 65px;
+  }
+  #worldLab #runStages button {
+    font-size: 11px;
+    padding: 7px;
+  }
+  #worldLab #worldRead {
+    max-width: 90%;
+    font-size: 10px;
+    line-height: 1.35;
+  }
+  #worldLab #worldNotice {
+    bottom: 8px;
+  }
+  #worldLab:not(.scripted) #worldNotice {
+    bottom: 54px;
+  }
+  #worldLab .worldTop strong {
+    display: none;
+  }
+  #fleetOptions {
+    min-height: 48px;
+    flex-shrink: 0;
+  }
+  #worldLab #runLive {
+    padding: 7px;
+  }
+}
+@media (max-height: 540px) {
+  #runPlot {
+    height: 48px;
+  }
+  #worldLab .worldSplit {
+    flex-direction: row;
+  }
+  #worldLab #worldRail {
+    width: 28%;
+    height: auto;
+  }
+  #worldLab #runCount {
+    display: none;
+  }
+  #worldLab #worldRead {
+    font-size: 10px;
+    line-height: 1.25;
+    padding: 5px;
+  }
+}

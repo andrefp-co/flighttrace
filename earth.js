@@ -4,7 +4,7 @@ const Earth = (() => {
   function loadCoast() {
     return new Promise((resolve) => {
       const script = document.createElement('script')
-      script.src = 'data/coast.js?v=52'
+      script.src = 'data/coast.js?v=53'
       script.onerror = () => resolve()
       script.onload = async () => {
         try {
@@ -72,7 +72,7 @@ const Earth = (() => {
     const coast = loadCoast()
     pending = new Promise((ok, fail) => {
       const script = document.createElement('script')
-      script.src = 'data/relief.js?v=52'
+      script.src = 'data/relief.js?v=53'
       script.onerror = () => fail(Error('Elevation download failed. Retry when online.'))
       script.onload = async () => {
         try {
@@ -200,13 +200,25 @@ const Earth = (() => {
           : 'Imagery unavailable · offline relief'
       )
   }
-  function render(ctx, w, h, state, yaw, dip, light, high = false, cloud = 0, ultra = false) {
+  function render(
+    ctx,
+    w,
+    h,
+    state,
+    yaw,
+    dip,
+    light,
+    high = false,
+    cloud = 0,
+    ultra = false,
+    quality = 1
+  ) {
     if (!grid) return
     const W = high
         ? w
         : ultra
           ? Math.min(3840, Math.round(w * Math.min(2, devicePixelRatio || 1)))
-          : Math.min(1920, w),
+          : Math.min(1920, Math.round(w * quality)),
       H = Math.round((h * W) / w),
       f = 0.84 * W
     if (!buf || buf.width !== W || buf.height !== H) {
@@ -224,6 +236,7 @@ const Earth = (() => {
       cos = Math.cos(yaw),
       k = 6 / 111195,
       lonScale = k / Math.max(0.08, Math.cos(state.lat * rad))
+    const agl = alt - ground(state.lat, state.lon)
     const depth = Math.min(1100000, Math.sqrt(2 * 6371000 * alt) + 215000),
       dark = Math.exp(-alt / 17000)
     const dawn = light === 'Dusk',
@@ -252,9 +265,12 @@ const Earth = (() => {
         dy = (cos - ratio * sin) * k
       let top = H
       for (
-        let d = 10;
+        let d = Math.min(10, Math.max(0.15, agl * 0.28));
         d < depth && top > 0;
-        d += Math.max(high ? 12 : 29, Math.min(2400, d * (high || ultra ? 0.002 : 0.008)))
+        d +=
+          d < 120 && agl < 120
+            ? Math.max(0.4, d * 0.11)
+            : Math.max(high ? 12 : 42, Math.min(2400, d * (high || ultra ? 0.002 : 0.012)))
       ) {
         const x = ox + d * dx,
           y = oy + d * dy,
@@ -321,7 +337,27 @@ const Earth = (() => {
         g = Math.min(255, g * a * haze + horizonG * (1 - haze))
         b = Math.min(255, b * a * haze + horizonB * (1 - haze))
         const color = 0xff000000 | (b << 16) | (g << 8) | r
-        for (let t = j; t < top; t++) out[t * W + i] = color
+        if (!water && d < 1200 && agl < 320 && !imagery.size) {
+          // Procedural ground texture projected onto the local relief surface.
+          for (let row = j; row < top; row++) {
+            const depth = Math.min(1400, (Math.max(0.1, alt - z) * f) / Math.max(0.01, row - base))
+            const east = (ox + depth * dx) * 18532,
+              north = (oy + depth * dy) * 18532
+            const u = east / 53,
+              v = north / 76
+            const field = Math.sin(Math.floor(u) * 43 + Math.floor(v) * 77)
+            const road = Math.abs(u - Math.round(u)) < 0.018 || Math.abs(v - Math.round(v)) < 0.012
+            const lightness =
+              (0.21 * field + 0.13 * (noise(east * 0.24, north * 0.24) - 0.5)) * (1 - depth / 1400)
+            const fade = road ? 0.31 * (1 - depth / 1400) : 0
+            const tint = 1 + lightness - fade
+            out[row * W + i] =
+              0xff000000 |
+              (Math.min(255, b * tint + fade * 147 * sun) << 16) |
+              (Math.min(255, g * tint + fade * 155 * sun) << 8) |
+              Math.min(255, r * tint + fade * 160 * sun)
+          }
+        } else for (let t = j; t < top; t++) out[t * W + i] = color
         top = j
       }
     }

@@ -26,6 +26,12 @@ vec3 rotate(vec3 v){
 void main(){
  local=p;mat=material;
  vec3 norm=n;
+ if(jet.w<0.&&material.y==47.){
+   vec2 pivot=sign(p.xy)*vec2(.174,.17);
+   mat2 rotor=spin(sign(pivot.x*pivot.y)*time*14.);
+   local.xy=pivot+rotor*(p.xy-pivot);
+   norm.xy=rotor*n.xy;
+ }
  if(jet.w>0.&&material.x==jet.w){
    mat2 rot=spin(time*30.);
    local.xz=rot*(local.xz-vec2(0.,1.12946))+vec2(0.,1.12946);
@@ -56,6 +62,11 @@ void main(){
  float x=abs(local.x),y=jet.x*.5-local.y,z=local.z;
  vec3 paint=vec3(max(tone,0.)/255.);
  float gloss=.32,shine=0.,ao=1.;
+ if(jet.w<0.){
+   if(tone==47.&&length(abs(local.xy)-vec2(.174,.17))>.116)paint=vec3(.98,.67,.18);
+   if(tone==115.&&z>.083&&z<.092){paint=local.y>0.?vec3(.21,.92,.7):vec3(.96,.38,.16);shine=.18;}
+   if(id==0.&&abs(local.x)<.025&&local.z>.10)paint=vec3(.07,.09,.10);
+ }
  if(jet.w>0.&&id==0.){
  float d=abs(z-1.16+.065*local.y);
  paint=mix(vec3(.024,.094,.19),vec3(.93,.945,.96),smoothstep(.082,.09,d));
@@ -259,13 +270,13 @@ void main(){
       last = g
       count = data.length / 8
     }
-    return function (ctx, w, h, g, s, az, el, lighting, cover, zoom, full, ultra) {
+    return function (ctx, w, h, g, s, az, el, lighting, cover, zoom, full, ultra, quality = 1) {
       if (gl.isContextLost()) throw Error('Graphics context lost')
       const ratio = full
         ? 1
         : ultra
           ? Math.min(2, 3840 / w)
-          : Math.min(2, window.devicePixelRatio || 1, 1920 / w)
+          : quality * Math.min(2, window.devicePixelRatio || 1, 1920 / w)
       const W = Math.round(w * ratio),
         H = Math.round(h * ratio)
       pixels = W + ' × ' + H
@@ -296,7 +307,7 @@ void main(){
           gl.getUniformLocation(deck, 'sky'),
           +dusk,
           +night,
-          full ? 48 : ultra ? 32 : 16,
+          full ? 48 : ultra ? 32 : quality < 0.85 ? 9 : 16,
           0
         )
         gl.drawArrays(gl.TRIANGLES, 0, 3)
@@ -311,7 +322,7 @@ void main(){
         az,
         el,
         (s.bank * Math.PI) / 180,
-        ((s.path + (s.alpha || 0)) * Math.PI) / 180
+        ((s.pitch ?? s.path + (s.alpha || 0)) * Math.PI) / 180
       )
       gl.uniform4f(u('light'), Math.sin(a), dusk ? 0.29 : 0.87, Math.cos(a), night ? 2 : +dusk)
       gl.uniform3fv(u('center'), g.center)
@@ -323,7 +334,7 @@ void main(){
         m?.kind === 'transport' ? m.length : 0,
         m?.intake || 0,
         m?.engineOffset || 0,
-        g.propId || 0
+        m?.profile === 'drone' ? -1 : g.propId || 0
       )
       gl.uniform1f(u('time'), s.time)
       gl.drawArrays(gl.TRIANGLES, 0, count)

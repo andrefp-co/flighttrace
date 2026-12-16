@@ -387,6 +387,14 @@ globalThis.LayoutDesk = (() => {
             ((board.catalog !== false && L.model(part)?.z) || L.library(board, part).z),
           (d, v) => (d.parts[i][field] = v)
         )
+      if (!part.model3d)
+        el(
+          box,
+          'p',
+          part.height == null && board.catalog !== false && L.model(part)
+            ? 'KiCad reference · verify fit'
+            : 'Package envelope · verify fit'
+        )
       const file = el(box, 'input')
       file.type = 'file'
       file.accept = '.stp,.step'
@@ -398,9 +406,13 @@ globalThis.LayoutDesk = (() => {
         attach.disabled = true
         const info = el(box, 'p', 'Loading local STEP model…')
         try {
+          const sha = Array.from(
+            new Uint8Array(await crypto.subtle.digest('SHA-256', await f.arrayBuffer())),
+            (x) => x.toString(16).padStart(2, '0')
+          ).join('')
           const meshes = await Designer.readPackage(f)
           if (board !== saved || !box.isConnected) throw Error('Selection changed. Retry.')
-          const model3d = BoardData.packageMesh(meshes, f.name)
+          const model3d = { ...BoardData.packageMesh(meshes, f.name), sha256: sha }
           edit((next) => (next.parts[i].model3d = model3d))
           if (saved === board) info.textContent = $('Message').textContent
         } catch (e) {
@@ -410,7 +422,18 @@ globalThis.LayoutDesk = (() => {
         }
       }
       if (part.model3d) {
-        el(box, 'p', part.model3d.name + ' · centered XY, seated at Z=0')
+        el(box, 'p', 'Local STEP · ' + part.model3d.name + ' · centered XY, seated at Z=0')
+        if (part.model3d.sha256) {
+          const hash = el(box, 'p', 'Source SHA-256 ' + part.model3d.sha256)
+          hash.style.cssText = 'grid-column:1/-1;overflow-wrap:anywhere'
+          btn(box, 'Compare hash', () => {
+            const given = prompt('Paste the SHA-256 supplied by the manufacturer')
+            if (given)
+              hash.textContent =
+                (given.trim().toLowerCase() === part.model3d.sha256 ? 'Match · ' : 'Mismatch · ') +
+                part.model3d.sha256
+          })
+        }
         btn(box, 'Remove STEP', () => edit((next) => delete next.parts[i].model3d))
       }
       btn(box, 'Rotate 90°', () => edit((d) => (d.parts[i].r = (d.parts[i].r + 1) % 4)))
@@ -748,10 +771,95 @@ globalThis.LayoutDesk = (() => {
     t: $('Copper').valueAsNumber / 1000,
     er: $('Er').valueAsNumber,
   })
+  let worker
+  function stopField() {
+    worker?.terminate()
+    worker = null
+    $('Field').hidden = true
+    $('FieldStatus').textContent = ''
+    $('FieldRun').disabled = false
+    $('FieldFit').disabled = false
+  }
+  const buried = () => $('RouteLayer').value.startsWith('In')
+  $('FieldRun').onclick = () => runField(false)
+  $('FieldFit').onclick = () => runField(true)
+  function runField(fit) {
+    stopField()
+    if (!estimate()) return
+    const pair = !!$('Negative').value
+    const options = { ...setting(), pair, inner: buried(), fit, target: $('TargetZ').valueAsNumber }
+    const job = (worker = new Worker('field.js?v=53'))
+    job.postMessage(options)
+    $('FieldRun').disabled = true
+    $('FieldFit').disabled = true
+    $('FieldStatus').textContent = 'Solving two meshes…'
+    job.onerror = () => {
+      stopField()
+      $('FieldStatus').textContent = 'Field worker unavailable'
+    }
+    job.onmessage = ({ data: m }) => {
+      if (worker !== job) return
+      stopField()
+      if (m.error) {
+        $('FieldStatus').textContent = m.error
+        return
+      }
+      if (m.width) {
+        discard()
+        options.width = m.width
+        $('TraceW').value = m.width
+        estimate()
+        draw()
+      }
+      $('FieldStatus').textContent =
+        m.ohms.toFixed(2) +
+        ' Ω ' +
+        (pair ? 'differential' : 'single') +
+        ' · εeff ' +
+        m.effective.toFixed(3) +
+        ' · mesh change ' +
+        m.change.toFixed(2) +
+        '%' +
+        (m.change > 2 ? ' · check convergence' : '')
+      const c = $('Field'),
+        ctx = c.getContext('2d')
+      c.hidden = false
+      const scale = Math.min(
+        c.width / 2 / ((pair ? options.gap / 2 : 0) + options.width + 2 * options.h),
+        c.height / (options.h * (options.inner ? 2 : 3) + options.t)
+      )
+      ctx.fillStyle = '#151918'
+      ctx.fillRect(0, 0, c.width, c.height)
+      for (const sign of [-1, 1])
+        for (let j = 0; j < m.ny - 1; j++)
+          for (let i = 0; i < m.nx - 1; i++) {
+            const voltage = m.v[j * m.nx + i]
+            ctx.fillStyle =
+              'hsl(' + (pair && sign < 0 ? 34 : 160) + ' 48% ' + (9 + voltage * 66) + '%)'
+            ctx.fillRect(
+              c.width / 2 + sign * m.xs[i] * scale,
+              c.height - m.ys[j] * scale,
+              sign * ((m.xs[i + 1] - m.xs[i]) * scale + 1),
+              -(m.ys[j + 1] - m.ys[j]) * scale - 1
+            )
+          }
+    }
+  }
+
   function estimate() {
+    $('Solve').disabled = buried()
+    $('PlaneNote').textContent = buried()
+      ? 'Symmetric stripline. Enter equal plane depths above and below.'
+      : 'Microstrip. Enter actual distance to the continuous reference plane.'
+
     try {
       const options = setting()
       if (options.h >= b.thickness) throw Error('Plane depth must be less than board thickness.')
+      if (buried()) {
+        if (2 * options.h + options.t >= b.thickness) throw Error('Planes exceed board thickness.')
+        $('Ohms').textContent = 'Inner layer · use field solver'
+        return true
+      }
       const z = TraceRouter.impedance(options)
       $('Ohms').textContent =
         z.single.toFixed(1) + ' Ω single · ' + z.pair.toFixed(1) + ' Ω differential'
@@ -767,6 +875,10 @@ globalThis.LayoutDesk = (() => {
   }
   function signals() {
     discard()
+    stopField()
+    const chosen = $('RouteLayer').value || b.traceStudy?.layer
+    $('RouteLayer').replaceChildren(...L.layers(b).map((k) => new Option(k, k)))
+    if (L.layers(b).includes(chosen)) $('RouteLayer').value = chosen
     $('Catalog').checked = b.catalog !== false
     const counts = new Map()
     for (const p of pp) if (p.net) counts.set(p.net, (counts.get(p.net) || 0) + 1)
@@ -799,6 +911,7 @@ globalThis.LayoutDesk = (() => {
     $('Plan').scrollIntoView({ block: 'nearest' })
   }
   $('Solve').onclick = () => {
+    stopField()
     discard()
     try {
       const value = TraceRouter.solve(setting(), $('TargetZ').valueAsNumber, !!$('Negative').value)
@@ -811,6 +924,7 @@ globalThis.LayoutDesk = (() => {
     draw()
   }
   $('Plan').oninput = () => {
+    stopField()
     discard()
     estimate()
     draw()
@@ -845,18 +959,20 @@ globalThis.LayoutDesk = (() => {
       const result = TraceRouter.plan(b, {
         ...setting(),
         nets: names,
+        layer: $('RouteLayer').value,
         replace: $('Replace').checked,
         step: +$('Pitch').value,
       })
-      result.board.traceStudy = { ...setting(), nets: names }
+      result.board.traceStudy = { ...setting(), nets: names, layer: $('RouteLayer').value }
       tool('select', false)
-      layer = 'F.Cu'
+      layer = $('RouteLayer').value
       stack()
       plan = { ...result, source: b }
       const [p, q] = result.lengths
       $('Lengths').textContent =
         names.map((n, i) => n + ' ' + result.lengths[i].toFixed(3) + ' mm').join(' · ') +
         (q ? ' · Δ ' + Math.abs(p - q).toFixed(3) + ' mm' : '') +
+        (result.vias.length ? ' · ' + result.vias.length + ' vias · planar only' : '') +
         (result.removed ? ' · replaces ' + result.removed + ' items' : '')
       $('Candidate').hidden = false
       $('Reason').textContent =
@@ -1422,6 +1538,8 @@ globalThis.LayoutDesk = (() => {
       edge.forEach(([x, y], i) => dot(x, y, 5 * px, sel?.i === i ? '#ef8851' : 'white'))
     if (plan) {
       g.setLineDash([7 * px, 3 * px])
+      for (const t of plan.escapes) line(t.path, '#ffffff', Math.max(2 * px, t.width))
+      for (const v of plan.vias) dot(v.x, v.y, 0.3, '#ffcc70')
       plan.routes.forEach((r, i) =>
         line(r.path, i ? '#fff28c' : '#64ffe0', Math.max(2 * px, r.width))
       )
@@ -1790,7 +1908,7 @@ globalThis.LayoutDesk = (() => {
     if (e.key === 'v' && path.length) finish(cursor, true)
   }
   async function data(name) {
-    const a = await (await fetch('data/' + name + '.gz?v=52')).arrayBuffer()
+    const a = await (await fetch('data/' + name + '.gz?v=53')).arrayBuffer()
     return new Response(
       new Uint8Array(a)[0] === 31
         ? new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))
@@ -2098,6 +2216,8 @@ globalThis.LayoutDesk = (() => {
       b = null
       lastSize = null
       saved = raw ? copy(raw) : null
+      stopField()
+      $('RouteLayer').replaceChildren()
       const study = saved?.traceStudy
       $('TraceW').value = study?.width ?? 0.15
       $('TraceS').value = study?.gap ?? 0.2

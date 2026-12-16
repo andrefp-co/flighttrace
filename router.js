@@ -172,7 +172,7 @@ const TraceRouter = (() => {
       return plus(p, normal(plus(a, v)), k / (1 + dot(a, v)))
     })
   }
-  function plan(board, { nets, width, gap, step = 0.2, replace = false }) {
+  function plan(board, { nets, width, gap, step = 0.2, replace = false, layer = 'F.Cu' }) {
     if (
       ![0.1, 0.2, 0.25, 0.5].includes(step) ||
       !Number.isFinite(width) ||
@@ -200,7 +200,55 @@ const TraceRouter = (() => {
       throw Error('Existing copper. Enable replacement to preview a reroute.')
     const pair = nets.length === 2,
       r = pair ? (gap + width) / 2 : 0
-    const clear = obstacles(b, nets, width + 2 * r)
+    if (!L.layers(b).includes(layer)) throw Error('Select a signal layer in this stack.')
+    if (b.zones.some((z) => z.layer === layer))
+      throw Error('Choose a layer without a pour to preserve the plane.')
+    const vias = [],
+      escapes = []
+    if (layer !== 'F.Cu') {
+      const delta = pair
+        ? unit(plus(endpoints[0][0], endpoints[1][0]), plus(endpoints[0][1], endpoints[1][1]))
+        : unit(...endpoints[0])
+      if (
+        pair &&
+        L.dist(endpoints[0][0], endpoints[1][0]) > L.dist(endpoints[0][0], endpoints[1][1])
+      ) {
+        endpoints[1].reverse()
+        delta.splice(
+          0,
+          2,
+          ...unit(plus(endpoints[0][0], endpoints[1][0]), plus(endpoints[0][1], endpoints[1][1]))
+        )
+      }
+      if (!delta.every(Number.isFinite)) throw Error('Check pad rows.')
+      for (const [i, pads] of endpoints.entries()) {
+        const net = nets[i]
+        for (const j of [0, 1]) {
+          const pad = pads[j],
+            via = plus(pad, delta, j ? -1.6 : 1.6).map(L.round)
+          if (!obstacles(b, [net], width)(pad, via)) throw Error('Blocked via escape on ' + net)
+          if (
+            L.pads(b).some(
+              (p) =>
+                Math.hypot(
+                  Math.max(0, Math.abs(via[0] - p.x) - p.w / 2),
+                  Math.max(0, Math.abs(via[1] - p.y) - p.h / 2)
+                ) <
+                0.3 + b.clearance - 1e-7
+            )
+          )
+            throw Error('No room for a through via near ' + net)
+          const v = { net, x: via[0], y: via[1] },
+            t = { net, width, layer: 'F.Cu', path: [pad, via] }
+          vias.push(v)
+          escapes.push(t)
+          b.vias.push(v)
+          b.routes.push(t)
+          pads[j] = via
+        }
+      }
+    }
+    const clear = obstacles(b, nets, width + 2 * r, layer)
     let [a, z] = endpoints[0],
       axis,
       sign
@@ -240,10 +288,10 @@ const TraceRouter = (() => {
     const routes = nets.map((net, i) => {
       const [p, q] = endpoints[i]
       const pts = pair ? clean([p, ...offset(path, (i ? -1 : 1) * sign * r), q]) : path
-      const valid = obstacles(b, [net], width)
+      const valid = obstacles(b, [net], width, layer)
       if (pts.length < 2 || pts.some((x, j) => j && !valid(pts[j - 1], x)))
         throw Error(net + ' has insufficient clearance near a pad or bend.')
-      const t = { net, width, layer: 'F.Cu', path: pts }
+      const t = { net, width, layer, path: pts }
       b.routes.push(t)
       return t
     })
@@ -256,7 +304,18 @@ const TraceRouter = (() => {
       after.errors.some((e) => !before.errors.includes(e))
     )
       throw Error('Candidate failed board checks. Existing copper retained.')
-    return { board: b, routes, removed, lengths: routes.map((t) => length(t.path)) }
+    return {
+      board: b,
+      routes,
+      escapes,
+      vias,
+      removed,
+      lengths: routes.map(
+        (t) =>
+          length(t.path) +
+          escapes.filter((a) => a.net === t.net).reduce((s, a) => s + length(a.path), 0)
+      ),
+    }
   }
   return { solve, search, coupon, plan, impedance, obstacles }
 })()

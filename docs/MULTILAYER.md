@@ -1,6 +1,6 @@
 # Multilayer PCB
 
-[Open in FlightTrace](https://andrefp-co.github.io/flighttrace/?v=52#layout) · [Download the editable KiCad example](controller-layout.zip)
+[Open in FlightTrace](https://andrefp-co.github.io/flighttrace/?v=53#layout) · [Download the editable KiCad example](controller-layout.zip)
 
 ![Multilayer editor showing the routed example, component list and layer stack](images/multilayer.png)
 
@@ -18,19 +18,25 @@ On a phone, switch between Board, Parts, Inspector and File. Pinch the PCB to zo
 
 ## Plan traces
 
-Open **Plan traces** in the PCB toolbar. The front-layer planner lists nets with exactly two pads and no plane assignment. Select one signal or a pair with parallel pad rows and matching polarity. Existing tracks and vias on those nets stay untouched unless you enable replacement and apply the preview. Replacement removes all previous copper tracks and vias for those nets on every layer. Use Undo to revert. A failed search leaves the board unchanged.
+Open **Plan traces** in the PCB toolbar. The planner lists nets with exactly two pads and no plane assignment. Select one signal or a pair with parallel pad rows and matching polarity. Existing tracks and vias on those nets stay untouched unless you enable replacement and apply the preview. Replacement removes all previous copper tracks and vias for those nets on every layer. Use Undo to revert. A failed search leaves the board unchanged.
 
 ![Two matched traces bypassing a circular cutout](images/trace-planner.png)
 
-On a spare project choose **Load pair example**. This changes the board. Set the target to 90 Ω and choose **Solve width**. At 0.120 mm plane depth, 35 µm copper, 0.20 mm edge gap and relative permittivity 4.2 the estimated width is 0.1873 mm. **Preview route** shows both lengths and the absolute difference. At a 0.2 mm grid the example produces two 26.440 mm traces. The circular cutout has a 0.5 mm edge clearance rule. The example demonstrates geometric routing only. It has no continuous reference plane, so it cannot establish a physical impedance.
+On a spare project choose **Load pair example**. This changes the board. Set the target to 90 Ω and choose **Quick width**. At 0.120 mm plane depth, 35 µm copper, 0.20 mm edge gap and relative permittivity 4.2 the estimated width is 0.1873 mm. **Preview route** shows both lengths and the absolute difference. At a 0.2 mm grid the example produces two 26.440 mm traces. The circular cutout has a 0.5 mm edge clearance rule. The example demonstrates geometric routing only. It has no continuous reference plane, so it cannot establish a physical impedance.
 
-The estimate uses the [TI DP83848Q microstrip equations](https://e2e.ti.com/cfs-file/__key/communityserver-discussions-components-files/791/dp83848q_2D00_q1.pdf#page=67). Use matching length units. For width W, copper thickness T, trace edge separation S and distance to the reference plane H, Z0 = 87 ln(5.98H / (0.8W + T)) / √(εr + 1.41) and Zdiff = 2 Z0 (1 − 0.48 exp(−0.96S/H)). The estimate assumes uniform cross section and continuous reference copper. It ignores mask, bends, surface roughness, frequency dependence and manufacturing tolerances. The width solver inverts the same approximation. Confirm with a fabricator and physical test coupon.
+Choose one unpoured **Signal layer**. For back or inner routing the planner tries short front escapes and plated through vias at the endpoints. Preview identifies the vias and reports planar lengths excluding barrels. The search can refuse a blocked escape. Check the actual return path, via stubs and reference continuity separately.
+
+**Solve 2D field** runs a finite-volume electrostatic calculation in a worker. The outer-layer model has air above the dielectric. Inner layers use homogeneous symmetric stripline with equal clearances above and below the copper. Enter the fabricator's geometry manually. The solver cannot infer reference continuity from layer names. It computes capacitance with dielectric and in vacuum, then estimates quasi-static impedance. A pair uses odd symmetry. The truncated domain and two meshes introduce numerical uncertainty. Mesh change measures sensitivity to discretization, not absolute error.
+
+For the outer-layer example above, the field calculation at 0.1873 mm gives 94.47 Ω differential. **Fit target Ω** finds about 0.2065 mm for 90 Ω in that model. Both are illustrative uniform cross sections. Neither includes via discontinuities, losses, mask or etched sidewalls. Obtain final dimensions from your board house and check measured impedance on an appropriate coupon.
+
+The quick estimate uses the [TI DP83848Q microstrip equations](https://e2e.ti.com/cfs-file/__key/communityserver-discussions-components-files/791/dp83848q_2D00_q1.pdf#page=67). Use matching length units. For width W, copper thickness T, trace edge separation S and distance to the reference plane H, Z0 = 87 ln(5.98H / (0.8W + T)) / √(εr + 1.41) and Zdiff = 2 Z0 (1 − 0.48 exp(−0.96S/H)). The estimate assumes uniform cross section and continuous reference copper. It ignores mask, bends, surface roughness, frequency dependence and manufacturing tolerances. The width solver inverts the same approximation. Confirm with a fabricator and physical test coupon.
 
 For interactive routing, enable **Walk around obstacles in Route**. The editor searches at each bend or endpoint click if the direct path is blocked. It checks foreign pads, tracks, vias, holes and edges. The bounded A* search can fail even when another path exists. It does not shove copper or insert automatic layer changes. Inspect vias separately, refill pours and run KiCad DRC. The paired planner offsets a shared centerline and reports skew. It does not tune lengths or guarantee coupling in the fanout.
 
 ## Follow a signal
 
-[Open Schematic](https://andrefp-co.github.io/flighttrace/?v=52#circuit) and click U2 pin 5. **Cross-probe** lists both ends of `IMU_CS`. Select U1 pin 20 to jump to its symbol. Switch to **PCB** or **CAD** to see the same selection. In CAD, click a package or choose its reference in Board coordinates. Edit X, Y, height or rotation there and return to PCB to verify placement. Moving a schematic title only rearranges the drawing.
+[Open Schematic](https://andrefp-co.github.io/flighttrace/?v=53#circuit) and click U2 pin 5. **Cross-probe** lists both ends of `IMU_CS`. Select U1 pin 20 to jump to its symbol. Switch to **PCB** or **CAD** to see the same selection. In CAD, click a package or choose its reference in Board coordinates. Edit X, Y, height or rotation there and return to PCB to verify placement. Moving a schematic title only rearranges the drawing.
 
 ![Selected U2 and connected U1 in the CAD assembly](images/board-probe.png)
 
@@ -42,7 +48,7 @@ Choose **Changes** and **Set baseline** before editing. One named snapshot trave
 
 ## Link an analog study
 
-Saved single-board projects with a complete, valid analog sheet and no existing multilayer design link on restore. For ambiguous projects, open [Analog sheet](https://andrefp-co.github.io/flighttrace/?v=52#wiring) and choose **Link to PCB** once. Check the destination before accepting. Valid edits to supported two-terminal components propagate between the linked sheet and board. Voltage sources map to two-pin connectors. Edit linked references and remove linked parts on the analog side. ICs on the same board are outside the analog simulation. The Prototype view retains the older two-terminal board.
+Saved single-board projects with a complete, valid analog sheet and no existing multilayer design link on restore. For ambiguous projects, open [Analog sheet](https://andrefp-co.github.io/flighttrace/?v=53#wiring) and choose **Link to PCB** once. Check the destination before accepting. Valid edits to supported two-terminal components propagate between the linked sheet and board. Voltage sources map to two-pin connectors. Edit linked references and remove linked parts on the analog side. ICs on the same board are outside the analog simulation. The Prototype view retains the older two-terminal board.
 
 ## Follow a KiCad file
 

@@ -98,6 +98,9 @@
         : i === 3
           ? 'Textron Aviation · Skyhawk exterior dimensions only. The trainer shape is illustrative.'
           : 'Original concept · dimensions are design choices.'
+    if (m.profile)
+      $('fleetInfo').textContent =
+        'Concept model · opens in CAD or as a synthetic telemetry replay in World.'
     $('fleetRef').hidden = i > 3
     $('fleetRef').href = i < 3 ? links[0] + '#page=' + (20 + i) : links[1]
     ;[...$('fleetOptions').children].forEach((b, j) => b.setAttribute('aria-pressed', i === j))
@@ -148,13 +151,157 @@
       'Optional surface observation via api.weather.gov. Only the station ID is sent. Manual inputs remain until updated.'
   }
   let reserve = 0
+  let reading = -1,
+    lastChart = -1,
+    sequenceKey = '',
+    lastCursor = -1
+  const profile = () => Fleet.models[geometry?.vehicle]?.profile
+  function timeline(force = false) {
+    if (!frames.length || !dialog.open || dialog.classList.contains('cinema')) return
+    const index = reading < 0 ? frames.length - 1 : Math.min(reading, frames.length - 1),
+      row = frames[index]
+    if (!force && lastChart === frames.at(-1)[0] && lastCursor === index) return
+    lastChart = frames.at(-1)[0]
+    lastCursor = index
+    const k = +$('runChannel').value,
+      seq = MissionReplay.profiles[profile()]
+    const phase = row[23] || 'Manual'
+    $('runPhase').textContent = phase
+    $('runTime').textContent = row[0].toFixed(1) + ' s'
+    $('runValue').textContent = Number.isFinite(row[k])
+      ? row[k].toFixed(k === 10 ? 3 : 2)
+      : 'No sample'
+    $('runCount').textContent = frames.length + ' samples'
+    $('runCursor').max = frames.length - 1
+    $('runCursor').value = index
+    $('runLive').disabled = reading < 0
+    const key = profile() || 'manual'
+    if (sequenceKey !== key) {
+      sequenceKey = key
+      $('runStages').replaceChildren()
+      if (seq)
+        for (const [start, label] of seq) {
+          const button = add($('runStages'), 'button', label)
+          button.title = start + ' s'
+          button.onclick = () => inspect(frames.findIndex((r) => r[0] >= start - 0.000001))
+        }
+    }
+    Array.from($('runStages').children).forEach((a, i) => {
+      a.disabled = seq[i][0] > lastChart + 0.000001
+      a.setAttribute('aria-pressed', seq[i][1] === phase)
+    })
+    const [g, w, h] = canvas('runPlot')
+    if (w < 100 || h < 30) return
+    const start = frames[0][0],
+      span = Math.max(0.2, lastChart - start),
+      x = (t) => 57 + ((t - start) / span) * (w - 68)
+    let min = Infinity,
+      max = -Infinity
+    for (const r of frames)
+      if (Number.isFinite(r[k])) {
+        min = Math.min(min, r[k])
+        max = Math.max(max, r[k])
+      }
+    if (!Number.isFinite(min)) return
+    const scale = Math.max(max - min, 0.000001),
+      y = (v) => (max === min ? h / 2 : 9 + ((max - v) / scale) * (h - 20))
+    g.font = '11px monospace'
+    g.fillStyle = '#b9c5c4'
+    g.textAlign = 'right'
+    g.strokeStyle = '#394343'
+    for (const v of max === min ? [min] : [min, max, (max + min) / 2]) {
+      g.fillText(v.toFixed(Math.abs(v) >= 1000 ? 0 : k === 10 ? 3 : 1), 51, y(v) + 4)
+      g.beginPath()
+      g.moveTo(57, y(v))
+      g.lineTo(w - 8, y(v))
+      g.stroke()
+    }
+    if (seq)
+      for (const [t] of seq)
+        if (t >= start && t <= lastChart) {
+          g.beginPath()
+          g.moveTo(x(t), 0)
+          g.lineTo(x(t), h)
+          g.stroke()
+        }
+    g.beginPath()
+    g.strokeStyle = '#74dfc0'
+    g.lineWidth = 1.6
+    let pen = false
+    for (const r of frames) {
+      if (!Number.isFinite(r[k])) {
+        pen = false
+        continue
+      }
+      g[pen ? 'lineTo' : 'moveTo'](x(r[0]), y(r[k]))
+      pen = true
+    }
+    g.stroke()
+    g.strokeStyle = g.fillStyle = '#ffc26d'
+    g.beginPath()
+    g.moveTo(x(row[0]), 0)
+    g.lineTo(x(row[0]), h)
+    g.stroke()
+    if (Number.isFinite(row[k])) {
+      g.beginPath()
+      g.arc(x(row[0]), y(row[k]), 3, 0, 2 * Math.PI)
+      g.fill()
+    }
+  }
+  function inspect(i) {
+    if (i < 0) return
+    pause()
+    reading = i
+    dirty = true
+    timeline(true)
+  }
+  $('runCursor').oninput = (e) => inspect(+e.target.value)
+  $('runLive').onclick = () => {
+    reading = -1
+    dirty = true
+    timeline(true)
+  }
+  $('runChannel').onchange = () => timeline(true)
+  const plot = $('runPlot')
+  function probe(e) {
+    if (!frames.length) return
+    const rect = plot.getBoundingClientRect(),
+      ratio = clamp((e.clientX - rect.left - 57) / (rect.width - 68), 0, 1)
+    const t = frames[0][0] + ratio * (frames.at(-1)[0] - frames[0][0])
+    let lo = 0,
+      hi = frames.length - 1
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1
+      if (frames[mid][0] < t) lo = mid + 1
+      else hi = mid
+    }
+    inspect(lo && t - frames[lo - 1][0] < frames[lo][0] - t ? lo - 1 : lo)
+  }
+  plot.onpointerdown = (e) => {
+    plot.setPointerCapture(e.pointerId)
+    probe(e)
+  }
+  plot.onpointermove = (e) => {
+    if (plot.hasPointerCapture(e.pointerId)) probe(e)
+  }
+  new ResizeObserver(() => timeline(true)).observe(plot)
+
   function trainerMode() {
+    dialog.classList.toggle('scripted', !!profile())
+    for (const id of ['wSpeed', 'wBank', 'wPath', 'wAlt']) $(id).disabled = !!profile()
+    $('worldTouches').hidden = !!profile()
+
     $('trainerInfo').textContent =
       geometry.vehicle === 3
         ? 'Trainer · speed, path and bank are targets. Limited power and lift.'
         : geometry.vehicle === -1
           ? 'CAD · prescribed motion'
           : 'Speed and path are targets. Stress accumulates beyond simulated limits.'
+    if (profile())
+      $('trainerInfo').textContent =
+        'Synthetic sequence · ' +
+        MissionReplay.profiles[profile()].at(-1)[0] +
+        ' s · prescribed motion with wind drift. No vehicle performance prediction.'
     reserve = 0
   }
   $('trainerStart').onclick = () => {
@@ -193,13 +340,15 @@
   }
   function pause() {
     flying = false
-    $('worldPause').textContent = 'Fly'
+    dirty = true
+    $('worldPause').textContent = profile() ? (state?.done ? 'Replay' : 'Play') : 'Fly'
     keys.clear()
   }
   function saveRow() {
     const env = conditions(),
       a = Atmosphere.at(state.alt, state.speed, env.offset),
       v = Atmosphere.vectors(state, env)
+    if (frames.at(-1)?.[0] === state.time) frames.pop()
     frames.push([
       state.time,
       state.lat,
@@ -222,6 +371,11 @@
       state.alpha ?? '',
       state.throttle ?? '',
       state.load ?? '',
+      state.alt - Earth.ground(state.lat, state.lon),
+      state.distance,
+      state.phase || 'Manual',
+      state.pitch ?? state.path + (state.alpha || 0),
+      geometry.vehicle,
     ])
     if (frames.length > 36000) frames.splice(0, 1000)
   }
@@ -240,7 +394,16 @@
     }
     conditions()
     const floor = Earth.ground(next.lat, next.lon)
-    next.alt = Math.max(next.alt, floor + 100)
+    next.alt = profile()
+      ? floor + MissionReplay.profiles[profile()][0][2]
+      : Math.max(next.alt, floor + 100)
+    if (profile()) {
+      Object.assign(next, MissionReplay.sample(profile(), 0, next))
+      $('wAlt').value = next.alt.toFixed(2)
+    }
+    reading = -1
+    lastChart = -1
+    $('worldPause').textContent = profile() ? 'Play' : 'Fly'
     reserve = 0
     initial = next
     state = { ...initial }
@@ -248,9 +411,11 @@
     saveRow()
     dirty = true
     status(
-      next.alt !== read('wAlt')
-        ? 'Raised start 100 m above sampled terrain'
-        : 'Arrows steer · W/S speed · drag to orbit'
+      profile()
+        ? ''
+        : next.alt !== read('wAlt')
+          ? 'Raised start 100 m above sampled terrain'
+          : 'Arrows steer · W/S speed · drag to orbit'
     )
   }
   function guarded(fn) {
@@ -291,7 +456,8 @@
     if (state?.failure) return status(state.failure + ' · reset aircraft to restart')
     if (!state || !Earth.ready()) return
     conditions()
-    if (state.alt <= Earth.ground(state.lat, state.lon)) {
+    reading = -1
+    if (state.done || (!profile() && state.alt <= Earth.ground(state.lat, state.lon))) {
       reset()
     }
     last = performance.now()
@@ -352,6 +518,7 @@
     if (keys.has(key)) el.value = clamp(+el.value + delta, +el.min, +el.max).toFixed(2)
   }
   function controls(dt) {
+    if (profile()) return
     command('ArrowUp', dt * 25, 'wPath')
     command('ArrowDown', -dt * 25, 'wPath')
     command('ArrowRight', dt * 42, 'wBank')
@@ -370,6 +537,33 @@
     }
   }
   function fly(dt) {
+    if (profile()) {
+      const env = conditions()
+      reserve += dt
+      while (reserve >= 0.02) {
+        reserve -= 0.02
+        const t = Math.round((state.time + 0.02) * 50) / 50
+        state = MissionReplay.advance(profile(), state, initial, env, t - state.time)
+        state.time = t
+        if (profile() === 'rocket') {
+          // This replay is relative to the local terrain datum.
+          state.alt += Earth.ground(state.lat, state.lon) - initial.alt
+        }
+        const ground = Earth.ground(state.lat, state.lon)
+        if (state.alt < ground - 1e-6 && (state.time > 1 || state.done)) {
+          state.alt = ground
+          state.done = true
+          state.phase = 'Surface'
+        }
+        if (state.done || Math.round(t * 50) % 10 === 0) saveRow()
+        if (state.done) {
+          pause()
+          status('Recording complete · select a stage to inspect')
+          break
+        }
+      }
+      return
+    }
     const env = conditions(),
       trainer = geometry.vehicle === 3,
       n = trainer ? Math.floor((dt + reserve) / Aero.dt) : Math.ceil(dt / 0.04)
@@ -423,7 +617,7 @@
         status('Surface reached · Fly to restart')
         break
       }
-      if (state.time - frames.at(-1)[0] >= 0.99) saveRow()
+      if (state.time - frames.at(-1)[0] >= 0.199999) saveRow()
     }
   }
   let satellite = false
@@ -457,10 +651,41 @@
     $('wZoom').value = +$('wZoom').value * Math.exp(-0.001 * e.deltaY)
     dirty = true
   }
-  function paint(target) {
+  let quality = 1,
+    budget = 0
+  // Scrub the display without rewinding or mutating the live simulation.
+  function displayedState() {
+    const r = frames[reading]
+    if (!r) return state
+    return {
+      time: r[0],
+      lat: r[1],
+      lon: r[2],
+      alt: r[3],
+      heading: r[4],
+      path: r[5],
+      bank: r[6],
+      speed: r[7],
+      alpha: r[18] === '' ? undefined : r[18],
+      throttle: r[19],
+      load: r[20],
+      distance: Number(r[22]),
+      phase: r[23],
+      pitch: r[24],
+    }
+  }
+  function paint(target, state = displayedState()) {
     const [ctx, w, h] = target ? [target.getContext('2d'), 3840, 2160] : canvas('earthView')
     if (!w || !h) return
-    const env = conditions(),
+    const row = frames[reading]
+    const env = row
+        ? {
+            wind: row[15],
+            from: row[16],
+            gust: row[17],
+            offset: row[11] - Atmosphere.at(row[3], row[7], 0).temperatureK,
+          }
+        : conditions(),
       a = Atmosphere.at(state.alt, state.speed, env.offset),
       v = Atmosphere.vectors(state, env)
     if (satellite)
@@ -481,7 +706,8 @@
       $('wLight').value,
       !!target,
       auto ? 0 : +$('wCloud').value,
-      ultra
+      ultra,
+      target || !flying ? 1 : quality
     )
     const gpu =
       auto &&
@@ -497,7 +723,8 @@
         +$('wCloud').value,
         magnification,
         !!target,
-        ultra
+        ultra,
+        target || !flying ? 1 : quality
       )
     $('wBackend').textContent = gpu
       ? 'WebGL 2 · ' + Renderer.resolution() + ' px'
@@ -525,7 +752,7 @@
         orbit,
         elev,
         state.bank,
-        state.path,
+        state.pitch ?? state.path,
         state.alpha,
         $('wLight').value,
       ].join('/')
@@ -544,7 +771,7 @@
           orbit,
           elev,
           state.bank * rad,
-          (state.path + (state.alpha || 0)) * rad,
+          (state.pitch ?? state.path + (state.alpha || 0)) * rad,
           {
             center: geometry.center,
             aerial: true,
@@ -614,6 +841,17 @@
   function loop(now) {
     if (!dialog.open) return
     const dt = clamp((now - last) / 1000, 0, 0.18)
+    if (flying) {
+      budget += dt > 0.042 ? 1 : dt < 0.023 ? -1 : 0
+      if (budget >= 3) {
+        quality = Math.max(0.55, quality - 0.15)
+        budget = 0
+      }
+      if (budget <= -40) {
+        quality = Math.min(1, quality + 0.15)
+        budget = 0
+      }
+    }
     last = now
     if (state && (flying || dirty || keys.size)) {
       dirty = false
@@ -621,6 +859,7 @@
         controls(dt)
         if (flying) fly(+$('wRate').value * dt)
         paint()
+        timeline()
       })()
     }
     raf = requestAnimationFrame(loop)
@@ -746,11 +985,16 @@
       for (const k of settingIds) $(k).value = record.inputs[k]
       state = record.state
       initial = record.initial
-      frames = record.frames
+      frames = record.frames.map((r) =>
+        r.length >= 26 ? r : [...r, r[3] - Earth.ground(r[1], r[2]), '', 'Manual', r[5], id]
+      )
+      reading = -1
+      lastChart = -1
       orbit = record.orbit
       elev = record.elev
       geometry = next
       trainerMode()
+      pause()
       $('wSource').textContent = record.source
       dirty = true
       status('Restored · ' + frames.length + ' samples')
@@ -763,8 +1007,12 @@
     if (state.time > frames.at(-1)[0]) saveRow()
     if (frames.length < 2) throw Error('Press Fly to record before exporting.')
     return [
-      'time_s,latitude,longitude,altitude_m,heading_deg,path_deg,roll_deg,airspeed_mps,speed_mps,climb_m_s,mach,temp_K,pressure_Pa,rho_kg_m3,q_pa,wind_mps,wind_from_deg,gust_mps,alpha_deg,throttle,load_g',
-      ...frames.map((r) => r.join(',')),
+      'time_s,latitude,longitude,altitude_m,heading_deg,path_deg,roll_deg,airspeed_mps,speed_mps,climb_m_s,mach,temp_K,pressure_Pa,rho_kg_m3,q_pa,wind_mps,wind_from_deg,gust_mps,alpha_deg,throttle,load_g,height_agl_m,distance_m,event,pitch_deg,vehicle_id',
+      ...frames.map((r, i) => {
+        const csv = r.slice()
+        if (i && csv[23] === frames[i - 1][23]) csv[23] = ''
+        return csv.join(',')
+      }),
     ].join('\n')
   }
   $('worldCsv').onclick = guarded(() => downloadText('world-flight.csv', exportRun()))
@@ -773,7 +1021,11 @@
     const csv = exportRun()
     const name =
       $('vehicle').selectedOptions[0].text +
-      (geometry.vehicle === 3 ? ' · Trainer dynamics' : ' · Kinematic World')
+      (profile()
+        ? ' · Synthetic replay'
+        : geometry.vehicle === 3
+          ? ' · Trainer dynamics'
+          : ' · Kinematic World')
     try {
       sessionStorage.setItem('swort.flighttrace.review', JSON.stringify({ name, csv }))
     } catch {
@@ -795,7 +1047,7 @@
     })
   })
   dialog.onkeydown = (e) => {
-    if (e.target.matches('input,select')) return
+    if (profile() || e.target.matches('input,select')) return
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyS'].includes(e.code)) {
       keys.add(e.code)
       e.preventDefault()

@@ -297,6 +297,7 @@ const Layout = (() => {
           m &&
             typeof m.name === 'string' &&
             m.name.length <= 120 &&
+            (m.sha256 === undefined || /^[a-f0-9]{64}$/.test(m.sha256)) &&
             Array.isArray(m.points) &&
             m.points.length >= 9 &&
             m.points.length <= 90000 &&

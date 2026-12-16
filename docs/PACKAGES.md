@@ -36,3 +36,7 @@ Open Cascade tessellation at 0.04 mm absolute deflection and 0.85 rad angular de
 - [JST SH 4](https://www.jst-mfg.com/product/index.php?lang=2&series=231)
 - [JST SH 6](https://www.jst-mfg.com/product/index.php?lang=2&series=231)
 - [JST SH 8](https://www.jst-mfg.com/product/index.php?lang=2&series=231)
+
+## Check a supplied model
+
+In the CAD board inspector select a component and choose **Attach STEP**. The project stores a local tessellation and a SHA-256 digest of the original file. **Compare hash** compares that recorded digest with a value you obtain independently from the supplier. Keep the original STEP and revision record. The digest cannot authenticate a supplier or verify a modified project mesh. Check the exact ordering code, pin 1, seating plane, tolerances and connector alignment against the released manufacturer drawing before relying on the fit.

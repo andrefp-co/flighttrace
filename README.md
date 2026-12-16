@@ -42,13 +42,13 @@ Use current Chrome or Edge on Windows. FreeCAD autosaves one document locally an
 
 Choose **Explorer** on the workspace rail. Search for a document, CAD part, circuit reference or assigned multilayer net. Press Enter to open the first result. The Review section links to available diagnostics. On phones, swipe the document bar horizontally.
 
-[Firmware](https://andrefp-co.github.io/flighttrace/?v=52#firmware) edits the simulated power monitor. Code opens telemetry worksheets.
+[Firmware](https://andrefp-co.github.io/flighttrace/?v=53#firmware) edits the simulated power monitor. Code opens telemetry worksheets.
 
 ## Linked schematic, PCB and CAD
 
-[Open Schematic](https://andrefp-co.github.io/flighttrace/?v=52#circuit) · [Open PCB](https://andrefp-co.github.io/flighttrace/?v=52#layout) · [Editing and verification](docs/MULTILAYER.md)
+[Open Schematic](https://andrefp-co.github.io/flighttrace/?v=53#circuit) · [Open PCB](https://andrefp-co.github.io/flighttrace/?v=53#layout) · [Editing and verification](docs/MULTILAYER.md)
 
-Try [Plan traces](https://andrefp-co.github.io/flighttrace/?v=52#layout) on a spare project. **Load pair example** replaces the current board after confirmation. Choose **Solve width**, **Preview route**, then **Apply** to route a differential pair around a mounting hole. [Routing assumptions](docs/MULTILAYER.md#plan-traces) · [19 bundled package meshes and credits](docs/PACKAGES.md)
+Try [Plan traces](https://andrefp-co.github.io/flighttrace/?v=53#layout) on a spare project. **Load pair example** replaces the current board after confirmation. Choose a signal layer, **Fit target Ω**, **Preview route**, then **Apply** to route a differential pair around a mounting hole. [Routing assumptions](docs/MULTILAYER.md#plan-traces) · [19 bundled package meshes and credits](docs/PACKAGES.md)
 
 Select pin 5 on U2 in the controller example. Follow `IMU_CS` to U1 pin 20 in **Netlist**, switch to **PCB** to inspect the copper, then open **CAD** to inspect the packages. **Changes** compares the working board with one saved baseline.
 
@@ -67,6 +67,14 @@ Start with an empty board or inspect a 34-part STM32 example. Edit pin maps, mov
 On the [DC distribution sheet](https://andrefp-co.github.io/flighttrace/?v=44#electrical), select TP1 or TP2 to plot pack or converter input voltage. Click the plot to inspect a sample. **Next flag** cycles through warning intervals. **Load analysis** integrates power using the preceding sample over each interval and exports the energy table. **Compare cable** reruns the same load history with a trial copper loop. Applying the result stores its resistance in the project. This fixed-topology accessory model does not calculate ampacity, self-heating or switching transients. **Circuit editor** opens the separate Bench netlist.
 
 [Open PCB](https://andrefp-co.github.io/flighttrace/#pcb) to inspect a wired ladder, highlight a net, edit a pulse circuit, inspect branch current, place through-hole parts and export an editable KiCad board, Gerbers, drill file, BOM, SPICE deck and Arduino sketch together. Use [CAD](https://andrefp-co.github.io/flighttrace/#cad) for editable rounded plates, four-view drawings, beam FEA and [selected-part OpenFOAM cases](docs/PROFILES.md). [Scope, checks and limitations](docs/HARDWARE.md).
+
+## Replay and inspect a vehicle sequence
+
+[Open World](https://andrefp-co.github.io/flighttrace/?v=53#world), select the inspection quadcopter, survey UAV or model rocket and press **Play**. Select a recorded stage or drag the cursor to inspect the vehicle pose and instruments. **Latest** returns to the newest sample. Save a checkpoint before switching vehicles. **Analyze** opens the log in this tab. **CSV** includes stage transitions as events.
+
+![Quadcopter inspection sequence and altitude trace](docs/images/world-telemetry.jpg)
+
+These educational sequences use prescribed motion with wind drift, 50 Hz time steps and 5 Hz recording. They do not predict vehicle performance. The example durations are 48, 58 and 43 seconds respectively. Terrain contact can end a sequence early. The rocket uses height relative to local ground. The existing force-based trainer remains a separate mode.
 
 ## Explore an aircraft at full scale
 
