@@ -1812,6 +1812,30 @@ const Designer = (() => {
       $('extrude').disabled = false
     }
   }
+  async function readPackage(file) {
+    if (file.size > 24000000) throw Error('STEP exceeds 24 MB')
+    let worker, timer
+    try {
+      const buffer = await file.arrayBuffer()
+      worker = new Worker('step-worker.js?v=51')
+      return await new Promise((resolve, reject) => {
+        worker.onerror = () => reject(Error('STEP worker unavailable'))
+        worker.onmessage = (e) =>
+          e.data.error ? reject(Error(e.data.error)) : resolve(e.data.meshes)
+        timer = setTimeout(
+          () =>
+            reject(
+              Error('Import exceeded 90 seconds. Check connectivity or simplify the STEP model.')
+            ),
+          90000
+        )
+        worker.postMessage(buffer, [buffer])
+      })
+    } finally {
+      clearTimeout(timer)
+      worker?.terminate()
+    }
+  }
   $('stepIn').onclick = () => $('stepFile').click()
   $('stepFile').onchange = async (e) => {
     const file = e.target.files[0]
@@ -1828,23 +1852,8 @@ const Designer = (() => {
     const id = ++token
     $('stepIn').disabled = true
     message('Loading Open Cascade from cache, local installation or CDN. STEP data stays local.')
-    let worker, timer
     try {
-      const buffer = await file.arrayBuffer()
-      worker = new Worker('step-worker.js?v=50')
-      const meshes = await new Promise((resolve, reject) => {
-        worker.onerror = () => reject(Error('STEP worker unavailable'))
-        worker.onmessage = (e) =>
-          e.data.error ? reject(Error(e.data.error)) : resolve(e.data.meshes)
-        timer = setTimeout(
-          () =>
-            reject(
-              Error('Import exceeded 90 seconds. Check connectivity or simplify the STEP model.')
-            ),
-          90000
-        )
-        worker.postMessage(buffer, [buffer])
-      })
+      const meshes = await readPackage(file)
       if (token !== id) return
       const list = meshes.map(({ points, index, name }, i) => ({
         ...A.make(6),
@@ -1862,8 +1871,6 @@ const Designer = (() => {
     } catch (err) {
       message('STEP import failed. ' + err.message)
     } finally {
-      clearTimeout(timer)
-      worker?.terminate()
       $('stepIn').disabled = false
     }
   }
@@ -1914,6 +1921,7 @@ const Designer = (() => {
     } else message('Enter a positive part mass first.')
   }
   return {
+    readPackage,
     flightStatus,
     reviewAssembly() {
       if (!parts) restore(null)

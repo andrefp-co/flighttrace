@@ -196,7 +196,7 @@ globalThis.Documents = (() => {
         for (const [title, count, tab] of [
           ['Warnings', stats.warnings, 'Check'],
           ['Airwires', stats.air, 'Net'],
-          ['Unassigned pins', stats.unassigned, 'Pins'],
+          ['Unassigned pins (' + stats.intentional + ' intentional)', stats.unassigned, 'Pins'],
         ]) {
           if (count)
             item(title, count + ' · Multilayer PCB', 'layoutTab', () => {
@@ -255,7 +255,9 @@ globalThis.Documents = (() => {
           stats.air +
           ' airwires · ' +
           stats.unassigned +
-          ' unassigned pins'
+          ' open pins, ' +
+          (stats.unassigned - stats.intentional) +
+          ' to review'
         : ' · Multilayer preview is outside the saved project')
     find.oninput = () => {
       const q = find.value.trim().toLowerCase()

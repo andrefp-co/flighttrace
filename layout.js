@@ -278,10 +278,30 @@ const Layout = (() => {
     let total = 0
     for (const d of b.parts) {
       const part = library(b, d)
+      if (d.model3d !== undefined) {
+        const m = d.model3d
+        check(
+          m &&
+            typeof m.name === 'string' &&
+            m.name.length <= 120 &&
+            Array.isArray(m.points) &&
+            m.points.length >= 9 &&
+            m.points.length <= 90000 &&
+            m.points.length % 3 === 0 &&
+            m.points.every((x) => num(x, -500, 500)) &&
+            Array.isArray(m.index) &&
+            m.index.length >= 3 &&
+            m.index.length <= 30000 &&
+            m.index.length % 3 === 0 &&
+            m.index.every((i) => Number.isInteger(i) && i >= 0 && i < m.points.length / 3),
+          'Invalid component STEP mesh'
+        )
+      }
       check(
         (d.height == null || num(d.height, 0.01, 300)) &&
           part &&
           Array.isArray(part.pads) &&
+          Object.keys(d.openPins || {}).every((n) => part.pads.some((p) => p[0] === n)) &&
           typeof d.ref === 'string' &&
           /^[A-Z]+[0-9]+$/.test(d.ref) &&
           !names.has(d.ref) &&
@@ -418,10 +438,63 @@ const Layout = (() => {
         .filter((p) => inside([p.x, p.y], b.outline))
         .map((p) => circle(p.x, p.y, p.diameter / 2))
     )
-    const componentStart = index.length / 3
+    const componentStart = index.length / 3,
+      componentEnds = []
     for (const d of b.parts) {
       const k = library(b, d)
-      prism(rect(d.x, d.y, d.r % 2 ? k.h : k.w, d.r % 2 ? k.w : k.h), b.thickness, d.height ?? k.z)
+      const w = d.r % 2 ? k.h : k.w,
+        h = d.r % 2 ? k.w : k.h,
+        z = d.height ?? k.z
+      const detail = index.length < 48000 && b.parts.length < 350 && z > 0.1
+      if (d.model3d) {
+        const start = points.length / 3,
+          m = d.model3d
+        for (let i = 0; i < m.points.length; i += 3) {
+          const [dx, dy] = rotate([m.points[i], -m.points[i + 1]], d.r)
+          points.push(
+            (d.x + dx - cx) / 1000,
+            (cy - d.y - dy) / 1000,
+            (b.thickness + m.points[i + 2]) / 1000
+          )
+        }
+        for (const v of m.index) index.push(start + v)
+      } else if (detail && k.pads.length > 4) {
+        const cut = Math.min(0.48, w * 0.15, h * 0.15)
+        const outline = [
+          [-k.w / 2 + cut, -k.h / 2],
+          [k.w / 2, -k.h / 2],
+          [k.w / 2, k.h / 2],
+          [-k.w / 2, k.h / 2],
+          [-k.w / 2, -k.h / 2 + cut],
+        ]
+        prism(
+          outline.map((p) => offset(rotate(p, d.r), d)),
+          b.thickness + 0.04,
+          z - 0.04
+        )
+        if (k.fp.includes('QFP') || k.fp.includes('SOIC'))
+          for (const [pin, x, y, pw, ph] of k.pads) {
+            if (index.length > 54000) break
+            const [a, c] = offset(rotate([x, y], d.r), d)
+            prism(
+              rect(a, c, (d.r % 2 ? ph : pw) * 0.85, (d.r % 2 ? pw : ph) * 0.85),
+              b.thickness + 0.035,
+              Math.min(z - 0.04, 0.15)
+            )
+          }
+      } else if (detail && k.pads.length === 2 && /^[RC] /.test(d.kind)) {
+        const t = k.w * 0.18
+        prism(
+          rect(d.x, d.y, d.r % 2 ? w : w - 2 * t, d.r % 2 ? h - 2 * t : h),
+          b.thickness + 0.04,
+          z - 0.04
+        )
+        for (const sign of [-1, 1]) {
+          const [a, c] = offset(rotate([(sign * (k.w - t)) / 2, 0], d.r), d)
+          prism(rect(a, c, d.r % 2 ? w : t, d.r % 2 ? t : h), b.thickness, z)
+        }
+      } else prism(rect(d.x, d.y, w, h), b.thickness, z)
+      componentEnds.push(index.length / 3)
     }
     if (index.length + pads(b).length * 36 < 74000)
       for (const p of pads(b)) prism(rect(p.x, p.y, p.w, p.h), b.thickness, 0.035)
@@ -447,7 +520,14 @@ const Layout = (() => {
           )
         }
       }
-    return { points, index, tone: 115, componentStart, componentCount: b.parts.length }
+    return {
+      points,
+      index,
+      tone: 115,
+      componentEnds,
+      componentStart,
+      componentCount: b.parts.length,
+    }
   }
   function pointDist(p, a, b) {
     const u = b[0] - a[0],
@@ -697,9 +777,64 @@ const Layout = (() => {
       )
     return out.join('\n') + '\n)\n'
   }
+  // Follow only endpoints actually landed on the moving front pads.
+  // Never pull a via or a shared junction away from its original position.
+  function follow(before, next) {
+    if (!before.routes.length || before.parts.length !== next.parts.length) return ''
+    const moved = next.parts.filter(
+      (p, i) =>
+        p.uid === before.parts[i].uid && ['x', 'y', 'r'].some((k) => p[k] !== before.parts[i][k])
+    )
+    if (moved.length !== 1) return ''
+    const part = moved[0],
+      old = before.parts[next.parts.indexOf(part)]
+    const local = (p) => pads({ ...next, parts: [p] })
+    const from = local(old),
+      to = local(part),
+      fixes = []
+    for (const t of next.routes) {
+      if (t.layer !== 'F.Cu') continue
+      for (const j of [0, t.path.length - 1]) {
+        const q = t.path[j],
+          i = from.findIndex(
+            (p) =>
+              p.net === t.net && Math.abs(q[0] - p.x) <= p.w / 2 && Math.abs(q[1] - p.y) <= p.h / 2
+          )
+        if (i < 0 || next.vias.some((v) => dist(q, [v.x, v.y]) < 0.001)) continue
+        if (
+          next.routes.some(
+            (r) =>
+              r !== t &&
+              r.layer === t.layer &&
+              r.path.some((a, k) => k && pointDist(q, a, r.path[k - 1]) < 0.001)
+          )
+        )
+          continue
+        fixes.push([t, j, q])
+        t.path[j] = [to[i].x, to[i].y]
+      }
+    }
+    if (!fixes.length) return ''
+    try {
+      validate(next)
+      const result = inspect(next)
+      if (!result.errors.length && !result.air.length)
+        return ' · ' + fixes.length + ' track ends followed'
+    } catch {}
+    for (const [t, j, q] of fixes) t.path[j] = q
+    return ' · Tracks held. Review routing.'
+  }
   function example() {
     const routes = browser ? ControllerRoutes : require('./data/controller-routes')
-    return { ...demo(), ...structuredClone(routes) }
+    const b = { ...demo(), ...structuredClone(routes) }
+    for (const p of pads(b))
+      if (!p.net && p.n !== 'MP') {
+        const d = b.parts.find((d) => d.ref === p.ref)
+        if ((p.ref === 'U1' && /^P[A-D]\d+$/.test(p.name)) || p.name === 'NC' || p.name === 'RESV')
+          (d.openPins ??= {})[p.n] =
+            p.name === 'RESV' ? 'Reserved' : p.name === 'NC' ? 'NC' : 'Unused I/O'
+      }
+    return b
   }
   function files(b) {
     const name = 'controller',
@@ -791,6 +926,7 @@ const Layout = (() => {
     return result
   }
   return {
+    follow,
     example,
     files,
     lib,

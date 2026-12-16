@@ -767,7 +767,7 @@ function option(label, name, type, make) {
 function saveProject() {
   return JSON.stringify({
     version: 'SWORT-1',
-    workspace: projectState(),
+    workspace: projectState(true),
     ...pack({ p, rows }),
     pin: pin && pack(pin),
   })

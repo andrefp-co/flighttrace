@@ -42,17 +42,17 @@ Use current Chrome or Edge on Windows. FreeCAD autosaves one document locally an
 
 Choose **Explorer** on the workspace rail. Search for a document, CAD part, circuit reference or assigned multilayer net. Press Enter to open the first result. The Review section links to available diagnostics. On phones, swipe the document bar horizontally.
 
-[Firmware](https://andrefp-co.github.io/flighttrace/?v=50#firmware) edits the simulated power monitor. Code opens telemetry worksheets.
+[Firmware](https://andrefp-co.github.io/flighttrace/?v=51#firmware) edits the simulated power monitor. Code opens telemetry worksheets.
 
 ## Linked schematic, PCB and CAD
 
-[Open Schematic](https://andrefp-co.github.io/flighttrace/?v=50#circuit) · [Open PCB](https://andrefp-co.github.io/flighttrace/?v=50#layout) · [Editing and verification](docs/MULTILAYER.md)
+[Open Schematic](https://andrefp-co.github.io/flighttrace/?v=51#circuit) · [Open PCB](https://andrefp-co.github.io/flighttrace/?v=51#layout) · [Editing and verification](docs/MULTILAYER.md)
 
 Select pin 5 on U2 in the example. Follow `IMU_CS` to U1 pin 20 in **Netlist**, switch to **PCB** to inspect the copper, then open **CAD** to inspect the packages. **Changes** compares the working board with one saved baseline.
 
 ![Cross-probing the IMU chip select](docs/images/net-sheet.png)
 
-Start with an empty board or inspect a 34-part STM32 example. Edit pin maps, move packages, reshape the outline, route on 2, 4, 6 or 8 layers and add full-board copper pours. **CAD** isolates the linked assembly part. The example is a layout study with simplified footprints and unassigned pins. It has no hardware validation.
+Start with an empty board or inspect a 34-part STM32 example. Edit pin maps, move packages, reshape the outline, route on 2, 4, 6 or 8 layers and add full-board copper pours. **CAD** isolates the linked assembly part. The example is a layout study with simplified footprints and 30 intentionally open pins. Use **Watch KiCad** to follow a matching PCB file in supported browsers, or **Attach STEP** in CAD to replace a package estimate. [Phone layout](docs/images/mobile-board.png). It has no hardware validation.
 
 ## From a schematic to a board
 

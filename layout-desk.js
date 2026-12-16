@@ -158,11 +158,11 @@ globalThis.LayoutDesk = (() => {
     c.hidden = v !== 'pcb'
     paper.hidden = v === 'pcb'
     if (v !== 'pcb' && sel?.key !== 'parts') sel = null
-    tool('select')
+    tool('select', false)
     if (!b) return
     props()
     if (v === 'pcb') {
-      if (!scale || !lastSize) fit()
+      if (!scale || !lastSize) fit(false)
       if (sel?.key === 'parts') focus(xy(b.parts[sel.i]))
     }
     draw()
@@ -285,7 +285,7 @@ globalThis.LayoutDesk = (() => {
       )
       for (const p of items.sort((a, b) => (a.net || '~').localeCompare(b.net || '~'))) {
         if (probe && p.net !== probe) continue
-        const tr = row([p.net || 'Unassigned', p.ref, p.pin, p.signal, p.fp])
+        const tr = row([p.net || p.intent || 'Unassigned', p.ref, p.pin, p.signal, p.fp])
         tr.onclick = () => {
           switchView('sheet')
           onPin(p.i, p.pin)
@@ -379,12 +379,38 @@ globalThis.LayoutDesk = (() => {
     number('PCB thickness', board.thickness, (d, v) => (d.thickness = v))
     const part = board.parts[i]
     if (part) {
-      for (const field of ['x', 'y', 'height'])
+      for (const field of part.model3d ? ['x', 'y'] : ['x', 'y', 'height'])
         number(
           field.toUpperCase(),
           part[field] ?? L.library(board, part).z,
           (d, v) => (d.parts[i][field] = v)
         )
+      const file = el(box, 'input')
+      file.type = 'file'
+      file.accept = '.stp,.step'
+      file.hidden = true
+      const attach = btn(box, 'Attach STEP', () => file.click())
+      file.onchange = async () => {
+        const f = file.files[0]
+        if (!f) return
+        attach.disabled = true
+        const info = el(box, 'p', 'Loading local STEP model…')
+        try {
+          const meshes = await Designer.readPackage(f)
+          if (board !== saved || !box.isConnected) throw Error('Selection changed. Retry.')
+          const model3d = BoardData.packageMesh(meshes, f.name)
+          edit((next) => (next.parts[i].model3d = model3d))
+          if (saved === board) info.textContent = $('Message').textContent
+        } catch (e) {
+          info.textContent = e.message
+        } finally {
+          attach.disabled = false
+        }
+      }
+      if (part.model3d) {
+        el(box, 'p', part.model3d.name + ' · centered XY, seated at Z=0')
+        btn(box, 'Remove STEP', () => edit((next) => delete next.parts[i].model3d))
+      }
       btn(box, 'Rotate 90°', () => edit((d) => (d.parts[i].r = (d.parts[i].r + 1) % 4)))
       for (const [id, title] of [
         ['circuitTab', 'Schematic'],
@@ -535,7 +561,7 @@ globalThis.LayoutDesk = (() => {
       message(e.message, true)
     }
   }
-  function commit(next, history = true) {
+  function commit(next, history = true, note = '') {
     BoardData.identify(next)
     NetSheet.arrange(next)
     L.validate(next)
@@ -560,7 +586,7 @@ globalThis.LayoutDesk = (() => {
     b = next
     saved = b
     check = test
-    message('Layout updated · CAD linked')
+    message('Layout updated · CAD linked' + note)
     render()
   }
   function edit(fn) {
@@ -569,7 +595,8 @@ globalThis.LayoutDesk = (() => {
       const old = sel
       try {
         fn(next)
-        commit(next)
+        for (const d of next.parts) if (d.openPins) for (const n in d.nets) delete d.openPins[n]
+        commit(next, true, L.follow(b, next))
       } catch (e) {
         sel = old
         throw e
@@ -634,13 +661,12 @@ globalThis.LayoutDesk = (() => {
     view = 'pcb'
     c.hidden = false
     paper.hidden = true
-    render()
-    fit()
+    render(false)
     switchView(v)
     search()
     message(
       saved
-        ? 'Drag parts to move · Tracks stay fixed, check airwires after edits'
+        ? 'Move a part to adjust eligible track ends. Check airwires after edits.'
         : 'Example only · Edit or view in CAD to attach to this project'
     )
   }
@@ -676,14 +702,14 @@ globalThis.LayoutDesk = (() => {
       if (hint) $('Hint').textContent = hint
     }
   }
-  function tool(t) {
+  function tool(t, paint = true) {
     panel('Board')
     mode = t
     wireStart = null
     path = []
     drag = null
     buttons()
-    draw()
+    if (paint) draw()
   }
   function stack() {
     const ls = L.layers(b)
@@ -711,9 +737,9 @@ globalThis.LayoutDesk = (() => {
     $('Layer').value = layer
     $('Clear').disabled = !b.zones.some((z) => z.layer === layer)
   }
-  function render() {
+  function render(paint = true) {
     pp = L.pads(b)
-    planes = b.zones.map((z) => ({ ...z, polys: L.pour(b, z) }))
+    planes = null
     $('Unlink').hidden = !analog
     $('Sync').textContent = analog
       ? 'Analog B' + analog.id + ' · CAD linked'
@@ -745,7 +771,7 @@ globalThis.LayoutDesk = (() => {
     stack()
     props()
     results()
-    draw()
+    if (paint) draw()
   }
   function select(key, i, center = false) {
     sel = i >= 0 ? { key, i } : null
@@ -782,7 +808,10 @@ globalThis.LayoutDesk = (() => {
 
     function field(name, v, fn, net = false) {
       const input = el(el(box, 'label', name), 'input')
-      if (net && key === 'parts') input.dataset.port = name.split(' ')[0]
+      if (net && key === 'parts') {
+        input.dataset.port = name.split(' ')[0]
+        input.placeholder = d.openPins?.[input.dataset.port] || ''
+      }
       input.value = v
       if (typeof v === 'number') {
         input.type = 'number'
@@ -804,7 +833,7 @@ globalThis.LayoutDesk = (() => {
     if (key === 'parts') {
       const k = L.library(b, d)
       el(box, 'p', k.fp + ' · ' + 90 * d.r + '°')
-      field('Height', d.height ?? k.z, (a, v) => (a.height = v))
+      if (!d.model3d) field('Height', d.height ?? k.z, (a, v) => (a.height = v))
       if (k.pads.length > 4) {
         const details = el(box, 'details')
         el(details, 'summary', 'Assign multiple pins')
@@ -836,6 +865,25 @@ globalThis.LayoutDesk = (() => {
           })
         )
       }
+      const free = [...new Set(k.pads.map((p) => p[0]))].filter(
+        (n) => /^\d+$/.test(n) && !d.nets[n]
+      )
+      if (free.length) {
+        const details = el(box, 'details')
+        el(details, 'summary', 'Open pin intent (' + free.length + ')')
+        for (const n of free) {
+          const choose = el(el(details, 'label', n + ' ' + (k.pins[n] || '')), 'select')
+          choose.add(new Option('Review', ''))
+          for (const v of ['NC', 'Unused I/O', 'Reserved']) choose.add(new Option(v, v))
+          choose.value = d.openPins?.[n] || ''
+          choose.onchange = () =>
+            edit((next) => {
+              const p = next.parts[i]
+              if (choose.value) (p.openPins ??= {})[n] = choose.value
+              else if (p.openPins) delete p.openPins[n]
+            })
+        }
+      }
       el(box, 'h3', 'Pin / signal   ·   Net')
       for (const n of new Set(k.pads.map((p) => p[0])))
         field(
@@ -853,14 +901,20 @@ globalThis.LayoutDesk = (() => {
   function lengthMm(pts) {
     return pts.reduce((sum, p, i) => (i ? sum + L.dist(pts[i - 1], p) : sum), 0).toFixed(2)
   }
+  const openCount = (board) =>
+    board.parts.reduce(
+      (count, d) => count + Object.keys(d.openPins || {}).filter((n) => !d.nets[n]).length,
+      0
+    )
   function results() {
+    const intentional = openCount(b)
     const box = $('Results')
     box.replaceChildren()
     for (const [name, num] of [
       ['Check', check.errors.length],
       ['Net', check.air.length],
       ['Route', b.routes.length],
-      ['Pins', check.unassigned],
+      ['Pins', check.unassigned - intentional],
     ]) {
       const a = $(name + 'Tab')
       a.setAttribute('aria-expanded', tab === name)
@@ -868,9 +922,10 @@ globalThis.LayoutDesk = (() => {
       a.classList.toggle('warning', !!num && name !== 'Route')
       a.setAttribute('aria-pressed', tab === name)
       a.textContent =
-        { Check: 'Warnings', Net: 'Airwires', Route: 'Tracks', Pins: 'Unassigned' }[name] +
+        { Check: 'Warnings', Net: 'Airwires', Route: 'Tracks', Pins: 'Review' }[name] +
         ' ' +
-        num
+        num +
+        (name === 'Pins' && intentional ? ' · ' + intentional + ' open' : '')
     }
     $('Summary').textContent = pp.length + ' pads · ' + b.vias.length + ' vias'
     box.hidden = !tab
@@ -884,6 +939,12 @@ globalThis.LayoutDesk = (() => {
           'No local clearance or single-pad warnings. Verify in KiCad before fabrication.'
         )
     } else if (tab === 'Pins') {
+      if (intentional)
+        el(
+          box,
+          'p',
+          intentional + ' intentionally open. Review reserved pins against the datasheet.'
+        )
       if (!check.unassigned) el(box, 'p', 'Every numbered pad has a net.')
       const seen = new Set()
       for (const p of pp)
@@ -895,7 +956,15 @@ globalThis.LayoutDesk = (() => {
               '   ·   ' +
               pp
                 .filter((q) => q.ref === p.ref && !q.net && q.n !== 'MP')
-                .map((q) => q.n + ' ' + q.name)
+                .map(
+                  (q) =>
+                    q.n +
+                    ' ' +
+                    q.name +
+                    ' (' +
+                    (b.parts.find((d) => d.ref === q.ref).openPins?.[q.n] || 'Review') +
+                    ')'
+                )
                 .join(', '),
             () =>
               select(
@@ -943,7 +1012,7 @@ globalThis.LayoutDesk = (() => {
     ox = c.clientWidth / 2 - x * scale
     oy = c.clientHeight / 2 - y * scale
   }
-  function fit() {
+  function fit(paint = true) {
     if (view !== 'pcb') {
       lastSize = null
       paper.scrollTo(0, 0)
@@ -959,7 +1028,7 @@ globalThis.LayoutDesk = (() => {
         c.clientHeight / (Math.max(...ys) - Math.min(...ys))
       )
     focus([(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2])
-    draw()
+    if (paint) draw()
   }
   function zoom(f, x = c.clientWidth / 2, y = c.clientHeight / 2) {
     const next = Math.max(0.1, Math.min(600, scale * f))
@@ -975,7 +1044,7 @@ globalThis.LayoutDesk = (() => {
     if (!path.length && mode === 'route') buttons()
     const w = c.clientWidth,
       h = c.clientHeight,
-      dpr = devicePixelRatio
+      dpr = Math.min(2, devicePixelRatio)
     if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
       c.width = w * dpr
       c.height = h * dpr
@@ -1009,6 +1078,7 @@ globalThis.LayoutDesk = (() => {
       g.fillStyle = col
       g.fillText(s, x, y)
     }
+    planes ??= b.zones.map((z) => ({ ...z, polys: L.pour(b, z) }))
     const edge = b.outline.map((p, i) => (drag?.key === 'outline' && drag.i === i ? cursor : p))
     g.beginPath()
     poly(edge, true)
@@ -1168,9 +1238,45 @@ globalThis.LayoutDesk = (() => {
     }
     draw()
   }
+  let frame = 0,
+    pinch
+  function schedulePaint() {
+    if (!frame)
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        draw()
+      })
+  }
+  const touches = new Map()
+  const gesture = () => {
+    const [a, z] = [...touches.values()],
+      rect = c.getBoundingClientRect()
+    return {
+      x: (a[0] + z[0]) / 2 - rect.left,
+      y: (a[1] + z[1]) / 2 - rect.top,
+      d: Math.max(1, L.dist(a, z)),
+    }
+  }
+  let pendingTap
   c.onpointerdown = (e) => {
     e.preventDefault()
     c.setPointerCapture(e.pointerId)
+    if (e.pointerType === 'touch') {
+      touches.set(e.pointerId, [e.clientX, e.clientY])
+      if (touches.size >= 2) {
+        drag = null
+        pendingTap = null
+        pinch = gesture()
+        return
+      }
+      if (!['select', 'pan'].includes(mode)) {
+        pendingTap = e.pointerId
+        return
+      }
+    }
+    begin(e)
+  }
+  function begin(e) {
     const p = point(e)
     cursor = snap(p)
     c.focus({ preventScroll: true })
@@ -1256,6 +1362,17 @@ globalThis.LayoutDesk = (() => {
     )
   }
   c.onpointermove = (e) => {
+    if (touches.has(e.pointerId)) touches.set(e.pointerId, [e.clientX, e.clientY])
+    if (pinch) {
+      const a = gesture(),
+        s = Math.max(0.1, Math.min(600, (scale * a.d) / pinch.d))
+      ox = a.x + ((ox - pinch.x) * s) / scale
+      oy = a.y + ((oy - pinch.y) * s) / scale
+      scale = s
+      pinch = a
+      schedulePaint()
+      return
+    }
     const p = point(e)
     cursor = snap(p)
     if (drag?.pan) {
@@ -1268,9 +1385,18 @@ globalThis.LayoutDesk = (() => {
       (hit ? [hit.ref, hit.n, hit.name, hit.net].filter(Boolean).join(' ') + ' · ' : '') +
       cursor.join(', ') +
       ' mm'
-    if (drag || mode === 'place' || path.length) draw()
+    if (drag || mode === 'place' || path.length) schedulePaint()
   }
   c.onpointerup = (e) => {
+    touches.delete(e.pointerId)
+    if (pinch) {
+      pinch = touches.size >= 2 ? gesture() : null
+      return
+    }
+    if (pendingTap === e.pointerId) {
+      pendingTap = null
+      begin(e)
+    }
     if (!drag) return
     const { key, i, start, pan, x, y } = drag
     drag = null
@@ -1290,7 +1416,10 @@ globalThis.LayoutDesk = (() => {
       })
     draw()
   }
-  c.onpointercancel = () => {
+  c.onpointercancel = (e) => {
+    touches.delete(e.pointerId)
+    pinch = null
+    pendingTap = null
     drag = null
     draw()
   }
@@ -1393,7 +1522,7 @@ globalThis.LayoutDesk = (() => {
     if (e.key === 'v' && path.length) finish(cursor, true)
   }
   async function data(name) {
-    const a = await (await fetch('data/' + name + '.gz?v=50')).arrayBuffer()
+    const a = await (await fetch('data/' + name + '.gz?v=51')).arrayBuffer()
     return new Response(
       new Uint8Array(a)[0] === 31
         ? new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))
@@ -1500,6 +1629,93 @@ globalThis.LayoutDesk = (() => {
   $('Library').ondblclick = () => $('Place').click()
   $('New').onclick = () => replace(L.blank())
   $('Demo').onclick = () => replace(L.example())
+  let watch
+  function stopWatch() {
+    clearInterval(watch?.timer)
+    watch = null
+    $('Watch').textContent = window.showOpenFilePicker ? 'Watch KiCad' : 'Import KiCad'
+  }
+  async function refreshFile(w) {
+    if (
+      w.busy ||
+      !desk.open ||
+      drag ||
+      path.length ||
+      document.hidden ||
+      document.activeElement?.matches('input,textarea,select')
+    )
+      return
+    w.busy = true
+    try {
+      const file = await w.handle.getFile()
+      if (file.size > 12 * 1024 * 1024) throw Error('KiCad file exceeds 12 MiB')
+      const text = await file.text()
+      if (
+        w !== watch ||
+        text === w.text ||
+        !desk.open ||
+        drag ||
+        path.length ||
+        document.activeElement?.matches('input,textarea,select')
+      )
+        return
+      if (w.base !== b) throw Error('Local board changed. Export your work before reconnecting.')
+      const next = BoardLink.refresh(b, text, L)
+      if (
+        w.text === undefined &&
+        !confirm(
+          'Import matching positions, values, pad nets, straight tracks, through vias and pour net names? This replaces these fields. Board outline and zone geometry stay local.'
+        )
+      )
+        return stopWatch()
+      sel = null
+      probe = ''
+      commit(next)
+      w.base = b
+      w.text = text
+      window.flushWorkspace?.()
+      message(w.handle.once ? 'KiCad file imported' : 'KiCad refreshed · ' + file.name)
+      if (w.handle.once) stopWatch()
+    } catch (e) {
+      if (w === watch) {
+        stopWatch()
+        message('Sync stopped · ' + e.message, true)
+      }
+    } finally {
+      w.busy = false
+    }
+  }
+  function connect(handle) {
+    panel('Board')
+    stopWatch()
+    const w = (watch = { base: b, handle })
+    $('Watch').textContent = 'Stop KiCad'
+    if (!handle.once) w.timer = setInterval(() => refreshFile(w), 2000)
+    refreshFile(w)
+  }
+  stopWatch()
+  $('Watch').onclick = async () => {
+    if (watch) {
+      stopWatch()
+      return message('KiCad watch stopped')
+    }
+    if (!window.showOpenFilePicker) return $('Incoming').click()
+    try {
+      const [handle] = await window.showOpenFilePicker({
+        types: [
+          { description: 'KiCad PCB', accept: { 'application/octet-stream': ['.kicad_pcb'] } },
+        ],
+      })
+      connect(handle)
+    } catch (e) {
+      if (e.name !== 'AbortError') $('Incoming').click()
+    }
+  }
+  $('Incoming').onchange = () => {
+    const file = $('Incoming').files[0]
+    $('Incoming').value = ''
+    if (file) connect({ once: true, getFile: () => file })
+  }
   $('Load').onclick = () => $('File').click()
   $('File').onchange = async () => {
     let file = $('File').files[0]
@@ -1555,6 +1771,18 @@ globalThis.LayoutDesk = (() => {
     inspector,
     chip,
     pickChip,
+    migrate() {
+      try {
+        const state = ProjectBoards.sheetState()
+        if (!state.draft && !state.pending && state.sheet.parts.length) {
+          ProjectBoards.checkSheet(state.sheet)
+          fromAnalog(state.id, state.sheet, true)
+        }
+      } catch (e) {
+        if (!saved) b = null
+        message('Analog project kept separately. ' + e.message, true)
+      }
+    },
     bindAnalog,
     fromAnalog,
     link: () => analog || undefined,
@@ -1579,9 +1807,11 @@ globalThis.LayoutDesk = (() => {
         warnings: report.errors.length,
         air: report.air.length,
         unassigned: report.unassigned,
+        intentional: openCount(saved),
       }
     },
     restore(raw, revision, link) {
+      stopWatch()
       analog = link || null
       checkpoint = revision?.board || null
       checkpointName = revision?.name || ''

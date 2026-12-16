@@ -74,7 +74,8 @@ const BoardLink = (() => {
     const v = get(a, k)
     return [number(v[1]), number(v[2])]
   }
-  function parse(text) {
+  function tree(text) {
+    requireBoard(text.length <= limit)
     let stack = [[]],
       count = 0
     for (const [t] of text.matchAll(/"(?:[^"\\]|\\[\s\S])*"|[()]|[^\s()"]+|"/g)) {
@@ -94,6 +95,10 @@ const BoardLink = (() => {
     }
     const b = stack[0][0]
     requireBoard(stack.length === 1 && stack[0].length === 1 && b?.[0] === 'kicad_pcb')
+    return b
+  }
+  function parse(text) {
+    const b = tree(text)
     const thickness = number(get(get(b, 'general'), 'thickness')[1])
     requireBoard(thickness > 0 && thickness <= 25, 'Check board thickness')
     const edges = b.filter((x) => Array.isArray(x) && get(x, 'layer')[1] === 'Edge.Cuts')
@@ -197,6 +202,90 @@ const BoardLink = (() => {
     }
     return { points, index, tone: 120 }
   }
-  return { parse, read, mesh }
+  // Only refresh the matching front-side pad maps of a FlightTrace export.
+  function refresh(board, text, L) {
+    const b = tree(text),
+      next = structuredClone(board)
+    const check = (ok) =>
+      requireBoard(
+        ok,
+        'Use the matching FlightTrace board with front-side footprints, orthogonal rotations and straight tracks.'
+      )
+    const nets = new Map(all(b, 'net').map((n) => [n[1], n[2]]))
+    const net = (v) => {
+      const n = get(v, 'net')
+      if (!n.length) return ''
+      if (n.length > 2) return n[2]
+      return nets.has(n[1]) ? nets.get(n[1]) : n[1]
+    }
+    const parts = new Map(next.parts.map((p) => [p.ref, p]))
+    check(parts.size > 0 && !all(b, 'arc').length)
+    const ids = new Map()
+    for (const p of next.parts) {
+      const k = L.library(next, p)
+      if (!ids.has(k.fp))
+        ids.set(k.fp, 'FlightTrace:' + k.fp.replace(/[^a-zA-Z0-9_.-]/g, '_') + '_' + (ids.size + 1))
+    }
+    for (const f of all(b, 'footprint')) {
+      const prop = (name) => all(f, 'property').find((p) => p[1] === name)?.[2]
+      const ref = prop('Reference'),
+        d = parts.get(ref)
+      check(d && get(f, 'layer')[1] === 'F.Cu')
+      parts.delete(ref)
+      const k = L.library(next, d),
+        at = get(f, 'at'),
+        angle = number(at[3] ?? '0')
+      check((ids.get(k.fp) === f[1] || k.fp === f[1]) && angle % 90 === 0)
+      d.x = number(at[1])
+      d.y = number(at[2])
+      d.r = ((-(angle / 90) % 4) + 4) % 4
+      d.value = prop('Value')
+      d.nets = {}
+      const expected = k.pads.slice()
+      for (const p of all(f, 'pad')) {
+        const [x, y] = xy(p, 'at'),
+          [w, h] = xy(p, 'size')
+        const idx = expected.findIndex(
+          ([n, a, c, u, v]) =>
+            n === p[1] &&
+            Math.max(Math.abs(x - a), Math.abs(y - c), Math.abs(w - u), Math.abs(h - v)) < 0.0001
+        )
+        check(idx >= 0 && p[2] === 'smd' && p[3] === 'rect')
+        expected.splice(idx, 1)
+        const name = net(p)
+        if (name) {
+          d.nets[p[1]] = name
+          if (d.openPins) delete d.openPins[p[1]]
+        }
+      }
+      check(!expected.length)
+    }
+    check(!parts.size)
+    next.routes = all(b, 'segment').map((t) => ({
+      layer: get(t, 'layer')[1],
+      net: net(t),
+      width: number(get(t, 'width')[1]),
+      path: [xy(t, 'start'), xy(t, 'end')],
+    }))
+    next.vias = all(b, 'via').map((v) => {
+      check(
+        number(get(v, 'size')[1]) === 0.6 &&
+          number(get(v, 'drill')[1]) === 0.3 &&
+          get(v, 'layers').slice(1).join(' ') === 'F.Cu B.Cu'
+      )
+      const [x, y] = xy(v, 'at')
+      return { x, y, net: net(v) }
+    })
+    const zones = all(b, 'zone')
+    check(zones.length === board.zones.length)
+    for (const z of zones) {
+      const zone = next.zones.find((n) => n.layer === get(z, 'layer')[1])
+      check(zone)
+      zone.net = get(z, 'net_name')[1] || net(z)
+    }
+    L.validate(next)
+    return next
+  }
+  return { parse, read, mesh, refresh }
 })()
 if (typeof module !== 'undefined') module.exports = BoardLink

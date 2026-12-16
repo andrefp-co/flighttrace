@@ -160,12 +160,16 @@ function busValues(includeBoards = true) {
 }
 $('firmware').value = Compute.firmware
 $('editor').value = Compute.script
-function projectState() {
+function projectState(compact = false) {
   scripts[sourceIndex] = $('editor').value
+  const design = Designer.save()
+  // Derived PCB triangles are regenerated on restore. Avoid serializing them on every autosave.
+  if (compact && globalThis.LayoutDesk?.save())
+    for (const part of design?.parts || []) if (part.layoutLink) delete part.shape
   return {
     lab: Lab.save(),
     review: globalThis.ReviewSettings?.save(),
-    design: Designer.save(),
+    design,
     browser: globalThis.BrowserDesk?.save(),
     name: $('projectName').value,
     bus: busValues(false),
@@ -245,6 +249,14 @@ function restoreProject(data) {
   globalThis.LayoutDesk?.restore(data.multilayer, data.boardRevision, data.analogLink)
   $('projectName').value = data.name
   ProjectBoards.restore(data.boards)
+  if (
+    !data.multilayer &&
+    data.boards?.items?.length === 1 &&
+    data.boards.items[0].sheet &&
+    !data.boards.pendingSheet &&
+    !data.design?.parts?.some((p) => p.layoutLink)
+  )
+    globalThis.LayoutDesk?.migrate()
   setBus(data.bus)
   $('firmware').value = data.monitor
   Lab.restore(data.lab)

@@ -16,7 +16,11 @@ const NetSheet = (() => {
       y[col] = Math.max(y[col], d.symbol[1] + height(b, d) + 22)
     }
   }
+  let previous
   function render(root, b, o) {
+    const key = JSON.stringify([o.zoom, o.selected, o.net, o.start])
+    if (previous?.board === b && previous.key === key && root.firstChild?.tagName === 'svg') return
+    previous = { board: b, key }
     const ns = 'http://www.w3.org/2000/svg'
     function svg(parent, tag, attrs = {}, value) {
       const e = document.createElementNS(ns, tag)
@@ -130,7 +134,14 @@ const NetSheet = (() => {
             'signal',
             right ? 'end' : 'start'
           )
-        const t = txt(port, right ? 317 : 63, py + 4, net || '○', 'net', right ? 'start' : 'end')
+        const t = txt(
+          port,
+          right ? 317 : 63,
+          py + 4,
+          net || (d.openPins?.[n] ? '×' : '○'),
+          'net',
+          right ? 'start' : 'end'
+        )
         if (net?.length > 9) {
           t.setAttribute('textLength', 61)
           t.setAttribute('lengthAdjust', 'spacingAndGlyphs')
@@ -139,7 +150,7 @@ const NetSheet = (() => {
           port,
           'title',
           {},
-          d.ref + '.' + n + ' · ' + (k.pins[n] || '') + ' · ' + (net || 'No net')
+          d.ref + '.' + n + ' · ' + (k.pins[n] || '') + ' · ' + (net || d.openPins?.[n] || 'No net')
         )
         if (active) links.push([x + px, y + py])
         port.onclick = () => o.pin(i, n)

@@ -9,9 +9,42 @@ const BoardData = (() => {
     for (const p of b.parts) p.uid ??= uuid()
     return b
   }
+  function packageMesh(meshes, name) {
+    const points = [],
+      index = [],
+      lo = [Infinity, Infinity, Infinity],
+      hi = lo.map(() => -Infinity)
+    for (const mesh of meshes) {
+      const base = points.length / 3
+      if (index.length + mesh.index.length > 30000)
+        throw Error('Simplify STEP to 10,000 triangles per component.')
+      for (const v of mesh.index) index.push(base + v)
+      for (const m of mesh.points) {
+        const i = points.length % 3
+        lo[i] = Math.min(lo[i], m)
+        hi[i] = Math.max(hi[i], m)
+        points.push(m)
+      }
+    }
+    const origin = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lo[2]]
+    return {
+      name: name.slice(0, 120),
+      points: points.map((m, i) => +((m - origin[i % 3]) * 1000).toFixed(5)),
+      index,
+    }
+  }
   function validate(b) {
     const seen = new Set()
     for (const d of b.parts) {
+      if (
+        d.openPins &&
+        (typeof d.openPins !== 'object' ||
+          Array.isArray(d.openPins) ||
+          Object.entries(d.openPins).some(
+            ([n, s]) => !/^\d+$/.test(n) || !['NC', 'Reserved', 'Unused I/O'].includes(s)
+          ))
+      )
+        throw Error('Invalid open pin status')
       if (d.uid !== undefined) {
         if (typeof d.uid !== 'string' || !/^[\w-]{1,64}$/.test(d.uid) || seen.has(d.uid))
           throw Error('Duplicate or invalid component identity')
@@ -61,7 +94,12 @@ const BoardData = (() => {
       const pins = [...new Set(k.pads.map((a) => a[0]))].map((pin) => {
         const net = d.nets[pin] || null
         if (net) nets.get(net).push({ uid: d.uid, ref: d.ref, pin })
-        return { pin, signal: k.pins[pin] || pin, net }
+        return {
+          pin,
+          ...(!net && d.openPins?.[pin] ? { intent: d.openPins[pin] } : {}),
+          signal: k.pins[pin] || pin,
+          net,
+        }
       })
       return { uid: d.uid, ref: d.ref, value: d.value, footprint: k.fp, pins }
     })
@@ -88,6 +126,15 @@ const BoardData = (() => {
       }
       for (const field of ['ref', 'value', 'kind', 'x', 'y', 'r', 'height', 'symbol'])
         delta(d.ref, field, p[field], d[field], d.uid)
+      if (JSON.stringify(p.model3d) !== JSON.stringify(d.model3d))
+        rows.push({
+          ref: d.ref,
+          field: 'STEP geometry',
+          before: p.model3d?.name ?? null,
+          after: d.model3d?.name ?? null,
+          uid: d.uid,
+        })
+      delta(d.ref, 'Open pins', p.openPins, d.openPins, d.uid)
       for (const n of new Set([...Object.keys(p.nets), ...Object.keys(d.nets)]))
         delta(d.ref, 'Pin ' + n, p.nets[n], d.nets[n], d.uid)
     }
@@ -111,6 +158,6 @@ const BoardData = (() => {
     }
     return rows
   }
-  return { identify, validate, wire, rename, names, netlist, compare }
+  return { packageMesh, identify, validate, wire, rename, names, netlist, compare }
 })()
 if (typeof module !== 'undefined') module.exports = BoardData
