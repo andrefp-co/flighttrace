@@ -79,6 +79,12 @@ const MoveReview = (() => {
         next
       )
     }
+    if (b.error && a && !a.error)
+      return result(
+        'Blunder',
+        b.error,
+        'The previous run completed. Inspect the first error and rerun before relying on the output.'
+      )
     if (b.error)
       return review(
         b.error,
@@ -87,6 +93,12 @@ const MoveReview = (() => {
     const recovered = !!a?.error
     if (recovered) a = null
     if (domain === 'Sketch') {
+      if (b.problem && a && !a.problem)
+        return result(
+          'Blunder',
+          b.problem,
+          'A previously closed preview failed. Check the last dimension or axis change.'
+        )
       if (b.problem)
         return review(
           b.problem,
@@ -105,6 +117,12 @@ const MoveReview = (() => {
         return neutral(
           'The assembly is empty.',
           'Choose Sketch, draw a rectangle and choose an operation.'
+        )
+      if (b.missing && a?.parts && a.missing === 0)
+        return result(
+          'Blunder',
+          'At least one component now lacks a positive mass.',
+          'Check its material or measured mass before transferring this assembly to Bench.'
         )
       if (b.missing)
         return review(
@@ -153,6 +171,15 @@ const MoveReview = (() => {
           'The component set, net assignments or intentional opens changed. Fewer links can also mean lost connections.',
           next
         )
+      if (
+        a &&
+        a.scope === b.scope &&
+        a.open === b.open &&
+        a.parts === b.parts &&
+        !a.errors &&
+        b.errors
+      )
+        return result('Blunder', 'A previously clean rule check now reports violations.', next)
       if (!a && (b.errors || b.pins || b.air))
         return review(
           'The board has unresolved checks. Intentional opens are counted separately.',
@@ -178,6 +205,25 @@ const MoveReview = (() => {
         )
       if (a && a.run !== b.run)
         return neutral('Different replay. A fresh comparison starts here.', next)
+      if (
+        a &&
+        ((!a.offline && b.offline) ||
+          (!a.cut && b.cut) ||
+          (!a.over && b.over > 0) ||
+          (!a.under && b.under > 0))
+      )
+        return result(
+          'Blunder',
+          'A previously clear supply check failed on the same replay. ' +
+            (b.offline
+              ? 'Supply unavailable.'
+              : b.cut
+                ? 'Load disconnected.'
+                : b.over
+                  ? 'Current limit exceeded.'
+                  : 'Voltage below threshold.'),
+          next
+        )
       if (!a && (b.offline || b.cut || b.flags || b.peak > b.limit || b.minimum < b.threshold))
         return review('The first run has supply, limit or monitor exceptions.', next)
       return trend(
@@ -262,6 +308,7 @@ function installMoveCoach() {
     accept(domain, entry.data)
   }
   function reset() {
+    window.dispatchEvent(new Event('coachreset'))
     runRef = null
     runCount = 0
     for (const p of pending.values()) clearTimeout(p.timer)
@@ -347,7 +394,41 @@ function installMoveCoach() {
       queue(domain, { context, error: String(reason).slice(0, 300) })
     }
   }
+  let playing
+  function stopReview() {
+    clearInterval(playing)
+    playing = null
+    $('movePlay').textContent = 'Replay'
+  }
+  function showAt(i) {
+    selected = history[history.length - 1 - i]
+    render()
+    const active = list.querySelector('[aria-pressed=true]')
+    if (active) active.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }
+  $('movePosition').oninput = () => {
+    stopReview()
+    showAt(+$('movePosition').value)
+  }
+  $('movePlay').onclick = () => {
+    if (playing) return stopReview()
+    let i = 0
+    showAt(i)
+    $('movePlay').textContent = 'Pause'
+    playing = setInterval(() => {
+      if (!dialog.open || i >= history.length - 1) return stopReview()
+      showAt(++i)
+      if (i === history.length - 1) stopReview()
+    }, 2200)
+  }
+  for (const id of ['studyTab', 'practiceTab', 'moveClear'])
+    $(id).addEventListener('click', stopReview)
+  dialog.addEventListener('close', stopReview)
   function render(reference) {
+    $('moveReplay').hidden = history.length < 2
+    $('movePosition').max = Math.max(0, history.length - 1)
+    $('movePosition').value = history.length - 1 - history.indexOf(selected)
+    $('moveStep').textContent = history.length - history.indexOf(selected) + ' / ' + history.length
     turn++
     $('moveAI').textContent = ''
     list.replaceChildren()
@@ -358,6 +439,7 @@ function installMoveCoach() {
       add(button, 'span', String(item.id).padStart(2, '0') + '  ' + item.domain)
       add(button, 'b', item.grade)
       button.onclick = () => {
+        stopReview()
         selected = item
         render()
       }
@@ -382,6 +464,14 @@ function installMoveCoach() {
       'small',
       domain + '   /   Move ' + selected.id + (b.context ? '   /   ' + b.context : '')
     )
+    if (domain === 'Change') {
+      add(body, 'h3', grade)
+      add(body, 'p', why)
+      add(body, 'h4', 'Context')
+      add(body, 'p', next)
+      body.parentElement.scrollTop = 0
+      return
+    }
     const earlier = history.filter(
       (item) => item.domain === domain && item.b.context === b.context && item.id < selected.id
     )
@@ -473,5 +563,24 @@ function installMoveCoach() {
   dialog.onclose = () => turn++
   badge.onclick = $('moveAssistant').onclick = $('moveBoard').onclick = open
   reset()
-  window.MoveCoach = { cad, board, electrical, flight, status, queue, reset, open }
+  window.MoveCoach = {
+    cad,
+    board,
+    electrical,
+    flight,
+    status,
+    queue,
+    reset,
+    open,
+    record(grade, why, next) {
+      for (const d of pending.keys()) flush(d)
+      const item = { id: ++sequence, domain: 'Change', grade, why, next, b: {} }
+      history.unshift(item)
+      history.length = Math.min(40, history.length)
+      selected = item
+      putBadge(item)
+      if (dialog.open) render()
+    },
+    report: () => structuredClone(history),
+  }
 }

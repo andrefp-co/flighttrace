@@ -19,7 +19,7 @@ test('a changed test cannot earn an electrical improvement', () => {
   assert.equal(compare({ limit: 3 }), 'Review')
   assert.equal(compare({ monitor: 11 }), 'Review')
   assert.equal(compare({ run: 2 }), 'Recorded')
-  assert.equal(compare({ cut: 1 }), 'Trade-off')
+  assert.equal(compare({ cut: 1 }), 'Blunder')
 })
 test('a lighter CAD assembly needs a target and complete mass data', () => {
   const a = { mass: 12, parts: 2, missing: 0 }
@@ -28,7 +28,7 @@ test('a lighter CAD assembly needs a target and complete mass data', () => {
   assert.equal(compare(null), 'Recorded')
   assert.equal(compare(10), 'Improved')
   assert.equal(compare(10, { mass: 13 }), 'Setback')
-  assert.equal(compare(10, { missing: 1 }), 'Review')
+  assert.equal(compare(10, { missing: 1 }), 'Blunder')
   assert.equal(compare(10, { parts: 1 }), 'Recorded')
 })
 test('board checks distinguish routing gains from disconnects', () => {
@@ -37,7 +37,7 @@ test('board checks distinguish routing gains from disconnects', () => {
   assert.equal(compare({}), 'Improved')
   assert.equal(compare({ scope: 2 }), 'Review')
   assert.equal(compare({ open: 1 }), 'Review')
-  assert.equal(compare({ errors: 1 }), 'Trade-off')
+  assert.equal(compare({ errors: 1 }), 'Blunder')
 })
 test('separate error recovery from first success', () => {
   for (const domain of ['Code', 'Bench', 'Sketch']) {

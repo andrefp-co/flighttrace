@@ -16,7 +16,7 @@ with zipfile.ZipFile(here/'web.zip','w') as archive:
   if len(rel.parts)==1:
    if p.suffix not in ('.html','.js','.css','.webmanifest','.svg','.csv','.jpg','.json') and p.name!='LICENSE':continue
   elif rel.parts[0] not in ('brand','deck','vendor','data','docs'):continue
-  if str(rel).startswith('docs/images') or p.name in ('package.json','package-lock.json'):continue
+  if rel.suffix=='.sha256' or str(rel).startswith('docs/images') or p.name in ('package.json','package-lock.json'):continue
   add(archive,rel.as_posix(),p.read_bytes())
 goroot=pathlib.Path(subprocess.check_output(['go','env','GOROOT'],text=True).strip())
 for system in ['linux','windows']:

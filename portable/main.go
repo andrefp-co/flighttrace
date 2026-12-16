@@ -48,7 +48,12 @@ func assets() (map[string]*zip.File, error) {
 
 func serve(index map[string]*zip.File) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Host != addr || (r.Header.Get("Origin") != "" && r.Header.Get("Origin") != origin) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Referrer-Policy", "no-referrer")
+		w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
+		w.Header().Set("Content-Security-Policy", "frame-ancestors 'self'; object-src 'none'; base-uri 'none'; form-action 'self'")
+		site := r.Header.Get("Sec-Fetch-Site")
+		if (site != "" && site != "same-origin" && site != "none" && r.Header.Get("Sec-Fetch-Mode") != "navigate") || r.Host != addr || (r.Header.Get("Origin") != "" && r.Header.Get("Origin") != origin) {
 			http.Error(w, "Local access only", 403)
 			return
 		}
@@ -186,17 +191,17 @@ func run(args []string) error {
 	if e != nil {
 		return e
 	}
-	fmt.Println("SWORT FlightTrace  /  Local simulation\n" + origin + "/#console\nKeep this window open. Press Ctrl+C to stop.")
+	fmt.Println("SWORT FlightTrace  /  Local simulation\n" + origin + "/?coach=best#electrical\nKeep this window open. Press Ctrl+C to stop.")
 	if len(args) == 0 {
-		cmd := exec.Command("xdg-open", origin+"/#console")
+		cmd := exec.Command("xdg-open", origin+"/?coach=best#electrical")
 		if runtime.GOOS == "windows" {
-			cmd = exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", origin+"/#console")
+			cmd = exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", origin+"/?coach=best#electrical")
 		}
 		if err := cmd.Start(); err == nil {
 			go cmd.Wait()
 		}
 	}
-	s := http.Server{Handler: serve(index), ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second, WriteTimeout: 60 * time.Second}
+	s := http.Server{Handler: serve(index), MaxHeaderBytes: 32768, ReadTimeout: 10 * time.Second, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second, WriteTimeout: 60 * time.Second}
 	return s.Serve(l)
 }
 func main() {

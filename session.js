@@ -263,6 +263,13 @@
       $('sheetOpen').click()
       if (deskLink === 'assembly' && !$('seReview').disabled) $('seReview').click()
     }
+    if (
+      new URL(location.href).searchParams.get('coach') === 'best' &&
+      !document.querySelector('dialog[open]')
+    ) {
+      window.MoveCoach?.open()
+      requestAnimationFrame(() => $('studyTab').click())
+    }
     requestAnimationFrame(loop)
   }
   populate(Aero.defaults)

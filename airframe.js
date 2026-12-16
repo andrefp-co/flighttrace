@@ -220,7 +220,14 @@ const Airframe = (() => {
     const w = ctx.canvas.clientWidth || ctx.canvas.width,
       h = ctx.canvas.clientHeight || ctx.canvas.height
     if (!w || !h || !faces) return
-    const factor = w === 3840 ? 1 : Math.min(options.cad ? 2.2 : 2, 1800 / w, 1400 / h)
+    const factor =
+      w === 3840
+        ? 1
+        : Math.min(
+            options.cad ? 2.7 : 2,
+            (options.cad ? 2560 : 1920) / w,
+            (options.cad ? 1800 : 1440) / h
+          )
     const W = Math.ceil(w * factor),
       H = Math.ceil(h * factor)
     if (!buffer) buffer = document.createElement('canvas')

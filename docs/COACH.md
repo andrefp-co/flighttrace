@@ -6,11 +6,15 @@ Click **Coach** in the bottom bar, **Assistant → Review my moves**, or **Coach
 
 ## Try the electrical example
 
-Use the [bus example](https://andrefp-co.github.io/flighttrace/?v=57#bus-study) in a spare project. Loading the example replaces the active trajectory. With the example replay, 2.2 A limit and default monitor, note the original flags. Change the simulated computer demand to 3 W. Compare the peak current and number of flagged samples. Reducing assumed demand only helps if the physical load really draws less power. Raising the current limit instead changes the test and earns **Review**.
+Use the [bus example](https://andrefp-co.github.io/flighttrace/?v=58#bus-study) in a spare project. Loading the example replaces the active trajectory. With the example replay, 2.2 A limit and default monitor, note the original flags. Change the simulated computer demand to 3 W. Compare the peak current and number of flagged samples. Reducing assumed demand only helps if the physical load really draws less power. Raising the current limit instead changes the test and earns **Review**.
+
+## Best move and replay
+
+Open [Best move](BEST-MOVE.md) to compare candidates. **Practice** starts with an exercise related to a recent issue when possible. Use **Replay** or drag the history slider to review observations in order. This does not restore project states. **Export review** writes a local JSON file containing the observations and the current comparison if one is visible. Review the contents before sharing, since it can include controller text or diagnostic messages.
 
 ## Reading a result
 
-**Improved** means a tracked exception cleared or the measured penalty decreased. **Setback** means it increased. **Trade-off** means some checks improved and others regressed. **Review** calls attention to an exception or changed assumptions. **Recorded** gives a baseline or a result without a directional judgment.
+**Blunder** marks a newly failed check such as the loss of a closed sketch, an execution failure, a missing mass, a new PCB rule violation or crossing a monitored supply limit. **Improved** means a tracked exception cleared or the measured penalty decreased. **Setback** means it increased. **Trade-off** means some checks improved and others regressed. **Review** calls attention to an exception or changed assumptions. **Recorded** gives a baseline or a result without a directional judgment.
 
 | Workspace | What gets checked |
 | --- | --- |

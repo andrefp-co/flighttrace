@@ -238,7 +238,7 @@ globalThis.ControlRoom = (() => {
     setRunning(false)
     if (!host.open) host.showModal()
     if (!worker) {
-      worker = new Worker('console-worker.js?v=57')
+      worker = new Worker('console-worker.js?v=58')
       worker.onmessage = receive
       worker.onerror = () => print('Simulation worker unavailable. Reload the application.')
       print(
@@ -272,7 +272,7 @@ globalThis.ControlRoom = (() => {
     win.document.title = 'SWORT · Flight computer'
     const css = win.document.createElement('link')
     css.rel = 'stylesheet'
-    css.href = new URL('console.css?v=57', location.href).href
+    css.href = new URL('console.css?v=58', location.href).href
     win.document.head.append(css)
     win.document.body.style.margin = 0
     win.document.body.append(desk)

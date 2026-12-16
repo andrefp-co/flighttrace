@@ -258,3 +258,230 @@
     max-height: 59dvh;
   }
 }
+#moveCoach {
+  width: min(850px, 96vw);
+  max-height: 94dvh;
+  overscroll-behavior: contain;
+}
+#moveCoach .studyTabs,
+#moveCoach .studyTools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 9px 16px;
+  flex-wrap: wrap;
+  border-top: 1px solid #383c42;
+}
+#moveCoach .studyTabs {
+  background: #101113;
+}
+#moveCoach .studyTabs button {
+  background: transparent;
+  border: 0;
+  color: #bcc2cc;
+}
+#moveCoach .studyTabs button[aria-pressed='true'],
+#moveCoach #studyRun {
+  background: #eee;
+  color: #17191c;
+  font-weight: 600;
+}
+#moveCoach #moveExport {
+  margin-left: auto;
+}
+#moveCoach[data-tab='study'] :is(.moveGrid, .moveFoot),
+#moveCoach[data-tab='practice'] :is(.moveGrid, .moveFoot) {
+  display: none;
+}
+#moveCoach :is(#moveStudyPanel, #practicePanel) {
+  padding: 14px 18px;
+}
+#moveCoach .studyTools {
+  border: 0;
+  padding: 0 0 12px;
+}
+#moveCoach #studyKind {
+  padding: 7px;
+  border: 1px solid #454a50;
+  background: #24272c;
+  color: white;
+}
+#moveCoach #studyAim,
+#moveCoach .studyOption p {
+  color: #b9c0ca;
+  font-size: 13px;
+}
+#moveCoach #studyStatus {
+  margin: 10px 0;
+  color: #96dabc;
+}
+#moveCoach #studyStatus.studyError,
+#moveCoach [data-grade='Blunder'] b,
+#moveCoach h3[data-grade='Blunder'],
+#statusbar #moveBadge[data-grade='Blunder'] {
+  color: #ff938b !important;
+}
+#moveCoach .studyOption {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  justify-content: space-between;
+  border-bottom: 1px solid #393d43;
+  padding: 12px 0;
+}
+#moveCoach .studyOption:first-of-type strong,
+#moveCoach #studyResults tr :nth-child(3) {
+  color: #97dbbc;
+}
+#moveCoach .studyOption button {
+  flex: none;
+}
+#moveCoach #studyResults table {
+  margin: 5px 0;
+}
+#moveCoach #studyResults td {
+  font-variant-numeric: tabular-nums;
+  color: #ebedef;
+}
+#moveCoach #practiceOptions button {
+  display: block;
+  text-align: left;
+  margin: 10px 0;
+  padding: 12px;
+  width: 100%;
+}
+#moveCoach #practiceAnswer {
+  margin: 14px 0;
+}
+#moveCoach button:hover:not(:disabled) {
+  border-color: #d3d8de;
+}
+#moveCoach button:disabled {
+  cursor: default;
+}
+#moveCoach .moveTop {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #17191c;
+}
+@media (max-width: 650px) {
+  #moveCoach {
+    font-size: 13px;
+    max-width: 100%;
+    width: 100%;
+    max-height: 100dvh;
+    border: 0;
+  }
+  #moveCoach .studyTabs {
+    gap: 1px;
+    padding: 4px;
+    justify-content: space-between;
+  }
+  #moveCoach .studyTabs button {
+    font-size: 12px;
+    padding: 6px;
+  }
+  #moveCoach :is(button, select) {
+    min-height: 40px;
+  }
+  #moveCoach :is(#moveStudyPanel, #practicePanel) {
+    padding: 12px;
+  }
+  #moveCoach .studyTools {
+    gap: 6px;
+  }
+  #moveCoach .studyTools label {
+    width: 100%;
+  }
+  #moveCoach #studyKind {
+    width: 78%;
+  }
+  #moveCoach #studyResults {
+    font-size: 12px;
+  }
+  #moveCoach #studyResults :is(td, th) {
+    font:
+      11px PlexMono,
+      monospace;
+    padding: 6px 2px;
+    overflow-wrap: anywhere;
+  }
+  #moveCoach .studyOption {
+    gap: 6px;
+  }
+  #moveCoach .studyOption p {
+    font-size: 12px;
+  }
+  #moveCoach .moveFoot input {
+    box-sizing: content-box;
+  }
+  #moveCoach .moveHistory #moveList {
+    scroll-snap-type: x proximity;
+  }
+  #moveCoach .moveHistory #moveList button {
+    scroll-snap-align: start;
+  }
+  #statusbar #moveBadge {
+    padding: 0 4px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #moveCoach button {
+    transition:
+      color 120ms,
+      background 120ms,
+      border-color 120ms;
+  }
+  #moveCoach .studyOption {
+    animation: studyEnter 160ms ease-out;
+  }
+  @keyframes studyEnter {
+    from {
+      opacity: 0;
+      transform: translateY(3px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+#moveReplay {
+  display: flex;
+  padding: 7px 16px;
+  align-items: center;
+  gap: 14px;
+  border-top: 1px solid #34373c;
+}
+#moveReplay[hidden],
+#moveCoach:is([data-tab='study'], [data-tab='practice']) #moveReplay {
+  display: none;
+}
+#moveCoach #movePosition {
+  flex: 1;
+  padding: 0;
+  accent-color: #dde1e5;
+  min-width: 30px;
+  cursor: pointer;
+}
+#moveStep {
+  font:
+    12px PlexMono,
+    monospace;
+}
+#moveCoach #movePlay {
+  font-size: 12px;
+}
+#moveCoach .moveRead,
+#moveCoach #moveList {
+  max-height: 49dvh;
+}
+@media (max-width: 650px) {
+  #moveCoach .moveRead {
+    max-height: 39dvh;
+  }
+  #moveCoach #moveList {
+    max-height: 92px;
+  }
+}

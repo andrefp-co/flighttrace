@@ -17,7 +17,7 @@ globalThis.FlightStudio = (() => {
   }
   function job(d, kind, input) {
     return new Promise((resolve, reject) => {
-      const w = new Worker('kernel.js?v=57')
+      const w = new Worker('kernel.js?v=58')
       const cancel = () => {
         w.terminate()
         d.removeEventListener('close', cancel)
@@ -53,7 +53,7 @@ globalThis.FlightStudio = (() => {
     )
     try {
       if (file) {
-        const module = await import('./solid.js?v=57')
+        const module = await import('./solid.js?v=58')
         const groups = await module.reference(file)
         if (d.open) await module.show(d, groups, null)
         return
@@ -64,7 +64,7 @@ globalThis.FlightStudio = (() => {
         data = { board: { ...Layout.mesh(b), parts: b.parts.map((p) => p.ref + ' · ' + p.kind) } }
       } else data = Designer.inspectGeometry()
       const [module, groups] = await Promise.all([
-        import('./solid.js?v=57'),
+        import('./solid.js?v=58'),
         job(d, 'geometry', data),
       ])
       if (d.open) await module.show(d, groups, pcb ? LayoutDesk.selectPart : Designer.selectPart)

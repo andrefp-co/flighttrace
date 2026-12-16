@@ -2207,7 +2207,7 @@ const Designer = (() => {
     let worker, timer
     try {
       const buffer = await file.arrayBuffer()
-      worker = new Worker('step-worker.js?v=57')
+      worker = new Worker('step-worker.js?v=58')
       return await new Promise((resolve, reject) => {
         worker.onerror = () => reject(Error('STEP worker unavailable'))
         worker.onmessage = (e) =>
@@ -2312,6 +2312,24 @@ const Designer = (() => {
   }
   return {
     readPackage,
+    setStudyMaterial(uid, material) {
+      const part = parts?.[selected]
+      if (
+        sketch ||
+        !part?.shape ||
+        part.uid !== uid ||
+        part.layoutLink ||
+        part.linkedPCB ||
+        part.boardId ||
+        !Object.hasOwn(Components.densities, material)
+      )
+        throw Error('Select the original editable CAD solid.')
+      const mass = Components.mass(part, material)
+      if (!(mass > 0 && mass <= 10000)) throw Error('Invalid solid mass.')
+      remember()
+      part.material = material
+      refresh()
+    },
     flightStatus,
     reviewAssembly() {
       if (!parts) restore(null)

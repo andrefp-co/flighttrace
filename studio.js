@@ -132,7 +132,11 @@ function canvas(id) {
   const el = $(id),
     w = el.clientWidth,
     h = el.clientHeight,
-    d = Math.min(2, devicePixelRatio || 1)
+    d = Math.min(
+      id === 'scene' ? 3 : 2,
+      devicePixelRatio || 1,
+      Math.sqrt(8000000 / Math.max(1, w * h))
+    )
   if (el.width !== Math.round(w * d) || el.height !== Math.round(h * d)) {
     el.width = Math.round(w * d)
     el.height = Math.round(h * d)
@@ -285,6 +289,7 @@ function advance() {
 let boundary = false,
   quality = 1,
   motionQuality = 1,
+  qualityVotes = 0,
   soft = false
 function trim() {
   const t = Aero.trim(p, s.h, s.v)
@@ -506,7 +511,7 @@ function between(a, b, f) {
   const out = { ...a }
   for (const k in a)
     if (typeof a[k] === 'number' && typeof b[k] === 'number') out[k] = a[k] + (b[k] - a[k]) * f
-  const turn = ((b.psi - a.psi + Math.PI * 3) % (Math.PI * 2)) - Math.PI
+  const turn = Math.atan2(Math.sin(b.psi - a.psi), Math.cos(b.psi - a.psi))
   out.psi = a.psi + turn * f
   return out
 }
@@ -628,8 +633,13 @@ function loop(now) {
       render()
       const cost = performance.now() - began
       if (quality < 1 || moving) {
-        if (cost > 15) motionQuality = Math.max(0.5, motionQuality * 0.9)
-        else if (cost < 10) motionQuality = Math.min(1, motionQuality * 1.04)
+        // Require sustained load before reallocating large terrain buffers.
+        qualityVotes =
+          cost > 17 ? Math.min(0, qualityVotes) - 1 : cost < 10 ? Math.max(0, qualityVotes) + 1 : 0
+        if (qualityVotes <= -3 || qualityVotes >= 14) {
+          motionQuality = clamp(motionQuality + (qualityVotes < 0 ? -0.125 : 0.125), 0.5, 1)
+          qualityVotes = 0
+        }
       }
       soft = quality < 1
       dirty = false

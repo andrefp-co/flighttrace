@@ -790,7 +790,7 @@ globalThis.LayoutDesk = (() => {
     if (!estimate()) return
     const pair = !!$('Negative').value
     const options = { ...setting(), pair, inner: buried(), fit, target: $('TargetZ').valueAsNumber }
-    const job = (worker = new Worker('field.js?v=57'))
+    const job = (worker = new Worker('field.js?v=58'))
     job.postMessage(options)
     $('FieldRun').disabled = true
     $('FieldFit').disabled = true
@@ -1910,7 +1910,7 @@ globalThis.LayoutDesk = (() => {
     if (e.key === 'v' && path.length) finish(cursor, true)
   }
   async function data(name) {
-    const a = await (await fetch('data/' + name + '.gz?v=57')).arrayBuffer()
+    const a = await (await fetch('data/' + name + '.gz?v=58')).arrayBuffer()
     return new Response(
       new Uint8Array(a)[0] === 31
         ? new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))
@@ -2189,6 +2189,22 @@ globalThis.LayoutDesk = (() => {
       stack()
       select('parts', i, true)
       $('Parts').children[i]?.scrollIntoView({ block: 'nearest' })
+    },
+    studyInput() {
+      if (!desk.open || !b || buried())
+        throw Error('Open Multilayer and select an outer trace layer first.')
+      return {
+        settings: setting(),
+        target: $('TargetZ').valueAsNumber,
+        pair: !!$('Negative').value,
+        layer: $('RouteLayer').value,
+        nets: [$('Positive').value, $('Negative').value],
+        board: JSON.stringify(b),
+      }
+    },
+    setStudyWidth(width) {
+      $('TraceW').value = width
+      $('Plan').oninput()
     },
     diagnostics() {
       if (!saved) return null

@@ -109,6 +109,11 @@ test('server answers on loopback and rejects non JSON posts', async () => {
       fetch(base + p, { method: 'POST', headers: { 'content-type': type }, body })
     const ok = await post('/v1/aircraft', '{"aircraft":{"mass":800}}')
     assert.equal(ok.status, 200)
+    assert.match(ok.headers.get('content-security-policy'), /frame-ancestors/)
+    assert.equal(
+      (await fetch(base + '/v1', { headers: { 'Sec-Fetch-Site': 'cross-site' } })).status,
+      403
+    )
     assert.equal((await ok.json()).aircraft.mass, 800)
     assert.equal(ok.headers.get('access-control-allow-origin'), null)
     assert.equal((await post('/v1/aircraft', '{}', 'text/plain')).status, 415)

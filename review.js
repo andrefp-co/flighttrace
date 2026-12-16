@@ -234,6 +234,6 @@ const DesignReview = (() => {
       }
     return choices.sort((a, b) => a.drawJ - b.drawJ)
   }
-  return { run, propose, tune }
+  return { run, propose, tune, measure }
 })()
 if (typeof module !== 'undefined') module.exports = DesignReview
