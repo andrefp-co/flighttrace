@@ -57,6 +57,12 @@ window.Shell = (() => {
       { label: 'Restore supply defaults', disabled: mode !== 'power', run: click('resetBus') },
     ],
     View: () => [
+      { label: 'Project explorer', run: click('treeTab') },
+      { label: 'Circuit schematic', run: click('circuitTab') },
+      { label: 'Prototype PCB', run: click('pcOpen') },
+      { label: 'Multilayer PCB', run: click('layoutTab') },
+      { label: 'Firmware monitor', run: click('monitorTab') },
+      null,
       { label: 'Assembly drawing', run: click('drawingTab') },
       ...Object.values(desks).map((label, i) => ({
         label,

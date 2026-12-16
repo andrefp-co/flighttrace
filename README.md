@@ -38,9 +38,15 @@ Use current Chrome or Edge on Windows. FreeCAD autosaves one document locally an
 
 [FreeCAD and KiCad workflows](docs/NATIVE.md) · [Editable FreeCAD plate](docs/native/plate.FCStd) · [KiCad RLC project](docs/native/rlc-kicad.zip)
 
+## Project explorer
+
+Choose **Explorer** on the workspace rail. Search for a document, CAD part, circuit reference or assigned multilayer net. Press Enter to open the first result. The Review section links to available diagnostics. On phones, swipe the document bar horizontally.
+
+The [schematic](https://andrefp-co.github.io/flighttrace/?v=49#wiring) rebuilds the active **Prototype** board. **Multilayer** has its own pin map, copper and CAD link. Opening a document leaves the other board intact. [Firmware](https://andrefp-co.github.io/flighttrace/?v=49#firmware) edits the simulated power monitor. Code opens telemetry worksheets.
+
 ## Multilayer PCB
 
-[Open Multilayer](https://andrefp-co.github.io/flighttrace/?v=48&desk=layout#electrical) · [KiCad example project](docs/controller-layout.zip) · [Editing and verification](docs/MULTILAYER.md)
+[Open Multilayer](https://andrefp-co.github.io/flighttrace/?v=49#layout) · [KiCad example project](docs/controller-layout.zip) · [Editing and verification](docs/MULTILAYER.md)
 
 Start with an empty board or inspect a 34-part STM32 example. Edit pin maps, move packages, reshape the outline, route on 2, 4, 6 or 8 layers and add full-board copper pours. **CAD** isolates the linked assembly part. The example is a layout study with simplified footprints and unassigned pins. It has no hardware validation.
 

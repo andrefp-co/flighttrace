@@ -109,6 +109,17 @@
   }
   function open(fromPCB) {
     const state = P.sheetState()
+    const next = (!fromPCB && state.pending) || state.sheet
+    if (
+      !state.draft &&
+      sheet &&
+      id === (!fromPCB && state.pending ? null : state.id) &&
+      JSON.stringify(sheet) === JSON.stringify(next) &&
+      board === state.result
+    ) {
+      dlg.showModal()
+      return
+    }
     if (state.draft) {
       if (fromPCB) {
         $('pcState').textContent = 'Rebuild the PCB text draft before opening Schematic.'
@@ -301,7 +312,8 @@
     const [x, y] = locationOf(e)
     if (x < 0 || y < 0 || x > 960 || y > 660) return
     if (names[tool]) {
-      if (sheet.parts.length >= 24) return message('Transient solver capacity reached. Use Multilayer for a larger PCB.', true)
+      if (sheet.parts.length >= 24)
+        return message('Transient solver capacity reached. Use Multilayer for a larger PCB.', true)
       let n = 1
       while (sheet.parts.some((d) => d.ref === tool + n)) n++
       change(() => {

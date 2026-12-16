@@ -1,7 +1,7 @@
-import { runtime } from './runtime.mjs?v=48'
-import { configure, runway, approach, dt } from './flight.mjs?v=48'
-import { panel } from './panel.mjs?v=48'
-import { scenery } from './scene.mjs?v=48'
+import { runtime } from './runtime.mjs?v=49'
+import { configure, runway, approach, dt } from './flight.mjs?v=49'
+import { panel } from './panel.mjs?v=49'
+import { scenery } from './scene.mjs?v=49'
 const $ = (id) => document.getElementById(id),
   keys = new Set()
 const say = (text) => ($('message').textContent = text)
@@ -256,7 +256,7 @@ new ResizeObserver(() => {
 }).observe($('globe'))
 async function init() {
   const fetchData = async (name) => {
-    const r = await fetch('deck/' + name + '.json?v=48')
+    const r = await fetch('deck/' + name + '.json?v=49')
     if (!r.ok) throw Error('Missing ' + name)
     return r.json()
   }

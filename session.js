@@ -139,6 +139,8 @@
     window.followingRoute = true
     try {
       for (const [id, hash] of [
+        ['mlDesk', '#layout'],
+        ['sheetDesk', '#wiring'],
         ['pcb', '#pcb'],
         ['worldLab', '#world'],
       ]) {
@@ -158,7 +160,10 @@
       '#code': 'code',
       '#flight': 'fly',
     }[location.hash]
-    if (location.hash === '#pcb') $('pcOpen').click()
+    if (location.hash === '#layout') LayoutDesk.open()
+    else if (location.hash === '#wiring') $('sheetOpen').click()
+    else if (location.hash === '#firmware') Documents.monitor()
+    else if (location.hash === '#pcb') $('pcOpen').click()
     else if (location.hash === '#world') {
       desk('fly')
       $('worldOpen').click()
@@ -222,6 +227,7 @@
       // Scripts after this one attach the dialogs that a deep link opens.
       if (document.readyState === 'loading')
         await new Promise((done) => addEventListener('DOMContentLoaded', done, { once: true }))
+      if (['#layout', '#wiring'].includes(location.hash)) desk('power')
       navigate()
     }
     active = true
@@ -231,6 +237,17 @@
     window.addEventListener('hashchange', navigate)
     BrowserDesk.boot()
     const deskLink = new URL(location.href).searchParams.get('desk')
+    if (
+      location.hash === '#electrical' &&
+      ['layout', 'schematic'].includes(deskLink) &&
+      location.protocol !== 'file:'
+    ) {
+      const clean = new URL(location.href)
+      clean.searchParams.delete('desk')
+      clean.hash = deskLink === 'layout' ? '#layout' : '#wiring'
+      history.replaceState(null, '', clean)
+      navigate()
+    }
     if (location.hash === '#electrical' && deskLink === 'layout') LayoutDesk.open()
     if (location.hash === '#electrical' && ['schematic', 'assembly'].includes(deskLink)) {
       $('sheetOpen').click()

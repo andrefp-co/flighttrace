@@ -133,9 +133,7 @@ globalThis.LayoutDesk = (() => {
   function replace(next) {
     if (
       saved &&
-      !confirm(
-        'Replace the current multilayer layout? Undo is available until you close this editor.'
-      )
+      !confirm('Replace the current multilayer layout? Undo is available during this session.')
     )
       return
     action(() => {
@@ -148,6 +146,13 @@ globalThis.LayoutDesk = (() => {
   }
   function open() {
     if (desk.open) return
+    if (b) {
+      drag = null
+      panel('Board')
+      desk.showModal()
+      draw()
+      return
+    }
     b = saved || L.example()
     sel = null
     layer = 'F.Cu'
@@ -889,7 +894,7 @@ globalThis.LayoutDesk = (() => {
     if (e.key === 'v' && path.length) finish(cursor, true)
   }
   async function data(name) {
-    const a = await (await fetch('data/' + name + '.gz?v=48')).arrayBuffer()
+    const a = await (await fetch('data/' + name + '.gz?v=49')).arrayBuffer()
     return new Response(
       new Uint8Array(a)[0] === 31
         ? new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))
@@ -1033,7 +1038,6 @@ globalThis.LayoutDesk = (() => {
     const w = c.clientWidth,
       h = c.clientHeight
     if (!desk.open || !w || !h) {
-      lastSize = null
       return
     }
     if (lastSize && lastSize[0] === w) {
@@ -1045,7 +1049,30 @@ globalThis.LayoutDesk = (() => {
   return {
     open,
     save: () => saved || undefined,
+    locate(ref) {
+      open()
+      const i = b.parts.findIndex((p) => p.ref === ref)
+      if (i < 0) return
+      $('Filter').value = ''
+      filter()
+      $('Solo').checked = false
+      layer = 'F.Cu'
+      stack()
+      select('parts', i, true)
+      $('Parts').children[i]?.scrollIntoView({ block: 'nearest' })
+    },
+    diagnostics() {
+      if (!saved) return null
+      const report = b === saved ? check : L.inspect(saved)
+      return {
+        warnings: report.errors.length,
+        air: report.air.length,
+        unassigned: report.unassigned,
+      }
+    },
     restore(raw) {
+      b = null
+      lastSize = null
       saved = raw ? copy(raw) : null
       if (desk.open) {
         desk.close()
