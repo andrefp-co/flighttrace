@@ -142,3 +142,43 @@ test('simpleFoam log reader keeps the first pressure correction', () => {
   assert.equal(parse(['Time = 7', ...lines].join('\n'))[0].p, 3e-5)
   assert.throws(() => parse('no log here'))
 })
+test('revolve joins poles, caps and full seams with correct volume', () => {
+  for (const plane of ['XY', 'XZ', 'YZ'])
+    for (const axis of [0, 1])
+      for (const angle of [-360, 90, 360, -135])
+        for (const line of [0, 20, -5]) {
+          const q = {
+            ...sample,
+            plane,
+            axis,
+            line,
+            angle,
+            feature: 'revolve',
+            loops: [
+              [
+                [0, 0],
+                [20, 0],
+                [20, 20],
+                [0, 20],
+              ],
+            ],
+          }
+          const body = solid(q)
+          assert.equal(A.stl([body]).badEdges, 0)
+          const expected = (Math.PI * 20 * (line === -5 ? 600 : 400) * Math.abs(angle)) / 360
+          assert.ok(Math.abs((C.volume(body.part.shape) * 1e9) / expected - 1) < 0.002)
+        }
+  for (const angle of [270, 360])
+    assert.equal(A.stl([solid({ ...sample, feature: 'revolve', angle, axis: 1 })]).badEdges, 0)
+  for (const patch of [{ line: 10 }, { angle: 0 }, { angle: 361 }, { axis: 2 }])
+    assert.throws(() => solid({ ...sample, feature: 'revolve', angle: 360, ...patch }))
+})
+test('scaled, shifted and twisted solids retain internal loops', () => {
+  for (const feature of ['taper', 'oblique', 'twist']) {
+    const q = { ...sample, feature, endScale: 50, du: 15, dv: -30, angle: 60 }
+    const body = solid(q)
+    assert.equal(A.stl([body]).badEdges, 0)
+    const ratio = C.volume(body.part.shape) / 0.000086
+    assert.ok(Math.abs(ratio - (feature === 'taper' ? 7 / 12 : 1)) < 0.005, ratio)
+  }
+})

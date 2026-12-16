@@ -50,7 +50,7 @@
   byId('open').title = 'Open project'
   byId('blank').textContent = 'New'
   byId('sketch').textContent = 'Sketch'
-  byId('sketch').title = 'Sketch and extrude'
+  byId('sketch').title = 'Sketch, extrude, revolve, taper, twist or offset'
   byId('assistant').title = 'Assistant (Ctrl K)'
   byId('help').title = 'Guide and shortcuts'
   const right = header.querySelector('.right')
@@ -108,7 +108,7 @@
     document.createElement('i')
   )
   byId('ribbon').insertBefore(document.querySelector('[popovertarget="cadExports"]'), byId('send'))
-  byId('sketch').after(byId('featuresOpen'), byId('planeToggle'))
+  byId('sketch').after(byId('revolve'), byId('featuresOpen'), byId('planeToggle'))
   byId('ribbon').insertBefore(byId('studiesOpen'), byId('liveConnect'))
   byId('toolPanel').addEventListener('beforetoggle', (e) => {
     if (e.newState === 'open' && matchMedia('(min-width:1001px)').matches) {

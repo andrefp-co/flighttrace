@@ -194,7 +194,9 @@ const Designer = (() => {
     if (sketch || !built?.components[selected]) return
     const box = built.components[selected]
     center = box.center.slice()
-    radius = Math.max(0.002, ...box.size.map((v) => v / 2))
+    radius = parts[selected]?.profile
+      ? Math.max(0.002, Math.hypot(...box.size) * 0.61)
+      : Math.max(0.002, ...box.size.map((v) => v / 2))
     zoom = 1
     pan = [0, 0]
     isolated = true
@@ -280,7 +282,9 @@ const Designer = (() => {
     if (built.faces.length) {
       const box = A.bounds(built.faces)
       center = box.center
-      radius = Math.max(0.01, ...box.size.map((v) => v / 2))
+      radius = parts.some((p) => p.profile)
+        ? Math.max(0.002, Math.hypot(...box.size) * 0.61)
+        : Math.max(0.01, ...box.size.map((v) => v / 2))
     }
   }
   function request() {
@@ -576,6 +580,8 @@ const Designer = (() => {
       add(pick, 'button', 'Edit sketch / depth').onclick = () => startSketch(a.profile, selected)
     $('kind').textContent = a?.boardId ? 'PCB B' + a.boardId : a ? A.types[a.type] : ''
     if (a?.profile) {
+      const op = a.profile.feature || 'extrude'
+      $('kind').textContent = op.charAt(0).toUpperCase() + op.slice(1)
       const note = add(
         pick,
         'p',
@@ -583,11 +589,12 @@ const Designer = (() => {
           ' · ' +
           (a.profile.edge || 'sharp') +
           ' · ' +
-          a.profile.depth +
-          ' mm' +
+          (a.profile.feature === 'revolve'
+            ? 'Revolve ' + a.profile.angle + '°'
+            : (a.profile.feature || 'Extrude') + ' ' + a.profile.depth + ' mm') +
           (a.solidVolume ? ' · ' + (a.solidVolume / 1000).toFixed(3) + ' cm³' : '')
       )
-      note.style.color = '#444'
+      note.style.color = 'inherit'
     }
     if (a?.layoutLink) {
       $('kind').textContent = 'Linked PCB'
@@ -602,7 +609,7 @@ const Designer = (() => {
         'p',
         'Board envelope · enter measured mass. Use the PCB editor to update the layout.'
       )
-      note.style.color = '#444'
+      note.style.color = 'inherit'
     }
     $('conditions').replaceChildren()
     for (const [key, title] of [
@@ -1287,9 +1294,28 @@ const Designer = (() => {
       y = e.offsetY
     if (sketch && !e.shiftKey && e.button !== 1) {
       const q = pointAt(x, y)
+      if (mode !== 'Line') {
+        if (!anchor) {
+          anchor = q
+          hoverPoint = q
+          request()
+          return
+        }
+        try {
+          const result = primitive(mode, anchor, q)
+          replaceLoop(result, false)
+        } catch (err) {
+          skUpdate(err.message)
+        }
+        return
+      }
       vertexDrag = sketch.findIndex(([u, v]) => (Math.hypot(u - q[0], v - q[1]) * scale) / 1000 < 9)
       if (vertexDrag < 0) newPoint(q)
-      else scene.setPointerCapture(e.pointerId)
+      else {
+        dragChanged = false
+        selectVertex(vertexDrag)
+        scene.setPointerCapture(e.pointerId)
+      }
       return
     }
     const handle = handles.find(({ u }) => Math.hypot(u[0] - x, u[1] - y) < 12)
@@ -1328,8 +1354,13 @@ const Designer = (() => {
   scene.onpointermove = (e) => {
     if (sketch && !dragging) {
       hoverPoint = pointAt(e.offsetX, e.offsetY)
-      if (vertexDrag >= 0 && hoverPoint.every((x) => Math.abs(x) <= 1e5))
+      if (vertexDrag >= 0 && hoverPoint.every((x) => Math.abs(x) <= 1e5)) {
+        if (!dragChanged) checkpoint()
+        dragChanged = true
         sketch[vertexDrag] = hoverPoint
+        selectVertex(vertexDrag)
+        updateKernel()
+      }
       request()
       return
     }
@@ -1376,6 +1407,7 @@ const Designer = (() => {
     request()
   }
   scene.onlostpointercapture = () => {
+    if (sketch && vertexDrag >= 0) skUpdate()
     vertexDrag = -1
     if (dragging?.changed) {
       remember(dragging.before)
@@ -1406,9 +1438,14 @@ const Designer = (() => {
     if (sketch) {
       if (
         ['Backspace', 'Delete', 'Escape', 'Enter'].includes(e.key) ||
-        (command && letter === 'z')
+        (command && ['z', 'y'].includes(letter))
       ) {
         e.preventDefault()
+        if (e.key === 'Delete' && vertex >= 0) return $('skDelete').click()
+        if (command && ['z', 'y'].includes(letter))
+          return $(e.shiftKey || letter === 'y' ? 'skForward' : 'skBack').click()
+        if (e.key === 'Escape' && mode !== 'Line') return sketchTool('Line')
+        if (e.key === 'Enter' && anchor) return skUpdate('Place the second point first.')
         $(
           e.key === 'Escape' ? 'cancelDraw' : e.key === 'Enter' ? 'extrude' : 'removeVertex'
         ).click()
@@ -1447,11 +1484,226 @@ const Designer = (() => {
     vertexDrag = -1,
     hoverPoint
   const mm = (x) => Math.round(10000 * x) / 10000
+  let vertex = -1,
+    dragChanged = false
+  function selectVertex(i) {
+    vertex = i
+    $('skEdit').hidden = i < 0
+    if (i >= 0) {
+      $('skVertex').textContent = 'Vertex ' + (i + 1) + ' · ' + $('skPlane').value + ' · mm'
+      $('skU').value = sketch[i][0]
+      $('skV').value = sketch[i][1]
+      $('skSplit').disabled = sketch.length < 2 || sketch.length >= 512
+    }
+    request()
+  }
+  $('skMove').onclick = sketchAction(() => {
+    const p = [$('skU').valueAsNumber, $('skV').valueAsNumber]
+    if (!p.every((v) => Number.isFinite(v) && Math.abs(v) <= 1e5))
+      throw Error('Enter two valid coordinates')
+    checkpoint()
+    sketch[vertex] = p
+    skUpdate()
+  })
+  $('skDelete').onclick = () => {
+    checkpoint()
+    sketch.splice(vertex, 1)
+    selectVertex(-1)
+    skUpdate()
+  }
+  $('skSplit').onclick = () => {
+    const a = sketch[vertex],
+      b = sketch[(vertex + 1) % sketch.length]
+    checkpoint()
+    sketch.splice(
+      vertex + 1,
+      0,
+      a.map((x, i) => (x + b[i]) / 2)
+    )
+    selectVertex(vertex + 1)
+    skUpdate()
+  }
+  let mode = 'Line',
+    anchor = null
+  const undoLoops = [],
+    redoLoops = []
+  function historyState() {
+    return { loops: structuredClone(loops), loopId }
+  }
+  function syncHistory() {
+    $('skBack').disabled = !undoLoops.length
+    $('skForward').disabled = !redoLoops.length
+  }
+  function checkpoint() {
+    undoLoops.push(historyState())
+    if (undoLoops.length > 60) undoLoops.shift()
+    redoLoops.length = 0
+    syncHistory()
+  }
+  function restoreLoop(src, dst) {
+    if (!src.length) return
+    dst.push(historyState())
+    const state = src.pop()
+    loops = state.loops
+    activeLoop(state.loopId)
+    fitSketch()
+    syncHistory()
+  }
+  $('skBack').onclick = () => restoreLoop(undoLoops, redoLoops)
+  $('skForward').onclick = () => restoreLoop(redoLoops, undoLoops)
+  function sketchTool(name) {
+    selectVertex(-1)
+    mode = name
+    anchor = null
+    $('sideRow').hidden = name !== 'Polygon'
+    for (const button of $('skModes').children)
+      button.setAttribute('aria-pressed', button.dataset.mode === name)
+    $('skGuide').textContent =
+      name === 'Line'
+        ? 'Click points. The outline closes automatically. Drag handles to edit.'
+        : (['Disc', 'Polygon'].includes(name)
+            ? 'Pick center, then rim.'
+            : 'Pick two opposite corners.') + ' Replaces active loop. Esc resets tool.'
+    request()
+  }
+  for (const button of $('skModes').children) button.onclick = () => sketchTool(button.dataset.mode)
+  function primitive(name, a, b) {
+    const dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      rad = Math.hypot(dx, dy)
+    if (name === 'Polygon' || name === 'Disc') {
+      const count = name === 'Polygon' ? $('skSides').valueAsNumber : 64
+      if (!Number.isInteger(count) || count < 3 || count > 96) throw Error('Choose 3 to 96 sides')
+      if (!rad) throw Error('Pick a different rim point')
+      return Array.from({ length: count }, (_, i) => {
+        const t = Math.atan2(dy, dx) + (2 * Math.PI * i) / count
+        return [a[0] + rad * Math.cos(t), a[1] + rad * Math.sin(t)]
+      })
+    }
+    if (!dx || !dy) throw Error('Pick opposite corners with nonzero width and height')
+    if (name === 'Box') return [a, [b[0], a[1]], b, [a[0], b[1]]]
+    const x = a[0] + dx / 2,
+      y = a[1] + dy / 2,
+      w = Math.abs(dx / 2),
+      h = Math.abs(dy / 2)
+    if (name === 'Ellipse' || w === h)
+      return Array.from({ length: 64 }, (_, i) => [
+        x + w * Math.cos((i * Math.PI) / 32),
+        y + h * Math.sin((i * Math.PI) / 32),
+      ])
+    const r = Math.min(w, h)
+    return [1, -1].flatMap((sign) =>
+      Array.from({ length: 33 }, (_, i) => {
+        const t = (i / 32 - 0.5) * Math.PI + (h > w ? Math.PI / 2 : 0)
+        return [x + sign * (w - r + r * Math.cos(t)), y + sign * (h - r + r * Math.sin(t))]
+      })
+    )
+  }
+  function operation() {
+    const op = $('skOp').value,
+      spin = op === 'revolve',
+      axis = +$('skAxis').value
+    for (const [id, show] of Object.entries({
+      axis: spin,
+      line: spin,
+      angle: spin || op === 'twist',
+      depth: !spin,
+      size: op === 'taper',
+      du: op === 'oblique',
+      dv: op === 'oblique',
+    }))
+      $(id + 'Row').hidden = !show
+    $('axisName').textContent = $('skPlane').value[1 - axis] + ' · mm'
+    $('skFree').disabled = op !== 'extrude'
+    $('extrude').textContent = editId < 0 ? $('skOp').selectedOptions[0].textContent : 'Rebuild'
+  }
+  $('skOp').onchange = () => {
+    $('skAngle').value = $('skOp').value === 'twist' ? 45 : 360
+    skUpdate()
+  }
+  $('skAxis').onchange = () => {
+    $('skLine').value = ''
+    skUpdate()
+  }
+  $('revolve').onclick = () => {
+    if (!sketch) startSketch()
+    if ($('skOp').value !== 'revolve') {
+      $('skOp').value = 'revolve'
+      $('skOp').onchange()
+    }
+  }
+  function previewMesh({ points, index }) {
+    const el = $('skPreview'),
+      c = el.getContext('2d'),
+      vertices = []
+    let lo = Infinity,
+      hi = -Infinity,
+      top = Infinity,
+      bottom = -Infinity
+    for (let i = 0; i < points.length; i += 3) {
+      const x = points[i],
+        y = points[i + 1],
+        z = points[i + 2]
+      const u = 0.8 * x - 0.6 * y,
+        v = 0.3 * x + 0.4 * y - 0.866 * z
+      vertices.push([u, v, 0.52 * x + 0.693 * y + 0.5 * z])
+      lo = Math.min(lo, u)
+      hi = Math.max(hi, u)
+      top = Math.min(top, v)
+      bottom = Math.max(bottom, v)
+    }
+    const scale = Math.min(385 / (hi - lo), 211 / (bottom - top))
+    const faces = []
+    for (let i = 0; i < index.length; i += 3) {
+      const a = vertices[index[i]],
+        b = vertices[index[i + 1]],
+        d = vertices[index[i + 2]]
+      const p = b.map((v, j) => v - a[j]),
+        q = d.map((v, j) => v - a[j])
+      const nz = p[0] * q[1] - p[1] * q[0]
+      if (nz >= 0) continue
+      const nx = p[1] * q[2] - p[2] * q[1],
+        ny = p[2] * q[0] - p[0] * q[2]
+      const light = 112 + (115 * (0.38 * nx + 0.68 * ny - 0.59 * nz)) / Math.hypot(nx, ny, nz)
+      faces.push([a[2] + b[2] + d[2], light, a, b, d])
+    }
+    c.clearRect(0, 0, 440, 250)
+    c.lineWidth = 0.85
+    for (const [, l, ...v] of faces.sort((a, b) => a[0] - b[0])) {
+      c.fillStyle = c.strokeStyle = 'rgb(' + l + ',' + (l + 6) + ',' + (l + 11) + ')'
+      c.beginPath()
+      for (const [x, y] of v)
+        c.lineTo(220 + scale * (x - (lo + hi) / 2), 125 + scale * (y - (top + bottom) / 2))
+      c.closePath()
+      c.fill()
+      c.stroke()
+    }
+    el.hidden = false
+  }
+
   function profileData() {
+    const feature = $('skOp').value
+    const fields =
+      feature === 'revolve'
+        ? {
+            axis: +$('skAxis').value,
+            line: $('skLine').value === '' ? null : $('skLine').valueAsNumber,
+            angle: $('skAngle').valueAsNumber,
+          }
+        : feature === 'taper'
+          ? { endScale: $('skSize').valueAsNumber }
+          : feature === 'twist'
+            ? { angle: $('skAngle').valueAsNumber }
+            : feature === 'oblique'
+              ? { du: $('skDu').valueAsNumber, dv: $('skDv').valueAsNumber }
+              : {}
+
     return {
+      ...fields,
+      feature,
       loops,
       plane: $('skPlane').value,
-      depth: $('ftDepth').valueAsNumber,
+      depth: feature === 'revolve' ? 20 : $('ftDepth').valueAsNumber,
       edge: $('skEdgeMode').value,
       radius: $('skEdgeMode').value === 'sharp' ? 2 : $('skRadius').valueAsNumber,
       offset: $('skOffset').valueAsNumber,
@@ -1479,6 +1731,7 @@ const Designer = (() => {
       throw Error('Invalid sketch data')
   }
   function activeLoop(i) {
+    sketchTool('Line')
     loopId = i
     sketch = loops[i]
     $('skLoop').replaceChildren(
@@ -1512,16 +1765,22 @@ const Designer = (() => {
     const q = profileData(),
       note = $('skKernel')
     $('skRadiusRow').hidden = q.edge === 'sharp'
-    note.textContent = Live.connected()
-      ? 'FreeCAD · waiting for closed profile'
-      : 'Browser mesh · connect for FreeCAD'
+    $('skPreview').hidden = true
+    note.removeAttribute('data-error')
+    note.textContent =
+      q.feature === 'extrude' && Live.connected()
+        ? 'FreeCAD · waiting for closed profile'
+        : 'Waiting for closed profile'
     if (loops.some((r) => r.length < 3)) return
     pending = setTimeout(async () => {
       try {
         Profiles.extrude(q)
-        if (!Live.connected()) {
-          Live.preview(q)
-          note.textContent = 'Browser mesh · profile valid'
+        if (q.feature !== 'extrude' || !Live.connected()) {
+          const mesh = Live.preview(q)
+          const volume = Components.volume(mesh)
+          if (!volume) throw Error('Open mesh. Adjust the profile or axis.')
+          previewMesh(mesh)
+          note.textContent = 'Mesh · ' + (volume * 1e6).toFixed(3) + ' cm³'
           return
         }
         note.textContent = 'FreeCAD · rebuilding…'
@@ -1536,11 +1795,24 @@ const Designer = (() => {
             (result.area / 100).toFixed(2) +
             ' cm²'
       } catch (e) {
-        if (id === previewId) note.textContent = e.message
+        if (id === previewId) {
+          note.textContent = e.message
+          note.dataset.error = ''
+        }
       }
-    }, 380)
+    }, 160)
   }
-  for (const k of ['ftDepth', 'skOffset', 'skRadius', 'skEdgeMode'])
+  for (const k of [
+    'ftDepth',
+    'skOffset',
+    'skRadius',
+    'skEdgeMode',
+    'skLine',
+    'skAngle',
+    'skSize',
+    'skDu',
+    'skDv',
+  ])
     $(k).addEventListener('input', updateKernel)
   window.addEventListener('engineschanged', () => {
     solidJob = null
@@ -1548,13 +1820,22 @@ const Designer = (() => {
   })
   function skUpdate(note = '') {
     if (!sketch) return
+    operation()
     updateKernel()
+    $('skHelp').removeAttribute('data-error')
     $('skState').textContent = sketch.length + ' points'
     $('skHelp').textContent =
       note ||
       (sketch.length < 3
         ? 'Draw at least three points or insert a shape.'
-        : 'Extrude creates a closed solid. Negative depth reverses direction.')
+        : {
+            extrude: 'Negative depth reverses direction.',
+            revolve:
+              'Dashed line is the axis. Clear its position for Auto. Negative angles reverse the turn.',
+            twist: 'Rotates about the center of the profile bounds.',
+            taper: 'End size scales the profile and holes about the bounds center.',
+            oblique: 'U and V follow the two plane axes.',
+          }[$('skOp').value])
     const plane = $('skPlane').value
     $('skX').setAttribute('aria-label', plane[0] + ' coordinate in mm')
     $('skY').setAttribute('aria-label', plane[1] + ' coordinate in mm')
@@ -1564,6 +1845,12 @@ const Designer = (() => {
   function fitSketch() {
     if (!sketch) return
     const all = loops.flat()
+    const q = profileData()
+    if (q.feature === 'revolve' && all.length && Number.isFinite(q.line)) {
+      const point = all[0].slice()
+      point[1 - q.axis] = q.line
+      all.push(point)
+    }
     const ext = [0, 1].map((i) => all.map((p) => p[i] / 1000))
     center = all.length
       ? [...ext.map((vals) => (Math.min(...vals) + Math.max(...vals)) / 2), 0]
@@ -1582,7 +1869,16 @@ const Designer = (() => {
     loops = structuredClone(q.loops)
     editId = edit
     $('skPlane').value = q.plane
-    $('ftDepth').value = q.depth
+    undoLoops.length = redoLoops.length = 0
+    syncHistory()
+    $('skOp').value = q.feature || 'extrude'
+    $('skAxis').value = q.axis ?? 1
+    $('skLine').value = q.line ?? ''
+    $('skAngle').value = q.angle ?? 360
+    $('skSize').value = q.endScale ?? 60
+    $('skDu').value = q.du ?? 15
+    $('skDv').value = q.dv ?? 0
+    $('ftDepth').value = q.depth ?? 20
     $('skEdgeMode').value = q.edge || 'sharp'
     $('skRadius').value = q.radius ?? 2
     $('skOffset').value = q.offset
@@ -1594,7 +1890,7 @@ const Designer = (() => {
     isolated = false
     activeLoop(0)
     fitSketch()
-    message('Sketch · click or enter points in millimetres. Enter extrudes. Esc cancels.')
+    message('Sketch · click or enter points in millimetres. Enter builds the solid. Esc cancels.')
   }
   function stopSketch() {
     sketch = null
@@ -1633,16 +1929,19 @@ const Designer = (() => {
   function newPoint(q) {
     if (sketch.length >= 512 || q.some((x) => !Number.isFinite(x) || Math.abs(x) > 1e5))
       return skUpdate('Use at most 512 points within ±100000 mm')
+    checkpoint()
+    selectVertex(-1)
     sketch.push(q)
     skUpdate()
   }
-  function replaceLoop(r) {
+  function replaceLoop(r, fit = true) {
     const candidate = loops.slice()
     candidate[loopId] = r
     checkDrawing({ ...profileData(), loops: candidate })
+    checkpoint()
     loops = candidate
     activeLoop(loopId)
-    fitSketch()
+    if (fit) fitSketch()
   }
   function paintSketch(c, project) {
     const toScreen = ([x, y]) => project([x / 1000, y / 1000, 0])
@@ -1681,17 +1980,52 @@ const Designer = (() => {
     }
     for (const q of sketch) {
       const [x, y] = toScreen(q)
-      c.fillStyle = '#fff'
+      c.fillStyle = q === sketch[vertex] ? '#ef982d' : '#fff'
       c.fillRect(x - 3, y - 3, 6, 6)
       c.strokeRect(x - 3, y - 3, 6, 6)
     }
+    const data = profileData()
+    c.save()
+    c.setLineDash([9, 5])
+    c.strokeStyle = '#a7500a'
+    c.lineWidth = 1.6
+    if (data.feature === 'revolve') {
+      const line = Profiles.axisLine({ ...data, loops: drawn }),
+        v = data.axis === 1
+      const [sx, sy] = toScreen([line, line])
+      c.beginPath()
+      if (v) {
+        c.moveTo(sx, 0)
+        c.lineTo(sx, scene.clientHeight)
+      } else {
+        c.moveTo(0, sy)
+        c.lineTo(scene.clientWidth, sy)
+      }
+      c.stroke()
+      c.fillStyle = '#91490c'
+      c.font = '12px monospace'
+      c.fillText(
+        data.plane[1 - data.axis] + ' = ' + mm(line) + ' mm',
+        v ? sx + 8 : 16,
+        v ? scene.clientHeight - 18 : sy - 8
+      )
+    }
+    if (anchor && hoverPoint) {
+      try {
+        c.beginPath()
+        for (const pt of primitive(mode, anchor, hoverPoint)) c.lineTo(...toScreen(pt))
+        c.closePath()
+        c.stroke()
+      } catch {}
+    }
+    c.restore()
     if (hoverPoint) {
       const [x, y] = toScreen(hoverPoint)
       c.fillStyle = '#222'
       c.fillText(hoverPoint.join(' , ') + ' mm', x + 12, y + 18)
       c.setLineDash([4, 4])
       c.beginPath()
-      if (sketch.length && vertexDrag < 0) {
+      if (mode === 'Line' && sketch.length && vertexDrag < 0) {
         c.moveTo(...toScreen(sketch.at(-1)))
         c.lineTo(x, y)
       }
@@ -1709,6 +2043,8 @@ const Designer = (() => {
   $('skLoop').onchange = () => activeLoop($('skLoop').selectedIndex)
   $('skPlane').onchange = () => skUpdate()
   $('removeVertex').onclick = () => {
+    checkpoint()
+    selectVertex(-1)
     sketch.pop()
     skUpdate()
   }
@@ -1722,19 +2058,25 @@ const Designer = (() => {
   $('addCut').onclick = () => {
     if (loops.length >= 17 || sketch.length < 3)
       return skUpdate('Finish this outline first. Maximum 16 cuts.')
+    checkpoint()
     loops.push([])
     activeLoop(loops.length - 1)
   }
   $('delCut').onclick = () => {
+    checkpoint()
     if (loopId) loops.splice(loopId, 1)
     activeLoop(0)
   }
   for (const k of Object.keys(AirfoilSections)) $('skFoil').add(new Option(k.toUpperCase(), k))
-  for (const id of ['skRect', 'skCircle', 'skAir'])
+  for (const id of ['skRect', 'skCircle', 'skAir', 'skEllipse', 'skSlot'])
     $(id).onclick = sketchAction(() => {
       const [x, y] = xy(),
         w = $('skWidth').valueAsNumber / 2,
         h = $('skHeight').valueAsNumber / 2
+      if (id === 'skSlot' || id === 'skEllipse') {
+        if (!(w > 0 && h > 0)) throw Error('Enter positive dimensions')
+        return replaceLoop(primitive(id.slice(2), [x - w, y - h], [x + w, y + h]))
+      }
       if (!(w > 0) || (id === 'skRect' && !(h > 0))) throw Error('Enter positive dimensions')
       replaceLoop(
         id === 'skRect'
@@ -1773,6 +2115,7 @@ const Designer = (() => {
     const data = profileData()
     const r = Profiles.section(built.components[selected].mesh, data.plane, data.offset)
     checkDrawing({ ...data, loops: r })
+    checkpoint()
     loops = r
     activeLoop(0)
     fitSketch()
@@ -1798,24 +2141,34 @@ const Designer = (() => {
   })
   $('extrude').onclick = async () => {
     if (!sketch || $('extrude').disabled) return
+    if (anchor) return skUpdate('Place the second point first.')
     $('extrude').disabled = true
     try {
       const q = structuredClone(profileData()),
         target = loops
       Profiles.extrude(q)
-      const result = Live.connected() ? await kernel(q) : null
+      const result = q.feature === 'extrude' && Live.connected() ? await kernel(q) : null
       if (
         !sketch ||
         target !== loops ||
         JSON.stringify(profileData()) !== JSON.stringify(q) ||
-        !!result !== Live.connected()
+        (q.feature === 'extrude' && !!result !== Live.connected())
       )
         return
       const shape = result?.shape ?? Live.preview(q)
+      if (!result && !Components.volume(shape))
+        throw Error('Open mesh. Adjust the profile or axis.')
       const next = parts.slice(),
         i = editId < 0 ? parts.length : editId
       next[i] = {
-        ...(next[i] || { ...A.make(7), name: 'Extrusion ' + (i + 1), role: 3 }),
+        ...(next[i] || {
+          ...A.make(7),
+          name:
+            (q.feature === 'extrude' ? 'Extrusion' : $('skOp').selectedOptions[0].textContent) +
+            ' ' +
+            (i + 1),
+          role: 3,
+        }),
         shape,
         profile: q,
         kernel: result ? 'FreeCAD ' + result.version : 'Browser',
@@ -1829,7 +2182,10 @@ const Designer = (() => {
       stopSketch()
       if (parts.length > 1) focusPart()
     } catch (e) {
-      if (sketch) $('skHelp').textContent = e.message
+      if (sketch) {
+        $('skHelp').textContent = e.message
+        $('skHelp').dataset.error = ''
+      }
     } finally {
       $('extrude').disabled = false
     }
@@ -1839,7 +2195,7 @@ const Designer = (() => {
     let worker, timer
     try {
       const buffer = await file.arrayBuffer()
-      worker = new Worker('step-worker.js?v=55')
+      worker = new Worker('step-worker.js?v=56')
       return await new Promise((resolve, reject) => {
         worker.onerror = () => reject(Error('STEP worker unavailable'))
         worker.onmessage = (e) =>

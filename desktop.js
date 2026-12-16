@@ -123,7 +123,7 @@ window.BrowserDesk = (() => {
       if (target !== id) return
       if (data) await ask('open', { data, name: 'FlightTrace' })
       else if (source) {
-        const r = await fetch('data/feature.xml?v=55')
+        const r = await fetch('data/feature.xml?v=56')
         if (!r.ok) throw Error('Missing profile template')
         const bytes = DocumentBridge.make(source, await r.text())
         await ask('open', { data: bytes, name: 'FlightTrace' })
@@ -174,7 +174,7 @@ window.BrowserDesk = (() => {
     try {
       if (!window.flushWorkspace())
         throw Error('Save this project first. Browser storage is unavailable or has changed.')
-      const reg = await navigator.serviceWorker.register('./desktop-worker.js?v=55')
+      const reg = await navigator.serviceWorker.register('./desktop-worker.js?v=56')
       await navigator.serviceWorker.ready
       if (!navigator.serviceWorker.controller)
         await new Promise((resolve, reject) => {
@@ -280,7 +280,7 @@ window.BrowserDesk = (() => {
       const state = Designer.save(),
         part = state?.parts[state.selected]
       const q = part?.profile
-      const can = q && (!q.edge || q.edge === 'sharp') && !state.drawing
+      const can = q && (!q.feature || q.feature === 'extrude') && (!q.edge || q.edge === 'sharp') && !state.drawing
       gate(
         'FreeCAD Web',
         'Virtastic runs FreeCAD in this tab. The active document is saved on this device and its visible mesh becomes a linked assembly part. ' +
@@ -881,7 +881,7 @@ window.BrowserDesk = (() => {
       if (!libraries[type]) {
         list.replaceChildren()
         details.replaceChildren()
-        const r = await fetch('data/' + type + '.gz?v=55')
+        const r = await fetch('data/' + type + '.gz?v=56')
         if (!r.ok) throw Error('Cannot load library')
         const data = await r.arrayBuffer()
         const json =

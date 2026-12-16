@@ -195,7 +195,7 @@ const ContextMenu = (() => {
     factory: 'Load the touring aircraft',
     fromFlight: 'Load the aircraft that is applied in Flight',
     stepIn: 'Import a STEP file',
-    sketch: 'Draw a convex outline and extrude it',
+    sketch: 'Draw an outline and choose a solid operation',
     moveCAD: 'Drag parts to move them',
     orbitCAD: 'Drag anywhere to orbit',
     axis: 'Lock dragging to one axis (X, Y, Z)',
