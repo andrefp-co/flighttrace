@@ -137,6 +137,7 @@ const Designer = (() => {
     built = A.build(parts, params)
     geometry = A.measure(built)
     Lab.syncMass(geometry.mass)
+    window.MoveCoach?.cad(parts, geometry.mass)
     flight = null
     let t,
       d,
@@ -1780,6 +1781,11 @@ const Designer = (() => {
           const volume = Components.volume(mesh)
           if (!volume) throw Error('Open mesh. Adjust the profile or axis.')
           previewMesh(mesh)
+          window.MoveCoach?.queue('Sketch', {
+            operation: q.feature,
+            vertices: q.loops.flat().length,
+            volume: volume * 1e6,
+          })
           note.textContent = 'Mesh · ' + (volume * 1e6).toFixed(3) + ' cm³'
           return
         }
@@ -1798,6 +1804,12 @@ const Designer = (() => {
         if (id === previewId) {
           note.textContent = e.message
           note.dataset.error = ''
+          if (q.feature !== 'extrude' || !Live.connected())
+            window.MoveCoach?.queue('Sketch', {
+              operation: q.feature,
+              vertices: q.loops.flat().length,
+              problem: e.message,
+            })
         }
       }
     }, 160)
@@ -2195,7 +2207,7 @@ const Designer = (() => {
     let worker, timer
     try {
       const buffer = await file.arrayBuffer()
-      worker = new Worker('step-worker.js?v=56')
+      worker = new Worker('step-worker.js?v=57')
       return await new Promise((resolve, reject) => {
         worker.onerror = () => reject(Error('STEP worker unavailable'))
         worker.onmessage = (e) =>

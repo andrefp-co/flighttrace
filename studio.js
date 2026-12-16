@@ -196,8 +196,10 @@ function previewSettings() {
   }
 }
 function setRunning(value) {
+  const stopped = running && !value
   replay = false
   running = value
+  if (stopped) window.MoveCoach?.flight()
   elapsed = 0
   held.clear()
   $('play').textContent = running ? 'Ⅱ Pause' : '▷ Fly'
@@ -742,6 +744,8 @@ function restoreRun(data) {
     setView(0)
     restoreProject(saved)
     if (activeStudio) window.dispatchEvent(new Event('hashchange'))
+    window.MoveCoach?.reset()
+    window.MoveCoach?.flight()
   } catch (error) {
     try {
       if (before.p) launch(before.p, before.rows)

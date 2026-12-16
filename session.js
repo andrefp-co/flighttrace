@@ -239,6 +239,7 @@
       if (['#layout', '#circuit', '#wiring'].includes(location.hash)) desk('power')
       navigate()
     }
+    window.MoveCoach?.flight()
     active = true
     activeStudio = true
     if (restored) baseline = saveProject()

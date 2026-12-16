@@ -15,7 +15,7 @@ func TestServer(t *testing.T) {
 		method, url, source string
 		status              int
 	}{
-		{"GET", origin + "/", "", 200}, {"GET", origin + "/console.js?v=56", "", 200}, {"GET", origin + "/../main.go", "", 404}, {"GET", "http://example.org/", "", 403}, {"GET", origin + "/", "https://example.org", 403}, {"POST", origin + "/", "", 405},
+		{"GET", origin + "/", "", 200}, {"GET", origin + "/console.js?v=57", "", 200}, {"GET", origin + "/../main.go", "", 404}, {"GET", "http://example.org/", "", 403}, {"GET", origin + "/", "https://example.org", 403}, {"POST", origin + "/", "", 405},
 	} {
 		w := httptest.NewRecorder()
 		r := httptest.NewRequest(c.method, c.url, nil)

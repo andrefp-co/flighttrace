@@ -294,6 +294,7 @@ function status(id, text, state = '', errors) {
   $(id).dataset.state = state
   const [source, area] = reporters[id]
   window.Shell?.report(source, text, state, errors)
+  window.MoveCoach?.status(source, text, state, errors?.[0])
   if (typeof CodeEditor !== 'undefined')
     CodeEditor.mark($(area), state === 'error' ? (errors || []).map((e) => e.line) : [])
 }
@@ -371,6 +372,7 @@ function testPower() {
             : 'Within limits. No flags in this run.',
       offline.length || r.cut_w > 0 ? 'error' : flags.length ? 'warn' : 'ok'
     )
+    window.MoveCoach?.electrical(b, data, peak, flags.length, offline.length)
     delete $('build').dataset.stale
     $('powerCSV').disabled = $('cpp').disabled = false
   } catch (e) {
@@ -548,6 +550,11 @@ function execute() {
       'ok'
     )
     $('resultCsv').disabled = false
+    window.MoveCoach?.queue('Code', {
+      context: $('dataset').value,
+      samples: output.length,
+      outputs: compiled.keys.length,
+    })
     delete $('execute').dataset.stale
     drawOutput()
   } catch (err) {
@@ -644,6 +651,7 @@ function exampleFlight(play = true) {
     if (i % 5 === 4) rows.push(capture(s))
   }
   seek(rows.length - 1)
+  window.MoveCoach?.flight()
   if (currentMode === 'model') setView(0)
   else desk(currentMode)
   if (currentMode === 'fly' || currentMode === 'model') {

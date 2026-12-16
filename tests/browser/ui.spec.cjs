@@ -63,6 +63,41 @@ async function visit(route, { viewport = desktop, context, init } = {}) {
   return page
 }
 const project = (page) => page.evaluate(() => saveProject())
+test('move coach distinguishes a raised limit from reduced current and clears on import', async () => {
+  const page = await visit('index.html#electrical')
+  await page.waitForSelector('#busFields input')
+  await page.click('#moveBadge')
+  await page.click('#moveClose')
+  const change = async (key, value) => {
+    await page.evaluate(([key, value]) => {
+      busInputs[key].value = value
+      busInputs[key].dispatchEvent(new Event('input'))
+    }, [key, value])
+    await page.click('#moveBadge')
+  }
+  await change('limit', 20)
+  assert.match(await page.innerText('#moveDetail'), /monitor changed/)
+  await page.click('#moveClose')
+  await change('limit', 2.2)
+  await page.click('#moveClose')
+  await change('computer', 3)
+  assert.equal(await page.innerText('#moveDetail h3'), 'Improved')
+  assert.match(await page.innerText('#moveDetail'), /199 → 0/)
+  await page.selectOption('#moveCompare', { index: 1 })
+  assert.equal(await page.innerText('#moveDetail h3'), 'Review')
+  await page.selectOption('#moveCompare', { index: 0 })
+  assert.equal(await page.innerText('#moveDetail h3'), 'Improved')
+  await page.setViewportSize(phone)
+  assert.ok(await page.isVisible('#moveDetail h3'))
+  assert.ok(await page.evaluate(() => $('moveCoach').scrollWidth <= $('moveCoach').clientWidth))
+  await page.click('#moveList button:nth-child(2)')
+  assert.equal(await page.innerText('#moveDetail h3'), 'Review')
+  await page.click('#moveClose')
+  await page.evaluate(() => restoreRun(JSON.parse(saveProject())))
+  await page.click('#moveBadge')
+  assert.equal(await page.locator('#moveList button').count(), 1)
+  assert.deepEqual(page.problems, [])
+})
 const closed = (page, id) => page.waitForSelector('#' + id + ':not([open])', { state: 'attached' })
 const press = (page, id) => page.evaluate((id) => document.getElementById(id).click(), id)
 // Resolves once the import has either restored the project or reported a message,
