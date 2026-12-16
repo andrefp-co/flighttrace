@@ -38,11 +38,17 @@ Use current Chrome or Edge on Windows. FreeCAD autosaves one document locally an
 
 [FreeCAD and KiCad workflows](docs/NATIVE.md) · [Editable FreeCAD plate](docs/native/plate.FCStd) · [KiCad RLC project](docs/native/rlc-kicad.zip)
 
+## Multilayer PCB
+
+[Open Multilayer](https://andrefp-co.github.io/flighttrace/?v=47&desk=layout#electrical) · [KiCad example project](docs/controller-layout.zip) · [Editing and verification](docs/MULTILAYER.md)
+
+Start with an empty board or inspect a 34-part STM32 example. Edit pin maps, move packages, reshape the outline, route on 2, 4, 6 or 8 layers and add full-board copper pours. **View in CAD** isolates the linked assembly part. The example is a layout study with simplified footprints and unassigned pins. It has no hardware validation.
+
 ## From a schematic to a board
 
-[Open Board review](https://andrefp-co.github.io/flighttrace/?v=46&desk=assembly#electrical) to inspect minimum gaps, locate pads and traces, assign part numbers and track fitted components. [Read the checks and export guide](docs/BOARD-REVIEW.md).
+[Open Board review](https://andrefp-co.github.io/flighttrace/?v=47&desk=assembly#electrical) to inspect minimum gaps, locate pads and traces, assign part numbers and track fitted components. [Read the checks and export guide](docs/BOARD-REVIEW.md).
 
-[Open Schematic](https://andrefp-co.github.io/flighttrace/?v=46&desk=schematic#electrical) and select **New board** to place parts and wire pins. The editor supports shared nets across sheets, external DC rails, three diode SPICE models and a coupled thermal estimate. Valid circuits rebuild the PCB and CAD envelope. [Walkthrough, vendor sources and limits](docs/SCHEMATIC.md).
+[Open Schematic](https://andrefp-co.github.io/flighttrace/?v=47&desk=schematic#electrical) and select **New board** to place parts and wire pins. The editor supports shared nets across sheets, external DC rails, three diode SPICE models and a coupled thermal estimate. Valid circuits rebuild the PCB and CAD envelope. [Walkthrough, vendor sources and limits](docs/SCHEMATIC.md).
 
 [Electrical](https://andrefp-co.github.io/flighttrace/#electrical) tracks the accessory supply and up to eight project boards. Mount a board in CAD, assign its mass and compare power demand, wiring loss and battery reserve. [Connect a subsystem](docs/HARDWARE.md#connect-a-subsystem) or [estimate wiring losses, protection trips and backup transfer](docs/HARDWARE.md#board-distribution-study).
 

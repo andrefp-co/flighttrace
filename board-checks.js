@@ -174,7 +174,7 @@ const BoardChecks = (() => {
       !config ||
       !config.limits ||
       !Array.isArray(config.parts) ||
-      config.parts.length > 12 ||
+      config.parts.length > 24 ||
       JSON.stringify(config).length > 10000
     )
       throw Error('Invalid board review')

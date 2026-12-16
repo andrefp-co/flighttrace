@@ -34,7 +34,13 @@ const SheetDesign = (() => {
       if (!raw || raw.startsWith('*')) continue
       const [ref, a, b, ...value] = raw.split(/\s+/)
       const n = s.parts.length
-      const d = part(ref, 0, 175 + (n % 3) * 300, 100 + Math.floor(n / 3) * 150)
+      if (n === 12) s.pages.push('Sheet 2')
+      const d = part(
+        ref,
+        Math.floor(n / 12),
+        175 + (n % 3) * 300,
+        100 + Math.floor((n % 12) / 3) * 150
+      )
       const id = line.match(/\/\/ vendor=(\w+)$/)?.[1]
       Object.assign(d, {
         a,
@@ -58,7 +64,7 @@ const SheetDesign = (() => {
       s.pages.length > 8 ||
       s.pages.some((x) => !str(x, /^[^\r\n]{1,32}$/)) ||
       !Array.isArray(s.parts) ||
-      s.parts.length > 12 ||
+      s.parts.length > 24 ||
       !inRange(s.ambient, -50, 150) ||
       !inRange(s.seconds, 0, 86400) ||
       !inRange(s.boardR, 0.01, 5000) ||

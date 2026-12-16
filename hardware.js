@@ -118,11 +118,11 @@ const Hardware = (() => {
     const fixed = p.net.startsWith('* FT-DC\n')
     const rails = parts.filter((d) => d.type === 'V')
     if (
-      parts.length > 12 ||
+      parts.length > 24 ||
       !rails.length ||
       parts.some((d) => !'RLCDV'.includes(d.type) || d.mode !== 'fixed')
     )
-      throw Error('Use up to 12 sources and R, L, C or D components in total.')
+      throw Error('Use up to 24 sources and R, L, C or D components in total.')
     const src = rails[0]
     if (fixed) {
       if (rails.some((d) => !/^V[1-9]\d?$/.test(d.name) || d.b !== -1 || !(d.v > 0 && d.v <= 48)))
@@ -132,8 +132,16 @@ const Hardware = (() => {
     const devices = parts.map((d, i) => {
       const pitch = d.type === 'V' ? 4 : d.type === 'C' ? 8 : 12
       const [x, y, r] = p.layout?.[d.name] ?? [
-        parts.length <= 4 ? [9, 34, 59, 34][i] : 9 + 24 * (i % 3),
-        parts.length <= 4 ? [30, 42, 30, 14][i] : 51 - Math.floor(i / 3) * 14,
+        parts.length <= 4
+          ? [9, 34, 59, 34][i]
+          : parts.length > 12
+            ? 5 + 19 * (i % 4)
+            : 9 + 24 * (i % 3),
+        parts.length <= 4
+          ? [30, 42, 30, 14][i]
+          : parts.length > 12
+            ? 53 - 9 * Math.floor(i / 4)
+            : 51 - Math.floor(i / 3) * 14,
         parts.length <= 4 ? [3, 0, 3, 2][i] : 0,
       ]
       if (![x, y, r].every(Number.isInteger) || x < 0 || x > W || y < 0 || y > H || r < 0 || r > 3)

@@ -170,6 +170,7 @@ function projectState() {
     name: $('projectName').value,
     bus: busValues(false),
     boards: globalThis.ProjectBoards?.save(),
+    multilayer: globalThis.LayoutDesk?.save(),
     monitor: $('firmware').value,
     scripts,
     draft: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, siInput(k)])),
@@ -184,6 +185,7 @@ function validateProject(raw) {
       scripts: [Compute.script, '', ''],
     }
   ProjectBoards.validate(raw.boards)
+  if (raw.multilayer) Layout.validate(raw.multilayer)
   if (raw.design) Designer.validate(raw.design)
   const { name, bus, monitor, scripts, draft } = raw
   if (
@@ -207,6 +209,7 @@ function validateProject(raw) {
 function restoreProject(data) {
   globalThis.BrowserDesk?.restore(data.browser)
   Designer.restore(data.design)
+  globalThis.LayoutDesk?.restore(data.multilayer)
   $('projectName').value = data.name
   ProjectBoards.restore(data.boards)
   setBus(data.bus)

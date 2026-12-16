@@ -231,6 +231,7 @@
     window.addEventListener('hashchange', navigate)
     BrowserDesk.boot()
     const deskLink = new URL(location.href).searchParams.get('desk')
+    if (location.hash === '#electrical' && deskLink === 'layout') LayoutDesk.open()
     if (location.hash === '#electrical' && ['schematic', 'assembly'].includes(deskLink)) {
       $('sheetOpen').click()
       if (deskLink === 'assembly' && !$('seReview').disabled) $('seReview').click()

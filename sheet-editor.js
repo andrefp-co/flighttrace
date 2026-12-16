@@ -301,7 +301,7 @@
     const [x, y] = locationOf(e)
     if (x < 0 || y < 0 || x > 960 || y > 660) return
     if (names[tool]) {
-      if (sheet.parts.length >= 12) return message('Board capacity reached (12 parts).', true)
+      if (sheet.parts.length >= 24) return message('Transient solver capacity reached. Use Multilayer for a larger PCB.', true)
       let n = 1
       while (sheet.parts.some((d) => d.ref === tool + n)) n++
       change(() => {

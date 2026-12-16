@@ -199,7 +199,8 @@ const Designer = (() => {
     if (isolated) camera(4)
     else focusPart()
   }
-  $('editBoard').onclick = () => ProjectBoards.open(parts[selected]?.boardId)
+  $('editBoard').onclick = () =>
+    parts[selected]?.layoutLink ? LayoutDesk.open() : ProjectBoards.open(parts[selected]?.boardId)
   function mount(id, name, models, boardStamp, sync = false) {
     const existing = parts?.find((q) => q.boardId === id)
     if (existing?.linkedPCB) {
@@ -460,7 +461,7 @@ const Designer = (() => {
   function tree() {
     $('focusPart').disabled = selected < 0
     $('focusPart').textContent = isolated ? 'Show all (' + parts.length + ')' : 'Focus'
-    $('editBoard').hidden = !parts[selected]?.boardId
+    $('editBoard').hidden = !parts[selected]?.boardId && !parts[selected]?.layoutLink
     $('linkedInspect').hidden = !parts[selected]?.linkedPCB
     $('count').textContent = parts.length + (parts.length === 1 ? ' part' : ' parts')
     $('nodes').replaceChildren()
@@ -845,6 +846,7 @@ const Designer = (() => {
     try {
       const a = structuredClone(parts[selected])
       delete a.uid
+      delete a.layoutLink
       delete a.browserSolid
       delete a.linkedPCB
       delete a.boardId
@@ -1812,7 +1814,7 @@ const Designer = (() => {
     let worker, timer
     try {
       const buffer = await file.arrayBuffer()
-      worker = new Worker('step-worker.js?v=46')
+      worker = new Worker('step-worker.js?v=47')
       const meshes = await new Promise((resolve, reject) => {
         worker.onerror = () => reject(Error('STEP worker unavailable'))
         worker.onmessage = (e) =>
@@ -1944,6 +1946,25 @@ const Designer = (() => {
         parts = next
         refresh()
       }
+    },
+    syncLayout(shape, focus = false) {
+      if (sketch) throw Error('Finish the active CAD sketch before updating the board.')
+      if (!parts) restore(null)
+      let i = parts.findIndex((a) => a.layoutLink)
+      const next = parts.slice()
+      if (i < 0) {
+        i = next.length
+        next.push({ ...A.make(7), role: 3, name: 'Multilayer PCB', layoutLink: true, shape })
+      } else next[i] = { ...next[i], shape }
+      A.check(next)
+      parts = next
+      for (const snapshot of [...history, ...future]) {
+        const old = snapshot.parts.find((p) => p.layoutLink)
+        if (old) old.shape = shape
+      }
+      if (focus || selected < 0) selected = i
+      refresh()
+      if (focus) focusPart()
     },
     syncFree(id, shape) {
       if (sketch) throw Error('Finish the open sketch before updating the assembly.')
