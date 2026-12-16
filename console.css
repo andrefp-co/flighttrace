@@ -1,0 +1,260 @@
+@font-face {
+  font-family: FlightSans;
+  src: url('brand/plex-sans.woff2');
+}
+@font-face {
+  font-family: FlightMono;
+  src: url('brand/plex-mono.woff2');
+}
+#controlRoom {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0;
+  background: #101113;
+}
+#fcDesk,
+#fcDesk * {
+  box-sizing: border-box;
+  font-family: FlightSans, system-ui !important;
+}
+#fcDesk {
+  height: 100dvh;
+  min-height: 430px;
+  display: flex;
+  flex-direction: column;
+  background: #101113;
+  color: #ecedef;
+  font-size: 13px;
+  color-scheme: dark;
+  --line: #34373c;
+  --green: #72c6a1;
+  --amber: #e4ad57;
+}
+#fcDesk :is(header, nav, footer, .fcTitle, #fcLegend, #fcForm) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+  position: static;
+  min-width: 0;
+  height: auto;
+  white-space: nowrap;
+}
+#fcDesk header {
+  background: #101113;
+  min-height: 48px;
+}
+#fcDesk header div,
+#fcDesk nav i,
+#fcDesk .fcTitle span,
+#fcDesk #fcLegend small {
+  flex: 1;
+}
+#fcDesk :is(nav, footer, .fcTitle) {
+  background: #1d2024;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#fcDesk :is(input, button) {
+  min-width: 0;
+  font-size: 13px;
+  padding: 6px 11px;
+  border: 1px solid #41454b;
+  border-radius: 3px;
+  color: inherit;
+  background: #24272b;
+  cursor: pointer;
+  line-height: 18px;
+  height: auto;
+  flex: none;
+}
+#fcDesk button:hover {
+  background: #434850;
+}
+#fcDesk button[data-key='start'] {
+  background: #ecedef;
+  color: #101113;
+}
+#fcDesk :is(#fcLog, #fcLog *, input, #fcMetrics b, #fcClock, #fcModel, #fcForm label) {
+  font:
+    13px/1.55 FlightMono,
+    monospace !important;
+}
+#fcDesk #fcMode,
+#fcDesk #fcLegend span + span {
+  color: var(--amber);
+}
+#fcGrid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 224px 1fr;
+  grid-template-rows: minmax(0, 1fr) clamp(175px, 29vh, 320px);
+}
+#fcGrid aside {
+  grid-row: 1/3;
+  padding: 0 12px;
+  background: #17191c;
+  border-right: 1px solid var(--line);
+  overflow: auto;
+}
+#fcGrid h3 {
+  font-size: 13px;
+  margin: 17px 0 10px;
+  letter-spacing: 0;
+  color: #ecedef;
+}
+#fcDesk #fcTargets form {
+  display: flex;
+  align-items: end;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+#fcDesk #fcTargets label {
+  min-width: 0;
+  display: block;
+  font-size: 12px;
+  color: #bac0c8;
+}
+#fcDesk input {
+  background: #101113;
+  width: 100%;
+  cursor: text;
+  color: #ecedef;
+  padding: 5px 7px;
+}
+#fcTargets input {
+  margin-top: 5px;
+}
+#fcDesk #fcTools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding-bottom: 10px;
+}
+#fcMain,
+#fcTerm {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+#fcMetrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-bottom: 1px solid var(--line);
+  color: #a9b0ba;
+  font-size: 12px;
+}
+#fcMetrics div {
+  border-right: 1px solid var(--line);
+  padding: 10px 16px;
+}
+#fcDesk #fcMetrics b {
+  display: block;
+  color: #ecedef;
+  font-size: clamp(15px, 2vw, 27px) !important;
+}
+#fcDesk #fcTrace {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  display: block;
+}
+#fcDesk #fcLegend span:first-child,
+#fcDesk #fcState,
+#fcDesk #fcForm label {
+  color: var(--green);
+}
+#fcDesk #fcLegend small {
+  text-align: right;
+  font-size: 12px;
+  color: #a9b0ba;
+}
+#fcDesk .fcTitle {
+  padding-block: 4px;
+}
+#fcDesk .fcTitle span {
+  color: #a9b0ba;
+}
+#fcDesk #fcLog {
+  flex: 1;
+  overflow: auto;
+  margin: 0;
+  padding: 8px 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #c6d0d5;
+  background: #0e1012;
+}
+#fcDesk #fcForm {
+  border-top: 1px solid var(--line);
+}
+#fcDesk #fcInput {
+  flex: 1;
+  border: none;
+}
+#fcDesk footer span:last-child {
+  margin-left: auto;
+}
+@media (max-width: 720px) {
+  #fcDesk header span,
+  #fcDesk #fcModel,
+  #fcDesk header img:first-child {
+    display: none;
+  }
+  #fcDesk :is(header, nav, footer, #fcLegend, #fcForm) {
+    padding: 6px;
+    gap: 5px;
+    font-size: 12px;
+  }
+  #fcDesk button {
+    padding: 8px;
+    font-size: 12px;
+  }
+  #fcGrid {
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+  }
+  #fcMain {
+    order: -2;
+    flex: 1;
+    min-height: 240px;
+  }
+  #fcTerm {
+    order: -1;
+    height: 200px;
+    flex: none;
+  }
+  #fcGrid aside {
+    flex: none;
+  }
+  #fcTargets {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+  #fcDesk #fcTargets form {
+    display: grid;
+  }
+  #fcDesk #fcMetrics div {
+    padding: 8px 4px;
+  }
+  #fcDesk #fcMetrics b {
+    font-size: 14px !important;
+  }
+  #fcDesk #fcClock {
+    font-size: 11px !important;
+  }
+  #fcDesk #fcInput {
+    font-size: 16px !important;
+  }
+}

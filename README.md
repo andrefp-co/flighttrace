@@ -24,9 +24,17 @@
 
 # SWORT FlightTrace
 
-[Inspect a CAD assembly](https://andrefp-co.github.io/flighttrace/?v=54#cad) with **Inspect 3D** or open **3D Board** in [Electronics](https://andrefp-co.github.io/flighttrace/?v=54#layout). Select a part, cut a section and return to its editor. [Viewer, signal scope and performance notes](docs/STATION.md)
+[Open the flight computer](https://andrefp-co.github.io/flighttrace/?v=55#console) · [Desktop launcher and commands](docs/CONSOLE.md)
 
-[Open the assembly drawing](https://andrefp-co.github.io/flighttrace/?v=54#drawing) to inspect the current project. Select a part in the model tree to see its dimensions and mass, then choose **Edit component** to work on it in CAD. Return to **Drawing** to review the updated geometry. Flight simulation is under **Flight**.
+Run the example, detach the console and compare simulated readings to their targets. Save the simulation timeline or export a CSV for the log analyzer. This is a virtual control loop without hardware outputs.
+
+![Flight computer example](docs/images/computer55.png)
+
+CAD bounds mates now follow resizes and rotations. New mates retain their signed gap, with a gap editor in Properties. Existing fixed-offset links retain their original behavior. The 3D inspector has optional four-frame sampling for stationary views. Flight deck supports a selectable Cesium ion 3D Tiles asset and ambient occlusion on compatible devices.
+
+[Inspect a CAD assembly](https://andrefp-co.github.io/flighttrace/?v=55#cad) with **Inspect 3D** or open **3D Board** in [Electronics](https://andrefp-co.github.io/flighttrace/?v=55#layout). Select a part, cut a section and return to its editor. [Viewer, signal scope and performance notes](docs/STATION.md)
+
+[Open the assembly drawing](https://andrefp-co.github.io/flighttrace/?v=55#drawing) to inspect the current project. Select a part in the model tree to see its dimensions and mass, then choose **Edit component** to work on it in CAD. Return to **Drawing** to review the updated geometry. Flight simulation is under **Flight**.
 
 The sheet shows world-axis bounds, including hidden geometry. **Measure** reads the projected distance between two clicks in a single orthographic view. It does not snap to edges. Export the parts list as CSV or print an [A3 reference sheet](docs/assembly-reference.pdf). Views use independent scales. Recorded run checks describe the loaded telemetry and can predate your edits.
 
@@ -44,13 +52,13 @@ Use current Chrome or Edge on Windows. FreeCAD autosaves one document locally an
 
 Choose **Explorer** on the workspace rail. Search for a document, CAD part, circuit reference or assigned multilayer net. Press Enter to open the first result. The Review section links to available diagnostics. On phones, swipe the document bar horizontally.
 
-[Firmware](https://andrefp-co.github.io/flighttrace/?v=54#firmware) edits the simulated power monitor. Code opens telemetry worksheets.
+[Firmware](https://andrefp-co.github.io/flighttrace/?v=55#firmware) edits the simulated power monitor. Code opens telemetry worksheets.
 
 ## Linked schematic, PCB and CAD
 
-[Open Schematic](https://andrefp-co.github.io/flighttrace/?v=54#circuit) · [Open PCB](https://andrefp-co.github.io/flighttrace/?v=54#layout) · [Editing and verification](docs/MULTILAYER.md)
+[Open Schematic](https://andrefp-co.github.io/flighttrace/?v=55#circuit) · [Open PCB](https://andrefp-co.github.io/flighttrace/?v=55#layout) · [Editing and verification](docs/MULTILAYER.md)
 
-Try [Plan traces](https://andrefp-co.github.io/flighttrace/?v=54#layout) on a spare project. **Load pair example** replaces the current board after confirmation. Choose a signal layer, **Fit target Ω**, **Preview route**, then **Apply** to route a differential pair around a mounting hole. [Routing assumptions](docs/MULTILAYER.md#plan-traces) · [19 bundled package meshes and credits](docs/PACKAGES.md)
+Try [Plan traces](https://andrefp-co.github.io/flighttrace/?v=55#layout) on a spare project. **Load pair example** replaces the current board after confirmation. Choose a signal layer, **Fit target Ω**, **Preview route**, then **Apply** to route a differential pair around a mounting hole. [Routing assumptions](docs/MULTILAYER.md#plan-traces) · [19 bundled package meshes and credits](docs/PACKAGES.md)
 
 Select pin 5 on U2 in the controller example. Follow `IMU_CS` to U1 pin 20 in **Netlist**, switch to **PCB** to inspect the copper, then open **CAD** to inspect the packages. **Changes** compares the working board with one saved baseline.
 
@@ -72,7 +80,7 @@ On the [DC distribution sheet](https://andrefp-co.github.io/flighttrace/?v=44#el
 
 ## Replay and inspect a vehicle sequence
 
-[Open World](https://andrefp-co.github.io/flighttrace/?v=54#world), select the inspection quadcopter, survey UAV or model rocket and press **Play**. Select a recorded stage or drag the cursor to inspect the vehicle pose and instruments. **Latest** returns to the newest sample. Save a checkpoint before switching vehicles. **Analyze** opens the log in this tab. **CSV** includes stage transitions as events.
+[Open World](https://andrefp-co.github.io/flighttrace/?v=55#world), select the inspection quadcopter, survey UAV or model rocket and press **Play**. Select a recorded stage or drag the cursor to inspect the vehicle pose and instruments. **Latest** returns to the newest sample. Save a checkpoint before switching vehicles. **Analyze** opens the log in this tab. **CSV** includes stage transitions as events.
 
 ![Quadcopter inspection sequence and altitude trace](docs/images/world-telemetry.jpg)
 

@@ -54,7 +54,7 @@ const Designer = (() => {
       if (!Number.isInteger(i) || i < -1 || (i >= 0 && !state.parts[i]?.profile))
         throw Error('Invalid edit target')
     }
-    Components.resolve(state.parts)
+    resolveAssembly(state.parts, state.params)
     Aero.check(state.params)
     if (
       !Number.isInteger(state.selected) ||
@@ -97,7 +97,7 @@ const Designer = (() => {
       set(state)
       if (state.drawing) startSketch(state.drawing, state.drawing.editId)
     }
-    Components.resolve(parts)
+    resolveAssembly(parts)
     built = null
     buttons()
   }
@@ -116,16 +116,23 @@ const Designer = (() => {
   }
   $('undoCAD').onclick = () => back(history, future)
   $('redoCAD').onclick = () => back(future, history)
+  function resolveAssembly(items, settings = params) {
+    let boxes
+    Components.resolve(items, (item) => {
+      if (!boxes) boxes = new Map(A.build(items, settings).components.map((c) => [c.part, c]))
+      return boxes.get(item)
+    })
+  }
   function rebuild() {
     let rejected = ''
     try {
-      Components.resolve(parts)
+      resolveAssembly(parts)
     } catch (e) {
       if (!history.length) throw e
       set(history.pop())
       buttons()
       rejected = e.message
-      Components.resolve(parts)
+      resolveAssembly(parts)
     }
     built = A.build(parts, params)
     geometry = A.measure(built)
@@ -650,11 +657,18 @@ const Designer = (() => {
     mate.onchange = () => {
       remember()
       const q = parts.find((p) => p.uid === mate.value)
+      delete a.mateBounds
       a.datum = mate.value
       a.delta = q ? a.pos.map((v, j) => v - q.pos[j]) : null
       refresh()
     }
-    if (a.datum) add(pick, 'p', 'Fixed offset. Choose Free to move independently.')
+    if (a.datum && a.mateBounds) {
+      const m = a.mateBounds
+      add(pick, 'p', 'Bounds mate · ' + axes[m.axis] + ' · ' + m.own + ' to ' + m.reference)
+      numeric(pick, 'Gap · mm', 1000 * m.gap, -100000, 100000, 0.1, (v) => {
+        a.mateBounds = { ...m, gap: v / 1000 }
+      }).id = 'boundGap'
+    } else if (a.datum) add(pick, 'p', 'Fixed offset. Choose Free to move independently.')
     if (a.type >= 6) {
       const mat = add(add(pick, 'label', 'Mass model'), 'select')
       mat.add(new Option('Manual mass', ''))
@@ -861,6 +875,7 @@ const Designer = (() => {
       delete a.linkedPCB
       delete a.boardId
       delete a.boardStamp
+      delete a.mateBounds
       delete a.datum
       delete a.delta
       a.name = (a.name + ' copy').slice(0, 70)
@@ -874,6 +889,7 @@ const Designer = (() => {
     remember()
     for (const q of parts)
       if (q.datum === parts[selected].uid) {
+        delete q.mateBounds
         delete q.datum
         delete q.delta
       }
@@ -891,6 +907,7 @@ const Designer = (() => {
     }
     a.pos[0] -= delta
     // A linked part takes its position from the datum, so move the offset with it.
+    if (a.datum) delete a.mateBounds
     if (a.datum) a.delta = [a.delta[0] - delta, a.delta[1], a.delta[2]]
     a.scale[0] *= -1
     a.rot[1] *= -1
@@ -944,7 +961,7 @@ const Designer = (() => {
       ])
       field('Signed offset · mm', 'Gap', 0)
       $('ftNote').textContent =
-        'Align world bounding planes and lock the translation offset. Reapply after resizing or rotating.'
+        'Follow world bounding planes. The gap updates after resizing or rotating. Edit it in Properties.'
     } else {
       field(
         ['Block', 'Plate'].includes(op)
@@ -992,8 +1009,12 @@ const Designer = (() => {
           const delta = a.pos.map((v, k) => v - q.pos[k])
           delta[j] += built.components[i][r][j] - built.components[selected][s][j] + g
           const next = structuredClone(parts)
-          Object.assign(next[selected], { datum: q.uid, delta })
-          Components.resolve(next)
+          Object.assign(next[selected], {
+            datum: q.uid,
+            delta,
+            mateBounds: { axis: j, own: s, reference: r, gap: g },
+          })
+          resolveAssembly(next)
           remember()
           parts = next
           refresh(true)
@@ -1006,6 +1027,7 @@ const Designer = (() => {
             const copy = structuredClone(a),
               t = (i * 2 * Math.PI) / n
             delete copy.uid
+            delete copy.mateBounds
             copy.datum = a.uid
             copy.delta = [0, 0, 0]
             copy.name = (a.name + ' · ' + (i + 1)).slice(0, 70)
@@ -1342,10 +1364,10 @@ const Designer = (() => {
         return clamp(snap(v + (dx * a + dy * b) / scale / (lock < 0 ? 1 : len)), -100, 100)
       })
       try {
-        Components.resolve(parts)
+        resolveAssembly(parts)
       } catch (e) {
         part.pos = d.base.slice()
-        Components.resolve(parts)
+        resolveAssembly(parts)
         message(e.message)
       }
       for (let j = 0; j < 3; j++) $('pospos' + j).value = +part.pos[j].toFixed(4)
@@ -1817,7 +1839,7 @@ const Designer = (() => {
     let worker, timer
     try {
       const buffer = await file.arrayBuffer()
-      worker = new Worker('step-worker.js?v=54')
+      worker = new Worker('step-worker.js?v=55')
       return await new Promise((resolve, reject) => {
         worker.onerror = () => reject(Error('STEP worker unavailable'))
         worker.onmessage = (e) =>

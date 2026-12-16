@@ -1113,6 +1113,32 @@ test('release53 mobile vehicle playback finishes on the last sample',async()=>{
  assert.equal(await page.innerText('#runTime'),'10.0 s')
  assert.deepEqual(page.problems,[])
 })
+test('computer simulation runs commands, holds data while detached and exports',async()=>{
+ const page=await visit('index.html#console')
+ await page.waitForSelector('#controlRoom[open]')
+ const enter=async text=>{await page.fill('#fcInput',text);await page.press('#fcInput','Enter')}
+ await enter('set altitude 3180')
+ await enter('run 60')
+ await page.waitForFunction(()=>document.querySelector('#fcClock').innerText.includes('3000 ticks'))
+ const [popup]=await Promise.all([page.waitForEvent('popup'),page.click('#fcDesk [data-key="detach"]')])
+ await popup.click('#fcDesk [data-key="step"]')
+ await popup.waitForFunction(()=>document.querySelector('#fcClock').innerText.includes('3001 ticks'))
+ await popup.click('#fcDesk [data-key="detach"]')
+ await page.waitForSelector('#controlRoom[open]')
+ const [dl]=await Promise.all([page.waitForEvent('download'),page.click('#fcDesk [data-key="export"]')])
+ assert.equal(fs.readFileSync(await dl.path(),'utf8').trim().split('\n').length,3003)
+ await page.click('#fcDesk [data-key="scope"]')
+ await page.waitForFunction(()=>document.querySelector('#scopeStats')?.textContent.includes('RMS'))
+ assert.deepEqual(page.problems,[])
+})
+test('computer phone controls and terminal stay within the screen',async()=>{
+ const page=await visit('index.html#console',{viewport:phone})
+ await page.click('#fcDesk [data-key="demo"]')
+ await page.waitForFunction(()=>document.querySelector('#fcClock').innerText.includes('3000 ticks'))
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+ await page.click('#fcDesk [data-key="close"]')
+ assert.deepEqual(page.problems,[])
+})
 test('station CAD docks retain widths and collapse without hiding the viewport',async()=>{
  const page=await visit('index.html#cad')
  const btn='#viewport .dockSwitch.left'

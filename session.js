@@ -165,7 +165,10 @@
       '#code': 'code',
       '#flight': 'fly',
     }[location.hash]
-    if (location.hash === '#layout') LayoutDesk.open()
+    if (location.hash === '#console') {
+      desk('drawing')
+      ControlRoom.open()
+    } else if (location.hash === '#layout') LayoutDesk.open()
     else if (location.hash === '#circuit') LayoutDesk.open('sheet')
     else if (location.hash === '#wiring') $('sheetOpen').click()
     else if (location.hash === '#firmware') Documents.monitor()

@@ -17,7 +17,7 @@ globalThis.FlightStudio = (() => {
   }
   function job(d, kind, input) {
     return new Promise((resolve, reject) => {
-      const w = new Worker('kernel.js?v=54')
+      const w = new Worker('kernel.js?v=55')
       const cancel = () => {
         w.terminate()
         d.removeEventListener('close', cancel)
@@ -48,12 +48,12 @@ globalThis.FlightStudio = (() => {
   <button data-view="0,1.5707">Top</button><button data-view="0,0">Front</button><button data-view="1.5707,0">Right</button><button id="solidFit">Fit</button>
   <select id="solidPart" aria-label="Component"><option value="">All components</option></select>
   <label><input type="checkbox" id="solidOnly"> Isolate</label><label><input type="checkbox" id="solidGhost"> Ghost others</label>
-  <button disabled id="solidEdit">Edit selection</button><select id="sectionAxis" aria-label="Section plane"><option>Section off</option><option>Cut X</option><option>Cut Y</option><option>Cut Z</option></select><input type="range" id="sectionDepth" hidden aria-label="Section offset" value="50"><button id="solidShot">4K PNG</button></div>
+  <button disabled id="solidEdit">Edit selection</button><select id="sectionAxis" aria-label="Section plane"><option>Section off</option><option>Cut X</option><option>Cut Y</option><option>Cut Z</option></select><input type="range" id="sectionDepth" hidden aria-label="Section offset" value="50"><label><input type="checkbox" id="solidAA"> 4× still AA</label><button id="solidShot">4K PNG</button></div>
   <div id="solidHost"></div><output id="solidInfo">Preparing geometry…</output>`
     )
     try {
       if (file) {
-        const module = await import('./solid.js?v=54')
+        const module = await import('./solid.js?v=55')
         const groups = await module.reference(file)
         if (d.open) await module.show(d, groups, null)
         return
@@ -64,7 +64,7 @@ globalThis.FlightStudio = (() => {
         data = { board: { ...Layout.mesh(b), parts: b.parts.map((p) => p.ref + ' · ' + p.kind) } }
       } else data = Designer.inspectGeometry()
       const [module, groups] = await Promise.all([
-        import('./solid.js?v=54'),
+        import('./solid.js?v=55'),
         job(d, 'geometry', data),
       ])
       if (d.open) await module.show(d, groups, pcb ? LayoutDesk.selectPart : Designer.selectPart)
@@ -212,9 +212,9 @@ globalThis.FlightStudio = (() => {
   }
   docks(document.querySelector('#designer .board'), '#viewport', '.tree', '.inspector', 'cad')
   docks($('mlDesk'), '#mlCenter', '.mlLeft', '.mlRight', 'pcb')
-  function scope(frames, inspect) {
+  function scope(frames, inspect, computer = false) {
     const d = dialog(
-      'World   /   Signal inspection',
+      computer ? 'Computer   /   Signal inspection' : 'World   /   Signal inspection',
       `<div class="stationBar"><select id="signalA" aria-label="First channel"></select><select id="signalB" aria-label="Second channel"></select><select id="scopeView" aria-label="Horizontal axis"><option>Time</option><option>Spectrum</option></select><button id="scopeCSV">Export channels</button><button id="scopeGo">Show in World</button></div><div id="scopePlots"><canvas></canvas><canvas></canvas></div><div class="stationBar"><output id="scopePosition"></output><input type="range" id="scopeScrub" aria-label="Sample or bin" min="0"></div><div id="scopeStats"></div>`
     )
     const selects = [$('signalA'), $('signalB')],
@@ -230,7 +230,15 @@ globalThis.FlightStudio = (() => {
     const time = frames.map((r) => r[0]),
       colors = ['#72c6a1', '#e4ad57']
     for (const a of selects) a.innerHTML = $('runChannel').innerHTML
-    selects[0].value = $('runChannel').value
+    if (computer) {
+      $('scopeGo').textContent = 'Print sample'
+      for (const select of selects) {
+        for (const k of ['21', '22', '8']) select.querySelector('[value="' + k + '"]')?.remove()
+        select.add(new Option('Load · g', '20'))
+        select.add(new Option('Throttle · fraction', '19'))
+      }
+    }
+    selects[0].value = computer ? '3' : $('runChannel').value
     selects[1].value = selects[0].value === '9' ? '7' : '9'
     const channels = () => selects.map((s) => s.selectedOptions[0].text)
     let batch = 0,

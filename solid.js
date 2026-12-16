@@ -162,6 +162,19 @@ export async function show(d, groups, choose) {
     const target = ratio * Math.min(devicePixelRatio, 2)
     if (target !== renderer.getPixelRatio()) renderer.setPixelRatio(target)
   }
+  const jitter = [
+    [-0.125, -0.375],
+    [0.375, -0.125],
+    [-0.375, 0.125],
+    [0.125, 0.375],
+  ]
+  const resolved = document.createElement('canvas')
+  resolved.style.pointerEvents = 'none'
+  resolved.hidden = true
+  host.append(resolved)
+  const acc = resolved.getContext('2d')
+  let sample = 0
+  $('solidAA').onchange = request
   function draw() {
     frame = 0
     if (closed) return
@@ -177,7 +190,26 @@ export async function show(d, groups, choose) {
       .multiplyScalar(3.6)
     camera.lookAt(0, 0, 0)
     camera.updateProjectionMatrix()
+    const still =
+      $('solidAA').checked && !exporting && !touches.size && $('solidMode').value !== 'Cinematic'
+    if (still) {
+      const [x, y] = jitter[sample]
+      if (!sample) {
+        resolved.width = canvas.width
+        resolved.height = canvas.height
+        resolved.style.width = '100%'
+        resolved.style.height = '100%'
+      }
+      camera.setViewOffset(canvas.width, canvas.height, x, y, canvas.width, canvas.height)
+    }
     renderer.render(scene, camera)
+    if (still) {
+      camera.clearViewOffset()
+      acc.globalAlpha = 1 / (sample + 1)
+      acc.drawImage(canvas, 0, 0)
+      resolved.hidden = false
+      if (++sample < 4) frame = requestAnimationFrame(draw)
+    }
     if ($('solidMode').value === 'Cinematic' && !touches.size) {
       const now = performance.now()
       az += Math.min(50, now - lastTick) * 0.00023
@@ -186,6 +218,8 @@ export async function show(d, groups, choose) {
     }
   }
   function request() {
+    sample = 0
+    resolved.hidden = true
     if (!frame && !closed) frame = requestAnimationFrame(draw)
   }
   function resize() {

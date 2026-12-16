@@ -1,4 +1,4 @@
-import { runway } from './flight.mjs?v=54'
+import { runway } from './flight.mjs?v=55'
 export function scenery(C, buildings) {
   const view = new C.Viewer('globe', {
     baseLayer: false,
@@ -41,7 +41,7 @@ export function scenery(C, buildings) {
     })
     .catch(() => console.warn('Natural Earth overview unavailable'))
   async function localMap(name) {
-    const tiles = await (await fetch('deck/' + name + '.json?v=54')).json()
+    const tiles = await (await fetch('deck/' + name + '.json?v=55')).json()
     const grid = new C.WebMercatorTilingScheme()
     const xs = tiles.map((t) => t[0]),
       ys = tiles.map((t) => t[1])
@@ -150,9 +150,14 @@ export function scenery(C, buildings) {
   }
   let globalCity
   return {
-    async connect(accessToken) {
-      const resource = await C.IonResource.fromAssetId(96188, { accessToken })
-      const tiles = await C.Cesium3DTileset.fromUrl(resource, { maximumScreenSpaceError: 10 })
+    supportsAO: C.PostProcessStageLibrary.isAmbientOcclusionSupported?.(scene) === true,
+    occlusion(enabled) {
+      scene.postProcessStages.ambientOcclusion.enabled = enabled
+      scene.requestRender()
+    },
+    async connect(accessToken, assetId = 96188) {
+      const resource = await C.IonResource.fromAssetId(assetId, { accessToken })
+      const tiles = await C.Cesium3DTileset.fromUrl(resource, { maximumScreenSpaceError: 6 })
       globalCity = scene.primitives.add(tiles)
       city.show = false
       scene.requestRender()

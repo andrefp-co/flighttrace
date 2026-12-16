@@ -173,6 +173,7 @@ window.Shell = (() => {
       { label: 'Problems and console', run: () => toggle() },
     ],
     Simulation: () => [
+      { label: 'Flight computer', key: 'Ctrl + `', run: () => ControlRoom.open() },
       ...commands({ Flight: 'flyTab', 'World and replay': 'worldOpen' }),
       null,
       ...menus.Simulate(),

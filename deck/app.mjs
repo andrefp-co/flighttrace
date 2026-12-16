@@ -1,7 +1,7 @@
-import { runtime } from './runtime.mjs?v=54'
-import { configure, runway, approach, dt } from './flight.mjs?v=54'
-import { panel } from './panel.mjs?v=54'
-import { scenery } from './scene.mjs?v=54'
+import { runtime } from './runtime.mjs?v=55'
+import { configure, runway, approach, dt } from './flight.mjs?v=55'
+import { panel } from './panel.mjs?v=55'
+import { scenery } from './scene.mjs?v=55'
 const $ = (id) => document.getElementById(id),
   keys = new Set()
 const say = (text) => ($('message').textContent = text)
@@ -256,7 +256,7 @@ new ResizeObserver(() => {
 }).observe($('globe'))
 async function init() {
   const fetchData = async (name) => {
-    const r = await fetch('deck/' + name + '.json?v=54')
+    const r = await fetch('deck/' + name + '.json?v=55')
     if (!r.ok) throw Error('Missing ' + name)
     return r.json()
   }
@@ -268,16 +268,21 @@ async function init() {
     fetchData('manhattan'),
   ])
   scene = scenery(window.Cesium, city)
+  $('deckAO').disabled = !scene.supportsAO
+  $('deckAO').onchange = () => scene.occlusion($('deckAO').checked)
   $('buildings').disabled = false
   $('buildings').onclick = async () => {
     const token = $('ion').value.trim()
+    const id = $('cityId').valueAsNumber
+    if (!Number.isSafeInteger(id) || id < 1)
+      return ($('ionStatus').textContent = 'Enter a positive ion asset ID.')
     if (!token) return ($('ionStatus').textContent = 'Enter a public read token.')
     $('ion').value = ''
     $('buildings').disabled = true
     $('ionStatus').textContent = 'Connecting…'
     try {
-      await scene.connect(token)
-      $('ionStatus').textContent = 'OSM Buildings connected'
+      await scene.connect(token, id)
+      $('ionStatus').textContent = '3D layer connected · ' + id
     } catch {
       $('buildings').disabled = false
       $('ionStatus').textContent = 'Connection failed. Check asset access and network.'
