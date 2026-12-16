@@ -360,3 +360,102 @@
     padding-inline: 5px;
   }
 }
+#mlDesk:not([data-view='pcb']) #mlPlanner {
+  display: none;
+}
+#mlDesk #mlCenter {
+  position: relative;
+}
+#mlDesk #mlCandidate {
+  position: absolute;
+  inset: auto 10px 90px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #f8faf9;
+  border: 1px solid #aeb7b3;
+  box-shadow: 0 2px 9px #0004;
+  padding: 6px 9px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#mlDesk #mlLengths {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+#mlDesk #mlPlan summary {
+  padding: 8px 10px;
+  cursor: pointer;
+  font-weight: 600;
+  background: #e9ecee;
+}
+#mlDesk #mlPlan .plannerBody {
+  padding: 8px;
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#mlDesk #mlPlan .mlPair {
+  padding: 0;
+  border: none;
+}
+#mlDesk #mlPlan output {
+  display: block;
+  line-height: 1.5;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+#mlDesk #mlPlan small {
+  color: #515858;
+  font-size: 12px;
+}
+#mlDesk #mlOhms {
+  background: #e8f0ec;
+  color: #203c32;
+  padding: 7px;
+  font-variant-numeric: tabular-nums;
+}
+#mlDesk #mlPlan #mlPreview,
+#mlDesk #mlCandidate #mlAccept {
+  background: #252a2b;
+  color: white;
+}
+#mlDesk .mlRight label.mlTick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+#mlDesk .mlRight label.mlTick input {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+#mlDesk .mlLinks {
+  display: flex;
+  gap: 10px;
+  margin: 6px 0;
+  flex-wrap: wrap;
+}
+#mlDesk .mlLinks a {
+  font-size: 12px;
+  color: #2d4740;
+  text-decoration: underline;
+}
+@media (max-width: 950px) {
+  #mlDesk .mlCommands #mlPlanner {
+    order: -1;
+  }
+  #mlDesk #mlCandidate button {
+    min-height: 38px;
+  }
+  #mlDesk #mlCandidate {
+    inset: auto 5px 98px;
+  }
+  #mlDesk #mlPlan output,
+  #mlDesk .mlRight label.mlTick {
+    font-size: 14px;
+  }
+}

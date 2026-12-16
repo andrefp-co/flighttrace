@@ -139,7 +139,16 @@ const BoardData = (() => {
         delta(d.ref, 'Pin ' + n, p.nets[n], d.nets[n], d.uid)
     }
     for (const [key, d] of now) if (!prev.has(key)) delta(d.ref, 'Added', null, d.value, d.uid)
-    for (const field of ['outline', 'holes', 'layers', 'thickness', 'clearance', 'zones'])
+    for (const field of [
+      'outline',
+      'holes',
+      'layers',
+      'thickness',
+      'clearance',
+      'zones',
+      'traceStudy',
+      'catalog',
+    ])
       delta('Board', field, a[field], b[field])
     for (const field of ['routes', 'vias']) {
       const group = (s) => {

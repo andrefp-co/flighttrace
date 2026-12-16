@@ -42,13 +42,15 @@ Use current Chrome or Edge on Windows. FreeCAD autosaves one document locally an
 
 Choose **Explorer** on the workspace rail. Search for a document, CAD part, circuit reference or assigned multilayer net. Press Enter to open the first result. The Review section links to available diagnostics. On phones, swipe the document bar horizontally.
 
-[Firmware](https://andrefp-co.github.io/flighttrace/?v=51#firmware) edits the simulated power monitor. Code opens telemetry worksheets.
+[Firmware](https://andrefp-co.github.io/flighttrace/?v=52#firmware) edits the simulated power monitor. Code opens telemetry worksheets.
 
 ## Linked schematic, PCB and CAD
 
-[Open Schematic](https://andrefp-co.github.io/flighttrace/?v=51#circuit) · [Open PCB](https://andrefp-co.github.io/flighttrace/?v=51#layout) · [Editing and verification](docs/MULTILAYER.md)
+[Open Schematic](https://andrefp-co.github.io/flighttrace/?v=52#circuit) · [Open PCB](https://andrefp-co.github.io/flighttrace/?v=52#layout) · [Editing and verification](docs/MULTILAYER.md)
 
-Select pin 5 on U2 in the example. Follow `IMU_CS` to U1 pin 20 in **Netlist**, switch to **PCB** to inspect the copper, then open **CAD** to inspect the packages. **Changes** compares the working board with one saved baseline.
+Try [Plan traces](https://andrefp-co.github.io/flighttrace/?v=52#layout) on a spare project. **Load pair example** replaces the current board after confirmation. Choose **Solve width**, **Preview route**, then **Apply** to route a differential pair around a mounting hole. [Routing assumptions](docs/MULTILAYER.md#plan-traces) · [19 bundled package meshes and credits](docs/PACKAGES.md)
+
+Select pin 5 on U2 in the controller example. Follow `IMU_CS` to U1 pin 20 in **Netlist**, switch to **PCB** to inspect the copper, then open **CAD** to inspect the packages. **Changes** compares the working board with one saved baseline.
 
 ![Cross-probing the IMU chip select](docs/images/net-sheet.png)
 

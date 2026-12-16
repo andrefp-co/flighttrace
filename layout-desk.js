@@ -143,6 +143,7 @@ globalThis.LayoutDesk = (() => {
     if (b !== old) probeNet(next)
   }
   function switchView(v) {
+    discard()
     view = v
     desk.dataset.view = v
     for (const [id, name] of [
@@ -382,7 +383,8 @@ globalThis.LayoutDesk = (() => {
       for (const field of part.model3d ? ['x', 'y'] : ['x', 'y', 'height'])
         number(
           field.toUpperCase(),
-          part[field] ?? L.library(board, part).z,
+          part[field] ??
+            ((board.catalog !== false && L.model(part)?.z) || L.library(board, part).z),
           (d, v) => (d.parts[i][field] = v)
         )
       const file = el(box, 'input')
@@ -586,6 +588,7 @@ globalThis.LayoutDesk = (() => {
     b = next
     saved = b
     check = test
+    queueOutput()
     message('Layout updated · CAD linked' + note)
     render()
   }
@@ -737,8 +740,231 @@ globalThis.LayoutDesk = (() => {
     $('Layer').value = layer
     $('Clear').disabled = !b.zones.some((z) => z.layer === layer)
   }
+  let plan = null
+  const setting = () => ({
+    width: $('TraceW').valueAsNumber,
+    gap: $('TraceS').valueAsNumber,
+    h: $('Depth').valueAsNumber,
+    t: $('Copper').valueAsNumber / 1000,
+    er: $('Er').valueAsNumber,
+  })
+  function estimate() {
+    try {
+      const options = setting()
+      if (options.h >= b.thickness) throw Error('Plane depth must be less than board thickness.')
+      const z = TraceRouter.impedance(options)
+      $('Ohms').textContent =
+        z.single.toFixed(1) + ' Ω single · ' + z.pair.toFixed(1) + ' Ω differential'
+      return true
+    } catch (e) {
+      $('Ohms').textContent = e.message
+      return false
+    }
+  }
+  function discard() {
+    plan = null
+    $('Candidate').hidden = true
+  }
+  function signals() {
+    discard()
+    $('Catalog').checked = b.catalog !== false
+    const counts = new Map()
+    for (const p of pp) if (p.net) counts.set(p.net, (counts.get(p.net) || 0) + 1)
+    const names = [...counts.keys()]
+      .filter((n) => counts.get(n) === 2 && !b.zones.some((z) => z.net === n))
+      .sort()
+    const old = $('Positive').value,
+      mate = $('Negative').value
+    for (const k of ['Positive', 'Negative'])
+      $(k).replaceChildren(...names.map((n) => new Option(n, n)))
+    $('Negative').prepend(new Option('Single trace', ''))
+    $('Positive').value = names.includes(old)
+      ? old
+      : names.find((n) => /_D?P$/.test(n)) || names[0] || ''
+    const auto = $('Positive').value.replace(/_DP$/, '_DM').replace(/_P$/, '_N')
+    $('Negative').value = names.includes(old)
+      ? mate
+      : auto !== $('Positive').value && names.includes(auto)
+        ? auto
+        : ''
+    $('Reason').textContent = names.length
+      ? 'Only two-pad signals without a plane are listed.'
+      : 'Assign one net to two pads, or load the example.'
+    estimate()
+  }
+  $('Planner').onclick = () => {
+    tool('select')
+    panel('Inspector')
+    $('Plan').open = true
+    $('Plan').scrollIntoView({ block: 'nearest' })
+  }
+  $('Solve').onclick = () => {
+    discard()
+    try {
+      const value = TraceRouter.solve(setting(), $('TargetZ').valueAsNumber, !!$('Negative').value)
+      $('TraceW').value = value.toFixed(4)
+      $('Reason').textContent = 'Calculated trace width. Confirm stackup and minimum feature size.'
+      estimate()
+    } catch (e) {
+      $('Reason').textContent = e.message
+    }
+    draw()
+  }
+  $('Plan').oninput = () => {
+    discard()
+    estimate()
+    draw()
+  }
+  $('Catalog').onchange = () => edit((n) => (n.catalog = $('Catalog').checked))
+  $('Reject').onclick = () => {
+    discard()
+    draw()
+  }
+  $('Accept').onclick = () =>
+    action(() => {
+      if (!plan || plan.source !== b) throw Error('Preview the current board first.')
+      sel = null
+      commit(plan.board)
+      message('Route applied · Undo available')
+    })
+  $('Coupon').onclick = () => {
+    const prev = b
+    replace(TraceRouter.coupon())
+    if (b === prev) return
+    $('Replace').checked = false
+    $('TraceW').value = 0.15
+    $('TraceS').value = 0.2
+    estimate()
+    $('Planner').click()
+  }
+  $('Preview').onclick = () => {
+    discard()
+    try {
+      if (!estimate()) throw Error('Check the stackup values.')
+      const names = [$('Positive').value, $('Negative').value].filter(Boolean)
+      const result = TraceRouter.plan(b, {
+        ...setting(),
+        nets: names,
+        replace: $('Replace').checked,
+        step: +$('Pitch').value,
+      })
+      result.board.traceStudy = { ...setting(), nets: names }
+      tool('select', false)
+      layer = 'F.Cu'
+      stack()
+      plan = { ...result, source: b }
+      const [p, q] = result.lengths
+      $('Lengths').textContent =
+        names.map((n, i) => n + ' ' + result.lengths[i].toFixed(3) + ' mm').join(' · ') +
+        (q ? ' · Δ ' + Math.abs(p - q).toFixed(3) + ' mm' : '') +
+        (result.removed ? ' · replaces ' + result.removed + ' items' : '')
+      $('Candidate').hidden = false
+      $('Reason').textContent =
+        'Dashed preview. Inspect fanout and length difference before applying.'
+      fit()
+    } catch (e) {
+      $('Reason').textContent = e.message
+      draw()
+    }
+  }
+  function walk(p) {
+    if (!$('Assist').checked || !path.length || L.dist(path.at(-1), p) < 0.0001) return extend(p)
+    const width = +$('Width').value
+    if (!Number.isFinite(width) || width < 0.15 || width > 3)
+      throw Error('Use a width of 0.15 to 3 mm.')
+    if (!L.inside(path.at(-1), b.outline) || !L.inside(p, b.outline))
+      throw Error('Route inside the outline.')
+    const clear = TraceRouter.obstacles(b, [$('Net').value], width, layer)
+    const next = extend(p)
+    if (next.slice(path.length).every((q, i) => clear(next[path.length - 1 + i], q))) return next
+    return path.concat(TraceRouter.search(path.at(-1), p, clear, +$('Pitch').value).slice(1))
+  }
+  // Publish a dedicated copy. Never silently rewrite the source KiCad board.
+  let output,
+    writeTimer,
+    writing = false,
+    epoch = 0
+  function disconnect() {
+    epoch++
+    clearTimeout(writeTimer)
+    output = null
+    $('Mirror').checked = false
+    $('Mirror').disabled = true
+  }
+  $('Mirror').parentElement.hidden = !window.showSaveFilePicker
+  $('Mirror').onchange = () => {
+    if ($('Mirror').checked) queueOutput()
+    else clearTimeout(writeTimer)
+  }
+  function queueOutput() {
+    if (!$('Mirror').checked || !output) return
+    clearTimeout(writeTimer)
+    writeTimer = setTimeout(() => savePCB(true), 750)
+  }
+  $('SavePCB').onclick = () => savePCB(false)
+  async function savePCB(auto) {
+    if (writing) {
+      if (auto) queueOutput()
+      return
+    }
+    const id = epoch,
+      source = b
+    writing = true
+    try {
+      const text = L.file(b)
+      if (!window.showSaveFilePicker) {
+        downloadText('flighttrace.kicad_pcb', text)
+        panel('Board')
+        return
+      }
+      const handle =
+        output?.handle ||
+        (await window.showSaveFilePicker({ suggestedName: 'flighttrace.kicad_pcb' }))
+      if (watch && (await handle.isSameEntry(watch.handle)))
+        throw Error('Select a separate output file from the watched source.')
+      const file = await handle.getFile()
+      if (file.size > 12000000 || (await file.text()) !== (output?.text ?? ''))
+        throw Error('Output changed. Sync stopped. Choose an empty file.')
+      if (id !== epoch || (auto && !$('Mirror').checked)) return
+      if (source !== b) {
+        if (auto) return queueOutput()
+        throw Error('Board changed. Save again.')
+      }
+      if (auto && output?.text === text) return
+      const stream = await handle.createWritable()
+      try {
+        await stream.write(text)
+        const latest = await handle.getFile()
+        if (
+          id !== epoch ||
+          latest.lastModified !== file.lastModified ||
+          latest.size !== file.size ||
+          (auto && !$('Mirror').checked)
+        )
+          throw Error('Output changed during save. Stopped.')
+        await stream.close()
+      } catch (e) {
+        await stream.abort().catch(() => {})
+        throw e
+      }
+      if (id !== epoch) return
+      output = { handle, text }
+      $('Mirror').disabled = false
+      if (!auto) panel('Board')
+      message('Saved ' + file.name + ' · generated board only')
+    } catch (e) {
+      if (id === epoch && e.name !== 'AbortError') {
+        disconnect()
+        if (!auto) panel('Board')
+        message(e.message, true)
+      }
+    } finally {
+      writing = false
+    }
+  }
   function render(paint = true) {
     pp = L.pads(b)
+    signals()
     planes = null
     $('Unlink').hidden = !analog
     $('Sync').textContent = analog
@@ -833,7 +1059,30 @@ globalThis.LayoutDesk = (() => {
     if (key === 'parts') {
       const k = L.library(b, d)
       el(box, 'p', k.fp + ' · ' + 90 * d.r + '°')
-      if (!d.model3d) field('Height', d.height ?? k.z, (a, v) => (a.height = v))
+      const model = L.model(d)
+      if (model) {
+        const links = el(box, 'div')
+        links.className = 'mlLinks'
+        const anchor = (title, url) => {
+          const a = el(links, 'a', title)
+          a.href = url
+          a.target = '_blank'
+          a.rel = 'noopener noreferrer'
+        }
+        anchor(
+          'KiCad STEP ↗',
+          'https://gitlab.com/kicad/libraries/kicad-packages3D/-/raw/master/' + model.src
+        )
+        if (model.vendor) anchor('Manufacturer ↗', model.vendor)
+        if (d.height != null)
+          btn(box, 'Reset package height', () => edit((n) => delete n.parts[i].height))
+      }
+      if (!d.model3d)
+        field(
+          'Height',
+          d.height ?? ((b.catalog !== false && model?.z) || k.z),
+          (a, v) => (a.height = v)
+        )
       if (k.pads.length > 4) {
         const details = el(box, 'details')
         el(details, 'summary', 'Assign multiple pins')
@@ -1171,6 +1420,13 @@ globalThis.LayoutDesk = (() => {
     if ($('Air').checked) for (const a of check.air) line([xy(a.from), xy(a.to)], '#e6ffb5b3')
     if (mode === 'edge')
       edge.forEach(([x, y], i) => dot(x, y, 5 * px, sel?.i === i ? '#ef8851' : 'white'))
+    if (plan) {
+      g.setLineDash([7 * px, 3 * px])
+      plan.routes.forEach((r, i) =>
+        line(r.path, i ? '#fff28c' : '#64ffe0', Math.max(2 * px, r.width))
+      )
+      g.setLineDash([])
+    }
     if (path.length && cursor) {
       const preview = extend(cursor)
       line(preview, color(layer), +$('Width').value || 0.15)
@@ -1221,7 +1477,13 @@ globalThis.LayoutDesk = (() => {
     const net = $('Net').value,
       width = +$('Width').value
     if (!L.netOK(net)) return message('Choose the active net first', true)
-    const pts = extend(p)
+    let pts
+    try {
+      pts = walk(p)
+    } catch (e) {
+      message(e.message, true)
+      return
+    }
     if (pts.length > 1 || via) {
       const before = b
       edit((n) => {
@@ -1305,7 +1567,7 @@ globalThis.LayoutDesk = (() => {
       }
       if (!L.netOK($('Net').value)) return message('Choose an active net', true)
       if (path.length && hit) finish(cursor)
-      else path = extend(cursor)
+      else action(() => (path = walk(cursor)))
       draw()
       return
     }
@@ -1503,6 +1765,12 @@ globalThis.LayoutDesk = (() => {
     }
   desk.onkeydown = (e) => {
     e.stopPropagation()
+    if (e.key === 'Escape' && plan) {
+      e.preventDefault()
+      discard()
+      draw()
+      return
+    }
     if (e.key === 'Escape' && mode !== 'select') {
       e.preventDefault()
       tool('select')
@@ -1522,7 +1790,7 @@ globalThis.LayoutDesk = (() => {
     if (e.key === 'v' && path.length) finish(cursor, true)
   }
   async function data(name) {
-    const a = await (await fetch('data/' + name + '.gz?v=51')).arrayBuffer()
+    const a = await (await fetch('data/' + name + '.gz?v=52')).arrayBuffer()
     return new Response(
       new Uint8Array(a)[0] === 31
         ? new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))
@@ -1812,6 +2080,8 @@ globalThis.LayoutDesk = (() => {
     },
     restore(raw, revision, link) {
       stopWatch()
+      disconnect()
+      discard()
       analog = link || null
       checkpoint = revision?.board || null
       checkpointName = revision?.name || ''
@@ -1828,6 +2098,13 @@ globalThis.LayoutDesk = (() => {
       b = null
       lastSize = null
       saved = raw ? copy(raw) : null
+      const study = saved?.traceStudy
+      $('TraceW').value = study?.width ?? 0.15
+      $('TraceS').value = study?.gap ?? 0.2
+      $('Depth').value = study?.h ?? 0.12
+      $('Copper').value = (study?.t ?? 0.035) * 1000
+      $('Er').value = study?.er ?? 4.2
+      $('Replace').checked = false
       if (saved) {
         BoardData.identify(saved)
         NetSheet.arrange(saved)

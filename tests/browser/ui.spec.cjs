@@ -1073,6 +1073,47 @@ test('drawing opens by default, selects a component, measures projections and op
   assert.equal(download.suggestedFilename(), 'assembly-parts.csv')
   assert.deepEqual(page.problems, [])
 })
+test('planner phone preview, solve, apply, undo and reload',async()=>{
+ const page=await visit('index.html#layout',{viewport:phone})
+ await page.click('#mlPlanner')
+ await page.click('#mlCoupon')
+ await page.click('#mlSolve')
+ assert.equal(await page.inputValue('#mlTraceW'),'0.1873')
+ await page.click('#mlPreview')
+ assert.match(await page.innerText('#mlLengths'),/Δ 0.000 mm/)
+ assert.equal(await page.evaluate(()=>LayoutDesk.save().routes.length),0)
+ await page.click('#mlAccept')
+ assert.equal(await page.evaluate(()=>LayoutDesk.save().routes.length),2)
+ await page.click('#mlUndo')
+ assert.equal(await page.evaluate(()=>LayoutDesk.save().routes.length),0)
+ await page.click('#mlRedo')
+ await page.evaluate(()=>flushWorkspace())
+ await page.reload()
+ await page.waitForSelector('#mlCanvas')
+ assert.equal(await page.inputValue('#mlTraceW'),'0.1873')
+ assert.deepEqual(page.problems,[])
+})
+test('planner output copy pauses when an external writer modifies its contents',async()=>{
+ const page=await visit('index.html#layout',{init:()=>{
+   window.copyText=''
+   window.showSaveFilePicker=async()=>({
+     getFile:async()=>new File([copyText],'copy.kicad_pcb',{lastModified:42}),
+     createWritable:async()=>{let buffer;return {write:async t=>buffer=t,close:async()=>window.copyText=buffer}}
+   })
+ }})
+ await page.click('#mlPlanner')
+ await page.click('#mlCoupon')
+ await page.click('#mlSavePCB')
+ await page.check('#mlMirror')
+ await page.click('#mlPreview')
+ await page.click('#mlAccept')
+ await page.waitForFunction(()=>copyText.includes('(segment '))
+ await page.evaluate(()=>window.copyText='foreign edits')
+ await page.click('#mlUndo')
+ await page.waitForFunction(()=>document.getElementById('mlMirror').disabled)
+ assert.equal(await page.evaluate(()=>window.copyText),'foreign edits')
+ assert.deepEqual(page.problems,[])
+})
 test('linked electronics pinch while placing never adds a stray part on mobile',async()=>{
  const context=await browser.newContext({viewport:phone,hasTouch:true})
  const page=await visit('index.html#layout',{context})

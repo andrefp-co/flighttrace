@@ -2,6 +2,8 @@
 const Layout = (() => {
   const browser = typeof module === 'undefined'
   const data = browser ? BoardData : require('./board-data')
+  const catalog = browser ? PackageMeshes : require('./data/package-meshes')
+  const model = (d) => (Object.hasOwn(catalog, d.kind) ? catalog[d.kind] : null)
   const lib = browser ? LayoutParts : require('./data/layout-parts')
   const clip = browser ? ClipperLib : require('./vendor/clipper')
   const triangulate = browser ? earcut : require('./vendor/earcut')
@@ -252,6 +254,17 @@ const Layout = (() => {
         ),
       'Outline must be a simple polygon without crossings'
     )
+    if (b.traceStudy !== undefined) {
+      const o = b.traceStudy
+      check(
+        o &&
+          ['width', 'gap', 'er', 'h', 't'].every((k) => num(o[k], 0.000001, 100)) &&
+          Array.isArray(o.nets) &&
+          o.nets.length <= 2 &&
+          o.nets.every(netOK),
+        'Invalid trace study'
+      )
+    }
     data.validate(b)
     const names = new Set(),
       ls = layers(b)
@@ -440,15 +453,25 @@ const Layout = (() => {
     )
     const componentStart = index.length / 3,
       componentEnds = []
+    let budget = Math.max(
+      0,
+      25000 - b.parts.reduce((sum, p) => sum + (p.model3d?.index.length / 3 || 12), 0)
+    )
     for (const d of b.parts) {
       const k = library(b, d)
       const w = d.r % 2 ? k.h : k.w,
         h = d.r % 2 ? k.w : k.h,
         z = d.height ?? k.z
       const detail = index.length < 48000 && b.parts.length < 350 && z > 0.1
-      if (d.model3d) {
-        const start = points.length / 3,
-          m = d.model3d
+      const source = model(d)
+      const m =
+        d.model3d ||
+        (d.height == null && b.catalog !== false && source && budget >= source.index.length / 3
+          ? source
+          : null)
+      if (m) {
+        if (!d.model3d) budget -= m.index.length / 3 - 12
+        const start = points.length / 3
         for (let i = 0; i < m.points.length; i += 3) {
           const [dx, dy] = rotate([m.points[i], -m.points[i + 1]], d.r)
           points.push(
@@ -614,7 +637,10 @@ const Layout = (() => {
         min -= a.r + d.r
         if (a.net && a.net === d.net) {
           if (min <= 1e-6) root(a).parent = root(d)
-        } else if (min < clearance)
+        } else if (
+          min <
+          (a.name === 'Hole' || d.name === 'Hole' ? Math.max(0.4999999, clearance) : clearance)
+        )
           errors.add(
             a.name + ' / ' + d.name + ' · ' + (min <= 0 ? 'overlap' : min.toFixed(3) + ' mm')
           )
@@ -926,6 +952,7 @@ const Layout = (() => {
     return result
   }
   return {
+    model,
     follow,
     example,
     files,
@@ -945,6 +972,7 @@ const Layout = (() => {
     round,
     dist,
     pointDist,
+    gap,
     inside,
   }
 })()
