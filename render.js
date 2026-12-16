@@ -141,7 +141,19 @@ void main(){
  vec3 sun=mix(vec3(1.,.965,.89),vec3(1.,.65,.36),min(1.,dusk));
  vec3 env=mix(vec3(.17,.21,.25),sky,smoothstep(-.12,.22,R.y));
  env+=vec3(.49,.47,.44)*exp(-abs(R.y+.045)*15.);
- float spec=pow(max(0.,dot(R,L)),mix(26.,190.,gloss));
+ // Roughness-dependent GGX sun lobe with a Schlick Fresnel term.
+ vec3 H=normalize(L-V);
+ float nv=max(.001,-dot(N,V)),nh=max(0.,dot(N,H));
+ float a2=pow(mix(.52,.17,gloss),4.);
+ float dist=a2/(3.141593*pow(nh*nh*(a2-1.)+1.,2.));
+ float spec=dist*ndl/(4.*max(.12,nv+ndl-nv*ndl));
+ spec=1.-exp(-spec*(.08+.43*pow(1.-max(0.,dot(H,L)),5.)));
+ float horizon=1.-smoothstep(.0,.035+.08*(1.-gloss),abs(R.y));
+ env+=horizon*vec3(.33,.32,.29);
+ if(gloss>.9){
+  float streak=pow(max(0.,dot(R,normalize(vec3(.45,.82,-.28)))),18.);
+  env+=sky*streak*.84;
+ }
  if(id==1.&&jet.x>50.){paint=vec3(.017,.023,.028);shine=.01;env*=2.4;}
  vec3 color=paint*(vec3(.38,.42,.49)+.17*N.y+sun*ndl*.84)*ao;
  color+=env*(.09+.34*fres)*gloss+sun*spec*gloss*1.3+vec3(.095,.105,.118)*fres;
@@ -181,7 +193,8 @@ void main(){
  float nearLight=field(p+sun*.0014);
  float depth=max(0.,nearLight-weather.w+.035)+.65*max(0.,field(p+sun*.004)-weather.w+.02);
  float light=exp(-6.5*depth);
- float shade=clamp(.28+.62*light-.18*f+1.7*(bulk-nearLight)+.35*(detail-.5),.07,1.);
+ float rim=pow(max(0.,dot(normalize(vec3(dir,uv.y)),normalize(sun))),8.);
+ float shade=clamp(.28+(.62+.18*rim)*light-.18*f+1.7*(bulk-nearLight)+.35*(detail-.5),.07,1.);
  float a=(1.-alpha)*min(.96,density*68./sky.z);
  alpha+=a;lum+=a*shade;
  if(alpha>.985)break;
@@ -307,7 +320,7 @@ void main(){
           gl.getUniformLocation(deck, 'sky'),
           +dusk,
           +night,
-          full ? 48 : ultra ? 32 : quality < 0.85 ? 9 : 16,
+          full ? 48 : ultra ? 32 : quality < 0.85 ? 9 : 20,
           0
         )
         gl.drawArrays(gl.TRIANGLES, 0, 3)

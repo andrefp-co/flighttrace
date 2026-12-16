@@ -125,14 +125,92 @@ window.Shell = (() => {
   bar.id = 'menubar'
   bar.setAttribute('role', 'menubar')
   let current = null
-  for (const name of Object.keys(menus)) {
+  const commands = (entries) =>
+    Object.entries(entries).map(([label, id]) => ({ label, run: click(id) }))
+  const workspaces = {
+    Project: () => [
+      ...commands({ 'Project explorer': 'treeTab', 'Projects and revisions': 'versions' }),
+      null,
+      ...menus.File(),
+      null,
+      ...menus.Tools(),
+      null,
+      ...menus.Help(),
+    ],
+    Design: () => [
+      ...commands({ 'Assembly drawing': 'drawingTab', 'CAD editor': 'modelTab' }),
+      {
+        label: 'Vehicle library',
+        run: () => {
+          $('modelTab').click()
+          $('fleetOpen').click()
+        },
+      },
+      {
+        label: 'Inspect assembly in 3D',
+        run: () => {
+          $('modelTab').click()
+          requestAnimationFrame(() => $('solidOpen').click())
+        },
+      },
+      null,
+      { label: 'Open GLB reference', run: click('refOpen') },
+      null,
+      ...menus.Edit(),
+    ],
+    Electronics: () =>
+      commands({
+        Schematic: 'circuitTab',
+        'PCB layout': 'layoutTab',
+        'Circuit simulation': 'labTab',
+        'Power system': 'powerTab',
+        Prototype: 'pcOpen',
+        'Board Link': 'mainBoard',
+        'Component libraries': 'partsIndex',
+      }),
+    Software: () => [
+      ...commands({ 'Code worksheet': 'codeTab', 'Firmware monitor': 'monitorTab' }),
+      { label: 'Problems and console', run: () => toggle() },
+    ],
+    Simulation: () => [
+      ...commands({ Flight: 'flyTab', 'World and replay': 'worldOpen' }),
+      null,
+      ...menus.Simulate(),
+    ],
+    Analysis: () => [...commands({ 'Design review': 'openReview' }), null, ...menus.View()],
+    Reports: () => [
+      {
+        label: 'Assembly drawing PDF',
+        run: () => {
+          $('drawingTab').click()
+          $('drPrint').click()
+        },
+      },
+      {
+        label: 'Assembly parts CSV',
+        run: () => {
+          $('drawingTab').click()
+          $('drCsv').click()
+        },
+      },
+      {
+        label: 'Board bill of materials',
+        run: () => {
+          $('layoutTab').click()
+          $('solidBOM').click()
+        },
+      },
+      { label: 'Log reports', run: () => location.assign('analyzer.html') },
+    ],
+  }
+  for (const name of Object.keys(workspaces)) {
     const b = add(bar, 'button', name)
     b.setAttribute('role', 'menuitem')
     b.setAttribute('aria-haspopup', 'true')
     const show = () => {
       const box = b.getBoundingClientRect()
       current = name
-      ContextMenu.show(box.left, box.bottom + 2, menus[name]())
+      ContextMenu.show(box.left, box.bottom + 2, workspaces[name]())
     }
     // The press that closes an open menu must not reopen the same one.
     b.onclick = () =>

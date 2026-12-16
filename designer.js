@@ -1817,7 +1817,7 @@ const Designer = (() => {
     let worker, timer
     try {
       const buffer = await file.arrayBuffer()
-      worker = new Worker('step-worker.js?v=53')
+      worker = new Worker('step-worker.js?v=54')
       return await new Promise((resolve, reject) => {
         worker.onerror = () => reject(Error('STEP worker unavailable'))
         worker.onmessage = (e) =>
@@ -2013,6 +2013,13 @@ const Designer = (() => {
     validate,
     loadSettings,
     paint,
+    inspectGeometry() {
+      if (sketch || !built) throw Error('Finish the sketch or open an assembly first.')
+      return {
+        faces: built.faces.filter((f) => !parts[f.id].hidden && (!isolated || f.id === selected)),
+      }
+    },
+    selectPart: select,
     reference: reset,
   }
 })()

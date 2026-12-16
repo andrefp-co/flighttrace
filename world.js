@@ -631,6 +631,8 @@
     }
     dirty = true
   }
+  let cameraTarget
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   $('wCamera').onchange = () => {
     const preset = [
       [-0.66, 0.34],
@@ -638,7 +640,16 @@
       [2.46, 0.24],
       [0, 1.29],
     ][$('wCamera').selectedIndex]
-    if (preset) [orbit, elev] = preset
+    if (preset) {
+      if (reducedMotion.matches) {
+        cameraTarget = null
+        ;[orbit, elev] = preset
+      } else
+        cameraTarget = [
+          orbit + Math.atan2(Math.sin(preset[0] - orbit), Math.cos(preset[0] - orbit)),
+          preset[1],
+        ]
+    }
     dirty = true
   }
   $('wCinema').onclick = () => {
@@ -853,6 +864,16 @@
       }
     }
     last = now
+    if (cameraTarget) {
+      const f = 1 - Math.exp(-13 * dt)
+      orbit += (cameraTarget[0] - orbit) * f
+      elev += (cameraTarget[1] - elev) * f
+      if (Math.hypot(cameraTarget[0] - orbit, cameraTarget[1] - elev) < 0.002) {
+        ;[orbit, elev] = cameraTarget
+        cameraTarget = null
+      }
+      dirty = true
+    }
     if (state && (flying || dirty || keys.size)) {
       dirty = false
       guarded(() => {
@@ -990,6 +1011,7 @@
       )
       reading = -1
       lastChart = -1
+      cameraTarget = null
       orbit = record.orbit
       elev = record.elev
       geometry = next
@@ -1014,6 +1036,10 @@
         return csv.join(',')
       }),
     ].join('\n')
+  }
+  $('wScope').onclick = () => {
+    pause()
+    FlightStudio.scope(frames, inspect)
   }
   $('worldCsv').onclick = guarded(() => downloadText('world-flight.csv', exportRun()))
   $('worldLogs').onclick = guarded(() => {
@@ -1065,6 +1091,7 @@
     btn.onlostpointercapture = () => keys.delete(btn.dataset.key)
   }
   view.onpointerdown = (e) => {
+    cameraTarget = null
     pointer = [e.clientX, e.clientY, orbit, elev]
     view.setPointerCapture(e.pointerId)
   }

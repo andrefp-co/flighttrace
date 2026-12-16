@@ -788,7 +788,7 @@ globalThis.LayoutDesk = (() => {
     if (!estimate()) return
     const pair = !!$('Negative').value
     const options = { ...setting(), pair, inner: buried(), fit, target: $('TargetZ').valueAsNumber }
-    const job = (worker = new Worker('field.js?v=53'))
+    const job = (worker = new Worker('field.js?v=54'))
     job.postMessage(options)
     $('FieldRun').disabled = true
     $('FieldFit').disabled = true
@@ -1908,7 +1908,7 @@ globalThis.LayoutDesk = (() => {
     if (e.key === 'v' && path.length) finish(cursor, true)
   }
   async function data(name) {
-    const a = await (await fetch('data/' + name + '.gz?v=53')).arrayBuffer()
+    const a = await (await fetch('data/' + name + '.gz?v=54')).arrayBuffer()
     return new Response(
       new Uint8Array(a)[0] === 31
         ? new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))
@@ -2150,6 +2150,8 @@ globalThis.LayoutDesk = (() => {
   }).observe(c)
   return {
     open,
+    currentBoard: () => copy(b),
+    selectPart: (i) => select('parts', i, true),
     traced: () =>
       probe && saved
         ? new Set(saved.parts.flatMap((p, i) => (Object.values(p.nets).includes(probe) ? [i] : [])))

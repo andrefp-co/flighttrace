@@ -276,7 +276,7 @@ const BoardReview = (() => {
         if (!file) return
         if (file.size > 20000000) return fail('Select a STEP file under 20 MB')
         const revision = current,
-          worker = new Worker('step-worker.js?v=53')
+          worker = new Worker('step-worker.js?v=54')
         const timeout = setTimeout(() => {
           worker.terminate()
           fail('STEP preview timed out')
