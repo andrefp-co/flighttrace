@@ -733,6 +733,47 @@ test('multiple board revisions, unfinished drafts and mounted geometry follow th
   assert.equal(await project(page), saved)
   assert.deepEqual(page.problems, [])
 })
+test('multilayer pin entry protects components and keyboard shortcuts', async () => {
+  const page = await visit('index.html?desk=layout#electrical')
+  await page.fill('#mlFilter', 'stm32')
+  assert.equal(await page.locator('#mlParts button:visible').count(), 1)
+  await page.click('#mlParts button:visible')
+  await page.click('#mlProps summary')
+  const field = page.locator('#mlProps textarea')
+  await field.fill('12 GND')
+  await field.press('Home')
+  await field.press('Delete')
+  assert.equal(await field.inputValue(), '2 GND')
+  await field.press('r')
+  assert.equal(await page.locator('#mlParts button').count(), 34)
+  assert.ok(!JSON.parse(await project(page)).workspace.multilayer)
+  await page.click('#mlPinsTab')
+  assert.match(await page.innerText('#mlResults'), /PC13/)
+  await page.click('#mlPinsTab')
+  assert.ok(await page.isHidden('#mlResults'))
+  assert.deepEqual(page.problems, [])
+})
+
+test('multilayer phone actions stay reachable and panels return to board', async () => {
+  const page = await visit('index.html?desk=layout#electrical', { viewport: phone })
+  for(const id of ['mlCad','mlExport','mlClose']){
+    assert.ok(await page.locator('#'+id).evaluate(el=>{
+      const r=el.getBoundingClientRect()
+      return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el
+    }))
+  }
+  await page.click('[data-panel="File"]')
+  await page.click('#mlNew')
+  await page.click('[data-panel="Parts"]')
+  await page.click('#mlPlace')
+  await page.click('#mlCanvas')
+  await page.click('[data-panel="Inspector"]')
+  assert.equal(await page.locator('#mlProps input[list]').count(),64)
+  await page.click('[data-panel="Board"]')
+  assert.ok(await page.locator('#mlDesk').evaluate(el=>el.scrollHeight<=el.clientHeight+1))
+  assert.deepEqual(page.problems, [])
+})
+
 test('multilayer placement, routing, CAD and reload', async () => {
   const page = await visit('index.html?desk=layout#electrical')
   assert.equal(await page.locator('#mlParts button').count(), 34)

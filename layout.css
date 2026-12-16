@@ -183,7 +183,7 @@
   min-width: 0;
   min-height: 0;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto auto clamp(94px, 14vh, 190px);
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
   border-inline: 1px solid var(--rule);
   background: white;
 }
@@ -229,36 +229,6 @@
     grid-template-columns: 177px minmax(0, 1fr) 216px;
   }
 }
-@media (max-width: 835px) {
-  #mlDesk[open] {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    grid-template-rows: auto auto 72vh auto auto;
-    overflow: auto;
-  }
-  #mlCenter {
-    grid-column: 1/-1;
-    grid-row: 3;
-  }
-  #mlDesk .mlBar img,
-  #mlDesk .mlBar b {
-    display: none;
-  }
-  #mlDesk #mlStatus {
-    position: sticky;
-    bottom: 0;
-  }
-  #mlDesk :is(.mlLeft, .mlRight) {
-    min-height: 600px;
-    overflow: visible;
-  }
-  #mlDesk .mlTools {
-    gap: 3px;
-    padding: 4px;
-  }
-  #mlDesk .mlTools button {
-    padding: 3px 5px;
-  }
-}
 #mlDesk details {
   padding: 6px 9px;
 }
@@ -272,4 +242,443 @@
   color: #232728;
   font: 12px monospace;
   resize: vertical;
+}
+#mlDesk {
+  overflow: hidden;
+  font:
+    13px/1.35 'Segoe UI',
+    Arial,
+    sans-serif;
+  --rule: #d4d6d7;
+  --mono: ui-monospace, Consolas, monospace;
+  background: #fafafa;
+  color: #202224;
+  font-variant-numeric: tabular-nums;
+}
+#mlDesk .mlMobile {
+  display: none;
+}
+#mlDesk .mlBar {
+  height: auto;
+  gap: 8px;
+  padding: 6px 12px;
+  background: #171819;
+}
+#mlDesk .mlBar b {
+  padding-left: 16px;
+  border-left: 1px solid #525355;
+  font-weight: 500;
+}
+#mlDesk .mlFiles {
+  display: flex;
+  gap: 4px;
+}
+#mlDesk .mlBar button {
+  border-radius: 3px;
+  padding: 5px 10px;
+}
+#mlDesk .mlFiles button {
+  border-color: transparent;
+}
+#mlDesk .mlBar button:hover {
+  background: #363839;
+  color: white;
+}
+#mlSync {
+  color: #c7cbcd;
+  margin-right: 8px;
+  font-size: 12px;
+}
+#mlDesk .mlTools {
+  flex-wrap: nowrap;
+  overflow: auto;
+  scrollbar-width: thin;
+  gap: 3px;
+  padding: 5px 8px;
+  white-space: nowrap;
+}
+#mlDesk .mlTools button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  padding: 4px 7px;
+}
+#mlDesk .mlTools svg {
+  width: 17px;
+  height: 17px;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  fill: none;
+}
+#mlDesk .mlTools i {
+  flex: 0 0 1px;
+  background: #d3d5d6;
+  height: 20px;
+  margin: 0 5px;
+}
+#mlDesk .mlTools label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  padding-inline: 3px;
+}
+#mlDesk .mlTools #mlWidth {
+  width: 58px;
+}
+#mlDesk .mlTools #mlActive {
+  margin-left: auto;
+}
+#mlActive:before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  background: var(--copper);
+  border: 1px solid #0002;
+}
+#mlDesk .mlTools :is(#mlRemove, #mlRotate, #mlUndo, #mlRedo) span {
+  display: none;
+}
+#mlDesk .mlTools :is(#mlIn, #mlOut) {
+  font-size: 18px;
+}
+#mlDesk .mlTools [aria-pressed='true'],
+#mlDesk #mlPlace {
+  background: #242629;
+  color: #fff;
+}
+#mlDesk h3 {
+  padding: 9px 10px;
+  background: #eff0f1;
+  border-top: 0;
+  color: #27292b;
+  font:
+    600 13px 'Segoe UI',
+    Arial,
+    sans-serif;
+}
+#mlDesk #mlFilter {
+  display: block;
+  width: calc(100% - 16px);
+  margin: 7px 8px;
+}
+#mlDesk #mlLibrary {
+  background: white;
+  font:
+    13px/1.35 'Segoe UI',
+    Arial,
+    sans-serif;
+}
+#mlDesk #mlLibrary option {
+  padding: 4px 6px;
+}
+#mlDesk #mlPlace {
+  padding: 6px;
+}
+#mlDesk :is(#mlParts, #mlStack) button {
+  padding: 6px 10px;
+  border-bottom-color: #eee;
+}
+#mlDesk #mlParts button[hidden] {
+  display: none;
+}
+#mlDesk #mlParts span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#mlDesk :is(#mlParts, #mlStack) button[aria-pressed='true'] {
+  background: #e2e5e6;
+  box-shadow: inset 3px 0 #303539;
+}
+#mlDesk #mlCount,
+#mlStack span {
+  float: right;
+  margin-left: auto;
+  font-weight: 400;
+}
+#mlDesk .mlRight .mlLine {
+  justify-content: space-between;
+  padding-block: 8px;
+}
+#mlDesk .mlRight .mlPair {
+  padding-block: 9px;
+}
+#mlDesk #mlResults:not([hidden]) {
+  height: clamp(88px, 16vh, 190px);
+}
+#mlDesk .mlFoot {
+  display: flex;
+  align-items: center;
+  padding: 6px 10px;
+  background: #232829;
+  gap: 14px;
+  color: #fff;
+}
+#mlSize {
+  white-space: nowrap;
+  font: 11px var(--mono);
+}
+#mlDesk #mlHint {
+  background: transparent;
+  color: #c4cccd;
+  font:
+    12px/1.35 'Segoe UI',
+    Arial,
+    sans-serif;
+  padding: 0;
+}
+#mlDesk #mlTabs {
+  gap: 0;
+  padding: 0 6px;
+  flex-wrap: nowrap;
+}
+#mlDesk #mlTabs button {
+  border: none;
+  border-radius: 0;
+  padding: 9px 8px;
+  font-size: 12px;
+}
+#mlDesk #mlTabs button[aria-pressed='true'] {
+  background: #f2f3f3;
+  box-shadow: inset 0 -2px #202326;
+}
+#mlDesk #mlTabs .warning {
+  color: #87460c;
+}
+#mlDesk #mlStatus {
+  background: #eee;
+  font-size: 12px;
+  min-height: 28px;
+}
+#mlDesk :is(input, textarea, select) {
+  accent-color: #303234;
+}
+#mlDesk :focus-visible:not(canvas) {
+  outline: 2px solid #906321;
+  outline-offset: -2px;
+}
+#mlDesk canvas:focus {
+  outline: none;
+}
+@media (min-height: 660px) {
+  #mlDesk .mlLeft {
+    display: flex;
+    flex-direction: column;
+  }
+  #mlDesk .mlLeft > * {
+    flex-shrink: 0;
+  }
+  #mlDesk #mlParts {
+    flex: 1;
+    min-height: 0;
+  }
+}
+@media (max-width: 1190px) {
+  #mlDesk .mlTools button span {
+    display: none;
+  }
+  #mlDesk .mlTools i {
+    margin: 0 2px;
+  }
+  #mlSummary {
+    display: none;
+  }
+}
+@media (max-width: 950px) {
+  #mlDesk[open] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  }
+  #mlDesk .mlBar {
+    flex-wrap: nowrap;
+    gap: 5px;
+    padding: 5px 7px;
+    min-height: 44px;
+  }
+  #mlDesk .mlBar button {
+    padding: 6px 8px;
+  }
+  #mlDesk .mlBar b,
+  #mlSync,
+  #mlDesk .mlFiles {
+    display: none;
+  }
+  #mlDesk #mlCad {
+    margin-left: auto;
+  }
+  #mlDesk .mlMobile {
+    display: flex;
+    border-bottom: 1px solid var(--rule);
+    background: white;
+  }
+  #mlDesk .mlMobile button {
+    flex: 1;
+    min-height: 35px;
+    border: 0;
+    border-radius: 0;
+  }
+  #mlDesk .mlMobile button[aria-pressed='true'] {
+    background: #f3f3f3;
+    box-shadow: inset 0 -2px #141414;
+  }
+  #mlDesk .mlTools {
+    scrollbar-width: none;
+  }
+  #mlDesk .mlTools button {
+    min-width: 34px;
+    height: 34px;
+  }
+  #mlDesk .mlTools button[data-mode] span {
+    display: inline;
+  }
+  #mlDesk #mlCenter {
+    grid-row: 4;
+    grid-column: 1;
+  }
+  #mlDesk :is(.mlLeft, .mlRight) {
+    display: none;
+    grid-row: 4;
+    grid-column: 1;
+    position: relative;
+    z-index: 2;
+    background: #fafafa;
+    overflow-y: auto;
+  }
+  #mlDesk[data-panel='Parts'] .mlLeft,
+  #mlDesk[data-panel='Inspector'] .mlRight {
+    display: block;
+  }
+  #mlDesk[data-panel='File'] .mlFiles {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    inset: 82px 0 0;
+    background: #fafafa;
+    z-index: 5;
+    padding: 12px;
+  }
+  #mlDesk .mlFiles button {
+    background: white;
+    color: #171819;
+    border: 1px solid #ccc;
+    text-align: left;
+    padding: 12px;
+  }
+  #mlDesk .mlFiles button:hover {
+    background: #eee;
+    color: black;
+  }
+  #mlDesk .mlFoot {
+    display: block;
+  }
+  #mlDesk #mlHint {
+    display: block;
+    margin-top: 3px;
+  }
+  #mlDesk #mlTabs {
+    padding: 0;
+    justify-content: space-around;
+  }
+  #mlDesk #mlTabs button {
+    font-size: 12px;
+    padding: 10px 3px;
+  }
+  #mlDesk #mlXY {
+    display: none;
+  }
+  #mlDesk #mlProps label {
+    font-size: 14px;
+  }
+  #mlDesk :is(.mlLeft, .mlRight) :is(input, textarea, select, button) {
+    font-size: 16px;
+    min-height: 36px;
+  }
+  #mlDesk .mlRight input[type='checkbox'] {
+    min-height: 0;
+  }
+}
+@media (max-width: 370px) {
+  #mlDesk .mlBar img:first-child {
+    display: none;
+  }
+  #mlDesk #mlTabs button {
+    font-size: 11px;
+  }
+}
+#mlDesk .mlPair label {
+  display: block;
+  font-size: 12px;
+  color: #404348;
+}
+#mlDesk .mlPair label :is(input, select) {
+  font-size: 13px;
+  color: #171819;
+}
+#mlDesk .mlRight .mlLine label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#mlDesk #mlProps summary {
+  padding: 4px 0;
+}
+#mlDesk #mlProps textarea {
+  display: block;
+  margin: 5px 0;
+}
+#mlDesk #mlTabs button:hover {
+  background: #ecedee;
+}
+#mlDesk .mlTools button:disabled {
+  cursor: default;
+}
+#mlDesk #mlSync {
+  font:
+    12px 'Segoe UI',
+    Arial,
+    sans-serif;
+}
+#mlDesk .mlBar button:focus-visible {
+  outline-color: #fff;
+}
+#mlDesk .mlTools button[data-mode='pan'][aria-pressed='true'] {
+  cursor: grab;
+}
+@media (max-width: 950px) {
+  #mlDesk .mlTools button[data-mode] span {
+    display: none;
+  }
+  #mlDesk .mlTools button[data-mode][aria-pressed='true'] span {
+    display: inline;
+  }
+  #mlDesk #mlHint {
+    font-size: 12px;
+  }
+  #mlDesk #mlTabs {
+    flex-wrap: wrap;
+  }
+  #mlDesk .mlRight .mlPair label :is(input, select) {
+    font-size: 16px;
+  }
+}
+#mlTouch {
+  display: none;
+}
+@media (max-width: 950px) {
+  #mlDesk #mlTouch:not([hidden]) {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  #mlDesk #mlTouch button {
+    flex: 1;
+    min-height: 34px;
+    color: #191a1b;
+  }
 }

@@ -27,7 +27,7 @@ globalThis.LayoutDesk = (() => {
     sel,
     mode,
     layer,
-    tab = 'Check',
+    tab = null,
     scale = 12,
     ox = 0,
     oy = 0,
@@ -46,6 +46,45 @@ globalThis.LayoutDesk = (() => {
       : l === 'B.Cu'
         ? '#66cbbd'
         : ['#d8bf68', '#bc9de7', '#85c680', '#ed9cb3', '#a1cadd', '#efac7b'][+l[2] - 1]
+  const icons = {
+    select: 'M4 3l14 9-7 1-4 6Z',
+    route: 'M6 16h3l6-11h2 M2 14h4v4H2z M17 3h4v4h-4z',
+    via: 'M19 11a8 8 0 1 1-16 0 8 8 0 1 1 16 0 M14 11a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+    edge: 'M3 4h11l5 5v9H3z M12 4v7h7',
+    hole: 'M18 11a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M1 11h6m8 0h6M11 1v6m0 8v6',
+    pan: 'M2 11h18M11 2v18M5 8l-3 3 3 3m12-6 3 3-3 3M8 5l3-3 3 3M8 17l3 3 3-3',
+    mlRotate: 'M4 10a7 7 0 1 1 3 7M4 4v6h6',
+    mlRemove: 'M4 6h14M8 6V3h6v3M6 6l1 13h8l1-13M10 9v7m2-7v7',
+    mlUndo: 'M8 4L3 9l5 5M4 9h9a6 6 0 0 1 6 6v3',
+    mlRedo: 'M14 4l5 5-5 5M18 9H9a6 6 0 0 0-6 6v3',
+    mlFit: 'M3 9V3h6m4 0h6v6m0 4v6h-6M9 19H3v-6',
+  }
+  for (const a of desk.querySelectorAll('.mlTools button')) {
+    const d = icons[a.dataset.mode || a.id]
+    if (!d) continue
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    svg.setAttribute('viewBox', '0 0 22 22')
+    svg.setAttribute('aria-hidden', 'true')
+    const path = document.createElementNS(svg.namespaceURI, 'path')
+    path.setAttribute('d', d)
+    svg.append(path)
+    a.title = a.textContent
+    a.setAttribute('aria-label', a.title)
+    a.replaceChildren(svg)
+    el(a, 'span', a.title)
+  }
+  function panel(name) {
+    desk.dataset.panel = name
+    for (const button of desk.querySelectorAll('[data-panel]'))
+      button.setAttribute('aria-pressed', button.dataset.panel === name)
+  }
+  for (const button of desk.querySelectorAll('[data-panel]'))
+    button.onclick = () => panel(button.dataset.panel)
+  function filter() {
+    const q = $('Filter').value.trim().toLowerCase()
+    for (const a of $('Parts').children) a.hidden = !a.textContent.toLowerCase().includes(q)
+  }
+  $('Filter').oninput = filter
   function message(s, bad = false) {
     $('Message').textContent = s
     $('Message').classList.toggle('bad', bad)
@@ -103,6 +142,7 @@ globalThis.LayoutDesk = (() => {
       sel = null
       tool('select')
       commit(next)
+      panel('Board')
       fit()
     })
   }
@@ -118,6 +158,9 @@ globalThis.LayoutDesk = (() => {
     redo = []
     check = L.inspect(b)
     $('Net').value = 'GND'
+    tab = null
+    $('Filter').value = ''
+    panel('Board')
     desk.showModal()
     render()
     fit()
@@ -128,6 +171,7 @@ globalThis.LayoutDesk = (() => {
         : 'Example only · Edit or view in CAD to attach to this project'
     )
   }
+  const compact = matchMedia('(max-width: 950px)')
   function buttons() {
     $('Undo').disabled = !undo.length
     $('Redo').disabled = !redo.length
@@ -135,18 +179,32 @@ globalThis.LayoutDesk = (() => {
       a.setAttribute('aria-pressed', mode === a.dataset.mode)
     $('Remove').disabled = !sel
     $('Rotate').disabled = sel?.key !== 'parts'
+    c.style.cursor = mode === 'pan' ? 'grab' : mode === 'select' ? 'default' : 'crosshair'
     $('Hint').textContent = {
       select:
         'Drag parts to move · R rotate · Wheel zoom · Right drag pan · Delete removes selection',
       route:
         'Start on a pad or via · Click bends · V drops via and switches side · Double-click ends · Esc cancels',
+      pan: 'Drag to move the view. Fit restores the whole board.',
       via: 'Click to place a 0.6 mm through via with 0.3 mm drill on the active net',
       edge: 'Drag vertices · Click an edge to add a vertex · Delete selected vertex',
       hole: 'Click to place a mounting hole · Select to change its diameter',
       place: 'Click to place ' + placing?.name + ' · Esc cancels',
     }[mode]
+    if (compact.matches) {
+      const hint = {
+        select: 'Tap a part to select it. Use Inspector to edit pins.',
+        route: 'Tap a pad or via to start. Tap again to bend.',
+        edge: 'Drag a vertex or tap an edge to insert one.',
+        via: 'Tap to place a via on the active net.',
+        hole: 'Tap to add a hole. Set its diameter in Inspector.',
+        place: 'Tap to place ' + placing?.name,
+      }[mode]
+      if (hint) $('Hint').textContent = hint
+    }
   }
   function tool(t) {
+    panel('Board')
     mode = t
     path = []
     drag = null
@@ -175,6 +233,7 @@ globalThis.LayoutDesk = (() => {
       el(a, 'b', l)
       el(a, 'span', b.zones.find((z) => z.layer === l)?.net || '')
     }
+    $('Active').style.setProperty('--copper', color(layer))
     $('Layer').value = layer
     $('Clear').disabled = !b.zones.some((z) => z.layer === layer)
   }
@@ -197,6 +256,12 @@ globalThis.LayoutDesk = (() => {
       el(a, 'b', p.ref)
       el(a, 'span', p.value)
     })
+    filter()
+    const extent = (i) => {
+      const values = b.outline.map((p) => p[i])
+      return L.round(Math.max(...values) - Math.min(...values))
+    }
+    $('Size').textContent = extent(0) + ' × ' + extent(1) + ' mm · ' + b.layers + ' layers'
     stack()
     props()
     results()
@@ -205,10 +270,12 @@ globalThis.LayoutDesk = (() => {
   function select(key, i, center = false) {
     sel = i >= 0 ? { key, i } : null
     if (sel && center) {
+      tool('select')
       const d = b[key][i]
       focus(d.path?.[0] || xy(d))
     }
     props()
+    if (sel) $('Props').parentNode.scrollTop = 0
     draw()
   }
   function props() {
@@ -229,6 +296,8 @@ globalThis.LayoutDesk = (() => {
       return
     }
     const { key, i } = sel
+    if (key === 'routes') el(box, 'p', d.layer + ' · ' + lengthMm(d.path) + ' mm')
+
     function field(name, v, fn, net = false) {
       const input = el(el(box, 'label', name), 'input')
       input.value = v
@@ -298,6 +367,9 @@ globalThis.LayoutDesk = (() => {
     }
     box.parentNode.scrollTop = scroll
   }
+  function lengthMm(pts) {
+    return pts.reduce((sum, p, i) => (i ? sum + L.dist(pts[i - 1], p) : sum), 0).toFixed(2)
+  }
   function results() {
     const box = $('Results')
     box.replaceChildren()
@@ -305,13 +377,21 @@ globalThis.LayoutDesk = (() => {
       ['Check', check.errors.length],
       ['Net', check.air.length],
       ['Route', b.routes.length],
+      ['Pins', check.unassigned],
     ]) {
       const a = $(name + 'Tab')
+      a.setAttribute('aria-expanded', tab === name)
+      a.setAttribute('aria-controls', 'mlResults')
+      a.classList.toggle('warning', !!num && name !== 'Route')
       a.setAttribute('aria-pressed', tab === name)
-      a.textContent = { Check: 'Checks', Net: 'Airwires', Route: 'Tracks' }[name] + ' ' + num
+      a.textContent =
+        { Check: 'Warnings', Net: 'Airwires', Route: 'Tracks', Pins: 'Unassigned' }[name] +
+        ' ' +
+        num
     }
-    $('Summary').textContent =
-      pp.length + ' pads · ' + b.vias.length + ' vias · ' + check.unassigned + ' unassigned'
+    $('Summary').textContent = pp.length + ' pads · ' + b.vias.length + ' vias'
+    box.hidden = !tab
+    if (!tab) return
     if (tab === 'Check') {
       for (const s of check.errors) el(box, 'p', s)
       if (!check.errors.length)
@@ -320,16 +400,26 @@ globalThis.LayoutDesk = (() => {
           'p',
           'No local clearance or single-pad warnings. Verify in KiCad before fabrication.'
         )
+    } else if (tab === 'Pins') {
+      if (!check.unassigned) el(box, 'p', 'Every numbered pad has a net.')
       const seen = new Set()
       for (const p of pp)
         if (!p.net && p.n !== 'MP' && !seen.has(p.ref)) {
           seen.add(p.ref)
-          btn(box, p.ref + ' · Review unassigned pins', () =>
-            select(
-              'parts',
-              b.parts.findIndex((d) => d.ref === p.ref),
-              true
-            )
+          btn(
+            box,
+            p.ref +
+              '   ·   ' +
+              pp
+                .filter((q) => q.ref === p.ref && !q.net && q.n !== 'MP')
+                .map((q) => q.n + ' ' + q.name)
+                .join(', '),
+            () =>
+              select(
+                'parts',
+                b.parts.findIndex((d) => d.ref === p.ref),
+                true
+              )
           )
         }
     } else if (tab === 'Net') {
@@ -338,6 +428,8 @@ globalThis.LayoutDesk = (() => {
           box,
           a.net + '   ' + a.from.ref + '.' + a.from.n + ' → ' + a.to.ref + '.' + a.to.n,
           () => {
+            layer = 'F.Cu'
+            stack()
             $('Net').value = a.net
             focus(xy(a.from))
             tool('route')
@@ -346,11 +438,22 @@ globalThis.LayoutDesk = (() => {
       if (!check.air.length) el(box, 'p', 'No open airwires on assigned nets.')
     } else
       b.routes.forEach((t, i) =>
-        btn(box, t.net + '   ·   ' + t.layer + '   ·   ' + t.width + ' mm', () => {
-          layer = t.layer
-          stack()
-          select('routes', i, true)
-        })
+        btn(
+          box,
+          t.net +
+            '   ·   ' +
+            t.layer +
+            '   ·   ' +
+            t.width +
+            ' mm wide   ·   ' +
+            lengthMm(t.path) +
+            ' mm long',
+          () => {
+            layer = t.layer
+            stack()
+            select('routes', i, true)
+          }
+        )
       )
   }
   function focus([x, y]) {
@@ -378,6 +481,8 @@ globalThis.LayoutDesk = (() => {
   }
   function draw() {
     if (!desk.open || !scale) return
+    $('Touch').hidden = !path.length
+    if (!path.length && mode === 'route') buttons()
     const w = c.clientWidth,
       h = c.clientHeight,
       dpr = devicePixelRatio
@@ -466,7 +571,9 @@ globalThis.LayoutDesk = (() => {
         g.fillStyle = '#121618df'
         g.fillRect(-k.w / 2, -k.h / 2, k.w, k.h)
         g.strokeRect(-k.w / 2, -k.h / 2, k.w, k.h)
-        if (k.pads.length > 4) dot(-k.w * 0.35, -k.h * 0.35, 0.15, 'white')
+        const first = k.pads.find((p) => p[0] === '1')
+        if (k.pads.length > 4 && first)
+          dot(Math.sign(first[1]) * k.w * 0.35, Math.sign(first[2]) * k.h * 0.35, 0.15, 'white')
         g.restore()
       })
     if (front)
@@ -499,7 +606,17 @@ globalThis.LayoutDesk = (() => {
     if ($('Air').checked) for (const a of check.air) line([xy(a.from), xy(a.to)], '#e6ffb5b3')
     if (mode === 'edge')
       edge.forEach(([x, y], i) => dot(x, y, 5 * px, sel?.i === i ? '#ef8851' : 'white'))
-    if (path.length && cursor) line(extend(cursor), color(layer), +$('Width').value || 0.15)
+    if (path.length && cursor) {
+      const preview = extend(cursor)
+      line(preview, color(layer), +$('Width').value || 0.15)
+      $('Hint').textContent =
+        $('Net').value +
+        ' · ' +
+        lengthMm(preview) +
+        ' mm · ' +
+        layer +
+        (compact.matches ? '' : ' · V for via · Esc cancels')
+    }
     if (mode === 'place' && cursor) {
       const k = placing.k
       g.strokeStyle = 'white'
@@ -549,6 +666,7 @@ globalThis.LayoutDesk = (() => {
       if (before === b) return
     }
     path = via ? [p] : []
+    buttons()
     if (via) {
       layer = layer === 'F.Cu' ? 'B.Cu' : 'F.Cu'
       stack()
@@ -560,7 +678,8 @@ globalThis.LayoutDesk = (() => {
     c.setPointerCapture(e.pointerId)
     const p = point(e)
     cursor = snap(p)
-    if (e.button) {
+    c.focus({ preventScroll: true })
+    if (e.button || mode === 'pan') {
       drag = { pan: true, x: e.clientX, y: e.clientY, ox, oy }
       return
     }
@@ -660,7 +779,7 @@ globalThis.LayoutDesk = (() => {
     const { key, i, start, pan, x, y } = drag
     drag = null
     if (pan) {
-      if (Math.hypot(e.clientX - x, e.clientY - y) < 3) tool('select')
+      if (mode !== 'pan' && Math.hypot(e.clientX - x, e.clientY - y) < 3) tool('select')
       return
     }
     cursor = snap(point(e))
@@ -698,6 +817,20 @@ globalThis.LayoutDesk = (() => {
       n[sel.key].splice(sel.i, 1)
       sel = null
     })
+  $('End').onclick = () => {
+    if (path.length) finish(path.at(-1))
+  }
+  $('Drop').onclick = () => {
+    if (path.length) finish(path.at(-1), true)
+  }
+  $('Cancel').onclick = () => tool('select')
+  compact.onchange = () => {
+    if (desk.open) {
+      panel('Board')
+      buttons()
+      draw()
+    }
+  }
   $('Undo').onclick = () => travel(undo, redo)
   $('Redo').onclick = () => travel(redo, undo)
   $('In').onclick = () => zoom(1.35)
@@ -730,9 +863,9 @@ globalThis.LayoutDesk = (() => {
         n.zones = n.zones.filter((z) => z.layer !== layer)
         if (id === 'Fill') n.zones.push({ layer, net: $('Net').value })
       })
-  for (const t of ['Check', 'Net', 'Route'])
+  for (const t of ['Check', 'Net', 'Route', 'Pins'])
     $(t + 'Tab').onclick = () => {
-      tab = t
+      tab = tab === t ? null : t
       results()
     }
   desk.onkeydown = (e) => {
@@ -742,17 +875,21 @@ globalThis.LayoutDesk = (() => {
       tool('select')
       return
     }
-    if (e.target.matches('input,select')) return
+    if (e.target.matches('input,select,textarea,[contenteditable]')) return
+    if (e.ctrlKey || e.metaKey) {
+      if (e.key.toLowerCase() === 'z') {
+        e.preventDefault()
+        $(e.shiftKey ? 'Redo' : 'Undo').click()
+      }
+      return
+    }
+    if (e.altKey) return
     if (e.key === 'Delete') $('Remove').click()
     if (e.key === 'r') $('Rotate').click()
     if (e.key === 'v' && path.length) finish(cursor, true)
-    if ((e.metaKey || e.ctrlKey) && e.key === 'z') {
-      e.preventDefault()
-      $(e.shiftKey ? 'Redo' : 'Undo').click()
-    }
   }
   async function data(name) {
-    const a = await (await fetch('data/' + name + '.gz?v=47')).arrayBuffer()
+    const a = await (await fetch('data/' + name + '.gz?v=48')).arrayBuffer()
     return new Response(
       new Uint8Array(a)[0] === 31
         ? new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))
@@ -828,6 +965,7 @@ globalThis.LayoutDesk = (() => {
     refresh()
     if (q.length < 2) return
     try {
+      if (!list.length) $('LibInfo').textContent = 'Searching the KiCad library…'
       catalog ??= load()
       const all = await catalog
       if ($('Find').value.trim().toLowerCase() !== q) return
@@ -844,6 +982,7 @@ globalThis.LayoutDesk = (() => {
       refresh()
     } catch {
       catalog = null
+      describe()
       message('Extended library unavailable · Quick parts still available', true)
     }
   }
@@ -889,8 +1028,19 @@ globalThis.LayoutDesk = (() => {
     })
   $('Close').onclick = () => desk.close()
   for (const name of ['Power', 'Pcb', 'Sheet']) $(name).onclick = open
+  let lastSize
   new ResizeObserver(() => {
-    if (desk.open) fit()
+    const w = c.clientWidth,
+      h = c.clientHeight
+    if (!desk.open || !w || !h) {
+      lastSize = null
+      return
+    }
+    if (lastSize && lastSize[0] === w) {
+      oy += (h - lastSize[1]) / 2
+      draw()
+    } else fit()
+    lastSize = [w, h]
   }).observe(c)
   return {
     open,

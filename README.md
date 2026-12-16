@@ -40,9 +40,9 @@ Use current Chrome or Edge on Windows. FreeCAD autosaves one document locally an
 
 ## Multilayer PCB
 
-[Open Multilayer](https://andrefp-co.github.io/flighttrace/?v=47&desk=layout#electrical) · [KiCad example project](docs/controller-layout.zip) · [Editing and verification](docs/MULTILAYER.md)
+[Open Multilayer](https://andrefp-co.github.io/flighttrace/?v=48&desk=layout#electrical) · [KiCad example project](docs/controller-layout.zip) · [Editing and verification](docs/MULTILAYER.md)
 
-Start with an empty board or inspect a 34-part STM32 example. Edit pin maps, move packages, reshape the outline, route on 2, 4, 6 or 8 layers and add full-board copper pours. **View in CAD** isolates the linked assembly part. The example is a layout study with simplified footprints and unassigned pins. It has no hardware validation.
+Start with an empty board or inspect a 34-part STM32 example. Edit pin maps, move packages, reshape the outline, route on 2, 4, 6 or 8 layers and add full-board copper pours. **CAD** isolates the linked assembly part. The example is a layout study with simplified footprints and unassigned pins. It has no hardware validation.
 
 ## From a schematic to a board
 

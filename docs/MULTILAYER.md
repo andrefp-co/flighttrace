@@ -1,18 +1,20 @@
 # Multilayer PCB
 
-[Open in FlightTrace](https://andrefp-co.github.io/flighttrace/?v=47&desk=layout#electrical) · [Download the editable KiCad example](controller-layout.zip)
+[Open in FlightTrace](https://andrefp-co.github.io/flighttrace/?v=48&desk=layout#electrical) · [Download the editable KiCad example](controller-layout.zip)
 
 ![Multilayer editor showing the routed example, component list and layer stack](images/multilayer.png)
 
 ## Build a board
 
-1. Choose **Multilayer** under Electrical, PCB or Schematic. The initial controller preview leaves your project untouched. **New** starts an empty 40 × 40 mm board. There is one multilayer layout per project. Save a ZIP before replacing it. Undo history lasts for the current editor session.
+On a phone, switch between Board, Parts, Inspector and File. Swipe the tool strip sideways for zoom and layer controls. Tap bends, then choose Finish, Drop via or Cancel. Track lengths measure the drawn centerline on one layer and exclude via barrels. On desktop, click the lower tabs to open or collapse the results.
+
+1. Choose **Multilayer** under Electrical, PCB or Schematic. The initial controller preview leaves your project untouched. **New board** starts an empty 40 × 40 mm board. There is one multilayer layout per project. Save a ZIP before replacing it. Undo history lasts for the current editor session.
 2. Select 2, 4, 6 or 8 copper layers and set board thickness. With **Outline**, drag vertices, click an edge to insert a vertex or delete a selected vertex. The outline must be a simple polygon. Use **Hole** to add circular cutouts and edit their diameter in Select. Coordinates are in mm, increasing right and down.
-3. Search by device or package. Two characters load the extended catalog of compatible KiCad SMD symbols and footprints. Choose **Place selected part**, click the board and press R to rotate. Edit the reference, value, body height and net for each pin. **Assign multiple pins** accepts one pin and net per line, such as `12 GND` and `13 3V3`. A dash clears a pin. Identical net names connect logically. Check the pin map against the datasheet.
+3. Search by device or package. Two characters load the extended catalog of compatible KiCad SMD symbols and footprints. Choose **Place on board**, click the board and press R to rotate. Edit the reference, value, body height and net for each pin. **Assign multiple pins** accepts one pin and net per line, such as `12 GND` and `13 3V3`. A dash clears a pin. Identical net names connect logically. Check the pin map against the datasheet.
 4. Choose **Route** and start on an assigned front pad or through via. Click bends and finish on another pad of the same net. Double-click to finish in free space. V inserts a 0.6 mm through via with 0.3 mm drill and continues on the opposite outer layer. For inner routing, select the inner layer and start on the via. Esc cancels the unfinished segment. Use the wheel to zoom, right drag to pan and **Fit** to reset.
 5. Select a layer, enter the active net and click **Pour layer**. This replaces any previous pour on that layer. **Solo layer** isolates the result. Pours follow the outline, holes and other-net copper. The interactive fill is an approximation. Refill in KiCad for the final polygons.
-6. Review **Checks**, **Airwires** and **Tracks**. Select an airwire row to jump to its first pad. Moving a component leaves existing tracks fixed. Delete and reroute affected tracks. Local checks cover basic geometric spacing and estimated connectivity. Dangling copper, disconnected islands, same-net drill spacing, part collisions and signal integrity require independent review.
-7. **View in CAD** attaches the preview and isolates it. Valid edits also update the linked part automatically. The board retains its assembly transform and manually entered mass. Reopen it from CAD with **PCB ↗**. PCB geometry flows from the layout editor to CAD. Finish active CAD sketches first.
+6. Review **Warnings**, **Airwires**, **Tracks** and **Unassigned**. Select an airwire row to jump to its first pad. Moving a component leaves existing tracks fixed. Delete and reroute affected tracks. Local checks cover basic geometric spacing and estimated connectivity. Dangling copper, disconnected islands, same-net drill spacing, part collisions and signal integrity require independent review.
+7. **CAD** attaches the preview and isolates it. Valid edits also update the linked part automatically. The board retains its assembly transform and manually entered mass. Reopen it from CAD with **PCB ↗**. PCB geometry flows from the layout editor to CAD. Finish active CAD sketches first.
 
 ## What is saved
 
