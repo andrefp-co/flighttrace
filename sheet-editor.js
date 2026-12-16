@@ -45,7 +45,7 @@
       board = update.result
       let cad
       try {
-        cad = P.sheetMount(id)
+        cad = LayoutDesk.fromAnalog(id, sheet) ? 'Multilayer PCB and CAD updated' : P.sheetMount(id)
       } catch (e) {
         cad = 'CAD paused · ' + e.message
       }
@@ -162,6 +162,13 @@
     }
     reset(s, null)
     sync()
+  }
+  $('seBind').onclick = () => {
+    try {
+      LayoutDesk.bindAnalog()
+    } catch (e) {
+      message(e.message, true)
+    }
   }
   $('seNew').onclick = () => fresh(false)
   $('seExample').onclick = () => fresh(true)
@@ -665,6 +672,7 @@
     $('seMode').value = sheet.dc ? 'dc' : 'pulse'
     $('seUndo').disabled = !history.length
     $('seDelete').disabled = $('seRotate').disabled = !find()
+    $('seBind').disabled = !board || !!board.errors.length
     $('seReview').disabled = !board
     $('sePCB').disabled =
       $('seCAD').disabled =

@@ -1,5 +1,5 @@
 'use strict'
-importScripts('engine.js?v=49')
+importScripts('engine.js?v=50')
 onmessage = async ({ data: { file, binary } }) => {
   try {
     const log = binary ? Flight.binary(await file.arrayBuffer()) : Flight.csv(await file.text())

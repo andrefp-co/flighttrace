@@ -85,6 +85,445 @@ globalThis.LayoutDesk = (() => {
     for (const a of $('Parts').children) a.hidden = !a.textContent.toLowerCase().includes(q)
   }
   $('Filter').oninput = filter
+  let view = 'pcb',
+    probe = '',
+    wireStart = null,
+    paperZoom = 0.83,
+    checkpoint = null,
+    checkpointName = '',
+    cadIndex = 0
+  const paper = $('Paper')
+  const chip = () => (sel?.key === 'parts' ? sel.i : cadIndex)
+  function pickChip(i) {
+    cadIndex = i
+    sel = { key: 'parts', i }
+    if (b) props()
+  }
+  function probeNet(net) {
+    probe = net
+    if (net) {
+      $('Net').value = net
+      path = []
+    }
+    endpoints()
+    draw()
+  }
+  function endpoints() {
+    const names = BoardData.names(b)
+    if (!names.includes(probe)) probe = ''
+    $('Probe').replaceChildren(new Option('Find a net…', ''), ...names.map((n) => new Option(n, n)))
+    $('Probe').value = probe
+    $('Rename').disabled = !probe
+    const box = $('Ends')
+    box.replaceChildren()
+    if (probe)
+      for (const [i, p] of b.parts.entries())
+        for (const [n, net] of Object.entries(p.nets)) {
+          if (net !== probe) continue
+          btn(box, p.ref + '.' + n + '  ' + (L.library(b, p).pins[n] || ''), () => jump(i, n))
+        }
+  }
+  function jump(i, n) {
+    if (view !== 'sheet') switchView('pcb')
+    select('parts', i, true)
+    if (view === 'pcb') {
+      const p = pp.find((p) => p.ref === b.parts[i].ref && p.n === n)
+      if (p) {
+        focus(xy(p))
+        draw()
+      }
+    }
+  }
+  $('Probe').onchange = () => probeNet($('Probe').value)
+  $('Rename').onclick = () => {
+    const next = prompt('Rename this net on all pins, tracks, vias and pours.', probe)?.trim()
+    if (!next || next === probe) return
+    const old = b
+    edit((d) => BoardData.rename(d, probe, next))
+    if (b !== old) probeNet(next)
+  }
+  function switchView(v) {
+    view = v
+    desk.dataset.view = v
+    for (const [id, name] of [
+      ['Schematic', 'sheet'],
+      ['BoardView', 'pcb'],
+      ['Netlist', 'netlist'],
+      ['Delta', 'delta'],
+    ])
+      $(id).setAttribute('aria-pressed', name === v)
+    for (const a of desk.querySelectorAll('[data-doc="circuitTab"],[data-doc="layoutTab"]'))
+      a.setAttribute('aria-pressed', a.dataset.doc === (v === 'sheet' ? 'circuitTab' : 'layoutTab'))
+    $('Place').textContent = v === 'sheet' ? 'Place symbol' : 'Place on board'
+    c.hidden = v !== 'pcb'
+    paper.hidden = v === 'pcb'
+    if (v !== 'pcb' && sel?.key !== 'parts') sel = null
+    tool('select')
+    if (!b) return
+    props()
+    if (v === 'pcb') {
+      if (!scale || !lastSize) fit()
+      if (sel?.key === 'parts') focus(xy(b.parts[sel.i]))
+    }
+    draw()
+    reveal()
+  }
+  function reveal() {
+    if (view === 'sheet' && sel?.key === 'parts') {
+      const p = b.parts[sel.i]
+      if (p)
+        paper
+          .querySelector('[data-ref="' + p.ref + '"]')
+          ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    }
+  }
+  $('Schematic').onclick = () => document.getElementById('circuitTab').click()
+  $('BoardView').onclick = () => document.getElementById('layoutTab').click()
+  $('Netlist').onclick = () => switchView('netlist')
+  $('Delta').onclick = () => switchView('delta')
+  $('Wire').onclick = () => tool(mode === 'wire' ? 'select' : 'wire')
+  $('Arrange').onclick = () => edit((n) => NetSheet.arrange(n, true))
+  $('Analog').onclick = () => {
+    desk.close()
+    document.getElementById('sheetOpen').click()
+  }
+  function onPin(i, n) {
+    const net = b.parts[i].nets[n]
+    if (mode === 'wire') {
+      if (!wireStart) {
+        wireStart = [i, n]
+        draw()
+        return
+      }
+      const previous = b
+      let joined
+      edit((d) => (joined = BoardData.wire(d, wireStart, [i, n])))
+      wireStart = null
+      if (previous !== b) probeNet(joined)
+      else draw()
+    } else {
+      select('parts', i)
+      probeNet(net || '')
+      const field = $('Props').querySelector('[data-port="' + n + '"]')
+      if (field) {
+        field.scrollIntoView({ block: 'nearest' })
+        field.classList.add('pinFocus')
+      }
+    }
+  }
+  function paperView() {
+    $('Touch').hidden = true
+    if (view === 'sheet') {
+      $('Wire').setAttribute('aria-pressed', mode === 'wire')
+      $('Hint').textContent =
+        mode === 'place'
+          ? 'Click empty paper to place ' + placing.name
+          : mode === 'wire'
+            ? wireStart
+              ? 'Choose the second pin. Esc cancels.'
+              : 'Click two pins to connect them.'
+            : 'Drag a title to move a symbol. Select a pin to trace its net.'
+      NetSheet.render(paper, b, {
+        zoom: paperZoom,
+        selected: sel?.key === 'parts' ? sel.i : -1,
+        net: probe,
+        start: wireStart,
+        pin: onPin,
+        select: (i) => select('parts', i),
+        move: (i, point) =>
+          edit((d) => {
+            d.parts[i].symbol = point
+            sel = { key: 'parts', i }
+          }),
+        blank: (x, y) => {
+          if (mode !== 'place') {
+            wireStart = null
+            select(null, -1)
+            return
+          }
+          const { name, k, id } = placing
+          edit((d) => {
+            if (id && !d.custom.some((a) => a.id === id)) d.custom.push(copy(k))
+            const xs = d.outline.map((p) => p[0]),
+              ys = d.outline.map((p) => p[1])
+            const pos = d.parts.length
+            const part = L.place(
+              d,
+              id || name,
+              L.round(Math.min(...xs) + 5 + (pos % 4) * 9),
+              L.round(Math.min(...ys) + 5 + Math.floor(pos / 4) * 9),
+              {},
+              name
+            )
+            part.symbol = [Math.max(0, Math.round(x) - 190), Math.max(0, Math.round(y) - 20)]
+            sel = { key: 'parts', i: pos }
+          })
+          tool('select')
+          message('Check the suggested footprint position and routing in PCB.')
+        },
+      })
+      return
+    }
+    const prev = paper.scrollTop
+    paper.replaceChildren()
+    const bar = el(paper, 'div')
+    bar.className = 'dataTools'
+    const table = el(paper, 'table')
+    function row(cells, head = false) {
+      const tr = el(table, 'tr')
+      for (const value of cells) el(tr, head ? 'th' : 'td', value)
+      return tr
+    }
+    if (view === 'netlist') {
+      const data = BoardData.netlist(b, L.library)
+      $('Hint').textContent = 'Select a row to locate the pin on the schematic.'
+      el(bar, 'b', data.nets.length + ' nets · ' + data.components.length + ' components')
+      btn(bar, 'Export JSON', () => downloadText('netlist.json', JSON.stringify(data, null, 2)))
+      row(['Net', 'Ref', 'Pin', 'Signal', 'Footprint'], true)
+      const items = data.components.flatMap((d, i) =>
+        d.pins.map((p) => ({ ...p, i, ref: d.ref, fp: d.footprint }))
+      )
+      for (const p of items.sort((a, b) => (a.net || '~').localeCompare(b.net || '~'))) {
+        if (probe && p.net !== probe) continue
+        const tr = row([p.net || 'Unassigned', p.ref, p.pin, p.signal, p.fp])
+        tr.onclick = () => {
+          switchView('sheet')
+          onPin(p.i, p.pin)
+          reveal()
+        }
+      }
+      if (probe) btn(bar, 'Show all', () => probeNet(''))
+    } else {
+      $('Hint').textContent =
+        'Compare against a named project snapshot. Physical routing stays fixed after pin changes.'
+      const changes = checkpoint ? BoardData.compare(checkpoint, b) : []
+      el(
+        bar,
+        'b',
+        checkpoint ? checkpointName + ' · ' + changes.length + ' changes' : 'No baseline yet'
+      )
+      btn(bar, 'Set baseline', () => {
+        const name = prompt(
+          'Name this baseline. It replaces the previous baseline.',
+          'Rev A'
+        )?.trim()
+        if (!name || name.length > 64) return
+        action(() => {
+          if (!saved) commit(b, false)
+          checkpoint = copy(b)
+          checkpointName = name
+          draw()
+          window.flushWorkspace?.()
+        })
+      })
+      if (checkpoint) {
+        btn(bar, 'Export diff', () =>
+          downloadText(
+            'changes.json',
+            JSON.stringify({ baseline: checkpointName, changes }, null, 2)
+          )
+        )
+        btn(bar, 'Restore', () => replace(copy(checkpoint)))
+        row(['Reference', 'Field', 'Before', 'Current'], true)
+        const show = (x) =>
+          x == null ? '∅' : typeof x === 'object' ? JSON.stringify(x) : String(x)
+        for (const d of changes) {
+          const tr = row([d.ref, d.field, show(d.before), show(d.after)])
+          const i = b.parts.findIndex((p) => p.uid === d.uid)
+          if (i >= 0)
+            tr.onclick = () => {
+              switchView('pcb')
+              select('parts', i, true)
+            }
+        }
+      }
+    }
+    paper.scrollTop = prev
+  }
+  function inspector(parent, refresh) {
+    const board = saved
+    if (!board) return
+    if (!b) {
+      b = saved
+      check = L.inspect(b)
+      layer = 'F.Cu'
+      mode = 'select'
+      $('Net').value = 'GND'
+      render()
+      search()
+    }
+    const box = el(parent, 'div')
+    box.id = 'cadBoardParts'
+    el(box, 'strong', 'Board coordinates · mm')
+    const list = el(box, 'select')
+    list.setAttribute('aria-label', 'PCB component')
+    for (const [i, d] of board.parts.entries()) list.add(new Option(d.ref + ' · ' + d.value, i))
+    const i = board.parts[chip()] ? chip() : 0
+    list.value = i
+    list.onchange = () => {
+      pickChip(+list.value)
+      refresh()
+    }
+    function number(title, value, fn) {
+      const input = el(el(box, 'label', title), 'input')
+      input.type = 'number'
+      input.step = 'any'
+      input.value = value
+      input.onchange = () => {
+        const v = input.valueAsNumber
+        input.value = value
+        edit((d) => fn(d, v))
+        if (board === saved) el(box, 'p', $('Message').textContent)
+      }
+    }
+    number('PCB thickness', board.thickness, (d, v) => (d.thickness = v))
+    const part = board.parts[i]
+    if (part) {
+      for (const field of ['x', 'y', 'height'])
+        number(
+          field.toUpperCase(),
+          part[field] ?? L.library(board, part).z,
+          (d, v) => (d.parts[i][field] = v)
+        )
+      btn(box, 'Rotate 90°', () => edit((d) => (d.parts[i].r = (d.parts[i].r + 1) % 4)))
+      for (const [id, title] of [
+        ['circuitTab', 'Schematic'],
+        ['layoutTab', 'PCB'],
+      ])
+        btn(box, title, () => {
+          pickChip(i)
+          document.getElementById(id).click()
+        })
+      const nets = [...new Set(Object.values(part.nets))]
+      if (nets.length) {
+        const choose = el(box, 'select')
+        choose.setAttribute('aria-label', 'Trace component net')
+        choose.add(new Option('Trace a net…', ''))
+        for (const name of nets) choose.add(new Option(name, name))
+        choose.value = nets.includes(probe) ? probe : ''
+        choose.onchange = () => {
+          probeNet(choose.value)
+          refresh()
+        }
+      }
+      el(box, 'p', check.errors.length + ' warnings · ' + check.air.length + ' airwires')
+    }
+    btn(box, 'Undo board edit', () => travel(undo, redo)).disabled = !undo.length
+  }
+
+  // Keep the legacy simulator as an optional, explicitly bound subcircuit.
+  // Only the original project can establish a binding, never an imported layout.
+  let analog = null,
+    bridging = false
+  const asRef = (r) => (r[0] === 'V' ? 'J' + r.slice(1) : r)
+  function fromAnalog(id, sheet, initial = false) {
+    if (bridging || (!initial && analog?.id !== id)) return false
+    const next = initial ? L.blank() : copy(saved)
+    const refs = new Set(sheet.parts.map((p) => p.ref))
+    const ids = initial ? [] : analog.ids
+    next.parts = next.parts.filter(
+      (p) => !ids.some(([ref, key]) => p.uid === key && !refs.has(ref))
+    )
+    const mapped = []
+    for (const [i, d] of sheet.parts.entries()) {
+      const kind = { R: 'R 0603', C: 'C 0603', V: 'JST SH 2', L: 'L 0805', D: 'D SOD123' }[d.ref[0]]
+      const key = ids.find(([ref]) => ref === d.ref)?.[1]
+      let p = key && next.parts.find((p) => p.uid === key)
+      if (!p) {
+        p = L.place(next, kind, 5 + (i % 5) * 7, 5 + Math.floor(i / 5) * 7)
+        p.ref = asRef(d.ref)
+      }
+      p.value = d.model || d.value
+      p.nets = d.ref[0] === 'D' ? { 1: d.b, 2: d.a } : { 1: d.a, 2: d.b }
+      BoardData.identify(next)
+      mapped.push([d.ref, p.uid])
+    }
+    bridging = true
+    try {
+      if (!b) {
+        b = next
+        layer = 'F.Cu'
+        mode = 'select'
+        $('Net').value = 'GND'
+      }
+      const link = { id, ids: mapped }
+      const previous = analog
+      analog = link
+      try {
+        commit(next, !initial)
+      } catch (e) {
+        analog = previous
+        throw e
+      }
+      if (initial) {
+        undo = []
+        redo = []
+        checkpoint = null
+        checkpointName = ''
+        sel = null
+        lastSize = null
+        layer = 'F.Cu'
+        tab = null
+        probe = ''
+        render()
+      }
+      return true
+    } finally {
+      bridging = false
+    }
+  }
+  function writeAnalog(next) {
+    if (bridging || !analog) return
+    const state = ProjectBoards.sheetState()
+    if (state.id !== analog.id || state.draft)
+      throw Error('Return to the linked analog board and finish its draft, or unlink it first.')
+    const sheet = state.sheet
+    for (const [ref, key] of analog.ids) {
+      const p = next.parts.find((d) => d.uid === key),
+        d = sheet.parts.find((a) => a.ref === ref)
+      if (!p || !d || p.ref !== asRef(ref))
+        throw Error('Delete or rename a linked device in the analog sheet, or unlink first.')
+      if (d.model && d.model !== p.value)
+        throw Error('Change this diode model on the analog sheet.')
+      if (!d.model) d.value = p.value
+      d.a = p.nets[ref[0] === 'D' ? 2 : 1] || ''
+      d.b = p.nets[ref[0] === 'D' ? 1 : 2] || ''
+    }
+    const net = SheetDesign.netlist(sheet)
+    if (net === state.net) return
+    ProjectBoards.checkSheet(sheet)
+    return () => {
+      bridging = true
+      try {
+        ProjectBoards.updateSheet(state.id, sheet, true)
+      } finally {
+        bridging = false
+      }
+    }
+  }
+  function bindAnalog() {
+    const state = ProjectBoards.sheetState()
+    if (state.draft || state.pending) throw Error('Finish the active analog sheet first.')
+    if (
+      saved &&
+      !confirm(
+        'Replace the linked layout with this analog board? Export your current layout first. This resets board history and baseline.'
+      )
+    )
+      return
+    SheetDesign.netlist(state.sheet)
+    fromAnalog(state.id, state.sheet, true)
+    document.getElementById('sheetDesk').close()
+    document.getElementById('circuitTab').click()
+    search()
+  }
+  $('Unlink').onclick = () => {
+    if (!confirm('Stop reflecting analog edits? Both designs will be retained.')) return
+    analog = null
+    render()
+    message('Analog link removed.')
+  }
+
   function message(s, bad = false) {
     $('Message').textContent = s
     $('Message').classList.toggle('bad', bad)
@@ -97,11 +536,24 @@ globalThis.LayoutDesk = (() => {
     }
   }
   function commit(next, history = true) {
+    BoardData.identify(next)
+    NetSheet.arrange(next)
     L.validate(next)
     const test = L.inspect(next)
-    Designer.syncLayout(L.mesh(next))
+    const update = writeAnalog(next)
+    const previous = [b, saved, check]
+    b = saved = next
+    check = test
+    try {
+      Designer.syncLayout(L.mesh(next))
+      update?.()
+    } catch (e) {
+      ;[b, saved, check] = previous
+      throw e
+    }
+    wireStart = null
     if (history) {
-      undo.push(b)
+      undo.push(previous[0])
       if (undo.length > 40) undo.shift()
       redo = []
     }
@@ -114,8 +566,14 @@ globalThis.LayoutDesk = (() => {
   function edit(fn) {
     action(() => {
       const next = copy(b)
-      fn(next)
-      commit(next)
+      const old = sel
+      try {
+        fn(next)
+        commit(next)
+      } catch (e) {
+        sel = old
+        throw e
+      }
     })
   }
   function travel(stack, other) {
@@ -144,16 +602,22 @@ globalThis.LayoutDesk = (() => {
       fit()
     })
   }
-  function open() {
-    if (desk.open) return
+  function open(v = 'pcb') {
+    if (typeof v !== 'string') v = 'pcb'
+    if (desk.open) {
+      switchView(v)
+      return
+    }
     if (b) {
       drag = null
       panel('Board')
       desk.showModal()
-      draw()
+      switchView(v)
       return
     }
     b = saved || L.example()
+    BoardData.identify(b)
+    NetSheet.arrange(b)
     sel = null
     layer = 'F.Cu'
     mode = 'select'
@@ -167,8 +631,12 @@ globalThis.LayoutDesk = (() => {
     $('Filter').value = ''
     panel('Board')
     desk.showModal()
+    view = 'pcb'
+    c.hidden = false
+    paper.hidden = true
     render()
     fit()
+    switchView(v)
     search()
     message(
       saved
@@ -211,6 +679,7 @@ globalThis.LayoutDesk = (() => {
   function tool(t) {
     panel('Board')
     mode = t
+    wireStart = null
     path = []
     drag = null
     buttons()
@@ -245,7 +714,12 @@ globalThis.LayoutDesk = (() => {
   function render() {
     pp = L.pads(b)
     planes = b.zones.map((z) => ({ ...z, polys: L.pour(b, z) }))
-    $('Sync').textContent = saved ? 'Project · CAD linked' : 'Example preview'
+    $('Unlink').hidden = !analog
+    $('Sync').textContent = analog
+      ? 'Analog B' + analog.id + ' · CAD linked'
+      : saved
+        ? 'Project · CAD linked'
+        : 'Example preview'
     $('Layers').value = b.layers
     $('Thick').value = b.thickness
     $('Gap').value = b.clearance
@@ -262,6 +736,7 @@ globalThis.LayoutDesk = (() => {
       el(a, 'span', p.value)
     })
     filter()
+    endpoints()
     const extent = (i) => {
       const values = b.outline.map((p) => p[i])
       return L.round(Math.max(...values) - Math.min(...values))
@@ -280,8 +755,10 @@ globalThis.LayoutDesk = (() => {
       focus(d.path?.[0] || xy(d))
     }
     props()
+    if (sel?.key === 'parts') cadIndex = sel.i
     if (sel) $('Props').parentNode.scrollTop = 0
     draw()
+    if (center) reveal()
   }
   function props() {
     const box = $('Props'),
@@ -305,6 +782,7 @@ globalThis.LayoutDesk = (() => {
 
     function field(name, v, fn, net = false) {
       const input = el(el(box, 'label', name), 'input')
+      if (net && key === 'parts') input.dataset.port = name.split(' ')[0]
       input.value = v
       if (typeof v === 'number') {
         input.type = 'number'
@@ -466,6 +944,12 @@ globalThis.LayoutDesk = (() => {
     oy = c.clientHeight / 2 - y * scale
   }
   function fit() {
+    if (view !== 'pcb') {
+      lastSize = null
+      paper.scrollTo(0, 0)
+      draw()
+      return
+    }
     const xs = b.outline.map((p) => p[0]),
       ys = b.outline.map((p) => p[1])
     scale =
@@ -486,6 +970,7 @@ globalThis.LayoutDesk = (() => {
   }
   function draw() {
     if (!desk.open || !scale) return
+    if (view !== 'pcb') return paperView()
     $('Touch').hidden = !path.length
     if (!path.length && mode === 'route') buttons()
     const w = c.clientWidth,
@@ -553,7 +1038,7 @@ globalThis.LayoutDesk = (() => {
         if (t.layer === l)
           line(
             t.path,
-            sel?.key === 'routes' && sel.i === i ? 'white' : color(l),
+            t.net === probe ? '#ffe060' : sel?.key === 'routes' && sel.i === i ? 'white' : color(l),
             Math.max(px, t.width)
           )
       })
@@ -585,7 +1070,12 @@ globalThis.LayoutDesk = (() => {
       for (const p of pp) {
         const [a, t] =
           drag?.key === 'parts' && b.parts[drag.i].ref === p.ref ? delta('parts', drag.i) : [0, 0]
-        g.fillStyle = p.net && p.net === $('Net').value ? '#fff7d3' : '#dbb981'
+        g.fillStyle =
+          p.net && probe === p.net
+            ? '#ffe060'
+            : p.net && p.net === $('Net').value
+              ? '#fff7d3'
+              : '#dbb981'
         g.fillRect(p.x + a - p.w / 2, p.y + t - p.h / 2, p.w, p.h)
         if (Math.min(p.w, p.h) * scale > 14)
           label(p.x + a, p.y + t, p.n, Math.min(11 * px, p.w * 0.39), '#24282a')
@@ -746,6 +1236,7 @@ globalThis.LayoutDesk = (() => {
       if (i >= 0) return start(key, i)
     }
     const padHit = target(p)
+    if (padHit?.net) probeNet(padHit.net)
     const i = b.parts.findLastIndex((d) => {
       const k = L.library(b, d)
       return (
@@ -838,9 +1329,17 @@ globalThis.LayoutDesk = (() => {
   }
   $('Undo').onclick = () => travel(undo, redo)
   $('Redo').onclick = () => travel(redo, undo)
-  $('In').onclick = () => zoom(1.35)
-  $('Out').onclick = () => zoom(1 / 1.35)
-  $('Fit').onclick = fit
+  $('In').onclick = () =>
+    view === 'sheet' ? ((paperZoom = Math.min(2, paperZoom * 1.2)), draw()) : zoom(1.35)
+  $('Out').onclick = () =>
+    view === 'sheet' ? ((paperZoom = Math.max(0.2, paperZoom / 1.2)), draw()) : zoom(1 / 1.35)
+  $('Fit').onclick = () => {
+    if (view === 'sheet') {
+      paperZoom = Math.min(1, paper.clientWidth / 1270)
+      draw()
+      paper.scrollTo(0, 0)
+    } else fit()
+  }
   $('Layer').onchange = () => {
     layer = $('Layer').value
     path = []
@@ -894,7 +1393,7 @@ globalThis.LayoutDesk = (() => {
     if (e.key === 'v' && path.length) finish(cursor, true)
   }
   async function data(name) {
-    const a = await (await fetch('data/' + name + '.gz?v=49')).arrayBuffer()
+    const a = await (await fetch('data/' + name + '.gz?v=50')).arrayBuffer()
     return new Response(
       new Uint8Array(a)[0] === 31
         ? new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))
@@ -995,6 +1494,7 @@ globalThis.LayoutDesk = (() => {
   $('Library').onchange = describe
   $('Place').onclick = () => {
     placing = options[$('Library').selectedIndex]
+    if (!['pcb', 'sheet'].includes(view)) switchView('pcb')
     if (placing) tool('place')
   }
   $('Library').ondblclick = () => $('Place').click()
@@ -1048,6 +1548,17 @@ globalThis.LayoutDesk = (() => {
   }).observe(c)
   return {
     open,
+    traced: () =>
+      probe && saved
+        ? new Set(saved.parts.flatMap((p, i) => (Object.values(p.nets).includes(probe) ? [i] : [])))
+        : null,
+    inspector,
+    chip,
+    pickChip,
+    bindAnalog,
+    fromAnalog,
+    link: () => analog || undefined,
+    revision: () => (checkpoint ? { name: checkpointName, board: checkpoint } : undefined),
     save: () => saved || undefined,
     locate(ref) {
       open()
@@ -1070,10 +1581,27 @@ globalThis.LayoutDesk = (() => {
         unassigned: report.unassigned,
       }
     },
-    restore(raw) {
+    restore(raw, revision, link) {
+      analog = link || null
+      checkpoint = revision?.board || null
+      checkpointName = revision?.name || ''
+      probe = ''
+      wireStart = null
+      sel = null
+      cadIndex = 0
+      undo = []
+      redo = []
+      tab = null
+      view = 'pcb'
+      paper.hidden = true
+      c.hidden = false
       b = null
       lastSize = null
       saved = raw ? copy(raw) : null
+      if (saved) {
+        BoardData.identify(saved)
+        NetSheet.arrange(saved)
+      }
       if (desk.open) {
         desk.close()
         open()

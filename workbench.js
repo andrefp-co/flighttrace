@@ -171,6 +171,8 @@ function projectState() {
     bus: busValues(false),
     boards: globalThis.ProjectBoards?.save(),
     multilayer: globalThis.LayoutDesk?.save(),
+    boardRevision: globalThis.LayoutDesk?.revision(),
+    analogLink: globalThis.LayoutDesk?.link(),
     monitor: $('firmware').value,
     scripts,
     draft: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, siInput(k)])),
@@ -186,6 +188,37 @@ function validateProject(raw) {
     }
   ProjectBoards.validate(raw.boards)
   if (raw.multilayer) Layout.validate(raw.multilayer)
+  if (raw.analogLink) {
+    const { id, ids } = raw.analogLink
+    if (
+      !Number.isInteger(id) ||
+      !Array.isArray(ids) ||
+      ids.length > 24 ||
+      !ids.every(
+        ([ref, uid]) =>
+          typeof ref === 'string' &&
+          /^[VRLCD]\w{0,19}$/.test(ref) &&
+          typeof uid === 'string' &&
+          raw.multilayer?.parts.some((p) => p.uid === uid)
+      )
+    )
+      throw Error('Invalid analog link')
+  }
+  if (raw.boardRevision) {
+    if (
+      !raw.multilayer ||
+      typeof raw.boardRevision.name !== 'string' ||
+      raw.boardRevision.name.length > 64
+    )
+      throw Error('Invalid board baseline')
+    Layout.validate(raw.boardRevision.board)
+  }
+  // The layout owns package indices. Rebuild older CAD caches for picking.
+  if (raw.multilayer && Array.isArray(raw.design?.parts)) {
+    const linked = raw.design.parts.filter((part) => part?.layoutLink)
+    if (linked.length > 1) throw Error('Multiple CAD parts own the same layout')
+    if (linked.length) linked[0].shape = Layout.mesh(raw.multilayer)
+  }
   if (raw.design) Designer.validate(raw.design)
   const { name, bus, monitor, scripts, draft } = raw
   if (
@@ -209,7 +242,7 @@ function validateProject(raw) {
 function restoreProject(data) {
   globalThis.BrowserDesk?.restore(data.browser)
   Designer.restore(data.design)
-  globalThis.LayoutDesk?.restore(data.multilayer)
+  globalThis.LayoutDesk?.restore(data.multilayer, data.boardRevision, data.analogLink)
   $('projectName').value = data.name
   ProjectBoards.restore(data.boards)
   setBus(data.bus)

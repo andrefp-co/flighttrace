@@ -144,7 +144,12 @@
         ['pcb', '#pcb'],
         ['worldLab', '#world'],
       ]) {
-        if ($(id).open && location.hash !== hash) $(id).close()
+        if (
+          $(id).open &&
+          location.hash !== hash &&
+          !(id === 'mlDesk' && location.hash === '#circuit')
+        )
+          $(id).close()
       }
       route()
     } finally {
@@ -161,6 +166,7 @@
       '#flight': 'fly',
     }[location.hash]
     if (location.hash === '#layout') LayoutDesk.open()
+    else if (location.hash === '#circuit') LayoutDesk.open('sheet')
     else if (location.hash === '#wiring') $('sheetOpen').click()
     else if (location.hash === '#firmware') Documents.monitor()
     else if (location.hash === '#pcb') $('pcOpen').click()
@@ -227,7 +233,7 @@
       // Scripts after this one attach the dialogs that a deep link opens.
       if (document.readyState === 'loading')
         await new Promise((done) => addEventListener('DOMContentLoaded', done, { once: true }))
-      if (['#layout', '#wiring'].includes(location.hash)) desk('power')
+      if (['#layout', '#circuit', '#wiring'].includes(location.hash)) desk('power')
       navigate()
     }
     active = true

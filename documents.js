@@ -4,10 +4,11 @@
 globalThis.Documents = (() => {
   const rail = document.querySelector('header nav.suite')
   const panels = ['mlDesk', 'sheetDesk', 'pcb']
-  const own = { mlDesk: 'layoutTab', sheetDesk: 'circuitTab', pcb: 'pcOpen' }
+  const own = { mlDesk: 'layoutTab', sheetDesk: 'analogTab', pcb: 'pcOpen' }
   const dest = {
     layoutTab: '#layout',
-    circuitTab: '#wiring',
+    circuitTab: '#circuit',
+    analogTab: '#wiring',
     monitorTab: '#firmware',
     pcOpen: '#pcb',
   }
@@ -58,7 +59,7 @@ globalThis.Documents = (() => {
       setRunning(false)
       url(dest[id])
       if (id === 'monitorTab') monitor()
-      else if (id === 'circuitTab') $('sheetOpen').click()
+      else if (id === 'circuitTab') LayoutDesk.open('sheet')
       else LayoutDesk.open()
     }
   }
@@ -66,6 +67,15 @@ globalThis.Documents = (() => {
     if (tree.open) tree.close()
     if (id === 'treeTab') {
       explore()
+      return
+    }
+    if (id === 'analogTab') {
+      for (const key of panels) if ($(key).open && key !== 'sheetDesk') $(key).close()
+      if (!$('sheetDesk').open) $('sheetOpen').click()
+      return
+    }
+    if ($('mlDesk').open && ['circuitTab', 'layoutTab'].includes(id)) {
+      $(id).click()
       return
     }
     for (const key of panels) {
@@ -104,7 +114,12 @@ globalThis.Documents = (() => {
     }
     host.append(nav)
     host.addEventListener('close', () => {
-      if (host.open || location.hash !== dest[own[key]] || key === 'pcb') return
+      if (
+        host.open ||
+        key === 'pcb' ||
+        (location.hash !== dest[own[key]] && !(key === 'mlDesk' && location.hash === '#circuit'))
+      )
+        return
       const top = panels.find((k) => $(k).open)
       url(top ? dest[own[top]] : viewHash(), true)
     })
@@ -145,7 +160,12 @@ globalThis.Documents = (() => {
     item('Drawing', parts.length + ' assembly parts', 'drawingTab')
     item('CAD', 'Assembly and sketches', 'modelTab')
     item('Electrical', 'Power distribution', 'powerTab')
-    item('Schematic', state.pending ? 'Unfinished sheet' : state.name, 'circuitTab')
+    item(
+      'Schematic',
+      layout ? layout.parts.length + ' linked components' : 'Controller preview',
+      'circuitTab'
+    )
+    item('Analog sheet', state.pending ? 'Unfinished sheet' : state.name, 'analogTab')
     item(
       'Prototype PCB',
       state.draft ? 'Unbuilt text draft' : state.name + ' · linked to schematic',
@@ -153,9 +173,7 @@ globalThis.Documents = (() => {
     )
     item(
       'Multilayer PCB',
-      layout
-        ? layout.layers + ' layers · ' + layout.parts.length + ' parts'
-        : 'Separate layout · example preview',
+      layout ? layout.layers + ' layers · ' + layout.parts.length + ' parts' : 'Controller preview',
       'layoutTab'
     )
     item('Firmware', 'Power monitor script', 'monitorTab')
@@ -173,7 +191,7 @@ globalThis.Documents = (() => {
       group('Review')
       if (state.draft)
         item('Prototype', 'Rebuild the text draft before checking schematic changes.', 'pcOpen')
-      if (state.pending) item('Schematic', 'Continue the unfinished sheet.', 'circuitTab')
+      if (state.pending) item('Schematic', 'Continue the unfinished sheet.', 'analogTab')
       if (stats) {
         for (const [title, count, tab] of [
           ['Warnings', stats.warnings, 'Check'],
@@ -210,9 +228,9 @@ globalThis.Documents = (() => {
       )
     )
     if (!state.draft || state.pending) {
-      group('Circuit schematic · ' + sheet.parts.length)
+      group('Analog sheet · ' + sheet.parts.length)
       sheet.parts.forEach((d, i) =>
-        item(d.ref, d.model || d.value, 'circuitTab', () => $('seList').children[i]?.click())
+        item(d.ref, d.model || d.value, 'analogTab', () => $('seList').children[i]?.click())
       )
     }
     if (layout) {

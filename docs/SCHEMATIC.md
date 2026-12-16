@@ -1,6 +1,6 @@
-# Schematic, board and assembly
+# Analog sheet, board and assembly
 
-[Open Schematic](https://andrefp-co.github.io/flighttrace/?v=45&desk=schematic#electrical) from Electrical or select Schematic inside the PCB editor. The sheet shows the active project board. **New board** starts an empty draft and preserves existing boards. **New two-rail example** adds a board to your project.
+For multi-pin symbols and routing, see [Linked electronics](MULTILAYER.md). [Open Analog sheet](https://andrefp-co.github.io/flighttrace/?v=50#wiring) for circuit simulation. The sheet shows the active project board. **New board** starts an empty draft and preserves existing boards. **New two-rail example** adds a board to your project.
 
 ![5 V and 12 V sheet with thermal analysis](images/schematic-study.png)
 

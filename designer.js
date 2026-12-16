@@ -379,6 +379,9 @@ const Designer = (() => {
         shadow: false,
         drafting: true,
         hidden,
+        boardPart: !target && parts[selected]?.layoutLink ? selected : -1,
+        boardChip: globalThis.LayoutDesk?.chip(),
+        boardTrace: parts[selected]?.layoutLink ? globalThis.LayoutDesk?.traced() : null,
         selected: target ? -1 : selected,
         center,
         explode: spread,
@@ -578,6 +581,13 @@ const Designer = (() => {
           (a.solidVolume ? ' · ' + (a.solidVolume / 1000).toFixed(3) + ' cm³' : '')
       )
       note.style.color = '#444'
+    }
+    if (a?.layoutLink) {
+      $('kind').textContent = 'Linked PCB'
+      globalThis.LayoutDesk?.inspector(pick, () => {
+        properties()
+        request()
+      })
     }
     if (a?.boardId) {
       const note = add(
@@ -1261,7 +1271,14 @@ const Designer = (() => {
       return
     }
     const handle = handles.find(({ u }) => Math.hypot(u[0] - x, u[1] - y) < 12)
-    const id = handle ? selected : hit?.(x, y)
+    const pixel = handle ? selected : hit?.(x, y)
+    const id = pixel >= 1024 ? selected : pixel
+    if (pixel >= 1024 && e.button === 0 && !e.shiftKey && parts[selected]?.layoutLink) {
+      LayoutDesk.pickChip(pixel - 1024)
+      properties()
+      request()
+      return
+    }
     const type =
       e.shiftKey || e.button === 1
         ? 'pan'
@@ -1814,7 +1831,7 @@ const Designer = (() => {
     let worker, timer
     try {
       const buffer = await file.arrayBuffer()
-      worker = new Worker('step-worker.js?v=49')
+      worker = new Worker('step-worker.js?v=50')
       const meshes = await new Promise((resolve, reject) => {
         worker.onerror = () => reject(Error('STEP worker unavailable'))
         worker.onmessage = (e) =>

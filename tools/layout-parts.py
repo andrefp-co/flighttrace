@@ -17,7 +17,9 @@ for key,w,h,z in [('MCU_ST_STM32F4:STM32F405RGTx',10,10,1.6),('Sensor_Motion:ICM
 for prefix,typ in [('C','Capacitor'),('R','Resistor')]:
     for code,w,h in [('0402_1005',1,0.5),('0603_1608',1.6,0.8),('0805_2012',2,1.25)]:
         add(prefix+' '+code[:4],typ+'_SMD:'+prefix+'_'+code+'Metric',prefix,w,h,h)
-for i in [3,4,6,8]:
+add('L 0805','Inductor_SMD:L_0805_2012Metric','L',2,1.25,1.2)
+add('D SOD123','Diode_SMD:D_SOD-123','D',2.7,1.6,1.2,[('1','K'),('2','A')])
+for i in [2,3,4,6,8]:
     add('JST SH '+str(i),'Connector_JST:JST_SH_SM0%dB-SRSS-TB_1x0%d-1MP_P1.00mm_Horizontal'%(i,i),'J',i+2,4.25,3)
 add('Crystal 3225','Crystal:Crystal_SMD_3225-4Pin_3.2x2.5mm','Y',3.2,2.5,1)
 open('data/layout-parts.js','w').write('// KiCad library data, CC BY-SA 4.0 with exception. Envelope heights are estimates.\nconst LayoutParts='+json.dumps(parts,separators=(',',':'))+'\nif(typeof module!=="undefined")module.exports=LayoutParts\n')

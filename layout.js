@@ -1,6 +1,7 @@
 'use strict'
 const Layout = (() => {
   const browser = typeof module === 'undefined'
+  const data = browser ? BoardData : require('./board-data')
   const lib = browser ? LayoutParts : require('./data/layout-parts')
   const clip = browser ? ClipperLib : require('./vendor/clipper')
   const triangulate = browser ? earcut : require('./vendor/earcut')
@@ -251,6 +252,7 @@ const Layout = (() => {
         ),
       'Outline must be a simple polygon without crossings'
     )
+    data.validate(b)
     const names = new Set(),
       ls = layers(b)
     for (const k of b.custom)
@@ -416,6 +418,7 @@ const Layout = (() => {
         .filter((p) => inside([p.x, p.y], b.outline))
         .map((p) => circle(p.x, p.y, p.diameter / 2))
     )
+    const componentStart = index.length / 3
     for (const d of b.parts) {
       const k = library(b, d)
       prism(rect(d.x, d.y, d.r % 2 ? k.h : k.w, d.r % 2 ? k.w : k.h), b.thickness, d.height ?? k.z)
@@ -444,7 +447,7 @@ const Layout = (() => {
           )
         }
       }
-    return { points, index, tone: 115 }
+    return { points, index, tone: 115, componentStart, componentCount: b.parts.length }
   }
   function pointDist(p, a, b) {
     const u = b[0] - a[0],
@@ -559,6 +562,9 @@ const Layout = (() => {
           else first = node
         }
       }
+    }
+    for (const item of [...b.routes, ...b.vias, ...b.zones]) {
+      if (!groups.has(item.net)) errors.add('Copper without assigned pins · ' + item.net)
     }
     for (const [net, nodes] of groups) {
       if (nodes.length === 1) errors.add('Single pad · ' + net)
@@ -725,6 +731,7 @@ const Layout = (() => {
       },
     }
     const result = {
+      'netlist.json': JSON.stringify(data.netlist(b, library), null, 2),
       'controller.kicad_pro': JSON.stringify(project, null, 2),
       'layout.json': JSON.stringify(b),
       'fp-lib-table':

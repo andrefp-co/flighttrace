@@ -131,7 +131,9 @@ const Assembly = (() => {
     for (let j = 0; j < index.length; j += 3) {
       const [a, b, c] = index.slice(j, j + 3).map((k) => vertices[k]),
         n = unit(cross(sub(b, a), sub(c, a)))
+      const chip = Math.floor((j / 3 - shape.componentStart) / 12)
       faces.push({
+        ...(chip >= 0 && chip < shape.componentCount ? { chip } : {}),
         v: [a, b, c, c],
         n: [n, n, n, n],
         color:
@@ -169,6 +171,7 @@ const Assembly = (() => {
     }
     const hub = part.type === 5 && part.rot.every((x) => x === 0) ? point([0, 2.5, 0]) : null
     return base.map((f) => ({
+      chip: part.layoutLink ? f.chip : undefined,
       spin: hub,
       v: f.v.map(point),
       n: f.n.map(norm),

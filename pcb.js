@@ -1625,6 +1625,10 @@
       }
     },
     // Store unfinished sheets independently of the last routable board.
+    checkSheet(sheet) {
+      const trial = H.compile({ ...p, net: SheetDesign.netlist(sheet) })
+      if (trial.errors.length) throw Error(trial.errors.join(' · '))
+    },
     updateSheet(id, sheet, build) {
       SheetDesign.validate(sheet)
       if (id === null) {

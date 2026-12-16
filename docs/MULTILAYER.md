@@ -1,6 +1,6 @@
 # Multilayer PCB
 
-[Open in FlightTrace](https://andrefp-co.github.io/flighttrace/?v=49#layout) · [Download the editable KiCad example](controller-layout.zip)
+[Open in FlightTrace](https://andrefp-co.github.io/flighttrace/?v=50#layout) · [Download the editable KiCad example](controller-layout.zip)
 
 ![Multilayer editor showing the routed example, component list and layer stack](images/multilayer.png)
 
@@ -14,15 +14,27 @@ On a phone, switch between Board, Parts, Inspector and File. Swipe the tool stri
 4. Choose **Route** and start on an assigned front pad or through via. Click bends and finish on another pad of the same net. Double-click to finish in free space. V inserts a 0.6 mm through via with 0.3 mm drill and continues on the opposite outer layer. For inner routing, select the inner layer and start on the via. Esc cancels the unfinished segment. Use the wheel to zoom, right drag to pan and **Fit** to reset.
 5. Select a layer, enter the active net and click **Pour layer**. This replaces any previous pour on that layer. **Solo layer** isolates the result. Pours follow the outline, holes and other-net copper. The interactive fill is an approximation. Refill in KiCad for the final polygons.
 6. Review **Warnings**, **Airwires**, **Tracks** and **Unassigned**. Select an airwire row to jump to its first pad. Moving a component leaves existing tracks fixed. Delete and reroute affected tracks. Local checks cover basic geometric spacing and estimated connectivity. Dangling copper, disconnected islands, same-net drill spacing, part collisions and signal integrity require independent review.
-7. The **CAD** button in the black toolbar attaches the preview and isolates it. Valid edits also update the linked part automatically. The board retains its assembly transform and manually entered mass. Reopen it from CAD with **PCB ↗**. PCB geometry flows from the layout editor to CAD. Finish active CAD sketches first.
+7. The **CAD** button in the black toolbar attaches the preview and isolates it. Valid edits also update the linked part automatically. The board retains its assembly transform and manually entered mass. Reopen it from CAD with **PCB ↗**. The PCB owns the outline and copper. Change package placement in either PCB or CAD. Finish active CAD sketches first.
 
-## Finding a connection
+## Follow a signal
 
-Attach the example with the toolbar CAD button. Open Explorer and search for `IMU_CS`. Select U1 or U2 to focus that component and inspect its pin assignments. Search for Unassigned pins to open the review list. The workspace rail CAD command opens the assembly without attaching a preview.
+[Open Schematic](https://andrefp-co.github.io/flighttrace/?v=50#circuit) and click U2 pin 5. **Cross-probe** lists both ends of `IMU_CS`. Select U1 pin 20 to jump to its symbol. Switch to **PCB** or **CAD** to see the same selection. In CAD, click a package or choose its reference in Board coordinates. Edit X, Y, height or rotation there and return to PCB to verify placement. Moving a schematic title only rearranges the drawing.
+
+![Selected U2 and connected U1 in the CAD assembly](images/board-probe.png)
+
+Use **Wire** to join two pins. To combine two existing signals, review their names and assignments first. **Rename** relabels an entire net including tracks, pours and vias. Changing one pin leaves the copper in place. Check airwires and warnings before rerouting. **Netlist** includes unassigned pins in the full JSON export. The example has 34 components, 31 named nets and 30 unassigned pins. An unassigned pin can pass routing checks because it has no required connection.
+
+## Compare revisions
+
+Choose **Changes** and **Set baseline** before editing. One named snapshot travels with the project. Rename a component and change its placement. Its persistent ID keeps the changes together. Review before and current values, export the diff as JSON or restore the baseline. Setting a new baseline replaces the old one. Export the full project to retain more versions.
+
+## Link an analog study
+
+Open [Analog sheet](https://andrefp-co.github.io/flighttrace/?v=50#wiring) and choose **Link to PCB** once. Check the destination before accepting. Valid edits to supported two-terminal components propagate between the linked sheet and board. Voltage sources map to two-pin connectors. Edit linked references and remove linked parts on the analog side. ICs on the same board are outside the analog simulation. The Prototype view retains the older two-terminal board.
 
 ## What is saved
 
-The project stores the layout, selected library data for extended parts and CAD assembly. KiCad ZIP includes a project, board, local footprint library, parts and pin CSV files and layout.json for **Open JSON**. Edits made externally in KiCad do not update layout.json. The separate [two-terminal circuit simulator](SCHEMATIC.md) has a 24-branch limit and does not execute the controller, infer digital pin behavior or automatically import this layout.
+The project stores the layout, selected library data for extended parts and CAD assembly. KiCad ZIP includes a project, board, local footprint library, parts and pin CSV files, netlist.json and layout.json for **Open JSON**. Edits made externally in KiCad do not update layout.json. The separate [two-terminal circuit simulator](SCHEMATIC.md) has a 24-branch limit and does not execute the controller, infer digital pin behavior or automatically import this layout.
 
 There is no 12-component limit in Multilayer. Resource limits include 12,000 pads, a 1.8 MB layout import, 200 outline vertices and 40,000 imported triangles for the whole CAD assembly. Browser storage limits also apply. Use project export for backups. CAD uses a centered extrusion, hole walls, estimated component envelopes and, within the detail budget, pads and outer track segments. Internal copper and via barrels are omitted. Enter measured mass before applying to flight.
 
