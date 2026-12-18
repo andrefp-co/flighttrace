@@ -93,15 +93,21 @@
       localStorage.setItem('swort.flighttrace.units', aviation ? 'aviation' : 'metric')
     } catch {}
   }
-  $('cloudOpen').onclick = () => { if (persist()) location.assign('hub.html#projects') }
-  $('mlBuy').onclick = () => { if (persist()) location.assign('hub.html#fabricate') }
+  $('cloudOpen').onclick = () => {
+    if (persist()) location.assign('hub.html#projects')
+  }
+  $('mlBuy').onclick = () => {
+    if (persist()) location.assign('hub.html#fabricate')
+  }
   $('validateRun').onclick = () => {
     if (rows.length < 2) return alert('Record a flight before comparing.')
     setRunning(false)
     try {
-      sessionStorage.setItem('swort.flighttrace.validation',
-        JSON.stringify({ name: $('projectName').value, csv: telemetryText() }))
-      if (persist()) location.assign('validate.html?v=59#run')
+      sessionStorage.setItem(
+        DeviceProfile.scope('swort.flighttrace.validation'),
+        JSON.stringify({ name: $('projectName').value, csv: telemetryText() })
+      )
+      if (persist()) location.assign('validate.html?v=60#run')
     } catch {
       alert('No room for this run. Export Telemetry CSV and open it in Validation.')
     }
@@ -130,7 +136,7 @@
     setRunning(false)
     try {
       sessionStorage.setItem(
-        'swort.flighttrace.review',
+        DeviceProfile.scope('swort.flighttrace.review'),
         JSON.stringify({ name: $('projectName').value, csv: reviewCSV() })
       )
       persist()
@@ -253,6 +259,23 @@
         }
       } catch (err) {
         alert('Could not open the revision. ' + err.message)
+      }
+    }
+    if (
+      !conflict &&
+      !restored &&
+      !previous &&
+      new URL(location.href).searchParams.get('example') === 'teton'
+    ) {
+      try {
+        const response = await fetch('teton-project.json')
+        if (!response.ok) throw Error('Example unavailable')
+        const sample = await response.json()
+        await Scenery.detail()
+        restoreRun(sample)
+        openedRevision = restored = true
+      } catch (e) {
+        alert('Could not load the hub example. Opening the default project. ' + e.message)
       }
     }
     if (

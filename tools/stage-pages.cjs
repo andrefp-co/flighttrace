@@ -12,7 +12,16 @@ fs.writeFileSync(
   file('404.html'),
   '<!doctype html><title>Page missing</title><a href="/">Open FlightTrace</a>'
 )
-const source = fs.readFileSync(path.join(root, 'cloud/worker.mjs'), 'utf8')
+const quotes = fs.readFileSync(path.join(root, 'cloud/quotes.mjs'), 'utf8')
+const source = fs
+  .readFileSync(path.join(root, 'cloud/worker.mjs'), 'utf8')
+  .replace(
+    "import { handleQuote } from './quotes.mjs'",
+    () =>
+      'const handleQuote = (() => { \n' +
+      quotes.replace('export async function handleQuote', 'async function handleQuote') +
+      '\nreturn handleQuote })()'
+  )
 const adapter = `const backend = makeWorker()
 export default {
   fetch(request,env) {

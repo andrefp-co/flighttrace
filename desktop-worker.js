@@ -1,13 +1,39 @@
 // Only public, application-owned files may enter the offline cache. Never
 // store browser responses, authenticated requests or arbitrary URLs.
 const scope = new URL(self.registration.scope)
-const version = new URL(self.location.href).searchParams.get('v') || '59'
+const version = new URL(self.location.href).searchParams.get('v') || '60'
 const prefix = 'swort-public:' + encodeURIComponent(scope.pathname) + ':'
 const cacheName = prefix + version
 const pages = ['hub.html', 'learn.html', 'validate.html']
 const assets = [
   'studio.webmanifest',
   'hub.css',
+  'identity.js',
+  'airframe.js',
+  'assembly.js',
+  'fleet.js',
+  'exhibit.js',
+  'portal.css',
+  'review-board.css',
+  'review-board.js',
+  'quote.css',
+  'quote.js',
+  'explore.css',
+  'explore.js',
+  'suite-detail.css',
+  'suite-detail.js',
+  'ecad.js',
+  'hardware.js',
+  'distribution.js',
+  'board-data.js',
+  'vendor/clipper.js',
+  'data/layout-parts.js',
+  'data/package-meshes.js',
+  'layout.js',
+  'circuit.js',
+  'review.js',
+  'move-search.js',
+
   'hub.js',
   'revisions.js',
   'process-lab.js',

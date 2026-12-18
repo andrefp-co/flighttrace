@@ -160,7 +160,7 @@ globalThis.ControlRoom = (() => {
     if (data.op === 'analyze') {
       try {
         sessionStorage.setItem(
-          'swort.flighttrace.review',
+          DeviceProfile.scope('swort.flighttrace.review'),
           JSON.stringify({ name: 'Flight computer · simulation', csv: data.csv })
         )
         location.assign('analyzer.html#run')
@@ -238,7 +238,7 @@ globalThis.ControlRoom = (() => {
     setRunning(false)
     if (!host.open) host.showModal()
     if (!worker) {
-      worker = new Worker('console-worker.js?v=59')
+      worker = new Worker('console-worker.js?v=60')
       worker.onmessage = receive
       worker.onerror = () => print('Simulation worker unavailable. Reload the application.')
       print(
@@ -272,7 +272,7 @@ globalThis.ControlRoom = (() => {
     win.document.title = 'SWORT · Flight computer'
     const css = win.document.createElement('link')
     css.rel = 'stylesheet'
-    css.href = new URL('console.css?v=59', location.href).href
+    css.href = new URL('console.css?v=60', location.href).href
     win.document.head.append(css)
     win.document.body.style.margin = 0
     win.document.body.append(desk)

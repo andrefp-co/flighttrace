@@ -12,16 +12,32 @@
       content="default-src 'self'; connect-src 'none'; img-src 'self' https://tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>FlightTrace | Telemetry review</title>
-    <link rel="icon" href="brand/favicon-32x32.png?v=59" type="image/png" />
-    <link rel="stylesheet" href="style.css?v=59" />
-    <link rel="stylesheet" href="suite.css?v=59" />
-    <link rel="stylesheet" href="systems.css?v=59" />
-    <link rel="stylesheet" href="brand.css?v=59" />
+    <link rel="icon" href="brand/favicon-32x32.png?v=60" type="image/png" />
+    <link rel="stylesheet" href="style.css?v=60" />
+    <link rel="stylesheet" href="suite.css?v=60" />
+    <link rel="stylesheet" href="systems.css?v=60" />
+    <link rel="stylesheet" href="brand.css?v=60" />
+    <link rel="stylesheet" href="suite-detail.css?v=60" />
+    <script src="identity.js?v=60"></script>
+    <script defer src="suite-detail.js?v=60"></script>
   </head>
-  <body>
-    <header>
-      <nav class="suite"></nav>
-      <nav>
+  <body data-page="analyzer">
+    <header class="suiteBar">
+      <a class="suiteIdentity" href="hub.html#home" aria-label="SWORT workspace">
+        <img src="brand/emblem.webp?v=60" width="25" height="29" alt="" />
+        <img src="brand/wordmark-light-72h.png?v=60" width="75" height="14" alt="SWORT" />
+      </a>
+      <details id="suiteSwitch">
+        <summary aria-label="Log analysis, switch workspace">Log analysis</summary>
+        <div id="suiteLinks"></div>
+      </details>
+      <div class="suiteQuick" role="navigation" aria-label="Workspace"></div>
+      <a href="index.html" id="suiteResume" aria-label="Open Studio"
+        ><span class="suiteProject"></span>Studio</a
+      >
+    </header>
+    <main>
+      <nav class="logActions" aria-label="Recording tools">
         <button id="find">
           <svg
             width="16"
@@ -65,8 +81,7 @@
           Open log</button
         ><input type="file" accept=".csv,.ulg,.ulog,.bin,.tsv" hidden id="file" />
       </nav>
-    </header>
-    <main>
+
       <div id="notice" role="status"></div>
       <div class="head">
         <div>
@@ -100,15 +115,19 @@
           ><span class="flex"></span><button id="quality"></button>
         </div>
       </section>
+      <div class="pageSections" role="navigation" aria-label="Log sections">
+        <a href="#signalArea">Signals</a><a href="#mapCard">Track</a><a href="#eventArea">Events</a
+        ><a href="#statsArea">Statistics</a>
+      </div>
       <div class="layout">
-        <section class="panel signals">
+        <section class="panel signals" id="signalArea">
           <div class="bar" id="tools">
             <h2>Telemetry</h2>
             <select id="preset" aria-label="Chart preset"></select
             ><button id="channels">Channels</button><span class="flex"></span
-            ><button id="back" title="Restore previous interval" aria-label="Undo zoom">↶</button
+            ><button id="back" title="Restore previous interval" aria-label="Undo zoom">Undo</button
             ><button id="minus" aria-label="Zoom out">−</button
-            ><button id="plus" aria-label="Zoom in">＋</button><button id="reset">Full log</button>
+            ><button id="plus" aria-label="Zoom in">+</button><button id="reset">Full log</button>
           </div>
           <div id="playback">
             <div class="player">
@@ -182,7 +201,7 @@
             <canvas id="map" aria-label="Flight path, north up"></canvas>
             <div class="coords" id="coords"></div>
           </section>
-          <section class="panel">
+          <section class="panel" id="eventArea">
             <div class="bar">
               <h2>Events</h2>
               <span class="flex"></span><span id="count"></span>
@@ -200,7 +219,7 @@
           </section>
         </aside>
       </div>
-      <section class="panel stats">
+      <section class="panel stats" id="statsArea">
         <div class="bar">
           <h2>Interval statistics</h2>
           <span class="flex"></span><span id="interval"></span>
@@ -209,7 +228,12 @@
           Select a channel to plot it. Select a minimum or maximum to jump to its time. Rate uses
           distinct timestamps. RMS and standard deviation use the original samples.
         </p>
-        <div class="scroll">
+        <div
+          class="scroll"
+          role="region"
+          tabindex="0"
+          aria-label="Interval statistics, scroll for all columns"
+        >
           <table>
             <thead>
               <tr>
@@ -236,7 +260,7 @@
           href="https://github.com/andrefp-co/flighttrace/blob/main/docs/METHODS.md#csv-format"
           target="_blank"
           rel="noreferrer"
-          >CSV format & limitations ↗</a
+          >CSV format & limitations</a
         >
       </footer>
     </main>
@@ -561,18 +585,17 @@ time_ms,battery_v,current_a
         <p id="pathInfo"></p>
       </div>
     </dialog>
-    <script src="engine.js?v=59"></script>
-    <script src="analysis.js?v=59"></script>
-    <script src="inspect.js?v=59"></script>
-    <script src="stream.js?v=59"></script>
-    <script src="data/fixture.js?v=59"></script>
-    <script src="forest.js?v=59"></script>
-    <script src="atlas.js?v=59"></script>
-    <script src="app.js?v=59"></script>
-    <script src="lab.js?v=59"></script>
-    <script src="workspace.js?v=59"></script>
-    <script src="orbit.js?v=59"></script>
-    <script src="navigation.js?v=59"></script>
+    <script src="engine.js?v=60"></script>
+    <script src="analysis.js?v=60"></script>
+    <script src="inspect.js?v=60"></script>
+    <script src="stream.js?v=60"></script>
+    <script src="data/fixture.js?v=60"></script>
+    <script src="forest.js?v=60"></script>
+    <script src="atlas.js?v=60"></script>
+    <script src="app.js?v=60"></script>
+    <script src="lab.js?v=60"></script>
+    <script src="workspace.js?v=60"></script>
+    <script src="orbit.js?v=60"></script>
     <dialog id="evidenceDesk" class="labModal" aria-label="Diagnostics">
       <div class="sysbar">
         <div>
@@ -599,7 +622,7 @@ time_ms,battery_v,current_a
       <p id="dxMessage" role="status"></p>
       <div id="diagnosis"></div>
     </dialog>
-    <script src="diagnostics.js?v=59"></script>
-    <script src="diagnostic-ui.js?v=59"></script>
+    <script src="diagnostics.js?v=60"></script>
+    <script src="diagnostic-ui.js?v=60"></script>
   </body>
 </html>

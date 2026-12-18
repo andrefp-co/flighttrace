@@ -630,7 +630,7 @@ function installValidationLab() {
 
   if (location.hash === '#run') {
     try {
-      const handoff = JSON.parse(sessionStorage.getItem('swort.flighttrace.validation'))
+      const handoff = JSON.parse(sessionStorage.getItem(DeviceProfile.scope('swort.flighttrace.validation')))
       if (typeof handoff?.csv !== 'string')
         throw Error('No Studio run in this tab. Send the run again or open a local CSV.')
       showRecord('sim', Flight.csv(handoff.csv), String(handoff.name || 'Studio run'))

@@ -790,7 +790,7 @@ globalThis.LayoutDesk = (() => {
     if (!estimate()) return
     const pair = !!$('Negative').value
     const options = { ...setting(), pair, inner: buried(), fit, target: $('TargetZ').valueAsNumber }
-    const job = (worker = new Worker('field.js?v=59'))
+    const job = (worker = new Worker('field.js?v=60'))
     job.postMessage(options)
     $('FieldRun').disabled = true
     $('FieldFit').disabled = true
@@ -1910,7 +1910,7 @@ globalThis.LayoutDesk = (() => {
     if (e.key === 'v' && path.length) finish(cursor, true)
   }
   async function data(name) {
-    const a = await (await fetch('data/' + name + '.gz?v=59')).arrayBuffer()
+    const a = await (await fetch('data/' + name + '.gz?v=60')).arrayBuffer()
     return new Response(
       new Uint8Array(a)[0] === 31
         ? new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))
@@ -1965,9 +1965,154 @@ globalThis.LayoutDesk = (() => {
       },
     }
   }
+  // Inspect exactly the package that Place will insert. Pins come from the
+  // symbol and pads from its footprint. Several pads can share a pin number.
+  const pinDialog = document.createElement('dialog')
+  pinDialog.id = 'packageView'
+  pinDialog.setAttribute('aria-labelledby', 'pkgTitle')
+  pinDialog.innerHTML = `
+    <div class="pkgTop"><div><h2 id="pkgTitle"></h2><p id="pkgName"></p></div><button id="pkgClose" type="button">Close</button></div>
+    <div class="pkgView">
+      <div class="pkgFigure">
+        <div id="pkgBounds"></div>
+        <svg id="pkgSketch" role="img" aria-label="Footprint, front copper, viewed from above"></svg>
+        <output id="pkgInfo" aria-live="polite"></output>
+      </div>
+      <div class="pkgPins">
+        <input type="search" aria-label="Filter signal or pad number" id="pkgFind" placeholder="Find signal or pad, e.g. VDD">
+        <div id="pkgList" aria-label="Package pads"></div>
+      </div>
+    </div>
+    <div class="pkgFoot"><span>Library geometry in mm. Check pin assignments and orientation against the manufacturer drawing.</span><button type="button" id="pkgPlace">Place component</button></div>`
+  document.body.append(pinDialog)
+  const pkg = (id) => pinDialog.querySelector('#pkg' + id)
+  pinDialog.addEventListener('keydown', (e) => e.stopPropagation())
+  pkg('Close').onclick = () => pinDialog.close()
+  $('InspectPackage').onclick = () => {
+    const item = options[$('Library').selectedIndex]
+    if (!item) return
+    const { pads, pins, fp } = item.k
+    const sketch = pkg('Sketch'),
+      list = pkg('List'),
+      find = pkg('Find')
+    const box = (axis) => [
+      Math.min(...pads.map((p) => p[axis] - p[axis + 2] / 2)),
+      Math.max(...pads.map((p) => p[axis] + p[axis + 2] / 2)),
+    ]
+    const [xmin, xmax] = box(1),
+      [ymin, ymax] = box(2)
+    const width = xmax - xmin,
+      height = ymax - ymin,
+      margin = Math.max(width, height) * 0.095
+    pkg('Title').textContent = item.name
+    pkg('Name').textContent = fp
+    pkg('Bounds').textContent =
+      'TOP    /    ' +
+      pads.length +
+      ' PADS    /    COPPER ' +
+      L.round(width) +
+      ' × ' +
+      L.round(height) +
+      ' mm'
+    sketch.replaceChildren()
+    sketch.setAttribute(
+      'viewBox',
+      [xmin - margin, ymin - margin, width + margin * 2, height + margin * 2].join(' ')
+    )
+    const draw = (tag, props) => {
+      const node = document.createElementNS('http://www.w3.org/2000/svg', tag)
+      for (const [key, val] of Object.entries(props)) node.setAttribute(key, val)
+      sketch.append(node)
+      return node
+    }
+    for (const [x1, y1, x2, y2] of [
+      [xmin - margin, 0, xmax + margin, 0],
+      [0, ymin - margin, 0, ymax + margin],
+    ]) {
+      draw('line', { x1, y1, x2, y2, 'vector-effect': 'non-scaling-stroke' })
+    }
+    list.replaceChildren()
+    find.value = ''
+    let selected = -1
+    const nodes = []
+    const select = (i, scroll) => {
+      if (selected >= 0) {
+        nodes[selected].rect.classList.remove('picked')
+        nodes[selected].row.setAttribute('aria-pressed', 'false')
+      }
+      selected = i
+      if (i < 0) {
+        pkg('Info').textContent = 'No matching pad'
+        return
+      }
+      const [no, x, y, w, h] = pads[i]
+      const { rect, row } = nodes[i]
+      rect.classList.add('picked')
+      row.setAttribute('aria-pressed', 'true')
+      pkg('Info').textContent =
+        'Pad ' +
+        no +
+        '   /   ' +
+        (pins[no] || 'No signal label') +
+        '   ·   X ' +
+        L.round(x) +
+        '   Y ' +
+        L.round(y) +
+        '   ·   ' +
+        L.round(w) +
+        ' × ' +
+        L.round(h) +
+        ' mm'
+      if (scroll) row.scrollIntoView({ block: 'nearest' })
+    }
+    pads.forEach(([n, x, y, w, h], i) => {
+      const rect = draw('rect', { x: x - w / 2, y: y - h / 2, width: w, height: h, 'data-pin': n })
+      const title = document.createElementNS(rect.namespaceURI, 'title')
+      title.textContent = n + ' ' + (pins[n] || '')
+      rect.append(title)
+      const row = btn(list, '', () => select(i, false))
+      el(row, 'span', n)
+      el(row, 'b', pins[n] || 'Unlabeled')
+      nodes.push({ rect, row })
+      rect.onclick = () => {
+        if (row.hidden) {
+          find.value = ''
+          filter()
+        }
+        select(i, true)
+      }
+    })
+    function filter() {
+      const q = find.value.trim().toUpperCase()
+      nodes.forEach(({ row, rect }, i) => {
+        const no = pads[i][0]
+        row.hidden =
+          !!q &&
+          q !== String(no).toUpperCase() &&
+          !String(pins[no] || '')
+            .toUpperCase()
+            .includes(q)
+        rect.classList.toggle('dim', row.hidden)
+      })
+      select(
+        nodes.findIndex((n) => !n.row.hidden),
+        false
+      )
+      list.scrollTop = 0
+    }
+    find.oninput = filter
+    pkg('Place').onclick = () => {
+      pinDialog.close()
+      placing = item
+      if (!['pcb', 'sheet'].includes(view)) switchView('pcb')
+      tool('place')
+    }
+    pinDialog.showModal()
+    filter()
+  }
   function describe() {
     const item = options[$('Library').selectedIndex]
-    $('Place').disabled = !item
+    $('InspectPackage').disabled = $('Place').disabled = !item
     $('LibInfo').textContent = item
       ? item.k.fp + ' · ' + item.k.pads.length + ' pads'
       : 'No compatible SMD match'

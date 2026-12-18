@@ -20,14 +20,14 @@ Cloudflare project name `swort-flighttrace`. This is the direct-upload option fo
 
 1. Run `node tools/stage-pages.cjs` from the repository root. Zip the **contents** of `node_modules/.cache/flighttrace-assets`, including `_worker.js`, `_routes.json` and `_headers` at the top level. A fresh build replaces this directory. Never upload the source checkout or a local credentials file.
 2. Upload the ZIP to the Pages project. Verify the main workspace, `/index.html`, `/flighttrace`, `/learn`, `/validate` and `/api/session`. The Pages adapter preserves Studio links when Pages normalizes HTML URLs. A project hostname ending in pages.dev does not enable sign-in.
-3. Attach `swort.org` as the Pages custom domain after reviewing its current records. Set up the D1 database with both migrations below and bind it as `DB` in production. Set the two GitHub OAuth credentials below as encrypted production secrets. Redeploy after changing bindings or secrets. Verify the session on the production domain.
+3. Attach `swort.org` as the Pages custom domain after reviewing its current records. Set up the D1 database with all three [migrations](../cloud/migrations), including the [quote queue](QUOTES.md) and bind it as `DB` in production. Set the two GitHub OAuth credentials below as encrypted production secrets. Redeploy after changing bindings or secrets. Verify the session on the production domain.
 4. Later releases need a fresh ZIP from the tested commit. Direct uploads do not automatically follow GitHub pushes.
 
 ## Alternative deployment with Workers
 
 1. Use a clean checkout and Node 22.13+ or 24. Run `npm test` and `npx wrangler@4 deploy --dry-run`. The build runs `node tools/stage-worker.cjs`. Review the staged site under `node_modules/.cache/flighttrace-assets`. Keep local secrets, private logs and customer files outside the checkout. Exclude local `.wrangler` and `.dev.vars*` files from version control.
 2. Confirm the correct account has the active `swort.org` zone and check existing apex DNS records, redirects and Worker routes for conflicts before enabling the custom domain. Preserve unrelated records, including mail. If a different host is needed, update the custom domain, `PUBLIC_ORIGIN` without a trailing slash and both URLs for GitHub. Use a separate domain and D1 database for staging.
-3. Use `npx wrangler@4 login` and `npx wrangler@4 whoami` to check the authorized account. Create a dedicated database with `npx wrangler@4 d1 create flighttrace-projects`. Add its UUID as `database_id` to the **existing** DB binding in `wrangler.jsonc`. Apply both SQL migrations with `npx wrangler@4 d1 migrations apply DB --remote`. Use `--local` instead for isolated schema tests.
+3. Use `npx wrangler@4 login` and `npx wrangler@4 whoami` to check the authorized account. Create a dedicated database with `npx wrangler@4 d1 create flighttrace-projects`. Add its UUID as `database_id` to the **existing** DB binding in `wrangler.jsonc`. Apply all three SQL migrations with `npx wrangler@4 d1 migrations apply DB --remote`. Use `--local` instead for isolated schema tests.
 4. [Register a dedicated GitHub OAuth app](https://github.com/settings/applications/new) with homepage `https://swort.org` and callback `https://swort.org/api/callback`. The Worker requests no additional scopes. Keep the credentials separate from any repository automation.
 5. Store the client ID and secret in a private JSON file outside the repository with keys `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. Restrict file permissions. When ready to activate the subdomain, use `npx wrangler@4 deploy --secrets-file /private/path/flighttrace-secrets.json`. Keep the original credentials in a secure vault and remove the temporary file. Rotate compromised credentials immediately.
 6. Verify `/api/session` returns `configured:true`, then complete a real GitHub login and confirm the return to `/hub.html`. Save two revisions, restore the first as a new revision, sync a lesson, then log out and check that `/api/projects` returns 401. Check isolation with a second authorized tester. Review costs and access controls before onboarding users.
@@ -47,6 +47,8 @@ All endpoints use the configured HTTPS origin. Send the current `/api/session` v
 | Request | Result |
 | --- | --- |
 | GET /api/session | `{configured,user,csrf,limits}`. User is null or `{id,login,plan}`. |
+| GET /api/quotes | List the current account’s 20 most recent quote references and statuses. |
+| POST /api/quotes | Store a consented quote brief and return a receipt. |
 | GET /api/login | Start GitHub authorization. |
 | POST /api/logout | Revoke this session and clear its cookie. |
 | GET /api/projects | `{projects:[{id,name,revision,updated}]}` |

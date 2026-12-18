@@ -1,4 +1,5 @@
-import { runway } from './flight.mjs?v=59'
+import { rig, aircraftPrimitive } from './cinema.mjs?v=60'
+import { runway } from './flight.mjs?v=60'
 import {
   aerialPerspective,
   detail,
@@ -7,10 +8,11 @@ import {
   lighting,
   pavement,
   solarHour,
-} from './daylight.mjs?v=59'
+} from './daylight.mjs?v=60'
 export function scenery(C, buildings) {
   const view = new C.Viewer('globe', {
     baseLayer: false,
+    contextOptions: { webgl: { preserveDrawingBuffer: true } },
     baseLayerPicker: false,
     geocoder: false,
     animation: false,
@@ -28,6 +30,8 @@ export function scenery(C, buildings) {
   const scene = view.scene,
     point = C.Cartesian3.fromDegrees,
     rad = C.Math.toRadians
+  scene.skyBox.show = false
+  scene.backgroundColor = C.Color.fromCssColorString('#9cb0be')
   scene.screenSpaceCameraController.enableInputs = false
   view.clock.shouldAnimate = false
   scene.postProcessStages.fxaa.enabled = true
@@ -63,7 +67,7 @@ export function scenery(C, buildings) {
     })
     .catch(() => console.warn('Natural Earth overview unavailable'))
   async function localMap(name) {
-    const tiles = await (await fetch('deck/' + name + '.json?v=59')).json()
+    const tiles = await (await fetch('deck/' + name + '.json?v=60')).json()
     const grid = new C.WebMercatorTilingScheme()
     const xs = tiles.map((t) => t[0]),
       ys = tiles.map((t) => t[1])
@@ -95,17 +99,19 @@ export function scenery(C, buildings) {
   for (const name of ['ortho', 'metro'])
     localMap(name).catch((e) => console.warn('City basemap unavailable', e))
   const clouds = scene.primitives.add(new C.CloudCollection())
-  function weather(lat, lon, alt) {
+  let craft, airliner
+  function weather(lat, lon, alt, sky) {
     clouds.removeAll()
-    for (let i = 0; i < 50; i++) {
+    const n = sky === 'clear' ? 0 : sky === 'broken' ? 114 : 50
+    for (let i = 0; i < n; i++) {
       const az = i * 2.4,
-        d = 0.06 + 0.013 * (i % 9)
+        d = 0.035 + 0.013 * (i % 9)
       const size = 1100 + 650 * Math.sin(13 * i)
       clouds.add({
         position: point(
           lon + d * 1.25 * Math.cos(az),
           lat + d * Math.sin(az),
-          alt + 1600 + 440 * Math.sin(i)
+          alt + (sky === 'broken' ? 1130 : 1600) + 310 * Math.sin(i)
         ),
         scale: new C.Cartesian2(size * 2.85, size * 0.83),
         maximumSize: new C.Cartesian3(38, 16, 20),
@@ -206,10 +212,19 @@ export function scenery(C, buildings) {
       city.show = false
       resolution()
     },
-    setup(port, imagery) {
+    onFrame: (fn) => scene.postRender.addEventListener(fn),
+    get canvas() {
+      return scene.canvas
+    },
+    setup(port, imagery, sky, jet) {
+      if (craft && jet !== airliner) {
+        scene.primitives.remove(craft)
+        craft = null
+      }
+      airliner = jet
       view.entities.removeAll()
       center = port?.strips[0][0]
-      weather(center?.[1] ?? 40.68, center?.[2] ?? -74.016, port?.elevation ?? 0)
+      weather(center?.[1] ?? 40.68, center?.[2] ?? -74.016, port?.elevation ?? 0, sky)
       city.show = !globalCity && (!port || Math.abs(center[2] + 74) < 0.4)
       light(sunlight)
       resolution()
@@ -249,7 +264,34 @@ export function scenery(C, buildings) {
       photo.show = value
       scene.requestRender()
     },
-    update(s, zoom = 1) {
+    update(s, zoom = 1, camera = 'cockpit') {
+      const center = point(s.lon, s.lat, s.alt)
+      if (camera !== 'cockpit' && !craft)
+        craft = scene.primitives.add(aircraftPrimitive(C, airliner))
+      if (craft) craft.show = camera !== 'cockpit'
+      if (camera !== 'cockpit') {
+        craft.modelMatrix = C.Transforms.headingPitchRollToFixedFrame(
+          center,
+          new C.HeadingPitchRoll(rad(s.heading - 90), rad(s.pitch), rad(s.bank))
+        )
+        const { angle, yaw, range } = rig(camera, s.time, airliner)
+        const h = rad(s.heading + yaw),
+          a = rad(angle)
+        const offset = new C.Cartesian3(
+          -range * Math.sin(h) * Math.cos(a),
+          -range * Math.cos(h) * Math.cos(a),
+          range * Math.sin(a)
+        )
+        const dest = C.Matrix4.multiplyByPoint(
+          C.Transforms.eastNorthUpToFixedFrame(center),
+          offset,
+          new C.Cartesian3()
+        )
+        view.camera.frustum.fov = 2 * Math.atan(Math.tan(rad(33)) / Math.min(1.6, zoom))
+        view.camera.setView({ destination: dest, orientation: { heading: h, pitch: -a, roll: 0 } })
+        scene.requestRender()
+        return
+      }
       view.camera.frustum.fov = 2 * Math.atan(Math.tan(rad(38)) / zoom)
       view.camera.setView({
         destination: point(s.lon, s.lat, s.alt),

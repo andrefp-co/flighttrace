@@ -682,3 +682,182 @@
     color: #191a1b;
   }
 }
+#mlDesk #mlInspectPackage {
+  width: 100%;
+  margin-top: 5px;
+  min-height: 33px;
+  height: auto;
+  white-space: normal;
+}
+#packageView {
+  color: #eceded;
+  background: #17191b;
+  width: min(880px, 96vw);
+  border: 1px solid #44484b;
+  border-radius: 4px;
+  max-height: 96dvh;
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+}
+#packageView::backdrop {
+  background: #060809c9;
+}
+#packageView .pkgTop,
+#packageView .pkgFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+  gap: 15px;
+}
+#packageView .pkgTop > div {
+  min-width: 0;
+}
+#packageView h2 {
+  font-size: 19px;
+  font-weight: 500;
+  margin: 0 0 5px;
+  overflow-wrap: anywhere;
+}
+#packageView p,
+#pkgBounds,
+#pkgInfo {
+  font:
+    12px/1.5 'IBM Plex Mono',
+    monospace;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#packageView p,
+#packageView .pkgFoot span,
+#pkgBounds {
+  color: #b3b9bc;
+}
+#packageView .pkgFoot {
+  font-size: 13px;
+  line-height: 1.4;
+}
+#packageView button,
+#packageView input {
+  min-height: 39px;
+  background: #24282c;
+  border: 1px solid #44484c;
+  color: #eceded;
+  font-size: 14px;
+  border-radius: 3px;
+  padding: 6px 12px;
+}
+#packageView button:focus-visible,
+#packageView input:focus-visible {
+  outline: 2px solid #a5c9bb;
+  outline-offset: -2px;
+}
+#packageView .pkgView {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
+  border-block: 1px solid #3b4143;
+  background: #101214;
+  height: clamp(280px, 59dvh, 570px);
+}
+#packageView .pkgFigure {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+  padding: 15px;
+}
+#pkgSketch {
+  width: 100%;
+  height: 100%;
+}
+#pkgSketch rect {
+  fill: #c4a277;
+  cursor: pointer;
+}
+#pkgSketch line {
+  stroke: #41474a;
+  stroke-dasharray: 6 6;
+}
+#pkgSketch rect.dim {
+  fill: #424341;
+}
+#pkgSketch rect.picked,
+#pkgSketch rect:hover {
+  fill: #9ee5c8;
+  stroke: #f2f6f4;
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+}
+#packageView .pkgPins {
+  background: #1c2022;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 0;
+  padding: 10px;
+  gap: 9px;
+}
+#pkgFind {
+  width: 100%;
+  min-width: 0;
+}
+#pkgList {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#pkgList button:not([hidden]) {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  width: 100%;
+  gap: 15px;
+  border: none;
+  border-bottom: 1px solid #34393a;
+  border-radius: 0;
+  background: none;
+}
+#pkgList button[aria-pressed='true'] {
+  background: #364841;
+  color: #cbf2e1;
+}
+#pkgList button:hover {
+  background: #363c3d;
+}
+#pkgList button b {
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+#pkgList button span {
+  color: #aeb5b6;
+  font-family: monospace;
+  min-width: 30px;
+}
+#packageView #pkgPlace {
+  background: #f0f1ed;
+  color: #16181b;
+  flex: none;
+}
+@media (max-width: 600px) {
+  #packageView .pkgView {
+    height: 64dvh;
+    grid-template-columns: 1fr;
+    grid-template-rows: 55% 45%;
+  }
+  #packageView .pkgTop,
+  #packageView .pkgFoot {
+    padding: 10px;
+  }
+  #packageView .pkgFoot {
+    display: grid;
+    gap: 9px;
+    font-size: 12px;
+  }
+  #packageView .pkgFigure {
+    padding: 8px;
+  }
+  #packageView #pkgFind {
+    font-size: 16px;
+  }
+  #packageView .pkgPins {
+    padding: 6px;
+  }
+}

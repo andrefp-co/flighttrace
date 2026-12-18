@@ -1,14 +1,15 @@
 'use strict'
 // The hub and the studio use one store. Only scheduled checkpoints expire.
 globalThis.Revisions = (() => {
-  const key = 'swort.flighttrace.autosave.1'
-  const pending = 'swort.flighttrace.pending'
+  const scope = globalThis.DeviceProfile?.scope || ((name) => name)
+  const key = scope('swort.flighttrace.autosave.1')
+  const pending = scope('swort.flighttrace.pending')
   let db
   async function store(mode, act) {
     if (!globalThis.indexedDB) throw Error('Snapshots are unavailable. Export JSON to keep a copy.')
     if (!db)
       db = await new Promise((resolve, reject) => {
-        const r = indexedDB.open('flighttrace-projects', 1)
+        const r = indexedDB.open(scope('flighttrace-projects'), 1)
         r.onupgradeneeded = () =>
           r.result.createObjectStore('versions', { keyPath: 'id', autoIncrement: true })
         r.onsuccess = () => resolve(r.result)

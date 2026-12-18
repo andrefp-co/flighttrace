@@ -30,7 +30,7 @@
     b.onclick = task(fn)
     return b
   }
-  const academy = 'swort.academy.v1'
+  const academy = DeviceProfile.scope('swort.academy.v1')
   let current,
     example,
     session,
@@ -191,10 +191,14 @@
           : 'Start with the fundamentals'
     $('courseStats').textContent = solved + ' / 18 exercises · 6 courses'
     $('progress').value = solved
+    if (solved) $('startLearn').textContent = solved + ' / 18 exercises completed'
   }
   function overview() {
     const p = project(),
       ws = p?.workspace
+    if (current) $('startDetail').textContent = 'Resume ' + title()
+    $('reviewTitle').textContent =
+      title() + (current ? ' · Saved working copy' : ' · Example project')
     $('name').textContent = title()
     $('working').textContent = title() + (current ? '' : ' · Example')
     $('where').textContent = current ? 'Local · this browser' : 'Example project'
@@ -280,10 +284,39 @@
         project(),
         $('localAI').checked
       )
+      if (result.url === 'hub.html#review' && project()) {
+        try {
+          const report = await new Promise((resolve, reject) => {
+            if (rendered.report) {
+              resolve(rendered.report)
+              return
+            }
+            const wait = setTimeout(() => finish(null), 27000)
+            const finish = (data) => {
+              clearTimeout(wait)
+              rendered.resolve = null
+              if (data) resolve(data)
+              else reject(Error('Review unavailable'))
+            }
+            rendered.resolve = finish
+            checkProject()
+          })
+          const issue = report.findings.find((f) => f.level !== 'Result')
+          if (issue) {
+            result.title = issue.level + ' · ' + issue.area + ' · ' + issue.title
+            result.reason = issue.evidence + ' ' + issue.next + ' Simulation review only.'
+            result.source = 'Project checks'
+          }
+        } catch {}
+      }
       dest.replaceChildren()
       el(dest, 'strong', result.title)
       el(dest, 'p', result.reason)
-      const link = el(dest, 'a', 'Open tool')
+      const link = el(
+        dest,
+        'a',
+        result.url === 'hub.html#review' ? 'See all findings' : 'Open tool'
+      )
       const url = new URL(result.url, location.href)
       if (
         url.origin !== location.origin ||
@@ -348,7 +381,23 @@
     fields.forEach((f, i) => (f.value = inputs[i]))
     mix()
   }
-  $('mixer').oninput = () => {
+  $('presetFeed').onchange = () => {
+    const key = $('presetFeed').value
+    if (key)
+      fillMixer(key === 'water' ? [0.4, 15, 4.18, 0, 0.1, 65, 4.18, 0, 0, 30] : ProcessLab.defaults)
+    $('mixNote').textContent =
+      key === 'water'
+        ? 'Liquid water at constant heat capacity of 4.18 kJ/kg·K. No phase change.'
+        : key === 'solution'
+          ? 'Example solution with assumed properties. No reactions or phase change.'
+          : 'Enter measured properties for both inlet streams.'
+    dirty = true
+  }
+  $('mixer').oninput = (e) => {
+    if (e.target !== $('presetFeed')) {
+      $('presetFeed').value = ''
+      $('mixNote').textContent = 'Custom inputs. Check heat capacity at operating conditions.'
+    }
     dirty = true
     mix()
   }
@@ -401,15 +450,21 @@
       }
     const user = session?.user
     $('remote').replaceChildren()
-    $('account').textContent = user
-      ? '@' + user.login
-      : session?.configured
-        ? 'Sign in'
-        : 'Local workspace'
+    const local = DeviceProfile.current
+    const name = user ? '@' + user.login : local?.name
+    $('account').textContent = name || 'Sign in'
+    $('account').toggleAttribute('data-signed', !!name)
+    $('launchFlag').textContent = name ? 'WELCOME  /  ' + name : 'SWORT   /   ENGINEERING SYSTEMS'
+    $('profileBtn').textContent = local ? 'Device profile' : 'Sign in'
+    $('profileBtn').hidden = !!user && !local
+    $('cloudSign').hidden = !!user || !session?.configured
+    accountReady = true
+    panels()
     $('login').hidden = !!user || !session?.configured
     for (const id of ['logout', 'upload', 'sync']) $(id).hidden = !user
     $('status').textContent = !session?.configured
-      ? 'This instance is local only. Sign-in requires the configured SWORT cloud service.'
+      ? (local ? 'Local profile · ' + local.name + '. ' : 'Guest workspace. ') +
+        'Projects stay in this browser. Cloud sync is unavailable on this site.'
       : !user
         ? 'Sign in to save projects online and sync learning progress.'
         : 'Signed in as ' +
@@ -483,11 +538,143 @@
     courses()
     notify('Course progress merged with this account.')
   })
+  let accountReady = false,
+    rendered = {},
+    creating = false
+  function checkProject() {
+    if (rendered.review === project()) return
+    rendered.review = project()
+    ProjectReview.render($('reviewBoard'), project(), (data) => {
+      if (!data) rendered.review = null
+      rendered.report = data
+      rendered.resolve?.(data)
+    })
+  }
+  function panels() {
+    if (!project()) return
+    const route = location.hash.slice(1)
+    if (route === 'review') checkProject()
+    if (route === 'explore' && rendered.explore !== project()) {
+      ExploreProjects.render($('discoverPanel'), project())
+      rendered.explore = project()
+    }
+    if (
+      route === 'fabricate' &&
+      accountReady &&
+      (!rendered.quote ||
+        rendered.quote.project !== project() ||
+        rendered.quote.session !== session)
+    ) {
+      SwortQuotes.render($('quotePanel'), current || null, session || null)
+      rendered.quote = { project: project(), session }
+    }
+  }
+  function mode(create) {
+    creating = create
+    $('accessTitle').textContent = create ? 'Create a profile' : 'Sign in'
+    $('accessAbout').textContent = create
+      ? 'Save projects and course progress in this browser.'
+      : 'Use a profile created in this browser.'
+    $('enterLocal').textContent = create ? 'Create local profile' : 'Sign in locally'
+    $('switchMode').textContent = create
+      ? 'Already have a profile? Sign in'
+      : 'Create a local profile'
+    $('pass').autocomplete = create ? 'new-password' : 'current-password'
+    $('accessError').textContent = ''
+  }
+  function reloadStart() {
+    window.history.replaceState(null, '', '#start')
+    location.reload()
+  }
+  $('account').onclick = $('profileBtn').onclick = (e) => {
+    if (session?.user && e.currentTarget === $('account')) {
+      location.hash = 'projects'
+      return
+    }
+    const local = DeviceProfile.current
+    $('activeProfile').hidden = !local
+    $('localFields').hidden = !!local
+    if (local) {
+      $('accessTitle').textContent = local.name
+      $('deviceInfo').textContent =
+        'Local profile on this browser. Signing out closes this tab’s profile session and keeps your local data.'
+    } else {
+      let first = false
+      try {
+        first = !Object.keys(localStorage).some((k) => k.startsWith('swort.profile.v1.'))
+      } catch {}
+      mode(first && !session?.configured)
+    }
+    $('access').showModal()
+    if (!local) $('alias').focus()
+  }
+  $('access').onclose = () => {
+    $('pass').value = ''
+  }
+  $('switchMode').onclick = () => mode(!creating)
+  $('closeAccess').onclick = $('manageProfile').onclick = () => $('access').close()
+  $('exitLocal').onclick = () => {
+    DeviceProfile.leave()
+    reloadStart()
+  }
+  $('profileForm').onsubmit = async (e) => {
+    e.preventDefault()
+    if (DeviceProfile.current || $('enterLocal').disabled) return
+    for (const id of ['enterLocal', 'switchMode', 'closeAccess']) $(id).disabled = true
+    $('accessError').textContent = 'Checking local profile…'
+    try {
+      await DeviceProfile.enter($('alias').value, $('pass').value, creating)
+      reloadStart()
+    } catch (err) {
+      $('accessError').textContent = err.message
+      $('pass').value = ''
+      $('pass').focus()
+    } finally {
+      for (const id of ['enterLocal', 'switchMode', 'closeAccess']) $(id).disabled = false
+    }
+  }
+  $('access').oncancel = (e) => {
+    if ($('enterLocal').disabled) e.preventDefault()
+  }
+  for (const a of [$('launchStudio'), $('launchLearn')])
+    a.onclick = (e) => {
+      if (
+        e.button ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.shiftKey ||
+        e.altKey ||
+        matchMedia('(prefers-reduced-motion: reduce)').matches
+      )
+        return
+      e.preventDefault()
+      if (document.body.classList.contains('depart')) return
+      document.body.classList.add('depart')
+      setTimeout(() => location.assign(a.href), 240)
+    }
+  // Open the same run the user inspected. The editor always gives existing saves priority.
+  document.addEventListener(
+    'click',
+    (e) => {
+      const link = e.target.closest('a[href]')
+      if (current || !link || !link.getAttribute('href').startsWith('index.html')) return
+      const url = new URL(link.href)
+      if (url.hash === '#bus-study' || url.searchParams.has('study')) return
+      url.searchParams.set('example', 'teton')
+      link.href = url.href
+    },
+    true
+  )
   function navigate() {
     const id =
-      [...document.querySelectorAll('main section')].find((n) => n.id === location.hash.slice(1))
-        ?.id || 'home'
-    for (const section of document.querySelectorAll('main section'))
+      [...document.querySelectorAll('main > section')].find((n) => n.id === location.hash.slice(1))
+        ?.id || 'start'
+    document.body.classList.toggle('launching', id === 'start')
+    document.title =
+      id === 'start'
+        ? 'FlightTrace | SWORT Engineering'
+        : ($(id).querySelector('h1')?.textContent || 'Projects') + ' | FlightTrace'
+    for (const section of document.querySelectorAll('main > section'))
       section.hidden = section.id !== id
     for (const a of document.querySelectorAll('nav a')) {
       if (a.getAttribute('href') === '#' + id) {
@@ -498,6 +685,7 @@
     window.scrollTo(0, 0)
     if (id === 'projects') task(history)()
     if (id === 'home') chart()
+    panels()
   }
   addEventListener('hashchange', () => {
     notify('')
@@ -527,15 +715,20 @@
       location.hostname === 'localhost' ||
       location.hostname === '127.0.0.1')
   )
-    navigator.serviceWorker.register('desktop-worker.js?v=59').catch(() => {})
+    navigator.serviceWorker.register('desktop-worker.js?v=60').catch(() => {})
   new ResizeObserver(chart).observe($('trace'))
   navigate()
   task(account)()
   task(async () => {
-    raw = localStorage.getItem(Revisions.key)
+    try {
+      raw = localStorage.getItem(Revisions.key)
+    } catch {
+      notify('Storage unavailable. Open the example or enable site storage to save.')
+    }
     if (raw) current = check(JSON.parse(raw))
     else example = check(await (await fetch('teton-project.json')).json())
     overview()
+    panels()
     document.fonts.ready.then(chart)
   })()
 })()

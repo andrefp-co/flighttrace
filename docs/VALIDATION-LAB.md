@@ -30,7 +30,7 @@ Given independent standard uncertainties `u_sim` and `u_meas`, the reference hal
 
 ## Integration
 
-Studio can put JSON shaped like `{ "name": "Studio run", "csv": "time_s,bus_v\n0,12.5\n1,12.4" }` into the same tab's session storage under `swort.flighttrace.validation` and navigate to `validate.html?v=59#run`. The lab treats that run as the simulation and waits for a measurement. If storage is unavailable or the payload is invalid, the lab shows an error and keeps local file import available.
+Studio can put JSON shaped like `{ "name": "Studio run", "csv": "time_s,bus_v\n0,12.5\n1,12.4" }` into the same tab's session storage under `swort.flighttrace.validation` and navigate to `validate.html?v=60#run`. The lab treats that run as the simulation and waits for a measurement. If storage is unavailable or the payload is invalid, the lab shows an error and keeps local file import available.
 
 Run `node --test tests/validation-lab.test.cjs` to verify the calculations. For the synthetic voltage tutorial, the two standard uncertainties of 0.035 V and 0.025 V produce a half-width of approximately 0.0860 V. Of 401 matched samples, 68 fall outside. The largest absolute discrepancy is 0.27327 V at 10.84 s. These are software regression checks.
 

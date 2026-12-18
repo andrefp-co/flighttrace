@@ -5,34 +5,42 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
     <title>Flight deck | SWORT FlightTrace</title>
-    <link rel="icon" href="brand/favicon-32x32.png?v=59" />
-    <link rel="stylesheet" href="brand.css?v=59" />
+    <link rel="icon" href="brand/favicon-32x32.png?v=60" />
+    <link rel="stylesheet" href="brand.css?v=60" />
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/cesium@1.131.0/Build/Cesium/Widgets/widgets.css"
     />
-    <link rel="stylesheet" href="deck/flight.css?v=59" />
-    <script src="envelope.js?v=59"></script>
+    <link rel="stylesheet" href="deck/flight.css?v=60" />
+    <script src="identity.js?v=60"></script>
+    <script src="envelope.js?v=60"></script>
     <script
       defer
       crossorigin="anonymous"
       integrity="sha384-W0LzTQiWiURlw8LASwpRL4/0B+MXygEt8/AY25JrJMhqldeMm3EhD6XY+1K0LglH"
       src="https://cdn.jsdelivr.net/npm/cesium@1.131.0/Build/Cesium/Cesium.js"
     ></script>
-    <script type="module" src="deck/app.mjs?v=59"></script>
+    <script type="module" src="deck/app.mjs?v=60"></script>
   </head>
   <body>
     <header>
-      <a href="index.html#world" title="Back to World"
-        ><img src="brand/emblem.webp?v=59" class="swEmblem" alt="" /><img
+      <a href="hub.html" title="Back to workspace"
+        ><img src="brand/emblem.webp?v=60" class="swEmblem" alt="" /><img
           class="swWord"
-          src="brand/wordmark-light-72h.png?v=59"
+          src="brand/wordmark-light-72h.png?v=60"
           alt="SWORT" /></a
-      ><b>Flight deck</b> <button id="play" disabled>Fly</button
-      ><button id="restart" disabled>Restart</button> <button id="clear">Hide panel</button
-      ><button id="setup">Setup</button> <button id="review" disabled>Analyze</button
-      ><button id="csv" disabled>CSV</button><button id="ue" disabled>UE5 replay</button
-      ><a href="index.html#world">World ↗</a>
+      ><a href="hub.html" id="back">Workspace</a><b>Flight deck</b>
+      <button id="play" disabled>Fly</button><button id="restart" disabled>Restart</button>
+      <select id="camera" aria-label="Camera">
+        <option value="cockpit">Cockpit</option>
+        <option value="follow" selected>Chase</option>
+        <option value="side">Profile</option>
+        <option value="orbit">Orbit</option>
+        <option value="overhead">Overhead</option>
+      </select>
+      <button id="clear">Hide panel</button
+      ><button id="setup" aria-expanded="true" aria-controls="deck-options">Setup</button
+      ><button id="snapshot" disabled>Snapshot</button>
     </header>
     <main>
       <section>
@@ -45,103 +53,178 @@
           ><button aria-label="Pull nose up" data-key="ArrowUp"><span></span></button
           ><button aria-label="Roll right" data-key="ArrowRight"><span></span></button>
         </div>
+        <div class="hud" id="hud"></div>
       </section>
-      <aside>
-        <h2>Airframe</h2>
-        <select id="model" aria-label="Aircraft">
-          <option value="c172p">C172P · piston</option>
-          <option value="787-8">787-8 · twin jet</option>
-        </select>
-        <h2>Location</h2>
-        <select id="airport" aria-label="Airport">
-          <option value="city">Lower Manhattan · NYC</option>
-        </select>
-        <select id="strip" hidden aria-label="Runway"></select>
-        <p id="detail"></p>
-        <button id="start" disabled>Load flight</button>
-        <h2>View</h2>
-        <label
-          >Sun position
-          <select id="sun" disabled>
-            <option value="morning">Morning</option>
-            <option value="noon">Solar noon</option>
-            <option value="afternoon" selected>Late afternoon</option>
-            <option value="evening">Golden hour</option>
-          </select>
-        </label>
-        <label
-          >Optical zoom
-          <select id="zoom">
-            <option value="1">1× · Wide</option>
-            <option value="1.5">1.5× · Approach</option>
-            <option value="2">2× · Inspect</option>
-          </select>
-        </label>
-        <label
-          >Rendering
-          <select id="quality" disabled>
-            <option value="economy">Performance</option>
-            <option value="balanced" selected>Balanced</option>
-            <option value="studio">Detail + sun shadows</option>
-          </select>
-        </label>
-        <h2>Controls</h2>
-        <label
-          >Throttle <output id="powerValue"></output
-          ><input id="power" type="range" min="0" max="1" step=".001"
-        /></label>
-        <label
-          >Flaps
-          <select id="flaps">
-            <option value="0">Up</option>
-            <option value=".33">33%</option>
-            <option value=".66">66%</option>
-            <option value="1">Full</option>
-          </select></label
-        >
-        <label><input id="gear" type="checkbox" /> Gear down</label>
-        <p>
-          ↑ pull · ↓ push · ← → roll<br />A / D rudder · W / S power<br />Space pauses. Release to
-          center.
-        </p>
-        <h2>Flight recorder</h2>
-        <pre id="read"></pre>
+      <aside id="deck-options">
+        <div class="tabs">
+          <button id="worldTab" aria-pressed="true">Scenario</button
+          ><button id="lensTab" aria-pressed="false">View</button
+          ><button id="recordTab" aria-pressed="false">Data</button>
+        </div>
+        <div id="worldControls">
+          <h2>Scenario library</h2>
+          <select id="world" aria-label="Scenario"></select>
 
-        <h2>Geographic layers</h2>
-        <details>
-          <summary>3D city layers</summary>
+          <h2>Airframe</h2>
+          <select id="model" aria-label="Aircraft">
+            <option value="c172p">C172P · piston</option>
+            <option value="787-8">787-8 · twin jet</option>
+          </select>
+          <h2>Location</h2>
+          <select id="airport" aria-label="Airport">
+            <option value="city">Lower Manhattan · NYC</option>
+          </select>
+          <select id="strip" hidden aria-label="Runway"></select>
+          <p id="detail"></p>
+          <h2>Conditions</h2>
+          <div class="inputs">
+            <label
+              >Wind · m/s<input id="wind" type="number" value="0" min="0" max="15" step="0.1"
+            /></label>
+            <label
+              >From · ° true<input id="from" type="number" value="270" min="0" max="360"
+            /></label>
+            <label
+              >ISA shift · °C<input
+                id="offset"
+                type="number"
+                value="0"
+                min="-30"
+                max="30"
+                step=".5"
+            /></label>
+            <label
+              >Clouds<select id="sky">
+                <option value="clear">Clear</option>
+                <option value="scattered" selected>Scattered</option>
+                <option value="broken">Broken</option>
+              </select></label
+            >
+          </div>
           <p>
-            Use OSM Buildings (96188) or your own georeferenced 3D Tiles asset on Cesium ion,
-            including licensed photogrammetry. Use a restricted public read token. Cesium receives
-            your token and viewed area. Reload to disconnect.
+            Wind builds from calm over 5 s. Temperature shifts the JSBSim atmosphere. Clouds are
+            visual.
           </p>
+          <button id="start" disabled>Load flight</button>
+          <div class="share">
+            <button id="saveWorld">Save preset</button><button id="getLink">Copy link</button>
+          </div>
+          <output id="worldNote" role="status"></output>
+          <h2>Controls</h2>
           <label
-            >Ion asset ID<input id="cityId" type="number" min="1" step="1" value="96188"
+            >Throttle <output id="powerValue"></output
+            ><input id="power" type="range" min="0" max="1" step=".001"
           /></label>
-          <input
-            type="password"
-            autocomplete="off"
-            id="ion"
-            placeholder="Public ion access token"
-            aria-label="Public Cesium ion token"
-          />
-          <button disabled id="buildings">Connect</button>
-          <p id="ionStatus" role="status"></p>
-        </details>
-        <label><input type="checkbox" id="deckAO" disabled /> Ambient occlusion</label>
-        <label><input id="aerial" type="checkbox" /> Stream USGS imagery</label>
-        <p>
-          US locations only. NYC includes local USGS imagery and NYC Open Data buildings. Runways
-          from OurAirports. Facades and runway markings are illustrative. Airport scenes use a flat
-          field elevation. No building collision or landing model.
-        </p>
-        <p>
-          External resources from jsDelivr and USGS. Imagery requests reveal the viewed area. No ion
-          key required.
-        </p>
-        <a href="docs/FLIGHT-DECK.md">Models, sources and limitations ↗</a>
+          <label
+            >Flaps<select id="flaps">
+              <option value="0">Up</option>
+              <option value=".33">33%</option>
+              <option value=".66">66%</option>
+              <option value="1">Full</option>
+            </select></label
+          >
+          <label><input id="gear" type="checkbox" /> Gear down</label>
+          <p>
+            Arrow keys for pitch and roll. A / D rudder. W / S power. Space pauses. Release to
+            center.
+          </p>
+        </div>
+        <div id="lensControls" hidden>
+          <h2>View</h2>
+          <label
+            >Sun position
+            <select id="sun" disabled>
+              <option value="morning">Morning</option>
+              <option value="noon">Solar noon</option>
+              <option value="afternoon" selected>Late afternoon</option>
+              <option value="evening">Golden hour</option>
+            </select>
+          </label>
+          <label
+            >Optical zoom
+            <select id="zoom">
+              <option value="1">1× · Wide</option>
+              <option value="1.5">1.5× · Approach</option>
+              <option value="2">2× · Inspect</option>
+            </select>
+          </label>
+          <label
+            >Rendering
+            <select id="quality" disabled>
+              <option value="economy">Performance</option>
+              <option value="balanced" selected>Balanced</option>
+              <option value="studio">Detail + sun shadows</option>
+            </select>
+          </label>
+          <h2>Geographic layers</h2>
+          <details>
+            <summary>3D city layers</summary>
+            <p>
+              Use OSM Buildings (96188) or your own georeferenced 3D Tiles asset on Cesium ion,
+              including licensed photogrammetry. Use a restricted public read token. Cesium receives
+              your token and viewed area. Reload to disconnect.
+            </p>
+            <label
+              >Ion asset ID<input id="cityId" type="number" min="1" step="1" value="96188"
+            /></label>
+            <input
+              type="password"
+              autocomplete="off"
+              id="ion"
+              placeholder="Public ion access token"
+              aria-label="Public Cesium ion token"
+            />
+            <button disabled id="buildings">Connect</button>
+            <p id="ionStatus" role="status"></p>
+          </details>
+          <label><input type="checkbox" id="deckAO" disabled /> Ambient occlusion</label>
+          <label><input id="aerial" type="checkbox" /> Stream USGS imagery</label>
+          <p>
+            US locations only. NYC includes local USGS imagery and NYC Open Data buildings. Runways
+            from OurAirports. Facades and runway markings are illustrative. Airport scenes use a
+            flat field elevation. No building collision or landing model.
+          </p>
+          <p>
+            External resources from jsDelivr and USGS. Imagery requests reveal the viewed area. No
+            ion key required.
+          </p>
+          <a href="docs/FLIGHT-DECK.md">Models, sources and limitations ↗</a>
+        </div>
+        <div id="recordControls" hidden>
+          <h2>Flight recorder</h2>
+          <pre id="read"></pre>
+          <button id="review" disabled>Analyze run</button><button id="csv" disabled>CSV</button
+          ><button id="ue" disabled>UE5 replay</button>
+          <p>Replay the logged path with any camera. Fly resumes the latest simulated state.</p>
+          <a href="docs/CINEMA.md">Scenario and replay guide ↗</a><br /><a href="index.html#world"
+            >Studio world</a
+          >
+        </div>
       </aside>
     </main>
+    <div class="timeline">
+      <button id="replay" disabled>Replay</button>
+      <select id="rate" aria-label="Replay speed">
+        <option value=".25">¼×</option>
+        <option value=".5">½×</option>
+        <option selected value="1">1×</option>
+        <option value="2">2×</option>
+      </select>
+      <output id="time">0.0 s</output>
+      <input
+        type="range"
+        aria-label="Replay position"
+        id="cursor"
+        min="0"
+        max="0"
+        value="0"
+        step="0.01"
+        disabled
+      />
+      <output id="duration">0.0 s</output>
+      <button id="live" disabled>End</button>
+      <button id="clip" disabled>Save video</button>
+    </div>
     <footer>
       SWORT &nbsp; / &nbsp; JSBSim · 120 Hz physics &nbsp; / &nbsp; CesiumJS &nbsp; / &nbsp;
       Experimental models · simulation only

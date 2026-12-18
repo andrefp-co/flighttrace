@@ -7,6 +7,26 @@ globalThis.EngineeringGuide = (() => {
   const saved = (text) => ({ text, evidence: true })
   const hint = (text) => ({ text, evidence: false })
   const topics = {
+    privacy: [
+      'Check the sharing boundary',
+      'hub.html#projects',
+      /\b(cyber\w*|privacy|private|secure\w*|security|confidential|secrets?|credentials?|safe to share)\b/,
+    ],
+    checks: [
+      'Review the saved design',
+      'hub.html#review',
+      /\b(blunders?|check (?:my |the )?(?:project|design|system|everything)|readiness|safe|safety|risks?|blockers?|what (?:could|can) fail|what should i fix|audit|preflight|design review)\b/,
+    ],
+    explore: [
+      'Compare project snapshots',
+      'hub.html#explore',
+      /\b(explore|collaborat\w*|peer review|public projects?|github|community)\b/,
+    ],
+    parts: [
+      'Inspect a component',
+      'index.html#layout',
+      /\b(microcontrollers?|mcu|chips?|ic|ics|stm32\w*|datasheets?|package pins)\b/,
+    ],
     account: [
       'Open project storage',
       'hub.html#projects',
@@ -224,6 +244,32 @@ globalThis.EngineeringGuide = (() => {
     const ws = project?.workspace || {}
     const rows = replay(project)
     switch (key) {
+      case 'privacy': {
+        const types = [
+          rows && 'flight telemetry',
+          ws.design?.parts?.length && 'assembly geometry',
+          ws.multilayer?.parts?.length && 'PCB data',
+          (ws.monitor || ws.scripts?.length) && 'code',
+          ws.processInputs?.length && 'process inputs',
+        ].filter(Boolean)
+        const next =
+          'Review exported JSON for location data, credentials and proprietary work before sharing. Use a quote brief for pricing. Local profiles do not encrypt browser data. No security certification is performed.'
+        return types.length
+          ? saved('This snapshot includes ' + types.join(', ') + '. ' + next)
+          : hint(next)
+      }
+      case 'checks':
+        return hint(
+          'Check limits, firmware flags and missing evidence in the current snapshot. Review each proposed change separately. This cannot establish operational safety.'
+        )
+      case 'parts':
+        return hint(
+          'In the PCB Parts panel, choose a component and select Inspect footprint and pins. Filter by signal, verify the package and pin 1 with the datasheet, then place the part. This editor works with packaged components.'
+        )
+      case 'explore':
+        return hint(
+          'Explore reference projects or open Peer review to compare snapshots and save a separate revision. Inspect any file before sharing.'
+        )
       case 'power':
         return power(ws, rows)
       case 'geometry':

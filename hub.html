@@ -6,48 +6,132 @@
     <meta name="theme-color" content="#101113" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'self'"
+      content="default-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'self'"
     />
     <title>FlightTrace | SWORT Engineering</title>
-    <link rel="icon" href="brand/favicon-32x32.png?v=59" />
-    <link rel="manifest" href="studio.webmanifest?v=59" />
-    <link rel="stylesheet" href="hub.css?v=59" />
-    <script defer src="revisions.js?v=59"></script>
-    <script defer src="process-lab.js?v=59"></script>
-    <script defer src="compute.js?v=59"></script>
-    <script defer src="engineering-guide.js?v=59"></script>
-    <script defer src="hub.js?v=59"></script>
+    <link rel="icon" href="brand/favicon-32x32.png?v=60" />
+    <link rel="manifest" href="studio.webmanifest?v=60" />
+    <link rel="stylesheet" href="hub.css?v=60" />
+    <link rel="stylesheet" href="portal.css?v=60" />
+    <link rel="stylesheet" href="review-board.css?v=60" />
+    <link rel="stylesheet" href="quote.css?v=60" />
+    <link rel="stylesheet" href="explore.css?v=60" />
+    <script defer src="identity.js?v=60"></script>
+    <script defer src="airframe.js?v=60"></script>
+    <script defer src="assembly.js?v=60"></script>
+    <script defer src="fleet.js?v=60"></script>
+    <script defer src="exhibit.js?v=60"></script>
+    <script defer src="revisions.js?v=60"></script>
+    <script defer src="process-lab.js?v=60"></script>
+    <script defer src="compute.js?v=60"></script>
+    <script defer src="engineering-guide.js?v=60"></script>
+    <script defer src="review-board.js?v=60"></script>
+    <script defer src="quote.js?v=60"></script>
+    <script defer src="explore.js?v=60"></script>
+    <script defer src="hub.js?v=60"></script>
   </head>
-  <body>
+  <body class="launching">
     <header>
-      <a class="word" href="#home"
-        ><img src="brand/emblem.webp?v=59" height="33" alt="" /><img
-          src="brand/wordmark-light-72h.png?v=59"
+      <a class="word" href="#start"
+        ><img src="brand/emblem.webp?v=60" height="33" alt="" /><img
+          src="brand/wordmark-light-72h.png?v=60"
           width="83"
           alt="SWORT"
         /><span>FlightTrace</span></a
       >
       <div class="spacer"></div>
       <button hidden id="install">Install app</button>
-      <a href="#projects" id="account">Local workspace</a>
+      <button type="button" id="account" aria-haspopup="dialog">Sign in</button>
       <a class="action" href="index.html">Open studio</a>
     </header>
     <div class="shell">
       <nav aria-label="Engineering workspace">
+        <a href="#start" class="backStart">Start</a>
         <span>Workspace</span>
         <a href="#home">Overview</a><a href="#projects">Projects</a>
-        <a href="learn.html">Courses</a>
+        <a href="#review">Engineering checks</a><a href="#explore">Explore</a
+        ><a href="learn.html">Courses</a>
         <span>Engineering</span>
         <a href="index.html#cad">Mechanical CAD</a><a href="index.html#circuit">Electronics</a
         ><a href="index.html#code">Software</a> <a href="index.html#bench">Test bench</a
         ><a href="#process">Process lab</a> <a href="deck.html">Flight deck</a
         ><a href="validate.html">Validation</a><a href="#fabricate">Fabrication</a>
         <span>Account</span><a href="#plans">Plans</a><a href="#app">Get the app</a>
-        <small>SWORT Aerospace<br />Build 59 · Simulation</small>
+        <small>SWORT Aerospace<br />Build 60 · Simulation</small>
       </nav>
       <main>
         <output id="notice" role="status" hidden></output>
-        <section id="home">
+        <section id="start">
+          <div class="portWrap">
+            <div class="portHead">
+              <div class="eyebrow" id="launchFlag">SWORT / ENGINEERING SYSTEMS</div>
+              <h1>FlightTrace</h1>
+              <p id="welcome">
+                Design the hardware. Test the system.<br />Compare your model with flight data.
+              </p>
+              <div class="launchChoices">
+                <a href="index.html" class="startStudio" id="launchStudio"
+                  ><svg aria-hidden="true" viewBox="0 0 28 28">
+                    <path
+                      d="M14 2 26 9 26 20 14 27 2 20 2 9ZM2 9 14 16 26 9M14 16V27M8 5.5 20 12.5"
+                    /></svg
+                  ><span
+                    ><b>Open studio</b
+                    ><small id="startDetail">Design, code and simulate</small></span
+                  ></a
+                >
+                <a href="learn.html" id="launchLearn"
+                  ><svg aria-hidden="true" viewBox="0 0 28 28">
+                    <path
+                      d="M14 7C10 4 6 4 2 4V22C6 22 10 22 14 25C18 22 22 22 26 22V4C22 4 18 4 14 7V25"
+                    /></svg
+                  ><span
+                    ><b>Take a course</b
+                    ><small id="startLearn">6 tracks with hands-on exercises</small></span
+                  ></a
+                >
+              </div>
+              <a href="#home" class="startHub">Project overview</a>
+            </div>
+            <div class="viewPanel">
+              <div class="viewCap">
+                <span>Reference assembly</span
+                ><a id="exhibitCaption" href="index.html#fleet">Aircraft library</a>
+              </div>
+              <div class="field">
+                <canvas
+                  id="aircraft"
+                  tabindex="0"
+                  aria-label="Aircraft size study. Drag or use arrow keys to orbit."
+                ></canvas>
+              </div>
+              <div id="viewTools" role="group" aria-label="Camera">
+                <button data-pose="iso" aria-pressed="true">ISO</button
+                ><button data-pose="top" aria-pressed="false">Top</button
+                ><button data-pose="side" aria-pressed="false">Side</button
+                ><button id="wire" aria-pressed="false">Wireframe</button>
+                <span id="exhibitNote"></span>
+              </div>
+            </div>
+          </div>
+          <footer class="startFoot">
+            <a href="#projects">Projects</a><a href="#explore">Explore designs</a
+            ><a href="#fabricate">Request a quote</a><a href="#app">Get the app</a
+            ><span>FLIGHTTRACE / 60</span>
+          </footer>
+        </section>
+        <section id="review" hidden>
+          <div class="cap"><b>Project review</b><a href="#projects">Save a revision</a></div>
+          <h1>Engineering checks</h1>
+          <p id="reviewTitle"></p>
+          <div id="reviewBoard"></div>
+        </section>
+        <section id="explore" hidden>
+          <div class="cap"><b>Library</b><a href="#projects">My revisions</a></div>
+          <h1>Explore projects</h1>
+          <div id="discoverPanel"></div>
+        </section>
+        <section hidden id="home">
           <div class="cap"><b>Working copy</b><span id="where">This browser</span></div>
           <div class="lead">
             <div class="intro">
@@ -67,6 +151,12 @@
               ></canvas>
             </figure>
           </div>
+          <div class="workflow" aria-label="Project stages">
+            <a href="index.html#circuit">Schematic</a><a href="index.html#layout">PCB</a
+            ><a href="index.html#firmware">Firmware</a><a href="index.html#cad">Assembly</a
+            ><a href="index.html#bench">Simulate</a><a href="#review">Check</a
+            ><a href="#fabricate">Quote</a>
+          </div>
           <div class="grid">
             <div>
               <h2>Engineering assistant</h2>
@@ -83,7 +173,9 @@
                 <div id="examples" class="small">
                   <button type="button">What is my bus margin?</button
                   ><button type="button">Optimize the slide</button
-                  ><button type="button">Compare measurements</button>
+                  ><button type="button">Compare measurements</button
+                  ><button type="button">What should I fix?</button
+                  ><button type="button">Safe to share?</button>
                 </div>
                 <label class="small"
                   ><input id="localAI" type="checkbox" /> Use on-device AI when available</label
@@ -114,7 +206,7 @@
               <h2>Simulation</h2>
               <a class="scene" href="deck.html"
                 ><img
-                  src="brand/deck.jpg?v=59"
+                  src="brand/deck.jpg?v=60"
                   alt="FlightTrace instrument panel overlooking Manhattan"
                 /><strong>Manhattan flight deck</strong></a
               >
@@ -152,7 +244,8 @@
             clearing site data.
           </p>
           <div id="versions"></div>
-          <h2>Cloud account</h2>
+          <h2>Account</h2>
+          <button id="profileBtn">Sign in</button>
           <p id="status">Checking availability…</p>
           <div class="buttons">
             <a hidden class="primary" href="/api/login" id="login">Sign in with GitHub</a
@@ -235,6 +328,16 @@
           </p>
           <div class="grid">
             <form id="mixer">
+              <label class="streamPreset"
+                >Feed properties<select id="presetFeed">
+                  <option value="">Custom heat capacities</option>
+                  <option value="water">Water mixing study</option>
+                  <option value="solution">Dilute solution study</option>
+                </select></label
+              >
+              <p id="mixNote">
+                Edit both inlet streams below. Verify heat capacity at your operating conditions.
+              </p>
               <div class="feeds"></div>
               <div class="buttons">
                 <button type="button" id="attach" class="primary">Save as project revision</button
@@ -256,7 +359,9 @@
         </section>
         <section hidden id="fabricate">
           <div class="cap"><b>Electronics</b><a href="index.html#layout">PCB layout</a></div>
-          <h1>Board fabrication</h1>
+          <h1>Fabrication</h1>
+          <div id="quotePanel"></div>
+          <h2>Manufacturing files</h2>
           <p id="board"></p>
           <div class="grid">
             <div>
@@ -327,5 +432,52 @@
         </section>
       </main>
     </div>
+    <dialog id="access" aria-labelledby="accessTitle">
+      <form id="profileForm">
+        <div class="cap">
+          <b>SWORT / FLIGHTTRACE</b
+          ><button type="button" id="closeAccess" aria-label="Close sign in">Close</button>
+        </div>
+        <h2 id="accessTitle">Sign in</h2>
+        <div id="cloudSign" hidden>
+          <a class="primary" href="/api/login">Sign in with GitHub</a>
+          <p>For cloud revisions, course sync and quote requests.</p>
+        </div>
+        <div id="localFields">
+          <p id="accessAbout">Sign in to a profile saved in this browser.</p>
+          <label
+            >Profile name<input
+              id="alias"
+              autocomplete="username"
+              required
+              maxlength="32"
+              autocapitalize="none"
+              autocorrect="off"
+              spellcheck="false"
+          /></label>
+          <label
+            >Local passphrase<input
+              id="pass"
+              type="password"
+              autocomplete="current-password"
+              minlength="10"
+              maxlength="256"
+              required
+          /></label>
+          <p id="accessNote">
+            Use a unique passphrase. Local projects are kept separately for each profile. Browser
+            storage is unencrypted and clearing site data removes it.
+          </p>
+          <output id="accessError" role="alert"></output>
+          <button class="primary" type="submit" id="enterLocal">Sign in locally</button>
+          <button type="button" id="switchMode">Create a local profile</button>
+        </div>
+        <div id="activeProfile" hidden>
+          <p id="deviceInfo"></p>
+          <a href="#projects" class="primary" id="manageProfile">My projects</a>
+          <button type="button" id="exitLocal">Sign out of this tab</button>
+        </div>
+      </form>
+    </dialog>
   </body>
 </html>

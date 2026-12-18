@@ -129,3 +129,12 @@ test('optional local classifier cannot supply links, execute edits, read project
   }
   assert.equal(created, closed)
 })
+
+test('review and component prompts lead to their matching tools without exposing code', async () => {
+  assert.equal((await plan('What should I fix?', project)).url, 'hub.html#review')
+  assert.equal((await plan('Explore other projects', project)).url, 'hub.html#explore')
+  assert.match((await plan('Choose an STM32F405 chip', project)).reason, /footprint and pins/)
+  const privacy = await plan('Is my project safe to share?', project)
+  assert.match(privacy.reason, /assembly geometry, PCB data, code/)
+  assert.doesNotMatch(privacy.reason, /not valid firmware/)
+})

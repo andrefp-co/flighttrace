@@ -1,0 +1,668 @@
+:root {
+  --ink: #101213;
+  --paper: #f1f2ef;
+  --muted: #b8bebd;
+  --well: #171a1b;
+  --rule: #343a3a;
+  --ok: #a1cebb;
+  --dim: #9aa5a3;
+  --panel: #1e2223;
+}
+html {
+  scroll-padding-top: 12px;
+}
+header {
+  background: #101213;
+  height: 64px;
+  padding-inline: clamp(20px, 3vw, 60px);
+  border-color: #303535;
+}
+header #account,
+header #account:focus {
+  display: inline-flex;
+  gap: 9px;
+  font:
+    14px Plex,
+    sans-serif;
+  color: var(--paper);
+  padding: 8px 14px;
+  background: none;
+  border: 1px solid #505656;
+}
+#account::before {
+  display: none;
+}
+header #account:hover {
+  background: var(--panel);
+}
+header #account[data-signed]::before {
+  display: block;
+  margin: 0;
+}
+#account[data-signed] {
+  max-width: 230px;
+  overflow: hidden;
+  white-space: nowrap;
+  justify-content: flex-start;
+}
+header .word {
+  font-size: 16px;
+}
+header .word img:nth-child(2) {
+  width: 91px;
+}
+header .word img:first-child {
+  height: 35px;
+}
+body.launching {
+  background: #0d0f10;
+}
+body.launching header {
+  background: none;
+  position: relative;
+  z-index: 1;
+  height: 79px;
+  border-bottom: 0;
+}
+body.launching header::after {
+  content: '';
+  position: absolute;
+  left: 3vw;
+  right: 3vw;
+  bottom: 0;
+  border-bottom: 1px solid #333738;
+}
+body.launching nav,
+body.launching header > .action,
+body.launching .word span {
+  display: none;
+}
+body.launching .word img:first-child {
+  height: 40px;
+}
+body.launching .word img:nth-child(2) {
+  width: 111px;
+}
+body.launching .word {
+  gap: 13px;
+}
+body.launching .shell {
+  display: block;
+  min-height: 0;
+}
+body.launching main {
+  padding: 0 3vw;
+  max-width: none;
+}
+#start {
+  min-height: calc(100svh - 80px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.portWrap {
+  width: 100%;
+  margin: auto;
+  max-width: 1760px;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(335px, 0.83fr) 1.52fr;
+  align-items: center;
+  gap: clamp(26px, 4vw, 70px);
+  padding: 5.3vh 2vw 6.4vh;
+}
+.portHead {
+  padding-left: 0.8vw;
+  align-self: center;
+}
+.eyebrow,
+.viewCap,
+.startFoot span,
+#viewTools span {
+  font:
+    11px/1.55 Mono,
+    monospace;
+  letter-spacing: 0.085em;
+  color: #a1aaa8;
+}
+.eyebrow {
+  color: #c4cdc7;
+  letter-spacing: 0.11em;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  overflow-wrap: anywhere;
+  text-transform: uppercase;
+}
+.eyebrow:before {
+  display: block;
+  content: '';
+  width: 22px;
+  flex: none;
+  height: 2px;
+  background: #a3c9b8;
+}
+#start h1 {
+  color: #f0f1ee;
+  font-weight: 500;
+  font-size: clamp(64px, 6.45vw, 113px);
+  letter-spacing: -0.06em;
+  line-height: 1.05;
+  margin: 18px 0 20px -4px;
+}
+#start p {
+  font-size: clamp(16px, 1.35vw, 21px);
+  color: #b1bab8;
+  line-height: 1.5;
+  margin: 0 0 clamp(28px, 5vh, 56px);
+}
+.launchChoices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 376px;
+}
+.launchChoices a {
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: #191c1d;
+  border: 1px solid #424647;
+  border-radius: 3px;
+  text-decoration: none;
+  transition: background-color 0.16s ease;
+}
+.launchChoices a:hover {
+  background: #272c2c;
+}
+.launchChoices .startStudio {
+  color: #101314;
+  background: #e6eae7;
+  border-color: #e6eae7;
+}
+.launchChoices .startStudio:hover {
+  background: white;
+}
+.launchChoices a:after,
+.startHub:after {
+  display: block;
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-top: 1.5px solid;
+  border-right: 1.5px solid;
+  transform: rotate(45deg);
+  margin-left: auto;
+  transition: translate 0.16s;
+  flex: none;
+}
+.launchChoices a:hover:after,
+.startHub:hover:after {
+  translate: 3px;
+}
+.launchChoices a b {
+  display: block;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.23;
+}
+.launchChoices a small {
+  display: block;
+  color: #a5afae;
+  font-size: 13px;
+  line-height: 1.35;
+  padding-top: 3px;
+}
+.launchChoices a.startStudio small {
+  color: #414746;
+}
+.launchChoices a svg {
+  width: 25px;
+  height: 25px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  flex: none;
+}
+.startHub {
+  margin-top: 20px;
+  color: #b9c0be;
+  text-decoration: none;
+  display: inline-flex;
+  gap: 13px;
+  align-items: center;
+  padding: 6px 2px;
+  font-size: 14px;
+}
+.startHub:after {
+  width: 5px;
+  height: 5px;
+}
+.viewPanel {
+  position: relative;
+  padding: 0;
+  min-width: 0;
+}
+.viewCap,
+#viewTools,
+.startFoot {
+  display: flex;
+  align-items: center;
+}
+.viewCap {
+  justify-content: space-between;
+  padding: 0 10px 12px;
+  gap: 8px;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+.viewCap a {
+  text-decoration: none;
+  letter-spacing: 0.03em;
+  color: #c3cac6;
+}
+.viewCap a:hover {
+  text-decoration: underline;
+}
+.field {
+  position: relative;
+  isolation: isolate;
+  background-image:
+    linear-gradient(90deg, #97b8ab0d 1px, transparent 1px),
+    linear-gradient(#97b8ab0d 1px, transparent 1px);
+  background-position: center;
+  background-size: 36px 36px;
+}
+.field:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background-image:
+    linear-gradient(90deg, #96bfae14 1px, transparent 1px),
+    linear-gradient(#96bfae14 1px, transparent 1px);
+  background-position: center;
+  background-size: 180px 180px;
+}
+#aircraft {
+  cursor: grab;
+  touch-action: pan-y;
+  height: clamp(360px, min(56vh, 41vw), 740px);
+  width: 100%;
+}
+#aircraft:active {
+  cursor: grabbing;
+}
+#viewTools {
+  gap: 1px;
+  padding: 12px 10px 0;
+}
+#viewTools button {
+  background: none;
+  min-height: 35px;
+  font:
+    12px Mono,
+    monospace;
+  border-color: transparent;
+  color: #aab4b0;
+  padding: 7px 11px;
+}
+#viewTools button[aria-pressed='true'] {
+  background: #242a29;
+  border-color: #384440;
+  color: #def1e6;
+}
+#viewTools button:hover {
+  background: #252c29;
+}
+#viewTools span {
+  margin-left: auto;
+  letter-spacing: 0;
+  text-align: right;
+}
+.startFoot {
+  border-top: 1px solid #333738;
+  gap: clamp(18px, 3vw, 54px);
+  padding: 20px 0 max(21px, env(safe-area-inset-bottom));
+  flex-wrap: wrap;
+}
+.startFoot a {
+  font-size: 14px;
+  text-decoration: none;
+  color: #bcc2bf;
+  padding: 5px 0;
+}
+.startFoot a:hover {
+  color: white;
+  text-decoration: underline;
+}
+.startFoot span {
+  margin-left: auto;
+}
+.workflow {
+  display: flex;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--rule);
+}
+.workflow a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 1 1 auto;
+  font-size: 14px;
+  padding: 12px 7px;
+  color: #c3d4ce;
+  text-decoration: none;
+  gap: 6px;
+}
+.workflow a:hover {
+  background: #222b28;
+  color: white;
+}
+.workflow a:not(:last-child):after {
+  content: '';
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  border: solid #667370;
+  border-width: 1px 1px 0 0;
+  margin: 0 3px;
+}
+.backStart {
+  border-bottom: 1px solid var(--rule);
+}
+body:not(.launching) main {
+  max-width: 1560px;
+}
+nav {
+  background: #141617;
+}
+nav a {
+  padding: 7px 10px;
+}
+nav span {
+  margin-top: 15px;
+}
+nav a[aria-current] {
+  background: #252b2a;
+  border-left-color: #b2ccc1;
+}
+#access {
+  background: #151819;
+  color: var(--paper);
+  border-radius: 4px;
+  border: 1px solid #424747;
+  width: min(425px, 95vw);
+  padding: 26px;
+  max-height: 94dvh;
+  box-shadow: 0 28px 100px #0008;
+}
+#access::backdrop {
+  background: #070809cd;
+}
+#access h2 {
+  margin: 0 0 14px;
+  font-weight: 500;
+  font-size: 30px;
+  letter-spacing: -0.035em;
+}
+#access label {
+  display: block;
+  font-size: 14px;
+  margin-top: 16px;
+}
+#access input,
+#access .primary,
+#access #switchMode,
+#exitLocal {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  font-size: 16px;
+}
+#access .cap {
+  margin-bottom: 16px;
+}
+#access #closeAccess {
+  background: none;
+  padding: 7px 12px;
+}
+#access #accessNote {
+  font-size: 13px;
+  line-height: 1.43;
+  margin: 14px 0;
+}
+#accessError {
+  font-size: 14px;
+  color: #f6bb86;
+}
+#access #switchMode {
+  background: none;
+  border-color: transparent;
+  color: #cedbd4;
+  font-size: 14px;
+}
+#access #switchMode:hover {
+  text-decoration: underline;
+}
+#cloudSign {
+  border-bottom: 1px solid var(--rule);
+  margin: 16px 0;
+}
+#cloudSign p {
+  font-size: 13px;
+}
+.streamPreset {
+  display: grid;
+  font-size: 14px;
+  gap: 8px;
+}
+.streamPreset select {
+  font:
+    16px Plex,
+    sans-serif;
+  background: var(--well);
+  padding: 10px;
+  border: 1px solid #464d4b;
+  border-radius: 3px;
+  color: var(--paper);
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes revealTrace {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  @keyframes fadeUp {
+    from {
+      opacity: 0.25;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes closeTrace {
+    to {
+      clip-path: inset(48% 0 48% 0);
+      opacity: 0.1;
+    }
+  }
+  #aircraft.sweep {
+    animation: revealTrace 0.85s cubic-bezier(0.2, 0.75, 0.25, 1);
+  }
+  .portHead,
+  main > section:not(#start),
+  dialog[open] {
+    animation: fadeUp 0.22s ease-out;
+  }
+  .depart .field {
+    animation: closeTrace 0.26s ease-in both;
+  }
+  .depart .portHead {
+    opacity: 0.18;
+    transition: opacity 0.24s;
+  }
+}
+@media (max-width: 1050px) {
+  #viewTools span {
+    display: none;
+  }
+  .portWrap {
+    padding-inline: 0;
+    gap: 20px;
+  }
+  .viewCap {
+    font-size: 10px;
+  }
+  .launchChoices a {
+    padding: 14px;
+  }
+  #aircraft {
+    height: 44vw;
+  }
+}
+@media (max-width: 800px) {
+  body.launching header {
+    height: 63px;
+  }
+  #start {
+    min-height: auto;
+  }
+  .portWrap {
+    display: flex;
+    flex-direction: column;
+    padding: 34px 0 25px;
+    max-width: 610px;
+    align-items: stretch;
+    gap: 18px;
+  }
+  .portHead {
+    display: contents;
+  }
+  .portHead .eyebrow {
+    order: 1;
+  }
+  #start h1 {
+    order: 2;
+    font-size: clamp(52px, 11vw, 78px);
+    margin: -10px 0 -9px -2px;
+  }
+  #start p {
+    display: none;
+  }
+  .viewPanel {
+    order: 3;
+  }
+  .launchChoices {
+    order: 4;
+    width: 100%;
+    max-width: none;
+    margin-top: 5px;
+  }
+  .startHub {
+    order: 5;
+    margin: -6px 0 0;
+    min-height: 37px;
+    align-self: flex-start;
+  }
+  .viewCap {
+    display: none;
+  }
+  #aircraft {
+    height: clamp(175px, 29svh, 340px);
+    min-height: 180px;
+  }
+  #viewTools {
+    padding: 6px 0 0;
+    justify-content: center;
+  }
+  #viewTools button {
+    min-height: 40px;
+    padding: 8px 12px;
+  }
+  .startFoot {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 15px;
+    padding: 12px 0 22px;
+  }
+  .startFoot span {
+    display: none;
+  }
+  .startFoot a {
+    padding: 10px 0;
+  }
+  body.launching main {
+    padding: 0 max(19px, 5vw);
+  }
+  .workflow a {
+    flex: 1 1 100px;
+  }
+  #account[data-signed] {
+    max-width: 146px;
+  }
+  nav a {
+    min-height: 43px;
+    display: flex;
+    align-items: center;
+  }
+  body.launching .word img:first-child {
+    height: 34px;
+  }
+  body.launching .word img:nth-child(2) {
+    width: 92px;
+  }
+  body:not(.launching) header .action {
+    padding: 9px;
+    font-size: 13px;
+  }
+  header #account {
+    font-size: 13px;
+    padding: 8px 10px;
+    min-height: 40px;
+  }
+  header #install {
+    display: none;
+  }
+}
+@media (max-width: 445px) {
+  header .word span {
+    display: none;
+  }
+  .launchChoices a b {
+    font-size: 17px;
+  }
+  .launchChoices a small {
+    font-size: 12px;
+  }
+  .launchChoices a {
+    padding: 13px 16px;
+  }
+  .portWrap {
+    padding-top: 23px;
+    gap: 16px;
+  }
+  #viewTools button {
+    font-size: 11px;
+    padding: 7px;
+  }
+  .eyebrow {
+    font-size: 10px;
+  }
+  body:not(.launching) header .word img:nth-child(2) {
+    width: 71px;
+  }
+  body:not(.launching) header #account {
+    max-width: 84px;
+  }
+}

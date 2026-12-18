@@ -493,7 +493,7 @@ function startAcademy() {
     if (classes) node.className = classes
     return node
   }
-  const storageKey = 'swort.academy.v1'
+  const storageKey = globalThis.DeviceProfile?.scope('swort.academy.v1') || 'swort.academy.v1'
   function unavailable() {
     el('storage').querySelector('span').textContent =
       'Storage unavailable. Progress lasts until you leave this page.'
@@ -645,11 +645,18 @@ function startAcademy() {
       bottom = 28
     const show = (n) => fmt(n) + (lab.dimension ? ' ' + lab.dimension : '')
     outputs[2].textContent = show(lab.goal)
-    canvas.onclick = (e) => {
+    const scrub = (e) => {
       const width = canvas.clientWidth - left - right
       const ratio = Math.min(1, Math.max(0, (e.offsetX - left) / width))
       slider.value = lab.min + Math.round(ratio * count) * lab.step
       slider.oninput()
+    }
+    canvas.onclick = scrub
+    canvas.onpointerdown = (e) => {
+      if (e.isPrimary && e.button === 0) canvas.setPointerCapture(e.pointerId)
+    }
+    canvas.onpointermove = (e) => {
+      if (e.isPrimary && canvas.hasPointerCapture(e.pointerId)) scrub(e)
     }
     return () => {
       const n = input.valueAsNumber,

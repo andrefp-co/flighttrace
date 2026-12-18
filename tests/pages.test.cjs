@@ -13,6 +13,7 @@ test('Direct Upload keeps the workspace, Studio and session routes distinct', as
     'tools/stage-pages.cjs',
     'tools/stage-worker.cjs',
     'cloud/worker.mjs',
+    'cloud/quotes.mjs',
     'hub.html',
     'index.html',
   ]) {

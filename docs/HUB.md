@@ -2,6 +2,12 @@
 
 [Open the workspace](https://andrefp-co.github.io/flighttrace/hub.html). In Studio, use **Project > Workspace and account** or select the SWORT emblem. A new browser shows the bundled Teton voltage study until it has a saved project.
 
+## Start and sign in
+
+On the start screen choose **Open studio**, **Take a course** or **Project overview**. Use **Sign in** to create a local profile. Use a unique passphrase. There is no email or recovery service for local profiles. Signing out ends the profile session in this tab. Guest work remains available in guest mode. Project snapshots, the active working copy, course progress, saved scenario and telemetry handoffs use separate keys. Preferences such as units and dock widths are shared.
+
+A local profile is an organizer on a trusted device. Browser storage is readable to anyone with access to the browser profile. The passphrase verifier does not encrypt the projects. Clearing browser data can erase the profile. Export backups and avoid confidential files on shared devices. GitHub login on a configured server is independent. Signing in to a device profile cannot authorize cloud access.
+
 ## Follow an engineering decision
 
 1. Ask **What is my bus margin?** The bundled example has 199 samples beyond a limit. The preview and assistant use the recorded bank history, the built-in monitor and the base accessories. Board loads, custom monitors and propulsion are outside this estimate. Confirm linked circuit results in Electrical.
@@ -11,6 +17,8 @@
 5. Review the model in **CAD > Solids**. [Open Cascade](SOLIDS.md) exports analytic STEP. A part inserted into the assembly is a mesh. Retain the STEP for precise follow-up work.
 
 The assistant recommends a built-in tool and reports calculations for supported prompts. It does not execute generated code. An optional on-device language model can classify ambiguous requests when already available. No project data is passed to the classifier. All changes require explicit actions in their respective editors.
+
+Ask **What should I fix?** for the highest-priority finding from [Engineering checks](PROJECT-REVIEW.md). Ask **Safe to share?** to identify data categories to review before releasing a project. This local inventory does not scan for secrets. [Explore](EXPLORER.md) compares an incoming snapshot to a saved project. [Fabrication](QUOTES.md) prepares an inquiry without sending design files.
 
 ## Revision boundaries
 

@@ -1,0 +1,147 @@
+#quotePanel {
+  container-type: inline-size;
+  color: var(--paper, #ecedef);
+}
+#quotePanel form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(240px, 1fr);
+  align-items: start;
+  gap: clamp(20px, 4vw, 54px);
+  padding: 8px 0 24px;
+}
+#quotePanel h3 {
+  font-weight: 500;
+  font-size: 18px;
+  line-height: 1.25;
+  margin: 12px 0 19px;
+}
+#quotePanel .qFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px 18px;
+  margin-bottom: 15px;
+}
+#quotePanel label {
+  display: block;
+  font-size: 13px;
+  color: var(--muted, #adb2ba);
+}
+#quotePanel :is(input:not([type='checkbox']), select, textarea) {
+  font: inherit;
+  font-size: 14px;
+  color: var(--paper, #ecedef);
+  background: var(--well, #17191c);
+  padding: 9px 10px;
+  margin: 6px 0 0;
+  display: block;
+  border-radius: 2px;
+  border: 1px solid #484d53;
+  width: 100%;
+  min-height: 40px;
+}
+#quotePanel textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+#quotePanel .qSide {
+  border-left: 1px solid var(--rule, #34373c);
+  padding-left: clamp(18px, 2vw, 32px);
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+#quotePanel svg {
+  display: block;
+  width: 100%;
+  height: 159px;
+  background: #121416;
+  border: 1px solid var(--rule, #34373c);
+}
+#quotePanel p {
+  color: var(--muted, #adb2ba);
+  font-size: 13px;
+  line-height: 1.52;
+  margin: 11px 0 13px;
+}
+#quotePanel :is(.qBatch, .qEntry) {
+  display: block;
+  border-block-start: 1px solid var(--rule, #34373c);
+  margin-top: 15px;
+  padding: 13px 0 4px;
+  font:
+    13px/1.5 Mono,
+    monospace;
+  letter-spacing: 0;
+}
+#quotePanel .qEntry span {
+  display: block;
+  color: var(--muted, #adb2ba);
+}
+#quotePanel summary {
+  font-size: 14px;
+  padding-block: 10px;
+  cursor: pointer;
+}
+#quotePanel pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    12px/1.6 Mono,
+    monospace;
+}
+#quotePanel .qSubmit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 19px 0 0;
+}
+#quotePanel .qSubmit :is(button, a) {
+  min-height: 42px;
+}
+#quotePanel .qConsent {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  color: inherit;
+  margin: 20px 0;
+  line-height: 1.52;
+}
+#quotePanel [type='checkbox'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+#quotePanel .qStatus:not(:empty) {
+  border-left: 2px solid var(--ok, #8dcbae);
+  background: var(--well, #17191c);
+  color: inherit;
+  padding: 11px 12px;
+  overflow-wrap: anywhere;
+}
+@container (max-width:790px) {
+  #quotePanel form {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  #quotePanel .qSide {
+    border: 0;
+    border-top: 1px solid var(--rule, #34373c);
+    padding: 12px 0;
+  }
+}
+@container (max-width:530px) {
+  #quotePanel .qFields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 11px;
+  }
+  #quotePanel :is(input:not([type='checkbox']), textarea, select) {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  #quotePanel .qSubmit > * {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+}

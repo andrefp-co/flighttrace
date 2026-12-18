@@ -1,4 +1,5 @@
 // Same-origin GitHub sign-in. Never forward a GitHub token to the browser or store it in D1.
+import { handleQuote } from './quotes.mjs'
 const utf8 = new TextEncoder()
 const MAX_BYTES = 1_600_000
 const DAY = 86400
@@ -399,6 +400,7 @@ export function makeWorker(send = fetch) {
           await db(env, 'DELETE FROM sessions WHERE token_hash=?', auth.digest).run()
           return set(json({ user: null, csrf: null }), SESSION, '', 0)
         }
+        if (path === '/api/quotes') return await handleQuote(request, env, auth.user)
         if (path === '/api/progress') return await learning(request, env, auth.user.id)
         return await projects(request, env, auth.user, path)
       } catch {

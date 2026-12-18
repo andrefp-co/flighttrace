@@ -1053,7 +1053,7 @@
           ? ' · Trainer dynamics'
           : ' · Kinematic World')
     try {
-      sessionStorage.setItem('swort.flighttrace.review', JSON.stringify({ name, csv }))
+      sessionStorage.setItem(DeviceProfile.scope('swort.flighttrace.review'), JSON.stringify({ name, csv }))
     } catch {
       throw Error('Run too large for this tab. Export CSV instead.')
     }

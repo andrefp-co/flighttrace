@@ -15,6 +15,7 @@ async function setup(t) {
   t.after(() => sql.close())
   sql.exec(readFileSync('cloud/migrations/0001_accounts.sql', 'utf8'))
   sql.exec(readFileSync('cloud/migrations/0002_learning.sql', 'utf8'))
+  sql.exec(readFileSync('cloud/migrations/0003_quotes.sql', 'utf8'))
   const DB = {
     prepare(query) {
       const stmt = sql.prepare(query)
@@ -267,7 +268,7 @@ test('swort.org opens the Hub and keeps Studio, its deep links and the API disti
   env.ASSETS = { fetch: (req) => new Response(new URL(req.url).pathname) }
   for (const [path, asset] of [
     ['/', '/hub.html'],
-    ['/?v=59', '/hub.html'],
+    ['/?v=60', '/hub.html'],
     ['/index.html', '/index.html'],
     ['/?desk=freecad', '/index.html'],
     ['/?coach=best&study=joint', '/index.html'],
@@ -275,9 +276,9 @@ test('swort.org opens the Hub and keeps Studio, its deep links and the API disti
     ['/learn.html', '/learn.html'],
   ]) assert.equal(await (await request(path)).text(), asset)
   for (const path of ['/flighttrace', '/flighttrace/']) {
-    const response = await request(path + '?v=59')
+    const response = await request(path + '?v=60')
     assert.equal(response.status, 303)
-    assert.equal(response.headers.get('location'), 'https://swort.org/?v=59')
+    assert.equal(response.headers.get('location'), 'https://swort.org/?v=60')
   }
   assert.equal((await (await request('/api/session')).json()).configured, true)
 })

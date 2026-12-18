@@ -13,29 +13,33 @@
       content="Interactive engineering lessons in FlightTrace. Test a model, solve a calculation and defend a design decision."
     />
     <title>Engineering academy | SWORT FlightTrace</title>
-    <link rel="icon" href="brand/favicon-32x32.png?v=59" />
-    <link rel="stylesheet" href="learn.css?v=59" />
-    <script defer src="vendor/earcut.js?v=59"></script>
-    <script defer src="profiles.js?v=59"></script>
-    <script defer src="components.js?v=59"></script>
-    <script defer src="compute.js?v=59"></script>
-    <script defer src="dynamics.js?v=59"></script>
-    <script defer src="process-lab.js?v=59"></script>
-    <script defer src="learn.js?v=59"></script>
+    <link rel="icon" href="brand/favicon-32x32.png?v=60" />
+    <link rel="stylesheet" href="learn.css?v=60" />
+    <script defer src="identity.js?v=60"></script>
+    <script defer src="vendor/earcut.js?v=60"></script>
+    <script defer src="profiles.js?v=60"></script>
+    <script defer src="components.js?v=60"></script>
+    <script defer src="compute.js?v=60"></script>
+    <script defer src="dynamics.js?v=60"></script>
+    <script defer src="process-lab.js?v=60"></script>
+    <script defer src="learn.js?v=60"></script>
+    <link rel="stylesheet" href="suite-detail.css?v=60" />
+    <script defer src="suite-detail.js?v=60"></script>
   </head>
-  <body>
-    <header>
-      <a class="logo" href="hub.html"
-        ><img src="brand/emblem.webp?v=59" alt="" width="27" height="31" /><img
-          src="brand/wordmark-light-72h.png?v=59"
-          alt="SWORT"
-          width="76"
-          height="14"
-      /></a>
-      <span>FlightTrace <b>/</b> Academy</span>
-      <nav aria-label="Workspace">
-        <a href="hub.html">Hub</a><a class="link" href="index.html">Studio</a>
-      </nav>
+  <body data-page="learn">
+    <header class="suiteBar">
+      <a class="suiteIdentity" href="hub.html#home" aria-label="SWORT workspace">
+        <img src="brand/emblem.webp?v=60" width="25" height="29" alt="" />
+        <img src="brand/wordmark-light-72h.png?v=60" width="75" height="14" alt="SWORT" />
+      </a>
+      <details id="suiteSwitch">
+        <summary aria-label="Academy, switch workspace">Academy</summary>
+        <div id="suiteLinks"></div>
+      </details>
+      <div class="suiteQuick" role="navigation" aria-label="Workspace"></div>
+      <a href="index.html" id="suiteResume" aria-label="Open Studio"
+        ><span class="suiteProject"></span>Studio</a
+      >
     </header>
     <div class="shell">
       <aside>

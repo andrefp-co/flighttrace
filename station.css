@@ -12,7 +12,7 @@
   --ui-font: Plex, system-ui, sans-serif;
   --ink: #ecedef;
   --steel: #999fa8;
-  --rail: #1d2024;
+  --station-raised: #1d2024;
   --line: #34373c;
   --surface: #17191c;
   --valid: #72c6a1;
@@ -48,7 +48,7 @@ dialog.station[open] {
 }
 .stationBar,
 #solidInfo {
-  background: var(--rail);
+  background: var(--station-raised);
 }
 .stationTitle output {
   margin-left: auto;
@@ -101,7 +101,7 @@ dialog.station[open] {
 }
 .station tr:hover,
 .station tr:first-child {
-  background: var(--rail);
+  background: var(--station-raised);
   cursor: pointer;
 }
 .station tr:first-child {
@@ -287,7 +287,7 @@ dialog.station[open] {
       #mlTabs
     )
     :is(h1, h2, h3, h4, summary, .cadhead, th) {
-    background: var(--rail) !important;
+    background: var(--station-raised) !important;
     color: var(--ink) !important;
     border-color: var(--line) !important;
     font-size: 12px !important;
