@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#101113" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'self'"
+    />
+    <title>FlightTrace | SWORT Engineering</title>
+    <link rel="icon" href="brand/favicon-32x32.png?v=59" />
+    <link rel="manifest" href="studio.webmanifest?v=59" />
+    <link rel="stylesheet" href="hub.css?v=59" />
+    <script defer src="revisions.js?v=59"></script>
+    <script defer src="process-lab.js?v=59"></script>
+    <script defer src="compute.js?v=59"></script>
+    <script defer src="engineering-guide.js?v=59"></script>
+    <script defer src="hub.js?v=59"></script>
+  </head>
+  <body>
+    <header>
+      <a class="word" href="#home"
+        ><img src="brand/emblem.webp?v=59" height="33" alt="" /><img
+          src="brand/wordmark-light-72h.png?v=59"
+          width="83"
+          alt="SWORT"
+        /><span>FlightTrace</span></a
+      >
+      <div class="spacer"></div>
+      <button hidden id="install">Install app</button>
+      <a href="#projects" id="account">Local workspace</a>
+      <a class="action" href="index.html">Open studio</a>
+    </header>
+    <div class="shell">
+      <nav aria-label="Engineering workspace">
+        <span>Workspace</span>
+        <a href="#home">Overview</a><a href="#projects">Projects</a>
+        <a href="learn.html">Courses</a>
+        <span>Engineering</span>
+        <a href="index.html#cad">Mechanical CAD</a><a href="index.html#circuit">Electronics</a
+        ><a href="index.html#code">Software</a> <a href="index.html#bench">Test bench</a
+        ><a href="#process">Process lab</a> <a href="deck.html">Flight deck</a
+        ><a href="validate.html">Validation</a><a href="#fabricate">Fabrication</a>
+        <span>Account</span><a href="#plans">Plans</a><a href="#app">Get the app</a>
+        <small>SWORT Aerospace<br />Build 59 · Simulation</small>
+      </nav>
+      <main>
+        <output id="notice" role="status" hidden></output>
+        <section id="home">
+          <div class="cap"><b>Working copy</b><span id="where">This browser</span></div>
+          <div class="lead">
+            <div class="intro">
+              <h1 id="name">Teton</h1>
+              <p id="subtitle"></p>
+              <div class="buttons">
+                <a class="primary" id="resume" href="index.html">Open studio</a
+                ><a href="#projects" class="action">Revisions</a>
+              </div>
+            </div>
+            <figure>
+              <figcaption><b id="traceLabel">Altitude · m</b> <span id="run"></span></figcaption>
+              <canvas
+                id="trace"
+                role="img"
+                aria-label="Altitude in metres over elapsed flight time"
+              ></canvas>
+            </figure>
+          </div>
+          <div class="grid">
+            <div>
+              <h2>Engineering assistant</h2>
+              <form id="ask">
+                <div class="askline">
+                  <input
+                    id="request"
+                    required
+                    maxlength="450"
+                    aria-label="Engineering task"
+                    placeholder="Ask about this project or find a study"
+                  /><button class="primary">Analyze</button>
+                </div>
+                <div id="examples" class="small">
+                  <button type="button">What is my bus margin?</button
+                  ><button type="button">Optimize the slide</button
+                  ><button type="button">Compare measurements</button>
+                </div>
+                <label class="small"
+                  ><input id="localAI" type="checkbox" /> Use on-device AI when available</label
+                >
+              </form>
+              <div id="advice" aria-live="polite" hidden></div>
+              <h2>Engineering studies</h2>
+              <div class="modules">
+                <a href="index.html?coach=best&amp;study=joint#bench"
+                  ><strong>Optimize a motorized slide</strong
+                  ><span>Spring, resistance and controller gains</span></a
+                >
+                <a href="validate.html#px4"
+                  ><strong>Compare measurements</strong
+                  ><span>Time alignment, error and uncertainty</span></a
+                >
+                <a href="index.html#cad"
+                  ><strong>Model a solid</strong
+                  ><span>CAD / Solids · Open Cascade and STEP</span></a
+                >
+                <a href="index.html#layout"
+                  ><strong>Inspect the board</strong
+                  ><span>Multilayer routing, rules and fabrication</span></a
+                >
+              </div>
+            </div>
+            <aside>
+              <h2>Simulation</h2>
+              <a class="scene" href="deck.html"
+                ><img
+                  src="brand/deck.jpg?v=59"
+                  alt="FlightTrace instrument panel overlooking Manhattan"
+                /><strong>Manhattan flight deck</strong></a
+              >
+              <h2>Engineering courses</h2>
+              <a class="course" href="learn.html"
+                ><strong id="courseName">Start with the fundamentals</strong
+                ><span id="courseStats"></span><progress max="18" value="0" id="progress"></progress
+              ></a>
+              <a class="quiet" href="https://swort.net/learn/" target="_blank" rel="noreferrer"
+                >SWORT Learn</a
+              >
+            </aside>
+          </div>
+        </section>
+        <section hidden id="projects">
+          <div class="cap"><b>Workspace</b><a href="#plans">View plans</a></div>
+          <h1>Projects and revisions</h1>
+          <div class="line">
+            <h2 id="working">Working copy</h2>
+            <a class="action" href="index.html">Edit project</a>
+          </div>
+          <div class="buttons">
+            <input
+              id="label"
+              maxlength="70"
+              aria-label="Snapshot label"
+              placeholder="Revision name"
+            /><button class="primary" id="save">Save revision</button
+            ><button id="export">Export JSON</button><button id="import">Import JSON</button
+            ><input type="file" accept=".json" hidden id="file" />
+          </div>
+          <p>
+            Opening a revision first saves the current copy. Named revisions stay in this browser
+            until removed. The studio also keeps the last ten automatic checkpoints. Export before
+            clearing site data.
+          </p>
+          <div id="versions"></div>
+          <h2>Cloud account</h2>
+          <p id="status">Checking availability…</p>
+          <div class="buttons">
+            <a hidden class="primary" href="/api/login" id="login">Sign in with GitHub</a
+            ><button hidden id="logout">Sign out</button
+            ><button hidden id="upload">Upload as new project</button
+            ><button hidden id="sync">Sync course progress</button>
+          </div>
+          <div id="remote"></div>
+          <p>
+            Uploads include the project, its code, circuit and flight records. Cloud saves are
+            explicit. Signing out leaves local projects and course progress on this device. Only use
+            trusted devices for private projects.
+          </p>
+        </section>
+        <section hidden id="plans">
+          <div class="cap"><b>Account</b><a href="#projects">View projects</a></div>
+          <h1>Choose your workspace</h1>
+          <p>
+            The open-source studio includes every solver and course. Local projects have no plan
+            limit. Storage depends on your device.
+          </p>
+          <div class="plans">
+            <article>
+              <h2>Community</h2>
+              <strong>Free</strong>
+              <p>Study and build on your own device.</p>
+              <ul>
+                <li>3 hosted projects</li>
+                <li>32 MiB cloud storage</li>
+                <li>Full local history</li>
+              </ul>
+              <a class="primary" href="index.html">Open studio</a>
+            </article>
+            <article>
+              <h2>Pro</h2>
+              <strong>$19 <small>/ month</small></strong>
+              <p>Keep more design iterations online.</p>
+              <ul>
+                <li>30 hosted projects</li>
+                <li>320 MiB cloud storage</li>
+                <li>One account</li>
+              </ul>
+              <a class="action" href="mailto:contact@swort.net?subject=FlightTrace%20Pro%20pilot"
+                >Request Pro pilot</a
+              >
+            </article>
+            <article>
+              <h2>Business</h2>
+              <strong>$79 <small>/ month</small></strong>
+              <p>Retain a larger project archive.</p>
+              <ul>
+                <li>150 hosted projects</li>
+                <li>1,600 MiB cloud storage</li>
+                <li>One account, no shared seats</li>
+              </ul>
+              <a
+                class="action"
+                href="mailto:contact@swort.net?subject=FlightTrace%20Business%20pilot"
+                >Request Business pilot</a
+              >
+            </article>
+          </div>
+          <p>
+            Proposed pilot pricing in USD. Requests open your mail app. No charge or subscription.
+            Cloud allowances apply only on a configured hosted instance. Each cloud revision has a
+            1.6 MB limit and counts toward storage.
+          </p>
+          <a class="quiet" href="https://github.com/andrefp-co/flighttrace"
+            >Open source on GitHub</a
+          >
+        </section>
+        <section hidden id="process">
+          <div class="cap">
+            <b>Chemical engineering</b><a href="learn.html#chemistry">Open lesson</a>
+          </div>
+          <h1>Mixing and thermal duty</h1>
+          <p>
+            Two compatible liquid streams enter a steady mixer. Change any feed to predict the mass
+            fraction, outlet temperature and heat input needed to meet a target.
+          </p>
+          <div class="grid">
+            <form id="mixer">
+              <div class="feeds"></div>
+              <div class="buttons">
+                <button type="button" id="attach" class="primary">Save as project revision</button
+                ><button type="button" id="download">Export calculation</button>
+              </div>
+            </form>
+            <aside>
+              <h2>Balance</h2>
+              <div id="balance" aria-live="polite"></div>
+            </aside>
+          </div>
+          <h2>Model scope</h2>
+          <p>
+            Heat input is positive. The calculation conserves mass and sensible enthalpy with
+            constant specific heats, no reaction, no heat of mixing, no losses and no phase change.
+            Verify liquid ranges and material compatibility separately. This model does not
+            establish process safety.
+          </p>
+        </section>
+        <section hidden id="fabricate">
+          <div class="cap"><b>Electronics</b><a href="index.html#layout">PCB layout</a></div>
+          <h1>Board fabrication</h1>
+          <p id="board"></p>
+          <div class="grid">
+            <div>
+              <h2>Prepare a quote</h2>
+              <ol>
+                <li>
+                  Review pin mapping, footprints, limits and unrouted nets in the
+                  <a href="index.html#layout">multilayer editor</a>. Use KiCad ZIP for design files
+                  and components.csv.
+                </li>
+                <li>
+                  Open the exported project in KiCad. Confirm stackup, fill zones and run electrical
+                  and design-rule checks. Plot Gerbers and drill files. Inspect every layer.
+                </li>
+                <li>
+                  For a simple prototype, the <a href="index.html#pcb">prototype editor</a> has a
+                  separate fabrication export. Check which board is active before ordering.
+                </li>
+              </ol>
+              <p>
+                FlightTrace cannot verify your fabrication process. Send only files you have
+                reviewed and are allowed to share.
+              </p>
+            </div>
+            <aside>
+              <h2>Supplier quote</h2>
+              <p>
+                PCBWay opens in a separate tab. You choose what to upload and approve any cost
+                directly with the fabricator.
+              </p>
+              <a
+                href="https://www.pcbway.com/orderonline.aspx"
+                target="_blank"
+                rel="noreferrer"
+                class="primary"
+                >Get a PCB quote</a
+              >
+              <p>No design is sent automatically.</p>
+            </aside>
+          </div>
+        </section>
+        <section hidden id="app">
+          <div class="cap"><b>Installation</b></div>
+          <h1>Use FlightTrace as an app</h1>
+          <h2>Phone and desktop</h2>
+          <p id="installText">
+            In Chrome or Edge, choose Install or Add to Home Screen in the browser menu. On iPhone,
+            open this site in Safari and choose Share, then Add to Home Screen. Online features
+            still require a connection.
+          </p>
+          <h2>Portable desktop</h2>
+          <p>
+            Windows and Linux x64 builds run from an extracted folder in a local browser. Export
+            JSON to transfer your work between the desktop and hosted versions. The portable
+            launcher is unsigned.
+          </p>
+          <div class="buttons">
+            <a
+              class="action"
+              href="https://github.com/andrefp-co/flighttrace/blob/main/docs/CONSOLE.md"
+              >Desktop guide</a
+            ><a
+              class="action"
+              href="https://github.com/andrefp-co/flighttrace/archive/refs/heads/main.zip"
+              >Download source ZIP</a
+            >
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

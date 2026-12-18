@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="theme-color" content="#101113" />
+    <title>Validation lab | SWORT FlightTrace</title>
+    <link rel="icon" href="brand/favicon-32x32.png?v=59" />
+    <link rel="stylesheet" href="validation-lab.css?v=59" />
+    <script defer src="engine.js?v=59"></script>
+    <script defer src="data/fixture.js?v=59"></script>
+    <script defer src="validation-lab.js?v=59"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="hub.html" aria-label="SWORT hub">
+        <img src="brand/emblem.webp?v=59" width="26" height="30" alt="" />
+        <img src="brand/wordmark-light-72h.png?v=59" width="70" height="14" alt="SWORT" />
+      </a>
+      <a href="index.html">FlightTrace</a><span>/</span><b>Validation lab</b>
+      <nav>
+        <a href="hub.html">Hub</a><a href="index.html">Studio</a
+        ><a href="analyzer.html">Log analysis</a>
+      </nav>
+    </header>
+    <main>
+      <div class="heading">
+        <div>
+          <h1>Measured vs. simulated</h1>
+          <p>Align two recordings and inspect where the model misses.</p>
+        </div>
+        <div class="buttons">
+          <button id="example">Bus demo</button>
+          <button id="px4">PX4 check</button>
+          <button id="json" disabled>Report JSON</button>
+          <button id="csv" class="primary" disabled>Aligned CSV ↓</button>
+        </div>
+      </div>
+      <div class="workspace">
+        <aside>
+          <h2>Recordings</h2>
+          <div class="inputs">
+            <div>
+              <div class="source">
+                <strong><i></i>Simulation</strong> <button id="loadSim">Open file</button
+                ><input id="simFile" hidden type="file" accept=".csv,.tsv,.ulg,.ulog,.bin" />
+              </div>
+              <span class="filename" id="simName">No file</span>
+              <select id="simKey" aria-label="Simulation channel" disabled></select>
+            </div>
+            <div>
+              <div class="source">
+                <strong><i class="measured"></i>Measurement</strong>
+                <button id="loadObs">Open file</button
+                ><input id="obsFile" hidden type="file" accept=".csv,.tsv,.ulg,.ulog,.bin" />
+              </div>
+              <span class="filename" id="obsName">No file</span>
+              <select id="obsKey" aria-label="Measurement channel" disabled></select>
+            </div>
+          </div>
+          <p>CSV, PX4 ULog or ArduPilot BIN. Files stay on this device.</p>
+          <label id="unitGuard" hidden
+            ><input type="checkbox" id="confirmed" />Both channels measure the same quantity in
+            matching units.</label
+          >
+          <details id="settings" open>
+            <summary>Alignment and uncertainty</summary>
+            <h2>Alignment</h2>
+            <div class="pair">
+              <label
+                >Measurement shift · s<input id="shift" type="number" step="any" value="0"
+              /></label>
+              <label
+                >Max gap · s<input id="gap" type="number" min="0" step="any" placeholder="Auto"
+              /></label>
+            </div>
+            <p>
+              Elapsed time starts at each file's first timestamp. Positive shifts move measurements
+              later.
+            </p>
+            <h2>Standard uncertainty</h2>
+            <div class="pair">
+              <label
+                >Simulation σ<input
+                  id="simU"
+                  type="number"
+                  min="0"
+                  step="any"
+                  placeholder="Unknown"
+              /></label>
+              <label
+                >Measurement σ<input
+                  id="obsU"
+                  type="number"
+                  min="0"
+                  step="any"
+                  placeholder="Unknown"
+              /></label>
+            </div>
+            <p>
+              Enter both in signal units. The shaded band spans twice the combined standard
+              uncertainty, assuming independent errors.
+            </p>
+          </details>
+          <details>
+            <summary>File format and method</summary>
+            <p>
+              Include a time_s, time_ms or timestamp_us column and at least one numeric channel.
+              Unwrap angular channels before importing. No automatic unit conversion.
+            </p>
+            <p>
+              Each measured sample is compared to the interpolated simulation. No extrapolation.
+              Statistics weight samples equally. Use separate acceptance criteria to judge model
+              validity.
+            </p>
+          </details>
+        </aside>
+        <section>
+          <div class="status">
+            <strong id="mode">Local files</strong><span id="message" role="status"></span>
+          </div>
+          <dl>
+            <div>
+              <dt title="Root mean square error">RMSE</dt>
+              <dd id="rmse">·</dd>
+            </div>
+            <div>
+              <dt>Mean bias</dt>
+              <dd id="bias">·</dd>
+            </div>
+            <div>
+              <dt>Mean absolute error</dt>
+              <dd id="mae">·</dd>
+            </div>
+            <div>
+              <dt>Outside band</dt>
+              <dd id="outside">·</dd>
+            </div>
+          </dl>
+          <div class="plotHead">
+            <strong id="signal">Signal comparison</strong>
+            <div class="legend">
+              <span><i></i>Simulated</span><span><i class="measured"></i>Measured</span>
+            </div>
+          </div>
+          <div class="plot">
+            <canvas id="trace" aria-label="Simulated and measured signal over time"></canvas>
+          </div>
+          <div class="plotHead">
+            <strong>Residual · measured − simulated</strong>
+            <span id="band"></span>
+          </div>
+          <div class="plot residual">
+            <canvas id="residual" aria-label="Residual and uncertainty bounds over time"></canvas>
+          </div>
+          <div class="cursor">
+            <button id="peak" disabled>Largest error</button>
+            <input
+              id="scrub"
+              type="range"
+              min="0"
+              max="0"
+              disabled
+              aria-label="Inspect aligned sample"
+            />
+            <output id="cursorTime">·</output>
+          </div>
+          <div class="readout" id="tip"></div>
+          <div class="insight">
+            <strong>Review</strong>
+            <p id="review">Open both files to begin.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

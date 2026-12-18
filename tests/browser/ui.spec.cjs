@@ -1655,6 +1655,37 @@ test('CAD branch length changes supply losses, backup switches on the requested 
   assert.match(await page.innerText('#boardRows'), /Overcurrent trip/)
   assert.deepEqual(page.problems, [])
 })
+test('mobile hub explains the base bus and links to a coupled study without data entry', async () => {
+  const page = await visit('hub.html', { viewport: phone })
+  await page.locator('#run', { hasText: '601 samples' }).waitFor()
+  await page.locator('#examples button').first().click()
+  assert.match(await page.innerText('#advice'), /199 outside limits/)
+  await page.locator('#examples button').nth(1).click()
+  assert.match(await page.getAttribute('#advice a', 'href'), /study=joint#bench/)
+  for (const section of ['home', 'projects', 'plans', 'process', 'fabricate', 'app']) {
+    await page.evaluate((name) => { location.hash = name }, section)
+    await page.waitForSelector('#' + section)
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    assert.ok(await page.evaluate(() =>
+      Array.from(document.querySelectorAll('nav a')).every(a => a.scrollWidth <= a.clientWidth + 1)))
+  }
+  assert.deepEqual(page.problems, [])
+})
+test('a process revision restores in Studio and can send its flight into validation', async () => {
+  const page = await visit('hub.html#process')
+  await page.waitForSelector('#balance dd')
+  await page.fill('#feed9', '48')
+  await page.click('#attach')
+  await page.click('#versions .row button')
+  await page.waitForURL('**/index.html')
+  await page.waitForFunction(() => document.querySelector('#saved').textContent.includes('Saved'))
+  assert.equal(JSON.parse(await project(page)).workspace.processInputs[9], 48)
+  await page.evaluate(() => document.getElementById('validateRun').click())
+  await page.waitForURL('**/validate.html*')
+  assert.match(page.url(), /#run$/)
+  assert.deepEqual(page.alerts, [])
+  assert.deepEqual(page.problems, [])
+})
 ;(async () => {
   let server
   if (process.argv[2]) base = process.argv[2].replace(/\/?$/, '/')

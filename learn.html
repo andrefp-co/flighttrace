@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="theme-color" content="#101113" />
+    <meta
+      name="description"
+      content="Interactive engineering lessons in FlightTrace. Test a model, solve a calculation and defend a design decision."
+    />
+    <title>Engineering academy | SWORT FlightTrace</title>
+    <link rel="icon" href="brand/favicon-32x32.png?v=59" />
+    <link rel="stylesheet" href="learn.css?v=59" />
+    <script defer src="vendor/earcut.js?v=59"></script>
+    <script defer src="profiles.js?v=59"></script>
+    <script defer src="components.js?v=59"></script>
+    <script defer src="compute.js?v=59"></script>
+    <script defer src="dynamics.js?v=59"></script>
+    <script defer src="process-lab.js?v=59"></script>
+    <script defer src="learn.js?v=59"></script>
+  </head>
+  <body>
+    <header>
+      <a class="logo" href="hub.html"
+        ><img src="brand/emblem.webp?v=59" alt="" width="27" height="31" /><img
+          src="brand/wordmark-light-72h.png?v=59"
+          alt="SWORT"
+          width="76"
+          height="14"
+      /></a>
+      <span>FlightTrace <b>/</b> Academy</span>
+      <nav aria-label="Workspace">
+        <a href="hub.html">Hub</a><a class="link" href="index.html">Studio</a>
+      </nav>
+    </header>
+    <div class="shell">
+      <aside>
+        <h1>Engineering academy</h1>
+        <div class="progress"><span>Learning path</span><strong id="score"></strong></div>
+        <progress id="meter" max="18" value="0" aria-label="Lessons completed"></progress>
+        <nav id="tracks" aria-label="Courses"></nav>
+        <select id="course" aria-label="Course"></select>
+        <p id="storage">
+          <span role="status">Saved in this browser.</span>
+          <a href="hub.html#projects">Sync progress</a> with an optional account.
+        </p>
+      </aside>
+      <main>
+        <noscript>Enable JavaScript to run the exercises.</noscript>
+        <div class="stepbar">
+          <b id="unit"></b>
+          <nav id="steps" aria-label="Lessons"></nav>
+        </div>
+        <article>
+          <h2 id="title" tabindex="-1"></h2>
+          <p id="context"></p>
+          <div id="work"></div>
+          <form id="attempt">
+            <label id="prompt" for="answer"></label>
+            <div id="control"></div>
+            <details id="hint">
+              <summary>Show a hint</summary>
+              <p></p>
+            </details>
+            <div id="feedback" role="status"></div>
+            <div class="actions">
+              <button class="primary" id="check">Check answer</button
+              ><button class="primary" type="button" hidden id="next">Continue</button
+              ><button type="button" id="retry">Try again</button>
+            </div>
+          </form>
+        </article>
+        <div class="summary" hidden id="summary">
+          <h2 tabindex="-1">Learning path complete</h2>
+          <p id="result"></p>
+          <button id="practice">Review a lesson</button>
+          <a class="link" href="index.html">Open FlightTrace</a>
+        </div>
+        <footer>
+          <p>Practice data only. Exercises leave your projects unchanged.</p>
+          <a id="studio" href="index.html">Open studio</a>
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>

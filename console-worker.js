@@ -1,5 +1,5 @@
 'use strict'
-importScripts('dynamics.js?v=58', 'console-core.js?v=58')
+importScripts('dynamics.js?v=59', 'console-core.js?v=59')
 let sim,
   active = false,
   clock,

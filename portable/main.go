@@ -191,11 +191,11 @@ func run(args []string) error {
 	if e != nil {
 		return e
 	}
-	fmt.Println("SWORT FlightTrace  /  Local simulation\n" + origin + "/?coach=best#electrical\nKeep this window open. Press Ctrl+C to stop.")
+	fmt.Println("SWORT FlightTrace  /  Local simulation\n" + origin + "/hub.html\nKeep this window open. Press Ctrl+C to stop.")
 	if len(args) == 0 {
-		cmd := exec.Command("xdg-open", origin+"/?coach=best#electrical")
+		cmd := exec.Command("xdg-open", origin+"/hub.html")
 		if runtime.GOOS == "windows" {
-			cmd = exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", origin+"/?coach=best#electrical")
+			cmd = exec.Command("rundll32.exe", "url.dll,FileProtocolHandler", origin+"/hub.html")
 		}
 		if err := cmd.Start(); err == nil {
 			go cmd.Wait()

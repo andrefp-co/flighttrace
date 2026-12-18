@@ -184,7 +184,7 @@ body > header nav.suite > button .frameIcon {
     height: 52px;
     position: absolute;
     inset: 0 0 auto;
-    background: #17191a url(brand/emblem.webp?v=58) center/28px auto no-repeat;
+    background: #17191a url(brand/emblem.webp?v=59) center/28px auto no-repeat;
   }
   #sheetDesk[open] {
     grid-template-rows: 52px 39px minmax(0, 1fr) auto;

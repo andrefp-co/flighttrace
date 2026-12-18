@@ -6,7 +6,7 @@ Click **Coach** in the bottom bar, **Assistant → Review my moves**, or **Coach
 
 ## Try the electrical example
 
-Use the [bus example](https://andrefp-co.github.io/flighttrace/?v=58#bus-study) in a spare project. Loading the example replaces the active trajectory. With the example replay, 2.2 A limit and default monitor, note the original flags. Change the simulated computer demand to 3 W. Compare the peak current and number of flagged samples. Reducing assumed demand only helps if the physical load really draws less power. Raising the current limit instead changes the test and earns **Review**.
+Use the [bus example](https://andrefp-co.github.io/flighttrace/?v=59#bus-study) in a spare project. Loading the example replaces the active trajectory. With the example replay, 2.2 A limit and default monitor, note the original flags. Change the simulated computer demand to 3 W. Compare the peak current and number of flagged samples. Reducing assumed demand only helps if the physical load really draws less power. Raising the current limit instead changes the test and earns **Review**.
 
 ## Best move and replay
 

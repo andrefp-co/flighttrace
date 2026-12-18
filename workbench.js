@@ -160,6 +160,7 @@ function busValues(includeBoards = true) {
 }
 $('firmware').value = Compute.firmware
 $('editor').value = Compute.script
+let processInputs
 function projectState(compact = false) {
   scripts[sourceIndex] = $('editor').value
   const design = Designer.save()
@@ -168,6 +169,7 @@ function projectState(compact = false) {
     for (const part of design?.parts || []) if (part.layoutLink) delete part.shape
   return {
     lab: Lab.save(),
+    processInputs,
     review: globalThis.ReviewSettings?.save(),
     design,
     browser: globalThis.BrowserDesk?.save(),
@@ -190,6 +192,7 @@ function validateProject(raw) {
       bus: Compute.defaults,
       scripts: [Compute.script, '', ''],
     }
+  if (raw.processInputs !== undefined) ProcessLab.solve(raw.processInputs)
   ProjectBoards.validate(raw.boards)
   if (raw.multilayer) Layout.validate(raw.multilayer)
   if (raw.analogLink) {
@@ -246,6 +249,7 @@ function validateProject(raw) {
 function restoreProject(data) {
   globalThis.BrowserDesk?.restore(data.browser)
   Designer.restore(data.design)
+  processInputs = data.processInputs
   globalThis.LayoutDesk?.restore(data.multilayer, data.boardRevision, data.analogLink)
   $('projectName').value = data.name
   ProjectBoards.restore(data.boards)

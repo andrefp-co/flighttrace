@@ -1,6 +1,6 @@
 # Best move
 
-[Try the electrical study](https://andrefp-co.github.io/flighttrace/?v=58&coach=best#electrical) or open Coach from the bottom bar and choose Best move. The app uses your current project. It evaluates the baseline and a finite list of alternatives locally. Up to three eligible improvements are shown. The results describe performance in these models only.
+[Try the electrical study](https://andrefp-co.github.io/flighttrace/?v=59&coach=best#electrical) or open Coach from the bottom bar and choose Best move. The app uses your current project. It evaluates the baseline and a finite list of alternatives locally. Up to three eligible improvements are shown. The results describe performance in these models only.
 
 ![Electrical comparison](images/best58.png)
 

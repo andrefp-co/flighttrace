@@ -2,3 +2,7 @@ node_modules/
 
 /portable/web.zip
 /portable/out/
+
+.wrangler/
+.dev.vars*
+.env*

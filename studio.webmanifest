@@ -2,7 +2,7 @@
  "name":"SWORT FlightTrace Engineering Studio",
  "short_name":"FlightTrace",
  "id":"./",
- "start_url":"./",
+ "start_url":"./hub.html",
  "scope":"./",
  "display":"standalone",
  "background_color":"#101113",

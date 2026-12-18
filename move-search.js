@@ -94,10 +94,12 @@ const MoveSearch = (() => {
         (b.Exceptions ? 'Limits still exceeded.' : 'No sampled voltage or current violations.')
     )
   }
+  const slideResistors = [2, 2.05, 2.1, 2.15]
+  const slideNet = (stage, r) => stage.net.replace('R1 vin arm 2', 'R1 vin arm ' + r)
   function bench({ cfg, limits }) {
     const circuit = node ? require('./circuit') : Circuit
     if (
-      cfg.net !== circuit.presets.stage.net ||
+      !slideResistors.some((r) => cfg.net === slideNet(circuit.presets.stage, r)) ||
       cfg.steps > 5000 ||
       cfg.steps < 2 ||
       !/^command = [\d.]+ \* error - [\d.]+ \* velocity$/m.test(cfg.code) ||
@@ -242,6 +244,177 @@ const MoveSearch = (() => {
         ' kg lighter at identical volume. Verify strength, temperature and fit independently.'
     )
   }
-  return { power, bench, flight, pcb, cad }
+  // This study is intentionally specific to the ideal 12 V, 8 N/A Bench slide.
+  // Never replace an arbitrary controller, netlist or CAD-linked payload.
+  function joint({ cfg, limits }, progress = () => {}) {
+    const stage = (node ? require('./circuit') : Circuit).presets.stage
+    const patch = (spring, r, kp, kd) => ({
+      spring,
+      net: slideNet(stage, r),
+      code: stage.code.replace('24 * error - 3', kp + ' * error - ' + kd),
+    })
+    const resistance = cfg.net.match(/^R1 vin arm (\d+(?:\.\d+)?)$/m)?.[1],
+      gains = cfg.code.match(/^command = (\d+(?:\.\d+)?) \* error - (\d+(?:\.\d+)?) \* velocity$/m),
+      current = patch(cfg.spring, resistance, gains?.[1], gains?.[2])
+    if (
+      !gains ||
+      !resistance ||
+      cfg.net !== current.net ||
+      cfg.code !== current.code ||
+      !(+resistance >= 1 && +resistance <= 3) ||
+      !(+gains[1] > 0 && +gains[1] <= 100) ||
+      +gains[2] > 20
+    )
+      throw Error(
+        'Choose Motorized slide in Bench. Keep the 12 V circuit, 1 to 3 Ω R1 and standard PD controller.'
+      )
+    if (
+      !Number.isInteger(cfg.steps) ||
+      cfg.steps < 10 ||
+      cfg.steps > 5000 ||
+      !(cfg.duration > 0 && cfg.duration / cfg.steps <= 0.001)
+    )
+      throw Error('Use 10 to 5,000 steps and a time step of 1 ms or less.')
+    const positive = ['peakA', 'atMs', 'heatCapacity', 'maxRise', 'radiusMm', 'usableWh']
+    if (
+      !limits ||
+      !positive.every(
+        (key) => limits[key] > 0 && limits[key] <= 1e8 && Number.isFinite(limits[key])
+      ) ||
+      !['travelMm', 'minSpeed'].every((key) => limits[key] >= 0 && Number.isFinite(limits[key])) ||
+      limits.atMs > cfg.duration * 1000
+    )
+      throw Error('Check the Design Review limits and travel evaluation time.')
+
+    const keys = ['drawJ', 'travelMm', 'peakA', 'riseK', 'speed']
+    function evaluate(design, r, kp) {
+      const a = R.measure(design, limits),
+        b = R.measure({ ...design, steps: design.steps * 2 }, limits),
+        trend = Object.fromEntries(keys.map((key) => [key, 2 * b[key] - a[key]])),
+        runs = [a, b, trend]
+      if (
+        !runs.every(
+          (m) =>
+            keys.every((k) => Number.isFinite(m[k])) && m.drawJ > 0 && m.peakA > 0 && m.riseK >= 0
+        )
+      )
+        throw Error('Unresolved electrical response. Check the load and time step.')
+      const worst = (key, op) => op(...runs.map((m) => m[key]))
+      // With zero velocity, spring*x = 8*(12/R1)*clamp(Kp*(0.18-x), -1, 1).
+      const ratio = (design.spring * r) / (8 * 12)
+      const error = Math.max((180 * ratio) / (ratio + kp), ratio ? 180 - 1000 / ratio : 0)
+      const metrics = {
+        'Draw J': b.drawJ,
+        'Peak A': worst('peakA', Math.max),
+        'Travel mm': worst('travelMm', Math.min),
+        'Speed m/s': worst('speed', Math.min),
+        'Rise K': worst('riseK', Math.max),
+        'Static error mm': error,
+      }
+      const passed =
+        metrics['Peak A'] <= limits.peakA &&
+        metrics['Travel mm'] >= limits.travelMm &&
+        metrics['Speed m/s'] >= limits.minSpeed &&
+        metrics['Rise K'] <= limits.maxRise
+      return { runs, metrics, passed }
+    }
+    const base = evaluate(cfg, +resistance, +gains[1])
+    const original = base.metrics,
+      trials = [],
+      valid = []
+    const gainsGrid = [
+      [20, 2.4],
+      [22, 2.7],
+      [24, 3],
+      [24, 2.96],
+      [24, 2.94],
+      [26, 3.25],
+      [28, 3.5],
+      [32, 4],
+    ]
+    const springs = [6, 8, 10]
+    const total = gainsGrid.length * springs.length * slideResistors.length
+    let completed = 0
+    for (const spring of springs)
+      for (const r of slideResistors)
+        for (const [kp, kd] of gainsGrid) {
+          if (++completed % 8 === 0) progress(completed, total)
+          if (spring === cfg.spring && r === +resistance && kp === +gains[1] && kd === +gains[2])
+            continue
+          const edit = patch(spring, r, kp, kd)
+          const trial = { spring, r, kp, kd }
+          trials.push(trial)
+          let result
+          try {
+            result = evaluate({ ...cfg, ...edit }, r, kp)
+          } catch (e) {
+            trial.rejected = e.message
+            continue
+          }
+          const { metrics, runs, passed } = result
+          trial.metrics = metrics
+          if (!passed) trial.rejected = 'Design Review limits'
+          else if (
+            metrics['Static error mm'] > original['Static error mm'] ||
+            runs.some((m, i) => {
+              const b = base.runs[i]
+              return (
+                m.travelMm < b.travelMm ||
+                m.speed < b.speed ||
+                m.peakA > b.peakA ||
+                m.riseK > b.riseK
+              )
+            })
+          )
+            trial.rejected = 'Performance regression'
+          else if (runs.some((m, i) => m.drawJ >= base.runs[i].drawJ - 1e-9))
+            trial.rejected = 'No consistent energy saving'
+          if (trial.rejected) continue
+          const draw = metrics['Draw J'] / original['Draw J'],
+            peak = metrics['Peak A'] / original['Peak A']
+          trial.score = (draw + peak) / 2
+          valid.push({
+            title: 'R1 ' + r + ' Ω · ' + spring + ' N/m · Kp ' + kp + ' · Kd ' + kd,
+            patch: edit,
+            metrics,
+            score: trial.score,
+            why:
+              ((1 - draw) * 100).toFixed(2) +
+              '% less source energy · ' +
+              fmt(limits.peakA - metrics['Peak A']) +
+              ' A current margin · +' +
+              fmt(metrics['Travel mm'] - original['Travel mm']) +
+              ' mm at ' +
+              limits.atMs +
+              ' ms. ' +
+              (spring !== cfg.spring
+                ? 'Spring force at 180 mm changes from ' +
+                  fmt(0.18 * cfg.spring) +
+                  ' to ' +
+                  fmt(0.18 * spring) +
+                  ' N.'
+                : 'Spring unchanged.'),
+          })
+        }
+    const frontier = valid.filter(
+      ({ metrics: a }) =>
+        !valid.some(
+          ({ metrics: b }) =>
+            b['Draw J'] <= a['Draw J'] &&
+            b['Peak A'] <= a['Peak A'] &&
+            (b['Draw J'] < a['Draw J'] || b['Peak A'] < a['Peak A'])
+        )
+    )
+    return {
+      original,
+      baselinePassed: base.passed,
+      tested: trials.length,
+      valid: valid.length,
+      choices: frontier.sort((a, b) => a.score - b.score).slice(0, 3),
+      trials,
+      input: { cfg: { ...cfg }, limits: { ...limits } },
+    }
+  }
+  return { power, bench, joint, flight, pcb, cad }
 })()
 if (typeof module !== 'undefined') module.exports = MoveSearch

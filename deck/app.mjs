@@ -1,10 +1,12 @@
-import { runtime } from './runtime.mjs?v=58'
-import { configure, runway, approach, dt } from './flight.mjs?v=58'
-import { panel } from './panel.mjs?v=58'
-import { scenery } from './scene.mjs?v=58'
+import { runtime } from './runtime.mjs?v=59'
+import { configure, runway, approach, dt } from './flight.mjs?v=59'
+import { panel } from './panel.mjs?v=59'
+import { scenery } from './scene.mjs?v=59'
 const $ = (id) => document.getElementById(id),
   keys = new Set()
-const say = (text) => ($('message').textContent = text)
+const say = (text) => {
+  if ($('message').textContent !== text) $('message').textContent = text
+}
 let sdk,
   sim,
   scene,
@@ -20,6 +22,7 @@ let sdk,
   frames = [],
   acc = 0,
   last = 0,
+  lastReadout = -1,
   stop = '',
   control
 function pause(msg) {
@@ -48,8 +51,12 @@ function record() {
   for (const id of ['review', 'csv', 'ue']) $(id).disabled = frames.length < 2
 }
 function draw() {
-  scene.update(state)
+  scene.update(state, +$('zoom').value)
   if (!$('glass').hidden) panel($('glass'), state, model === '787-8')
+  // The recorder displays ten updates per simulated second. Camera pose and
+  // instrument motion still use every animation frame.
+  if (active && state.time >= lastReadout && state.time - lastReadout < 0.1) return
+  lastReadout = state.time
   $('read').textContent = [
     model + '    ' + site,
     'T + ' + state.time.toFixed(2) + ' s',
@@ -252,11 +259,12 @@ for (const id of ['ue', 'csv', 'review'])
     setTimeout(() => URL.revokeObjectURL(a.href), 5000)
   }
 new ResizeObserver(() => {
+  scene?.resolution()
   if (state && !active) draw()
 }).observe($('globe'))
 async function init() {
   const fetchData = async (name) => {
-    const r = await fetch('deck/' + name + '.json?v=58')
+    const r = await fetch('deck/' + name + '.json?v=59')
     if (!r.ok) throw Error('Missing ' + name)
     return r.json()
   }
@@ -268,6 +276,14 @@ async function init() {
     fetchData('manhattan'),
   ])
   scene = scenery(window.Cesium, city)
+  $('sun').disabled = $('quality').disabled = false
+  $('zoom').onchange = () => {
+    if (state) draw()
+  }
+  $('sun').onchange = () => scene.light($('sun').value)
+  $('quality').onchange = () => scene.resolution($('quality').value)
+  scene.light($('sun').value)
+  scene.resolution($('quality').value)
   $('deckAO').disabled = !scene.supportsAO
   $('deckAO').onchange = () => scene.occlusion($('deckAO').checked)
   $('buildings').disabled = false

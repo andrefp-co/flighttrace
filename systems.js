@@ -12,25 +12,7 @@
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 5000)
   }
-  let db
-  async function store(mode, act) {
-    if (!globalThis.indexedDB)
-      throw Error('Snapshots are unavailable in this browser session. Use Export to keep a copy.')
-    if (!db)
-      db = await new Promise((resolve, reject) => {
-        const r = indexedDB.open('flighttrace-projects', 1)
-        r.onupgradeneeded = () =>
-          r.result.createObjectStore('versions', { keyPath: 'id', autoIncrement: true })
-        r.onsuccess = () => resolve(r.result)
-        r.onerror = () => reject(r.error)
-      })
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction('versions', mode),
-        r = act(tx.objectStore('versions'))
-      tx.oncomplete = () => resolve(r.result)
-      tx.onabort = () => reject(tx.error)
-    })
-  }
+  const store = Revisions.store
   function save(name) {
     const json = saveProject()
     return store('readwrite', (s) => s.add({ name, time: Date.now(), json }))

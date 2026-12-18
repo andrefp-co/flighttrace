@@ -5,28 +5,28 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
     <title>Flight deck | SWORT FlightTrace</title>
-    <link rel="icon" href="brand/favicon-32x32.png?v=58" />
-    <link rel="stylesheet" href="brand.css?v=58" />
+    <link rel="icon" href="brand/favicon-32x32.png?v=59" />
+    <link rel="stylesheet" href="brand.css?v=59" />
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/cesium@1.131.0/Build/Cesium/Widgets/widgets.css"
     />
-    <link rel="stylesheet" href="deck/flight.css?v=58" />
-    <script src="envelope.js?v=58"></script>
+    <link rel="stylesheet" href="deck/flight.css?v=59" />
+    <script src="envelope.js?v=59"></script>
     <script
       defer
       crossorigin="anonymous"
       integrity="sha384-W0LzTQiWiURlw8LASwpRL4/0B+MXygEt8/AY25JrJMhqldeMm3EhD6XY+1K0LglH"
       src="https://cdn.jsdelivr.net/npm/cesium@1.131.0/Build/Cesium/Cesium.js"
     ></script>
-    <script type="module" src="deck/app.mjs?v=58"></script>
+    <script type="module" src="deck/app.mjs?v=59"></script>
   </head>
   <body>
     <header>
       <a href="./#world" title="Back to World"
-        ><img src="brand/emblem.webp?v=58" class="swEmblem" alt="" /><img
+        ><img src="brand/emblem.webp?v=59" class="swEmblem" alt="" /><img
           class="swWord"
-          src="brand/wordmark-light-72h.png?v=58"
+          src="brand/wordmark-light-72h.png?v=59"
           alt="SWORT" /></a
       ><b>Flight deck</b> <button id="play" disabled>Fly</button
       ><button id="restart" disabled>Restart</button> <button id="clear">Hide panel</button
@@ -40,8 +40,10 @@
         <canvas id="glass"></canvas>
         <output id="message" role="status">Starting JSBSim and Cesium…</output>
         <div id="touch">
-          <button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">↓</button
-          ><button data-key="ArrowUp">↑</button><button data-key="ArrowRight">▶</button>
+          <button aria-label="Roll left" data-key="ArrowLeft"><span></span></button
+          ><button aria-label="Push nose down" data-key="ArrowDown"><span></span></button
+          ><button aria-label="Pull nose up" data-key="ArrowUp"><span></span></button
+          ><button aria-label="Roll right" data-key="ArrowRight"><span></span></button>
         </div>
       </section>
       <aside>
@@ -54,9 +56,35 @@
         <select id="airport" aria-label="Airport">
           <option value="city">Lower Manhattan · NYC</option>
         </select>
-        <select id="strip" aria-label="Runway"></select>
+        <select id="strip" hidden aria-label="Runway"></select>
         <p id="detail"></p>
         <button id="start" disabled>Load flight</button>
+        <h2>View</h2>
+        <label
+          >Sun position
+          <select id="sun" disabled>
+            <option value="morning">Morning</option>
+            <option value="noon">Solar noon</option>
+            <option value="afternoon" selected>Late afternoon</option>
+            <option value="evening">Golden hour</option>
+          </select>
+        </label>
+        <label
+          >Optical zoom
+          <select id="zoom">
+            <option value="1">1× · Wide</option>
+            <option value="1.5">1.5× · Approach</option>
+            <option value="2">2× · Inspect</option>
+          </select>
+        </label>
+        <label
+          >Rendering
+          <select id="quality" disabled>
+            <option value="economy">Performance</option>
+            <option value="balanced" selected>Balanced</option>
+            <option value="studio">Detail + sun shadows</option>
+          </select>
+        </label>
         <h2>Controls</h2>
         <label
           >Throttle <output id="powerValue"></output
@@ -78,14 +106,18 @@
         </p>
         <h2>Flight recorder</h2>
         <pre id="read"></pre>
-        <h2>Scene</h2>
+
+        <h2>Geographic layers</h2>
         <details>
           <summary>3D city layers</summary>
           <p>
-            Use OSM Buildings (96188) or your own georeferenced 3D Tiles asset on Cesium ion, including licensed photogrammetry. Use a restricted public read token.
-            Cesium receives your token and viewed area. Reload to disconnect.
+            Use OSM Buildings (96188) or your own georeferenced 3D Tiles asset on Cesium ion,
+            including licensed photogrammetry. Use a restricted public read token. Cesium receives
+            your token and viewed area. Reload to disconnect.
           </p>
-          <label>Ion asset ID<input id="cityId" type="number" min="1" step="1" value="96188"></label>
+          <label
+            >Ion asset ID<input id="cityId" type="number" min="1" step="1" value="96188"
+          /></label>
           <input
             type="password"
             autocomplete="off"
@@ -96,12 +128,12 @@
           <button disabled id="buildings">Connect</button>
           <p id="ionStatus" role="status"></p>
         </details>
-        <label><input type="checkbox" id="deckAO" disabled> Ambient occlusion</label>
+        <label><input type="checkbox" id="deckAO" disabled /> Ambient occlusion</label>
         <label><input id="aerial" type="checkbox" /> Stream USGS imagery</label>
         <p>
           US locations only. NYC includes local USGS imagery and NYC Open Data buildings. Runways
-          from OurAirports. Airport scenes use a flat field elevation. No building collision or
-          landing model.
+          from OurAirports. Facades and runway markings are illustrative. Airport scenes use a flat
+          field elevation. No building collision or landing model.
         </p>
         <p>
           External resources from jsDelivr and USGS. Imagery requests reveal the viewed area. No ion

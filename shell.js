@@ -129,6 +129,9 @@ window.Shell = (() => {
     Object.entries(entries).map(([label, id]) => ({ label, run: click(id) }))
   const workspaces = {
     Project: () => [
+      { label: 'Workspace and account', run: () => location.assign('hub.html') },
+      { label: 'Engineering courses', run: () => location.assign('learn.html') },
+      { label: 'Process lab', run: () => location.assign('hub.html#process') },
       ...commands({ 'Project explorer': 'treeTab', 'Projects and revisions': 'versions' }),
       null,
       ...menus.File(),
@@ -178,7 +181,7 @@ window.Shell = (() => {
       null,
       ...menus.Simulate(),
     ],
-    Analysis: () => [...commands({ 'Design review': 'openReview' }), null, ...menus.View()],
+    Analysis: () => [...commands({ 'Compare measurements': 'validateRun', 'Design review': 'openReview' }), null, ...menus.View()],
     Reports: () => [
       {
         label: 'Assembly drawing PDF',

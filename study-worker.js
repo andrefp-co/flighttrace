@@ -1,15 +1,16 @@
 'use strict'
 importScripts(
-  'compute.js?v=58',
-  'dynamics.js?v=58',
-  'circuit.js?v=58',
-  'review.js?v=58',
-  'move-search.js?v=58'
+  'compute.js?v=59',
+  'dynamics.js?v=59',
+  'circuit.js?v=59',
+  'review.js?v=59',
+  'move-search.js?v=59'
 )
 onmessage = ({ data: { kind, input } }) => {
   try {
-    if (!['flight', 'power', 'bench'].includes(kind)) throw Error('Unknown study')
-    postMessage({ result: MoveSearch[kind](input) })
+    if (!['flight', 'power', 'bench', 'joint'].includes(kind)) throw Error('Unknown study')
+    const progress = (completed, total) => postMessage({ completed, total })
+    postMessage({ result: MoveSearch[kind](input, progress) })
   } catch (e) {
     postMessage({ error: e.message })
   }

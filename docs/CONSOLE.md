@@ -2,7 +2,7 @@
 
 Extract the archive. Windows x64 users can open flighttrace.exe. On Linux x64 run ./flighttrace from the extracted directory. If your archive manager dropped the executable bit, use chmod +x flighttrace. The unsigned application needs a browser, no admin access or separate Python or Node install. There is no auto-update service.
 
-The program serves its embedded studio at http://127.0.0.1:17441/?coach=best#electrical and tries to open that address. If no browser opens, use the address manually. Keep the terminal open. Ctrl+C stops the local server. The launcher serves packaged assets read-only. No command endpoint, hardware connection or arbitrary file access is exposed. Your browser stores the local project under this address. To move a project between GitHub Pages and your computer, export it and open the JSON on the other site.
+The program serves its embedded studio at http://127.0.0.1:17441/hub.html and tries to open that address. If no browser opens, use the address manually. Keep the terminal open. Ctrl+C stops the local server. The launcher serves packaged assets read-only. No command endpoint, hardware connection or arbitrary file access is exposed. Your browser stores the local project under this address. To move a project between GitHub Pages and your computer, export it and open the JSON on the other site.
 
 The simulation terminal and core studio work from local files. Flight deck, remote terrain, STEP kernel downloads, remote editors and cloud resources can require a network connection or additional software. All third-party notices in the package are accessible on the local server under /docs/, /vendor/ and /brand/ by filename.
 

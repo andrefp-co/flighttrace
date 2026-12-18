@@ -1,6 +1,17 @@
 'use strict'
 ;(() => {
-  const key = 'swort.flighttrace.autosave.1'
+  const key = Revisions.key
+  let checkpoint
+  function scheduleSnapshot(json) {
+    clearTimeout(checkpoint)
+    const name = $('projectName').value
+    checkpoint = setTimeout(() => {
+      if (active && !conflict && previous === json)
+        Revisions.add('Auto · ' + name, json, true).catch(() => {
+          status.title = 'Autosaved, but revision storage is unavailable. Export a copy.'
+        })
+    }, 15000)
+  }
   let active = false,
     previous = null,
     baseline = null,
@@ -22,6 +33,7 @@
           throw Error('Newer project in another tab')
         }
         localStorage.setItem(key, value)
+        if (previous) scheduleSnapshot(value)
         previous = value
       }
       status.textContent = 'Saved locally'
@@ -80,6 +92,19 @@
     try {
       localStorage.setItem('swort.flighttrace.units', aviation ? 'aviation' : 'metric')
     } catch {}
+  }
+  $('cloudOpen').onclick = () => { if (persist()) location.assign('hub.html#projects') }
+  $('mlBuy').onclick = () => { if (persist()) location.assign('hub.html#fabricate') }
+  $('validateRun').onclick = () => {
+    if (rows.length < 2) return alert('Record a flight before comparing.')
+    setRunning(false)
+    try {
+      sessionStorage.setItem('swort.flighttrace.validation',
+        JSON.stringify({ name: $('projectName').value, csv: telemetryText() }))
+      if (persist()) location.assign('validate.html?v=59#run')
+    } catch {
+      alert('No room for this run. Export Telemetry CSV and open it in Validation.')
+    }
   }
   function reviewCSV() {
     const csv = telemetryText()
@@ -216,6 +241,20 @@
         alert('Could not restore the saved project. The saved copy will be preserved. ' + e.message)
       }
     }
+    let openedRevision = false
+    if (!conflict) {
+      try {
+        const chosen = await Revisions.take(previous)
+        if (chosen) {
+          await Scenery.detail()
+          if (localStorage.getItem(key) !== previous) throw Error('Project changed in another tab')
+          restoreRun(chosen)
+          openedRevision = restored = true
+        }
+      } catch (err) {
+        alert('Could not open the revision. ' + err.message)
+      }
+    }
     if (
       location.hash === '#bus-study' &&
       (!restored || confirm('Load the bus example in place of the current project?'))
@@ -242,7 +281,7 @@
     window.MoveCoach?.flight()
     active = true
     activeStudio = true
-    if (restored) baseline = saveProject()
+    if (restored && !openedRevision) baseline = saveProject()
     persist()
     window.addEventListener('hashchange', navigate)
     BrowserDesk.boot()

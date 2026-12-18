@@ -2207,7 +2207,7 @@ const Designer = (() => {
     let worker, timer
     try {
       const buffer = await file.arrayBuffer()
-      worker = new Worker('step-worker.js?v=58')
+      worker = new Worker('step-worker.js?v=59')
       return await new Promise((resolve, reject) => {
         worker.onerror = () => reject(Error('STEP worker unavailable'))
         worker.onmessage = (e) =>
@@ -2312,6 +2312,11 @@ const Designer = (() => {
   }
   return {
     readPackage,
+    insertSolid(shape, name, volume) {
+      if (sketch || !parts) throw Error('Close the sketch before adding a solid.')
+      insert([{ ...A.make(6), shape, name, role: 3, solidVolume: volume, kernel: 'Open Cascade' }])
+      focusPart()
+    },
     setStudyMaterial(uid, material) {
       const part = parts?.[selected]
       if (

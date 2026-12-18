@@ -4,11 +4,15 @@
     results = $('studyResults'),
     status = $('studyStatus'),
     kind = $('studyKind')
+  kind.add(new Option('Coupled slide', 'joint'), kind.querySelector('[value="flight"]'))
+  let initialStudy = new URL(location.href).searchParams.get('study')
   const goals = {
     power:
       'Minimize peak current on this replay. Keep loads, firmware and limits fixed. Apply changes pack resistance and conversion efficiency assumptions only. Verify against component data.',
     bench:
       'Minimize source energy in the Motorized slide. Enforce Design Review limits at both time resolutions and by extrapolation. Apply changes the simulated controller code.',
+    joint:
+      'Motorized slide · Reduce source energy and peak current with equal weight. Test R1, spring and controller gains together. Hold payload and Review limits fixed. Check passive return force before changing the spring.',
     flight:
       'Compare 30 seconds of level cruise per speed. Minimize thrust work per air kilometre with a 1.3× model stall speed floor for alternatives. Apply updates the Flight speed draft and preserves the recording.',
     cad: 'Minimize selected solid mass at fixed volume. Select a closed CAD part with a solid material. Apply updates the material, assembly mass and any linked Bench mass. No strength analysis.',
@@ -29,7 +33,7 @@
         monitor: $('firmware').value,
       }
     }
-    if (k === 'bench')
+    if (k === 'bench' || k === 'joint')
       return {
         cfg: Lab.save(),
         limits: Object.fromEntries(
@@ -55,6 +59,7 @@
   function original(k, s) {
     if (k === 'power') return { resistance: s.bus.resistance, efficiency: s.bus.efficiency }
     if (k === 'bench') return { code: s.cfg.code }
+    if (k === 'joint') return { net: s.cfg.net, spring: s.cfg.spring, code: s.cfg.code }
     if (k === 'flight') return { speed: s.aircraft.speed }
     if (k === 'pcb') return { width: s.settings.width }
     return { material: s.part.material }
@@ -65,17 +70,21 @@
       busInputs.resistance.value = patch.resistance
       testPower()
       if ($('powerCSV').disabled) throw Error('Power recalculation failed.')
-    } else if (k === 'bench') {
-      Lab.restore({ ...s.cfg, code: patch.code })
+    } else if (k === 'bench' || k === 'joint') {
+      const next = { ...s.cfg, code: patch.code }
+      if (k === 'joint') Object.assign(next, { net: patch.net, spring: patch.spring })
+      Lab.restore(next)
+      if (k === 'joint') $('net').dispatchEvent(new Event('input', { bubbles: true }))
       $('controller').dispatchEvent(new Event('input', { bubbles: true }))
       Lab.open()
-      if (!Lab.result()) throw Error('Bench recalculation failed.')
+      if (!Lab.result() || JSON.stringify(Lab.save()) !== JSON.stringify(next))
+        throw Error('Bench recalculation failed.')
     } else if (k === 'flight') {
       setInput('speed', patch.speed)
       previewSettings()
     } else if (k === 'pcb') LayoutDesk.setStudyWidth(patch.width)
     else Designer.setStudyMaterial(s.part.uid, patch.material)
-    if (mode === 'code' && (k === 'bench' || k === 'power')) {
+    if (mode === 'code' && (k === 'bench' || k === 'power' || k === 'joint')) {
       clearResults()
       $('execute').dataset.stale = 'true'
     }
@@ -143,6 +152,87 @@
     const t = stack.at(-1)
     if (t) transact(t.k, t.expected, t.patch, t.label, true)
   }
+  function jointDetails(r) {
+    const details = add(results, 'details')
+    add(details, 'summary', 'Energy vs current · constraints and rejected trials')
+    const { cfg, limits } = r.input
+    add(
+      details,
+      'p',
+      cfg.mass +
+        ' kg' +
+        (cfg.linkedMass ? ' linked to CAD' : '') +
+        ' · ' +
+        cfg.duration +
+        ' s · ' +
+        cfg.steps +
+        ' and ' +
+        2 * cfg.steps +
+        ' steps. ' +
+        'At ' +
+        limits.atMs +
+        ' ms require ≥ ' +
+        limits.travelMm +
+        ' mm and ≥ ' +
+        limits.minSpeed +
+        ' m/s. Peak ≤ ' +
+        limits.peakA +
+        ' A · rise ≤ ' +
+        limits.maxRise +
+        ' K.'
+    )
+    const counts = new Map()
+    for (const t of r.trials)
+      if (t.rejected) counts.set(t.rejected, (counts.get(t.rejected) || 0) + 1)
+    if (counts.size) add(details, 'p', [...counts].map(([why, n]) => why + ' · ' + n).join('  /  '))
+    if (r.valid) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+      svg.setAttribute('viewBox', '0 0 420 144')
+      svg.setAttribute('width', '100%')
+      svg.setAttribute('role', 'img')
+      svg.setAttribute(
+        'aria-label',
+        'Eligible designs by conservative peak current and refined energy. Lower left is better.'
+      )
+      const put = (tag, attrs, text) => {
+        const node = document.createElementNS(svg.namespaceURI, tag)
+        for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value)
+        if (text) node.textContent = text
+        svg.append(node)
+      }
+      const eligible = r.trials.filter((t) => !t.rejected).map((t) => t.metrics)
+      const xs = eligible.map((m) => m['Peak A']),
+        ys = eligible.map((m) => m['Draw J'])
+      const xMax = r.original['Peak A'],
+        yMax = r.original['Draw J']
+      const dx = Math.max(xMax - Math.min(...xs), 1e-6),
+        dy = Math.max(yMax - Math.min(...ys), 1e-6)
+      const x = (m) => 387 - ((xMax - m['Peak A']) / dx) * 310
+      const y = (m) => 18 + ((yMax - m['Draw J']) / dy) * 84
+      const label = (a, b, t, fill = '#c0c4cb') =>
+        put('text', { x: a, y: b, fill, 'font-size': 12, 'text-anchor': 'middle' }, t)
+      for (const f of [0, 0.5, 1]) {
+        const a = 387 - f * 310,
+          b = 18 + f * 84
+        put('path', { d: 'M' + a + ' 12V110M68 ' + b + 'H404', stroke: '#41454a', fill: 'none' })
+        label(a, 128, fmt(xMax - f * dx) + ' A')
+        label(33, b + 4, fmt(yMax - f * dy) + ' J')
+      }
+      for (const m of eligible) put('circle', { cx: x(m), cy: y(m), r: 2.7, fill: '#929aa5' })
+      put('circle', { cx: 387, cy: 18, r: 4, fill: '#e4ad57' })
+      label(350, 22, 'Current', '#e4ad57')
+      r.choices.forEach(({ metrics: m }, i) => {
+        put('circle', { cx: x(m), cy: y(m), r: 4, fill: '#97dbbc' })
+        label(x(m), y(m) - 8, '#' + (i + 1), '#97dbbc')
+      })
+      details.append(svg)
+    }
+    add(
+      details,
+      'p',
+      'Each eligible design preserves baseline travel and speed at the checkpoint, with no increase in current, heat or static error. Draw uses the finer simulation. Limits include a zero-step estimate. Export review saves all trials.'
+    )
+  }
   function display(k, expected, r) {
     results.replaceChildren()
     exportable = { study: k, goal: goals[k], ...r }
@@ -154,10 +244,11 @@
         ' trials · ' +
         r.valid +
         ' eligible. ' +
-        (r.choices.length
-          ? 'Ranked by the stated objective.'
-          : 'No better eligible option found. Keep the baseline.')
+        (k === 'joint' && !r.baselinePassed ? 'Baseline misses limits. ' : '') +
+        (r.choices.length ? 'Ranked by the stated objective.' : 'No better eligible option found.'),
+      k === 'joint' && !r.baselinePassed
     )
+    if (k === 'joint') jointDetails(r)
     if (!r.choices.length) return
     const table = add(results, 'table'),
       head = add(table, 'tr')
@@ -200,8 +291,19 @@
           k === 'cad' ? MoveSearch.cad(input, Components) : MoveSearch.pcb(input, TraceRouter)
         done({ result })
       } else {
-        worker = new Worker('study-worker.js?v=58')
-        worker.onmessage = (e) => done(e.data)
+        worker = new Worker('study-worker.js?v=59')
+        worker.onmessage = ({ data }) => {
+          if (token !== epoch) return
+          if (data.total)
+            message(
+              'Testing setting ' +
+                data.completed +
+                ' of ' +
+                data.total +
+                ' at two time resolutions…'
+            )
+          else done(data)
+        }
         worker.onerror = () =>
           done({
             error: 'Simulation worker unavailable. Use the published site or desktop launcher.',
@@ -249,7 +351,9 @@
   const topics = { lab: 'bench', model: 'cad', fly: 'flight', power: 'power' }
   const boot = () => {
     if (!dialog.open) return
-    kind.value = $('mlDesk').open ? 'pcb' : topics[mode] || 'power'
+    kind.value =
+      initialStudy === 'joint' ? 'joint' : $('mlDesk').open ? 'pcb' : topics[mode] || 'power'
+    initialStudy = null
     clear()
     tab('history')
     updateUndo()
