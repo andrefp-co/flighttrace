@@ -274,11 +274,13 @@ globalThis.ExploreProjects = (() => {
   async function saveCopy(data, node, status) {
     node.disabled = true
     try {
-      const p = inspect(await data())
+      const p = DeviceProfile.portable(inspect(await data()))
       if (!globalThis.Revisions) throw Error('Local revision storage is unavailable.')
       await Revisions.add('Copy · ' + p.workspace.name, JSON.stringify(p))
       node.textContent = 'Saved'
-      status.textContent = 'Saved as a separate local revision. '
+      status.textContent = DeviceProfile.cloud
+        ? 'Saved as a revision in this tab until sign-out. '
+        : 'Saved as a separate local revision. '
       add(status, 'a', 'Review in Projects').href = 'hub.html#projects'
     } catch (error) {
       node.disabled = false

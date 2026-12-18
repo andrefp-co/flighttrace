@@ -1,6 +1,6 @@
 # SWORT FlightTrace | Desktop simulation
 
-Extract the archive. Windows x64 users can open flighttrace.exe. On Linux x64 run ./flighttrace from the extracted directory. If your archive manager dropped the executable bit, use chmod +x flighttrace. The unsigned application needs a browser, no admin access or separate Python or Node install. There is no auto-update service.
+[Verify the release](RELEASE.md) before opening a binary. Extract the archive. Windows x64 users can open flighttrace.exe. On Linux x64 run ./flighttrace from the extracted directory. If your archive manager dropped the executable bit, use chmod +x flighttrace. The application has no Windows publisher certificate and needs a browser, no admin access or separate Python or Node install. There is no auto-update service.
 
 The program serves its embedded studio at http://127.0.0.1:17441/hub.html and tries to open that address. If no browser opens, use the address manually. Keep the terminal open. Ctrl+C stops the local server. The launcher serves packaged assets read-only. No command endpoint, hardware connection or arbitrary file access is exposed. Your browser stores the local project under this address. To move a project between GitHub Pages and your computer, export it and open the JSON on the other site.
 
@@ -41,4 +41,4 @@ In Windows PowerShell use .\flighttrace.exe in place of ./flighttrace. Comparing
 
 ## Building
 
-With Python 3.9+ and Go 1.23+ available, run python3 portable/build.py from a clean checkout. This creates Windows and Linux x64 archives under portable/out. The Go build embeds web.zip. Never put private files in the packaged asset directories.
+With Python 3.9+ and Go 1.23+ available, run `python3 portable/build.py --unsigned-local` from a clean checkout only for local testing. See [release verification](RELEASE.md) before distributing a release. This creates Windows and Linux x64 archives under portable/out. The Go build embeds web.zip. Never put private files in the packaged asset directories.

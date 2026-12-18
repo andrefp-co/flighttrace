@@ -131,14 +131,26 @@ const Compute = (() => {
         }
         return out
       },
-      header() {
+      header({ includeNames = true } = {}) {
+        // A JSON input key is data, never arbitrary text inside generated C++.
+        if (
+          names.length > 128 ||
+          new Set(names).size !== names.length ||
+          names.some(
+            (name) => typeof name !== 'string' || !/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(name)
+          )
+        )
+          throw Error(
+            'Use up to 128 unique channel identifiers of 1 to 64 ASCII letters, digits and underscores.'
+          )
         return [
           '#pragma once',
           '#include <algorithm>',
           '#include <cmath>',
           '#include <array>',
           'namespace swort {',
-          '// Inputs in SI units, in order: ' + names.join(', '),
+          '// Inputs in SI units, in order: ' +
+            names.map((name, i) => (includeNames ? name : 'v' + i)).join(', '),
           '// Outputs: ' + steps.map((s) => s.key).join(', '),
           'inline std::array<double, ' +
             steps.length +

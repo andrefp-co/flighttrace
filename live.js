@@ -9,17 +9,28 @@ const Live = (() => {
     wave,
     reference,
     hover
-  let enabled = true
-  const connected = () => (local && enabled) || !!key
+  let reflect = () => {}
+  const connected = () => !!key
   async function job(name, data, auth = key) {
+    if (!auth) throw Error('Connect the local engines first.')
     const r = await fetch((local ? '' : 'http://127.0.0.1:8790') + '/engine/' + name, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-FlightTrace': local ? 'studio' : auth },
+      headers: { 'Content-Type': 'application/json', 'X-FlightTrace': auth },
       body: JSON.stringify(data),
+      cache: 'no-store',
+      credentials: 'omit',
+      redirect: 'error',
+      referrerPolicy: 'no-referrer',
+      keepalive: name === 'disconnect',
       signal: AbortSignal.timeout(65000),
     })
+    if (r.status === 403 && key === auth) {
+      key = ''
+      reflect()
+    }
     const out = await r.json()
-    if (!r.ok) throw Error(out.error || 'Engine failed')
+    if (!r.ok)
+      throw Error((out.error || 'Engine failed') + (out.requestId ? ' · ' + out.requestId : ''))
     return out
   }
   // Convex outlines only in browser mode. The desktop worker uses Open Cascade.
@@ -328,18 +339,14 @@ const Live = (() => {
   }
   function init() {
     const setup = $('engineSetup')
-    function reflect() {
-      $('engineState').textContent = local
-        ? enabled
-          ? 'Local server · Engines run on demand'
-          : 'Local server · Browser mode'
-        : key
-          ? 'Paired for this tab until reload'
-          : 'Browser only · No native solver connected'
+    reflect = () => {
+      $('engineState').textContent = key
+        ? 'Paired for this tab. Disconnects after 15 minutes of inactivity.'
+        : 'Browser solver active. Pair using the current one-time code.'
       $('liveConnect').textContent = connected() ? '● Engines' : 'Engines'
-      $('engineToggle').hidden = !local
-      $('engineToggle').textContent = enabled ? 'Use browser solver' : 'Use local engines'
-      $('pairFields').hidden = local
+      $('engineToggle').hidden = true
+      $('pairFields').hidden = false
+      $('pairKey').hidden = $('pairGo').hidden = !!key
       $('pairOff').hidden = !key
     }
     function update() {
@@ -348,29 +355,48 @@ const Live = (() => {
     }
     reflect()
     $('liveConnect').onclick = $('liveLink').onclick = () => setup.showModal()
-    $('engineToggle').onclick = () => {
-      enabled = !enabled
-      update()
-      setup.close()
-    }
+    setup.addEventListener('close', () => {
+      $('pairKey').value = ''
+    })
     $('pairGo').onclick = async () => {
       const code = $('pairKey').value.trim()
       $('pairKey').value = ''
+      $('pairGo').disabled = true
       try {
-        if (location.origin !== 'https://andrefp-co.github.io' || !/^\w{32}$/.test(code))
-          throw Error('Use the published site and the printed key.')
-        await job('hello', {}, code)
-        key = code
+        const hosted = ['https://swort.org', 'https://andrefp-co.github.io'].includes(
+          location.origin
+        )
+        if (
+          !((local && location.hostname === '127.0.0.1') || (!local && hosted)) ||
+          !/^[a-f0-9]{64}$/.test(code)
+        )
+          throw Error('Use FlightTrace and the one-time code in your private pairing file.')
+        const result = await job('hello', {}, code)
+        if (!result.connected || !/^[a-f0-9]{64}$/.test(result.session))
+          throw Error('Pairing unavailable.')
+        key = result.session
         update()
         setup.close()
       } catch (e) {
         $('engineState').textContent = 'Connection failed · ' + e.message
+      } finally {
+        $('pairGo').disabled = false
       }
     }
-    $('pairOff').onclick = () => {
+    function disconnect() {
+      const previous = key
       key = ''
+      cancel()
+      if (previous) job('disconnect', {}, previous).catch(() => {})
+    }
+    $('pairOff').onclick = () => {
+      disconnect()
       update()
     }
+    window.addEventListener('pagehide', () => {
+      disconnect()
+      reflect()
+    })
     $('liveZoom').onclick = () => {
       zoom = !zoom
       image()

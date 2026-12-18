@@ -192,7 +192,10 @@ const ValidationLab = (() => {
 })()
 
 if (typeof module !== 'undefined') module.exports = ValidationLab
-else installValidationLab()
+else
+  DeviceProfile.ready.then(() => {
+    if (!DeviceProfile.locked) installValidationLab()
+  })
 
 function installValidationLab() {
   const $ = (id) => document.getElementById(id)
@@ -215,7 +218,105 @@ function installValidationLab() {
     $('message').textContent = text
     $('message').classList.toggle('error', error)
   }
+  const E = globalThis.ReviewEvidence
+  let comparison = null
+  function linkInputs() {
+    $('paired').hidden = !records.sim?.ref
+    $('sameNode').checked = false
+    $('peerSignal').replaceChildren()
+    $('lineage').value = 'unconfirmed'
+    $('peerSimU').value = $('peerObsU').value = ''
+    if (!records.sim?.ref) return
+    const rev = records.sim.ref.revision.slice(0, 10)
+    $('revisionNote').textContent = records.sim.ref.model + ' · ' + rev
+    const peer = E.labels.find((key) => key !== $('simKey').value)
+    $('peerLabel').textContent = 'Second measurement · ' + peer
+    $('peerHint').textContent =
+      'Standard uncertainty for ' + peer + '. Set primary values below under Alignment.'
+    const input = $('peerSignal')
+    input.add(new Option('Select ' + peer, ''))
+    for (const k of Object.keys(records.obs?.signals || {})) {
+      if (k === $('obsKey').value) continue
+      if (k !== peer && !k.startsWith('CSV ·') && k !== 'Battery · V') continue
+      if (k === 'Battery · V' && peer !== E.labels[1]) continue
+      input.add(new Option(k, k))
+      if (k === peer) input.value = k
+    }
+  }
+  function pairedCheck(options) {
+    if (!records.sim?.ref || !result) return
+    const mode = $('lineage').value
+    const a = $('simKey').value,
+      b = $('obsKey').value,
+      c = $('peerSignal').value
+    try {
+      if (a !== b && !b.startsWith('CSV ·') && !(a === E.labels[1] && b === 'Battery · V'))
+        throw Error('Choose a compatible primary voltage or current channel.')
+      if (!c) throw Error('Select the second measurement to compare power.')
+      const peer = E.labels.find((k) => k !== a)
+      const opt = { gap: options.gap, shift: options.shift }
+      if (mode === 'independent') {
+        for (const id of ['peerSimU', 'peerObsU']) {
+          if (!$(id).validity.valid) throw Error('Check both uncertainty values.')
+          if ($(id).value !== '') opt[id === 'peerSimU' ? 'simU' : 'obsU'] = $(id).valueAsNumber
+        }
+      }
+      const other = ValidationLab.compare(records.sim.signals[peer], records.obs.signals[c], opt)
+      const [current, voltage] = a === E.labels[0] ? [result, other] : [other, result]
+      const keys = Object.keys(records.obs.signals)
+      const channels = (a === E.labels[0] ? [b, c] : [c, b]).map((k) => keys.indexOf(k))
+      comparison = E.create(
+        records.sim.ref,
+        records.obs.digest,
+        mode,
+        current,
+        voltage,
+        records.sim.eventS,
+        channels
+      )
+      const w = comparison.power
+      $('pairResult').textContent =
+        w.paired +
+        ' simultaneous samples · input power RMSE ' +
+        fmt(w.rmseW) +
+        ' W. Peak difference ' +
+        fmt(w.peakW) +
+        ' W at ' +
+        fmt(w.peakS) +
+        ' s.' +
+        (mode === 'independent'
+          ? ' Independence is user-declared.'
+          : ' Consistency only. Independent uncertainty is unknown.')
+      $('saveEvidence').disabled = !$('sameNode').checked
+    } catch (e) {
+      $('pairResult').textContent = e.message
+    }
+  }
+  $('saveEvidence').onclick = () => {
+    if (!comparison || !records.sim?.ref || !$('sameNode').checked) return
+    try {
+      const ref = records.sim.ref
+      if (E.has(ref) && !confirm('Replace the saved comparison for this revision?')) return
+      E.save(comparison, ref)
+      $('saveEvidence').disabled = true
+      $('pairResult').textContent =
+        'Linked locally to ' + ref.revision.slice(0, 10) + '. Reopen checks to review the result.'
+    } catch {
+      $('pairResult').textContent =
+        'Unable to link the comparison. Check local storage or export the validation report.'
+    }
+  }
+  for (const field of ['peerSimU', 'peerObsU']) $(field).oninput = recalculate
+  $('sameNode').onchange = recalculate
+  $('peerSignal').onchange = $('lineage').onchange = () => {
+    $('sameNode').checked = false
+    $('peerSimU').value = $('peerObsU').value = ''
+    recalculate()
+  }
   function clear() {
+    $('pairResult').textContent = ''
+    $('saveEvidence').disabled = true
+    comparison = null
     result = null
     plots = []
     for (const key of ['csv', 'json', 'peak', 'scrub']) $(key).disabled = true
@@ -254,6 +355,7 @@ function installValidationLab() {
     }
     $('confirmed').checked = false
     for (const field of fields) $(field).value = field === 'shift' ? '0' : ''
+    linkInputs()
   }
 
   function recalculate() {
@@ -265,7 +367,11 @@ function installValidationLab() {
         ? 'Synthetic example'
         : 'Local files'
     $('mode').dataset.demo = String(!!demo)
-    $('simU').disabled = $('obsU').disabled = px4
+    const linked = !!records.sim?.ref
+    const shared = linked && $('lineage').value !== 'independent'
+    if (linked) $('mode').textContent = 'Linked replay'
+    $('pairUncertainty').hidden = !linked || shared
+    $('simU').disabled = $('obsU').disabled = px4 || shared
     const a = $('simKey').value,
       b = $('obsKey').value
     $('unitGuard').hidden = !a || !b || a === b
@@ -277,6 +383,7 @@ function installValidationLab() {
     try {
       const options = {}
       for (const field of fields) {
+        if ($(field).disabled) continue
         if (!$(field).validity.valid) throw Error('Correct the highlighted numeric input.')
         if ($(field).value !== '') options[field] = $(field).valueAsNumber
       }
@@ -286,11 +393,14 @@ function installValidationLab() {
       for (const k of ['rmse', 'bias', 'mae']) $(k).textContent = fmt(s[k], 4)
       $('outside').textContent = u == null ? 'Unknown' : fmt(100 * s.outsideFraction, 3) + '%'
       $('signal').textContent = a === b ? a : a + ' / ' + b
-      $('band').textContent = px4
-        ? 'Shared source · no independent band'
-        : u == null
-          ? 'No band · enter both σ'
-          : '±' + fmt(u) + ' · k = 2'
+      $('band').textContent =
+        px4 || shared
+          ? shared && $('lineage').value === 'unconfirmed'
+            ? 'Unconfirmed source · no independent band'
+            : 'Shared source · no independent band'
+          : u == null
+            ? 'No band · enter both σ'
+            : '±' + fmt(u) + ' · k = 2'
       $('gap').placeholder = 'Auto ' + fmt(s.maximumGap_s, 3)
       message(
         s.matched.toLocaleString() +
@@ -321,7 +431,7 @@ function installValidationLab() {
       )
       $('review').textContent = [
         info,
-        px4
+        px4 || shared
           ? ''
           : u == null
             ? 'Add uncertainty estimates to check the residuals.'
@@ -333,6 +443,7 @@ function installValidationLab() {
       $('scrub').max = s.matched - 1
       for (const key of ['csv', 'json', 'peak', 'scrub']) $(key).disabled = false
       current = result.peak
+      pairedCheck(options)
       draw()
     } catch (e) {
       clear()
@@ -376,9 +487,11 @@ function installValidationLab() {
     try {
       if (file.size > 24 * 1024 * 1024)
         throw Error('Open a file under 24 MiB or export a shorter interval.')
+      const bytes = await file.arrayBuffer()
       const data = /\.(ulg|ulog|bin)$/i.test(file.name)
-        ? Flight.binary(await file.arrayBuffer())
-        : Flight.csv(await file.text())
+        ? Flight.binary(bytes)
+        : Flight.csv(new TextDecoder().decode(bytes))
+      if (side === 'obs' && records.sim?.ref) data.digest = await E.digest(bytes)
       if (stamp === order[side]) showRecord(side, data, file.name)
     } catch (e) {
       error = e.message
@@ -400,6 +513,11 @@ function installValidationLab() {
       $('simU').value = $('obsU').value = ''
       $('confirmed').checked = false
       $('gap').value = ''
+      if (side === 'sim' && records.sim?.ref) {
+        const match = $('simKey').value
+        if (records.obs?.signals[match]) $('obsKey').value = match
+      }
+      linkInputs()
       recalculate()
     }
   }
@@ -425,6 +543,7 @@ function installValidationLab() {
     })
     const report = {
       schema: 'swort.validation.v1',
+      ...(comparison && $('sameNode').checked ? { pairedEvidence: comparison } : {}),
       synthetic: demo === 'synthetic',
       ...(demo === 'px4' ? { sourceFileSha256: px4Sample.sha256, consistencyCheck: true } : {}),
       simulation: metadata('sim'),
@@ -628,9 +747,28 @@ function installValidationLab() {
   }
   document.fonts.ready.then(draw)
 
-  if (location.hash === '#run') {
+  if (location.hash === '#project') {
+    const stamp = ++order.sim
+    pending.add('sim')
+    message('Opening the reviewed electrical run…')
+    E.receive()
+      .then((data) => {
+        if (stamp !== order.sim) return
+        pending.delete('sim')
+        showRecord('sim', data, 'Reviewed bus · ' + data.ref.revision.slice(0, 10))
+        recalculate()
+      })
+      .catch((error) => {
+        if (stamp !== order.sim) return
+        pending.delete('sim')
+        clear()
+        message(error.message, true)
+      })
+  } else if (location.hash === '#run') {
     try {
-      const handoff = JSON.parse(sessionStorage.getItem(DeviceProfile.scope('swort.flighttrace.validation')))
+      const handoff = JSON.parse(
+        sessionStorage.getItem(DeviceProfile.scope('swort.flighttrace.validation'))
+      )
       if (typeof handoff?.csv !== 'string')
         throw Error('No Studio run in this tab. Send the run again or open a local CSV.')
       showRecord('sim', Flight.csv(handoff.csv), String(handoff.name || 'Studio run'))

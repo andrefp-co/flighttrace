@@ -82,7 +82,7 @@
   function showProject() {
     let name = ''
     try {
-      const value = projectKey && JSON.parse(localStorage.getItem(projectKey))
+      const value = projectKey && JSON.parse(DeviceProfile.storage().getItem(projectKey))
       if (value?.version === 'SWORT-1' && typeof value.workspace?.name === 'string')
         name = value.workspace.name.trim().slice(0, 60)
     } catch {}
@@ -90,7 +90,7 @@
     resume.title = name ? 'Resume ' + name + ' in Studio' : 'Open Studio'
     resume.setAttribute('aria-label', resume.title)
   }
-  showProject()
+  globalThis.DeviceProfile?.ready.then(showProject)
   addEventListener('pageshow', (e) => {
     if (e.persisted) showProject()
   })

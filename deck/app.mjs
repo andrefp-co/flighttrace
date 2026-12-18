@@ -1,8 +1,8 @@
-import { worlds, frameAt, weatherInputs } from './cinema.mjs?v=60'
-import { runtime } from './runtime.mjs?v=60'
-import { configure, runway, approach, dt } from './flight.mjs?v=60'
-import { panel } from './panel.mjs?v=60'
-import { scenery } from './scene.mjs?v=60'
+import { worlds, frameAt, weatherInputs } from './cinema.mjs?v=61'
+import { runtime } from './runtime.mjs?v=61'
+import { configure, runway, approach, dt } from './flight.mjs?v=61'
+import { panel } from './panel.mjs?v=61'
+import { scenery } from './scene.mjs?v=61'
 const $ = (id) => document.getElementById(id),
   keys = new Set()
 const say = (text) => {
@@ -162,7 +162,7 @@ function preset(w) {
   }
   scene.light($('sun').value)
 }
-const savedKey = DeviceProfile.scope('swort.deck.scenario.v1')
+const bridge = window.deckBridge
 function settings() {
   return {
     ...formAir(),
@@ -173,9 +173,9 @@ function settings() {
     camera: $('camera').value,
   }
 }
-$('saveWorld').onclick = () => {
+$('saveWorld').onclick = async () => {
   try {
-    localStorage.setItem(savedKey, JSON.stringify(settings()))
+    await bridge.request('save', settings())
     $('world').value = 'saved'
     $('worldNote').textContent = 'Saved as My scenario on this device.'
   } catch (e) {
@@ -184,24 +184,16 @@ $('saveWorld').onclick = () => {
 }
 $('getLink').onclick = async () => {
   try {
-    const url = new URL(location.href)
-    url.search = new URLSearchParams(settings()).toString()
-    url.hash = ''
-    try {
-      await navigator.clipboard.writeText(url.href)
-      $('worldNote').textContent = 'Scenario URL copied. No tokens included.'
-    } catch {
-      $('worldNote').textContent = url.href
-    }
+    $('worldNote').textContent = await bridge.request('share', settings())
   } catch (e) {
     $('worldNote').textContent = e.message
   }
 }
-$('world').onchange = () => {
+$('world').onchange = async () => {
   try {
     const key = $('world').value
     if (key === 'custom') return
-    const w = key === 'saved' ? JSON.parse(localStorage.getItem(savedKey)) : worlds[key]
+    const w = key === 'saved' ? await bridge.request('restore') : worlds[key]
     if (!w) throw Error('No saved scenario. Save your settings first.')
     preset(w)
     $('worldNote').textContent = 'Choose Load flight to start this scenario.'
@@ -307,7 +299,7 @@ async function load(restart = false) {
     $('worldNote').textContent = e.message
     return
   }
-  if (frames.length > 1 && !confirm('Discard the recorded flight and reset?')) return
+  if (frames.length > 1 && !(await bridge.request('reset').catch(() => false))) return
   pending = true
   for (const key of [
     'world',
@@ -519,15 +511,11 @@ function csv() {
   ].join('\n')
 }
 for (const id of ['ue', 'csv', 'review'])
-  $(id).onclick = () => {
+  $(id).onclick = async () => {
     pause('Paused')
     if (id === 'review') {
       try {
-        sessionStorage.setItem(
-          DeviceProfile.scope('swort.flighttrace.review'),
-          JSON.stringify({ name: 'JSBSim ' + model + ' / ' + site, csv: csv() })
-        )
-        location.assign('analyzer.html#run')
+        await bridge.request('review', csv())
       } catch {
         say('Session storage unavailable · use CSV')
       }
@@ -550,11 +538,7 @@ new ResizeObserver(() => {
   if (state && !active) draw()
 }).observe($('globe'))
 async function init() {
-  const fetchData = async (name) => {
-    const r = await fetch('deck/' + name + '.json?v=60')
-    if (!r.ok) throw Error('Missing ' + name)
-    return r.json()
-  }
+  const fetchData = (name) => bridge.assets[name]
   if (!window.Cesium) throw Error('CesiumJS did not load. Check network access and reload.')
   const [factory, data, airports, city] = await Promise.all([
     runtime(),
@@ -600,7 +584,7 @@ async function init() {
   files = data
   ports = airports
   create = factory
-  const params = new URLSearchParams(location.search)
+  const params = new URLSearchParams(bridge.search)
   for (const id of Object.keys(ports)) $('airport').add(new Option(id + ' · ' + ports[id].name, id))
   if (Object.hasOwn(ports, params.get('airport'))) $('airport').value = params.get('airport')
   if (params.get('model') === '787-8') $('model').value = '787-8'

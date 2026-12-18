@@ -19,12 +19,13 @@ npm run verify:studio
 npm run studio
 ```
 
-Keep the terminal open. Choose one way to work.
+Keep the terminal open. It prints a local address and the path to a private file under your home directory. The file contains a one-time code for connecting a tab to this machine.
 
-- **Existing project on GitHub Pages.** Open [PCB](https://andrefp-co.github.io/flighttrace/#pcb) → **KiCad + SPICE → Engines**, or [CAD](https://andrefp-co.github.io/flighttrace/#cad) → **Engines**. Paste the key printed by the terminal into the pairing field. Allow loopback access if your browser asks. The key stays in memory for this tab. Reloading disconnects it. Only pair the published FlightTrace app. Keep the key private.
-- **Local project.** Open [the local studio](http://127.0.0.1:8790/#cad). The local page automatically selects native mode. If only some solvers are installed, choose **Engines → Use browser solver** to return to browser geometry. The local address and GitHub Pages have separate browser storage. To switch origins, use Export and Open project once.
+1. Open [the local studio](http://127.0.0.1:8790/#cad) or an existing project at `https://swort.org` or `https://andrefp-co.github.io/flighttrace/`. The local and hosted origins have separate project storage. Use Export and Open project once to move a project.
+2. Choose **Engines** in CAD or **KiCad + SPICE → Engines** in PCB. Open the private file, paste its current code, then select **Connect**. Only enter this code in a trusted FlightTrace tab. Keep it out of chat, logs and screenshots. Hosted pairing requires port 8790 and a browser that permits local network access.
+3. Use **Engines → Disconnect** to return to browser mode. Reopen the file to get the next code after every pairing or disconnection. The session stays in this tab's memory. Reloading clears it. Sessions expire after 15 minutes of inactivity or 8 hours total. Pairing a fifth tab retires the oldest session.
 
-The server binds to 127.0.0.1. Hosted pairing uses port 8790 and requires a browser that permits local network requests. Stop the server with Ctrl+C to invalidate the pairing key. Solves use temporary directories removed after each job. Do not expose this development server through a public proxy.
+The server binds to 127.0.0.1. Keep it off public proxies. Stop it with Ctrl+C to invalidate all sessions and the code. Solves use temporary directories and a restricted subprocess environment. A failed solve returns an error code and request ID. Set `FLIGHTTRACE_DIAGNOSTICS=1` to log IDs, statuses and codes locally.
 
 The integration was tested on Linux with FreeCAD 1.0.0, KiCad 10.0.8 and ngspice. Debian installations with /usr/lib/freecad/lib/FreeCAD.so use system Python by default. On Windows, set the following PowerShell variables as needed, replacing example paths with the installed executables. Windows support has not been verified here.
 

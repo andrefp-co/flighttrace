@@ -16,6 +16,8 @@ async function setup(t) {
   sql.exec(readFileSync('cloud/migrations/0001_accounts.sql', 'utf8'))
   sql.exec(readFileSync('cloud/migrations/0002_learning.sql', 'utf8'))
   sql.exec(readFileSync('cloud/migrations/0003_quotes.sql', 'utf8'))
+  sql.exec(readFileSync('cloud/migrations/0004_protection.sql', 'utf8'))
+  sql.exec(readFileSync('cloud/migrations/0005_passkeys.sql', 'utf8'))
   const DB = {
     prepare(query) {
       const stmt = sql.prepare(query)
@@ -119,6 +121,11 @@ test('Cloud host and OAuth callback fail closed without network requests', async
   assert.equal((await request('/api/login')).status, 503)
   env.PUBLIC_ORIGIN = ORIGIN
   delete env.GITHUB_CLIENT_SECRET
+  const noGithub = await (await request('/api/session')).json()
+  assert.equal(noGithub.configured, true)
+  assert.equal(noGithub.github, false)
+  assert.equal(noGithub.passkeys, true)
+  env.PASSKEYS_ENABLED = 'false'
   assert.equal((await (await request('/api/session')).json()).configured, false)
   assert.equal((await request('/api/login', { headers: { Accept: 'text/html' } })).status, 503)
 })
@@ -134,6 +141,7 @@ test('Cloud sessions require same-origin CSRF checks and expire on logout or tim
   assert.equal((await call(path, 'POST', revision, { 'Content-Type': 'text/plain' })).status, 415)
   assert.equal((await call(path, 'POST', { ...revision, project: {} })).status, 400)
   assert.equal((await call(path, 'POST', { ...revision, name: '🚀'.repeat(401100) })).status, 413)
+  assert.equal((await call(path, 'GET', undefined, { 'X-CSRF-Token': 'wrong' })).status, 403)
   assert.equal((await call('/api/logout', 'POST', {})).status, 200)
   assert.equal((await call(path)).status, 401)
   const second = await login(12)
@@ -274,11 +282,229 @@ test('swort.org opens the Hub and keeps Studio, its deep links and the API disti
     ['/?coach=best&study=joint', '/index.html'],
     ['/deck.html', '/deck.html'],
     ['/learn.html', '/learn.html'],
-  ]) assert.equal(await (await request(path)).text(), asset)
+  ])
+    assert.equal(await (await request(path)).text(), asset)
   for (const path of ['/flighttrace', '/flighttrace/']) {
     const response = await request(path + '?v=60')
     assert.equal(response.status, 303)
     assert.equal(response.headers.get('location'), 'https://swort.org/?v=60')
   }
   assert.equal((await (await request('/api/session')).json()).configured, true)
+})
+
+test('history uses bounded exclusive cursors and indexed heads while totals survive deletion', async (t) => {
+  const { sql, login } = await setup(t)
+  const { call, limits } = await login(201)
+  const tiny = { version: 'SWORT-1', p: {}, rows: [{}] }
+  const expectedPayload = Buffer.byteLength(JSON.stringify(tiny))
+  const name = 'Sensor Ω'
+  for (let base = 0; base < 31; base++) {
+    assert.equal((await call(path, 'POST', { project: tiny, name, base })).status, 201)
+  }
+  const first = await (await call(path)).json()
+  assert.equal(first.revisions.length, limits.historyPageSize)
+  assert.equal(first.nextBefore, 7)
+  const next = await (await call(path + '?before=' + first.nextBefore)).json()
+  assert.deepEqual(
+    next.revisions.map((x) => x.revision),
+    [6, 5, 4, 3, 2, 1]
+  )
+  assert.equal(next.nextBefore, null)
+  for (const query of ['0', '1.5', '-1', '1000000000', '1&before=2'])
+    assert.equal((await call(path + '?before=' + query)).status, 400)
+  const peer = await login(202)
+  assert.deepEqual(await (await peer.call(path + '?before=8')).json(), {
+    revisions: [],
+    nextBefore: null,
+  })
+  const account = () => ({ ...sql.prepare('SELECT * FROM account_usage WHERE owner=?').get('201') })
+  assert.deepEqual(account(), {
+    owner: '201',
+    total_revisions: 31,
+    total_bytes: 31 * expectedPayload,
+    metadata_bytes: 31 * (32 + Buffer.byteLength('alpha' + name + first.revisions[0].updated)),
+  })
+  const list = await (await call('/api/projects')).json()
+  assert.equal(list.projects[0].revision, 31)
+  assert.equal((await call('/api/projects/alpha', 'DELETE', { base: 31 })).status, 200)
+  assert.deepEqual(account(), {
+    owner: '201',
+    total_revisions: 0,
+    total_bytes: 0,
+    metadata_bytes: 0,
+  })
+  assert.equal(sql.prepare('SELECT COUNT(*) n FROM project_heads').get().n, 0)
+})
+
+test('an aborted revision cannot consume quota and concurrent writers cannot share the last slot', async (t) => {
+  const { sql, login } = await setup(t)
+  const { call, limits } = await login(203)
+  const tiny = { version: 'SWORT-1', p: {}, rows: [{}] }
+  const data = { base: 0, name: 'Board', project: tiny }
+  const save = (id) => call('/api/projects/' + id + '/revisions', 'POST', data)
+  sql.exec(
+    "CREATE TRIGGER interrupted AFTER UPDATE ON account_usage BEGIN SELECT RAISE(ABORT, 'internal test detail'); END"
+  )
+  assert.equal((await save('starter')).status, 201)
+  const before = sql.prepare('SELECT * FROM account_usage').get()
+  const aborted = await save('interrupted')
+  assert.equal(aborted.status, 503)
+  assert.doesNotMatch(await aborted.text(), /internal test detail/)
+  assert.deepEqual(sql.prepare('SELECT * FROM account_usage').get(), before)
+  assert.equal(sql.prepare('SELECT COUNT(*) n FROM project_heads').get().n, 1)
+  sql.exec('DROP TRIGGER interrupted')
+  const payload = JSON.stringify(tiny)
+  const record = sql.prepare('INSERT INTO revisions VALUES(?,?,?,?,?,?,?)')
+  for (let i = 2; i < limits.revisions; i++)
+    record.run('203', 'starter', i, 'Board', '2026-01-01', Buffer.byteLength(payload), payload)
+  const both = await Promise.all(['a', 'b'].map(save))
+  assert.deepEqual(both.map((x) => x.status).sort(), [201, 403])
+  assert.equal(
+    sql.prepare('SELECT total_revisions AS n FROM account_usage').get().n,
+    limits.revisions
+  )
+  assert.equal(sql.prepare('SELECT COUNT(*) n FROM revisions').get().n, limits.revisions)
+  assert.deepEqual(sql.prepare('PRAGMA foreign_key_check').all(), [])
+})
+
+test('metadata has an independent budget in UTF-8 bytes', async (t) => {
+  const { sql, login } = await setup(t)
+  const { call, limits } = await login(204)
+  const payload = JSON.stringify({ version: 'SWORT-1', p: {}, rows: [{}] })
+  const record = sql.prepare('INSERT INTO revisions VALUES(?,?,?,?,?,?,?)')
+  const name = '温'.repeat(100)
+  const updated = '2026-01-01T01:01:01.000Z'
+  const cap = Math.floor(limits.metadataBytes / (32 + Buffer.byteLength('alpha' + name + updated)))
+  assert.ok(cap < limits.revisions)
+  for (let i = 1; i <= cap; i++)
+    record.run('204', 'alpha', i, name, updated, Buffer.byteLength(payload), payload)
+  const post = await call(path, 'POST', { base: cap, name, project: JSON.parse(payload) })
+  assert.equal(post.status, 403)
+  const row = sql.prepare('SELECT * FROM account_usage').get()
+  assert.equal(row.total_revisions, cap)
+  assert.ok(row.total_bytes < limits.storageBytes)
+})
+
+test('migration preserves existing projects and replaces legacy reply addresses with account-only responses', async (t) => {
+  const db = new DatabaseSync(':memory:')
+  t.after(() => db.close())
+  const migrate = (f) => db.exec(readFileSync('cloud/migrations/' + f + '.sql', 'utf8'))
+  for (const f of ['0001_accounts', '0002_learning', '0003_quotes']) migrate(f)
+  db.exec(`INSERT INTO accounts(id,login) VALUES ('88','dev');
+    INSERT INTO revisions VALUES('88','b',1,'é','today',2,'{}'),('88','b',2,'a','today',2,'{}');
+    INSERT INTO quote_requests(reference,owner,request_key,created_ms,contact,brief,consent_version)
+      VALUES('A','88','B',1,'placeholder@example.org','{}',1);`)
+  migrate('0004_protection')
+  const usage = db.prepare('SELECT * FROM account_usage').get()
+  assert.equal(usage.total_revisions, 2)
+  assert.equal(usage.total_bytes, 4)
+  assert.equal(usage.metadata_bytes, 79)
+  assert.equal(db.prepare('SELECT head FROM project_heads').get().head, 2)
+  const quote = db.prepare('SELECT * FROM quote_requests').get()
+  assert.equal(Object.hasOwn(quote, 'contact'), false)
+  assert.equal(quote.reference, 'A')
+  assert.equal(quote.consent_version, 1)
+  assert.equal(quote.reply, null)
+  db.exec("DELETE FROM accounts WHERE id='88'")
+  for (const name of ['account_usage', 'revisions', 'project_heads', 'quote_requests'])
+    assert.equal(db.prepare('SELECT count(*) n FROM ' + name).get().n, 0)
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), [])
+})
+
+test('source limits apply before network or session work and share counts across Worker isolates', async (t) => {
+  const { makeWorker } = await import('../cloud/worker.mjs')
+  const { env, sql, request, sent } = await setup(t)
+  let now = 1800000000000
+  t.mock.method(Date, 'now', () => now)
+  const logs = []
+  t.mock.method(console, 'warn', (line) => logs.push(line))
+  env.AUTH_LIMIT = { limit: async () => ({ success: false }) }
+  const blocked = await request('/api/login')
+  assert.equal(blocked.status, 429)
+  assert.equal(blocked.headers.get('retry-after'), '60')
+  assert.equal(sql.prepare('SELECT count(*) n FROM api_windows').get().n, 0)
+  delete env.AUTH_LIMIT
+  const headers = { 'CF-Connecting-IP': '2001:db8:aaaa::1' }
+  for (let i = 0; i < 20; i++) assert.equal((await request('/api/login', { headers })).status, 303)
+  const other = makeWorker()
+  const get = () =>
+    other.fetch(
+      new Request(ORIGIN + '/api/login', { headers: { 'CF-Connecting-IP': '2001:db8:aaaa::ff' } }),
+      env
+    )
+  assert.equal((await get()).status, 429)
+  assert.equal(sent.length, 0)
+  assert.doesNotMatch(JSON.stringify(logs), /aaaa|github|cookie|secret/i)
+  assert.match(sql.prepare('SELECT bucket FROM api_windows').get().bucket, /^[\w-]{43}$/)
+  now += 60000
+  assert.equal((await get()).status, 303)
+})
+
+test('owner limits count malformed updates across networks, preserve logout, separate history and reads', async (t) => {
+  const { login } = await setup(t)
+  t.mock.method(Date, 'now', () => 1800000000000)
+  t.mock.method(console, 'warn', () => {})
+  const { call } = await login(207)
+  for (let i = 0; i < 40; i++) {
+    const response = await call(path, 'POST', {}, { 'CF-Connecting-IP': '192.0.2.' + (i + 1) })
+    assert.equal(response.status, 400)
+  }
+  const blocked = await call(path, 'POST', {})
+  assert.equal(blocked.status, 429)
+  assert.equal(blocked.headers.get('retry-after'), '60')
+  for (let i = 0; i < 60; i++) assert.equal((await call(path)).status, 200)
+  assert.equal((await call(path)).status, 429)
+  assert.equal((await call('/api/projects')).status, 200)
+  assert.equal((await call('/api/logout', 'POST', {})).status, 200)
+})
+
+test('passkey ceremony is exact-origin, cookie-bound, short-lived, single use, isolated from caller-supplied identity', async (t) => {
+  const { env, request, sql, sent } = await setup(t)
+  delete env.GITHUB_CLIENT_SECRET
+  delete env.GITHUB_CLIENT_ID
+  let now = 1800000000000
+  t.mock.method(Date, 'now', () => now)
+  const begin = '/api/passkey/register/begin'
+  const finish = '/api/passkey/register/finish'
+  const post = (path, body = {}, extra = {}) =>
+    request(path, {
+      method: 'POST',
+      body: JSON.stringify(body),
+      headers: {
+        Origin: ORIGIN,
+        'X-FlightTrace-Auth': 'passkey-v1',
+        'Content-Type': 'application/json',
+        ...extra,
+      },
+    })
+  assert.equal((await post(begin, {}, { Origin: 'https://other.invalid' })).status, 403)
+  assert.equal((await post(begin, {}, { 'X-FlightTrace-Auth': '' })).status, 403)
+  assert.equal((await post(begin, {}, { 'Sec-Fetch-Site': 'cross-site' })).status, 403)
+  assert.equal((await post(begin, { id: '12', login: 'alice' })).status, 400)
+  assert.equal((await request(begin)).status, 405)
+  const start = await post(begin)
+  const opts = await start.json()
+  assert.equal(opts.rp.id, 'swort.org')
+  assert.match(Buffer.from(opts.user.id, 'base64url').toString(), /^pk_[a-f0-9]{32}$/)
+  assert.equal(opts.authenticatorSelection.residentKey, 'required')
+  assert.equal(opts.authenticatorSelection.userVerification, 'required')
+  assert.match(
+    start.headers.get('set-cookie'),
+    /__Host-ft_passkey=.*Max-Age=180; Path=\/; Secure; HttpOnly/
+  )
+  const Cookie = start.headers.get('set-cookie').split(';')[0]
+  assert.equal((await post(finish)).status, 401)
+  assert.equal(sql.prepare('SELECT count(*) n FROM key_challenges').get().n, 1)
+  assert.equal((await post(finish, { credential: { id: 'invalid' } }, { Cookie })).status, 401)
+  assert.equal(sql.prepare('SELECT count(*) n FROM key_challenges').get().n, 0)
+  assert.equal((await post(finish, {}, { Cookie })).status, 401)
+  const waiting = await post(begin)
+  now += 181000
+  assert.equal(
+    (await post(finish, {}, { Cookie: waiting.headers.get('set-cookie').split(';')[0] })).status,
+    401
+  )
+  assert.equal(sql.prepare('SELECT count(*) n FROM accounts').get().n, 0)
+  assert.equal(sql.prepare('SELECT count(*) n FROM sessions').get().n, 0)
+  assert.equal(sent.length, 0)
 })

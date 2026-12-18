@@ -12,6 +12,9 @@
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 5000)
   }
+  if (DeviceProfile.cloud)
+    hub.querySelector('p').textContent =
+      'Revisions stay in this tab until sign-out. Upload a revision or export JSON to keep a copy.'
   const store = Revisions.store
   function save(name) {
     const json = saveProject()
@@ -39,7 +42,7 @@
         'small',
         new Date(e.time).toLocaleString() + ' · ' + Math.ceil(e.json.length / 1024) + ' KB'
       )
-      add(row, 'button', 'Export').onclick = () => download('flighttrace-' + e.id + '.json', e.json)
+      add(row, 'button', 'Export').onclick = () => download('flighttrace-' + e.id + '.json', JSON.stringify(DeviceProfile.portable(JSON.parse(e.json))))
       add(row, 'button', 'Restore').onclick = safe(async () => {
         await save('Before restore · ' + $('projectName').value)
         await Scenery.detail()
@@ -68,7 +71,7 @@
     await save($('revisionName').value.trim() || $('projectName').value || 'Untitled')
     $('revisionName').value = ''
     await history()
-    msg.textContent = 'Saved on this device.'
+    msg.textContent = DeviceProfile.cloud ? 'Saved in this tab until sign-out.' : 'Saved on this device.'
   })
   $('closeHub').onclick = () => hub.close()
   $('bom').onclick = safe(() => {

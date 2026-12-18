@@ -163,13 +163,6 @@ globalThis.SwortQuotes = (() => {
       'Customer supplies parts',
       'Mixed sourcing',
     ])
-    let email
-    if (signedIn) {
-      email = field('Reply email', 'email')
-      email.type = 'email'
-      email.autocomplete = 'email'
-      email.maxLength = 254
-    }
     const notesWrap = make(left, 'label')
     make(
       notesWrap,
@@ -216,7 +209,7 @@ globalThis.SwortQuotes = (() => {
     const submit = make(left, 'div', '', 'qSubmit')
     let consent, send
     if (signedIn) {
-      if (session.user.login)
+      if (session.user.provider === 'github' && session.user.login)
         make(left, 'p', 'Submitting as @' + session.user.login + ' on GitHub.')
       const lab = make(left, 'label', '', 'qConsent')
       consent = make(lab, 'input')
@@ -224,7 +217,7 @@ globalThis.SwortQuotes = (() => {
       make(
         lab,
         'span',
-        'I agree to share this brief and reply email with SWORT for pricing. No design files will be sent.'
+        'I agree to share this brief with SWORT for pricing. No design files will be sent. Check here for replies for 30 days.'
       )
       left.append(submit)
       send = make(submit, 'button', 'Submit to SWORT', 'primary')
@@ -234,12 +227,16 @@ globalThis.SwortQuotes = (() => {
         left,
         'p',
         session?.configured
-          ? 'Sign in with GitHub for online requests. Save this brief before leaving the page. You can also send the draft from your email app.'
+          ? 'Sign in for online requests. Save this brief before leaving the page. You can also send the draft from your email app.'
           : 'Online requests are unavailable on this host. Review and send the draft from your email app.'
       )
       left.append(submit)
       if (session?.configured)
-        make(submit, 'a', 'Sign in with GitHub', 'primary').href = '/api/login'
+        {
+          const login = make(submit, 'button', 'Sign in', 'primary')
+          login.type = 'button'
+          login.onclick = () => document.getElementById('account').click()
+        }
     }
     const draft = make(submit, 'button', 'Open email draft', session?.configured ? '' : 'primary')
     const download = make(submit, 'button', 'Save brief')
@@ -311,7 +308,7 @@ globalThis.SwortQuotes = (() => {
         cache: 'no-store',
         credentials: 'same-origin',
         redirect: 'error',
-        headers: body ? { 'Content-Type': 'application/json', 'X-CSRF-Token': session.csrf } : {},
+        headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), 'X-CSRF-Token': session.csrf },
         body: body ? JSON.stringify(body) : undefined,
       })
       const result = await response.json()
@@ -323,11 +320,12 @@ globalThis.SwortQuotes = (() => {
         const { requests } = await api()
         history.replaceChildren()
         if (!requests.length) return
-        make(history, 'h3', 'Recent requests')
+        make(history, 'h3', 'Latest 20 requests · 30 days')
         for (const r of requests) {
           const entry = make(history, 'div', '', 'qEntry')
           make(entry, 'strong', r.reference)
           make(entry, 'span', new Date(r.created_ms).toLocaleDateString() + ' · ' + r.status)
+          if (r.reply) make(entry, 'p', r.reply, 'qReply')
         }
       } catch {
         history.textContent = 'Request history unavailable.'
@@ -337,7 +335,7 @@ globalThis.SwortQuotes = (() => {
       event.preventDefault()
       if (!signedIn || busy || submitted || !consent.checked || !form.reportValidity()) return
       requestKey ??= crypto.randomUUID()
-      const payload = { brief: brief(), email: email.value.trim(), key: requestKey, consent: true }
+      const payload = { brief: brief(), key: requestKey, consent: true }
       busy = true
       message.textContent = 'Submitting the brief…'
       for (const element of form.elements) element.disabled = true

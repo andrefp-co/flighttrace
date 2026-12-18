@@ -20,7 +20,7 @@ globalThis.ProjectReview = (() => {
   }
   function load(names) {
     if (!node && typeof importScripts === 'function')
-      importScripts(...names.map((name) => name + '.js?v=60'))
+      importScripts(...names.map((name) => name + '.js?v=61'))
   }
   function boardLoads(ws, add) {
     const boards = ws.boards?.items || []
@@ -247,6 +247,25 @@ globalThis.ProjectReview = (() => {
     )
     return mass
   }
+  function stressText(value) {
+    if (!value) return 'The extra-load trial is unavailable for this replay.'
+    const { headroomW, upperW, bounded, exceptions, firstS, addedW } = value
+    const extra = exceptions
+      ? ' samples outside limits, first at ' + fmt(firstS) + ' s.'
+      : ' samples outside limits.'
+    // Round outwards to avoid overstating available capacity.
+    const margin =
+      headroomW == null
+        ? ''
+        : bounded
+          ? ' Added load limit between ' +
+            (Math.floor(headroomW * 100) / 100).toFixed(2) +
+            ' and ' +
+            (Math.ceil(upperW * 100) / 100).toFixed(2) +
+            ' W.'
+          : ' At least ' + fmt(headroomW) + ' W of extra demand tested within limits.'
+    return '+' + addedW + ' W · ' + exceptions + extra + margin
+  }
   function electrical(project, loads, add, options) {
     const C = node ? require('./compute') : Compute
     const { workspace: ws, rows } = project
@@ -305,11 +324,13 @@ globalThis.ProjectReview = (() => {
           : 'Measure peak demand and voltage at the load.',
       'bus'
     )
-    let valid = false
+    let valid = false,
+      monitor = null
     try {
       const actual = C.circuit(bus, frames, ws.monitor).data
       const missed = actual.filter((r) => bad(r) && !r.values.warning)
       const extra = actual.filter((r) => !bad(r) && r.values.warning).length
+      monitor = { missed: missed.length, extra }
       add(
         'monitor',
         missed.length ? 'Blocker' : extra ? 'Review' : 'Result',
@@ -338,14 +359,32 @@ globalThis.ProjectReview = (() => {
         'monitor'
       )
     }
+    const search = node ? require('./move-search') : MoveSearch
+    const stress = lost ? null : search.powerStress(bus, frames, outside.length)
+    if (stress)
+      add(
+        'stress',
+        stress.exceptions ? 'Review' : 'Result',
+        'Electrical',
+        'Extra load trial',
+        stressText(stress),
+        'A separate +2 W ideal load, with the original limits and recording. Confirm the actual accessory demand separately.' +
+          (bus.backup ? ' Pack transfer prevents a monotone headroom estimate.' : ''),
+        'test'
+      )
     if (valid && outside.length && !lost && !loads.cut_w && rows.length <= 5000) {
-      const search = node ? require('./move-search') : MoveSearch
       const result = search.power({ bus, frames, monitor: ws.monitor })
       for (const choice of result.choices)
         options.push({
           kind: 'power',
           title: choice.title,
           patch: choice.patch,
+          stress: search.powerStress(
+            { ...bus, ...choice.patch },
+            frames,
+            choice.metrics.Exceptions
+          ),
+          nominal: { exceptions: choice.metrics.Exceptions, peakA: choice.metrics['Peak A'] },
           detail:
             fmt(peak) +
             ' to ' +
@@ -357,6 +396,15 @@ globalThis.ProjectReview = (() => {
     }
     return {
       samples: data.length,
+      monitor,
+      stress,
+      trace: data.map((row) => ({
+        t: row.t,
+        current: row.current,
+        bus_v: row.bus_v,
+        online: !!row.online,
+        warning: bad(row),
+      })),
       peakA: online.length ? peak : null,
       minV: online.length ? low : null,
       exceptions: outside.length,
@@ -625,6 +673,52 @@ globalThis.ProjectReview = (() => {
     } else throw Error('No eligible revision.')
     return copy
   }
+  const E = node ? require('./review-evidence') : globalThis.ReviewEvidence
+  function linkEvidence(report, ref, comparison, error) {
+    if (!E) return
+    const f = report.findings.find((v) => v.id === 'validation')
+    const record = E.valid(comparison, ref) ? comparison : null
+    report.evidence = ref ? { ...ref, comparison: record } : null
+    report.measurements = E.next(report.metrics, record)
+    if (error) f.evidence = error
+    if (!record) return
+    const independent = record.mode === 'independent'
+    f.level = 'Review'
+    f.title = independent
+      ? 'Measurement linked · independence declared'
+      : 'Consistency check · independence unresolved'
+    f.evidence =
+      record.signals
+        .map(
+          (s) =>
+            s.count +
+            ' samples · RMSE ' +
+            fmt(s.rmse) +
+            ' ' +
+            s.unit +
+            (s.bound == null
+              ? ' · no band'
+              : ' · ' + s.outside + ' outside ±' + fmt(s.bound) + ' ' + s.unit)
+        )
+        .join(' / ') +
+      '. ' +
+      record.power.paired +
+      ' synchronous pairs · power RMSE ' +
+      fmt(record.power.rmseW) +
+      ' W, peak difference ' +
+      fmt(record.power.peakW) +
+      ' W at ' +
+      fmt(record.power.peakS) +
+      ' s. Source and calibration remain unverified.'
+    f.next = report.measurements[0].why
+    report.findings.sort((a, b) => levels.indexOf(a.level) - levels.indexOf(b.level))
+  }
+  function validate(report) {
+    if (!report?.evidence || !report.metrics || report.metrics.offline || report.metrics.cut_w)
+      throw Error('Open a replay with all branches energized before linking measurements.')
+    E.packet(report.evidence, report.metrics.trace)
+    location.assign('validate.html#project')
+  }
   const tasks = new WeakMap()
   function render(container, project, onReport) {
     tasks.get(container)?.()
@@ -656,7 +750,7 @@ globalThis.ProjectReview = (() => {
     status.textContent = 'Replaying loads and checking the saved design…'
     let worker, timer, raw
     try {
-      raw = localStorage.getItem(globalThis.Revisions.key)
+      raw = DeviceProfile.storage().getItem(globalThis.Revisions.key)
     } catch {}
     const stop = () => {
       worker?.terminate()
@@ -669,8 +763,17 @@ globalThis.ProjectReview = (() => {
       onReport?.(null)
       button(status, 'Retry', () => render(container, project, onReport))
     }
-    const done = (report) => {
+    const done = (report, ref) => {
       stop()
+      let comparison, problem
+      if (ref) {
+        try {
+          comparison = E.read(ref)
+        } catch {
+          problem = 'Previous comparison unavailable or outdated. Compare the recording again.'
+        }
+      }
+      linkEvidence(report, ref, comparison, problem)
       onReport?.(report)
       container.replaceChildren()
       const head = element(container, 'div', null, 'intro')
@@ -678,7 +781,9 @@ globalThis.ProjectReview = (() => {
       button(head, 'Download findings', () => {
         const a = document.createElement('a')
         a.href = URL.createObjectURL(
-          new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' })
+          new Blob([JSON.stringify(report, (key, v) => (key === 'trace' ? undefined : v), 2)], {
+            type: 'application/json',
+          })
         )
         a.download = 'FlightTrace-review.json'
         a.click()
@@ -687,9 +792,74 @@ globalThis.ProjectReview = (() => {
       element(
         container,
         'p',
-        'Simulation review only. A blocker marks a failed limit or calculation. Missing checks show gaps, including optional disciplines. No airworthiness, chemical safety or cybersecurity assessment.',
+        'Blockers identify failed limits or calculations. Missing inputs stay unresolved. This review cannot establish airworthiness, chemical safety or cybersecurity.',
         'caption'
       )
+      const check = element(container, 'div', null, 'check')
+      const top = element(check, 'div', null, 'checkHead')
+      element(top, 'strong', 'Next measurement')
+      if (report.evidence) {
+        const { revision, model } = report.evidence
+        element(top, 'span', model + ' · ' + revision.slice(0, 10), 'id')
+      }
+      const choices = (report.measurements || []).slice(0, 3)
+      if (choices.length) {
+        const steps = element(check, 'div', null, 'steps')
+        for (const choice of choices) {
+          const card = element(steps, 'div')
+          element(
+            card,
+            'small',
+            ['', 'Review records', 'Compare sources', 'New data'][choice.effort]
+          )
+          element(card, 'strong', choice.title)
+          element(card, 'p', choice.why)
+        }
+      }
+      const compare = element(check, 'div', null, 'compare')
+      const evidenceStatus = element(check, 'p', null, 'caption')
+      evidenceStatus.setAttribute('role', 'status')
+      if (report.evidence && report.metrics && !report.metrics.offline && !report.metrics.cut_w) {
+        button(compare, 'Compare measurements', () => {
+          try {
+            validate(report)
+          } catch {
+            evidenceStatus.textContent =
+              'Handoff unavailable. Allow browser storage or export a shorter recording.'
+          }
+        })
+        if (report.evidence.comparison) {
+          button(compare, 'Unlink summary', () => {
+            if (
+              !confirm(
+                'Remove this revision’s local measurement summary? Keep the original file to compare again.'
+              )
+            )
+              return
+            try {
+              E.remove(report.evidence)
+              location.reload()
+            } catch {
+              evidenceStatus.textContent = 'Storage unavailable.'
+            }
+          })
+          element(
+            compare,
+            'span',
+            report.evidence.comparison.power.paired + ' paired readings · review required'
+          )
+        } else {
+          element(compare, 'span', 'No comparison for this revision')
+        }
+        evidenceStatus.textContent =
+          'Use a recording of input current and bus voltage. Suggestions start with lower-effort checks. No price or fault probability is inferred.'
+      } else {
+        link(compare, 'test')
+        evidenceStatus.textContent =
+          report.metrics && (report.metrics.offline || report.metrics.cut_w)
+            ? 'Resolve offline samples and disconnected loads before linking evidence.'
+            : 'Only an energized replay in a secure browser can link measurements.'
+      }
       const tools = element(container, 'div', null, 'tools')
       const list = element(container, 'div', null, 'list')
       const records = []
@@ -718,7 +888,20 @@ globalThis.ProjectReview = (() => {
         const text = element(item, 'div', null, 'body')
         element(text, 'p', f.evidence, 'evidence')
         element(text, 'p', f.next)
-        link(text, f.action)
+        if (
+          f.action === 'test' &&
+          report.evidence &&
+          !report.metrics?.cut_w &&
+          !report.metrics?.offline
+        )
+          button(text, 'Compare measurements', () => {
+            try {
+              validate(report)
+            } catch {
+              element(text, 'p', 'Unable to open this recording. Check available storage.')
+            }
+          })
+        else link(text, f.action)
         item.open = !records.length
         records.push([item, f])
       }
@@ -738,13 +921,14 @@ globalThis.ProjectReview = (() => {
         const text = element(line, 'div')
         element(text, 'strong', option.title)
         element(text, 'p', option.detail)
+        if (option.stress) element(text, 'p', stressText(option.stress), 'extra')
         const save = button(line, 'Save copy', async () => {
           save.disabled = true
           try {
             const api = globalThis.Revisions
             if (raw === undefined || !api) throw Error('Saving is unavailable on this device.')
             if (
-              localStorage.getItem(api.key) !== raw ||
+              DeviceProfile.storage().getItem(api.key) !== raw ||
               (raw && JSON.stringify(JSON.parse(raw)) !== JSON.stringify(project))
             )
               throw Error('Working copy changed. Reload the workspace before saving a proposal.')
@@ -761,9 +945,10 @@ globalThis.ProjectReview = (() => {
       }
     }
     try {
-      worker = new Worker('review-board.js?v=60')
+      worker = new Worker('review-board.js?v=61')
       tasks.set(container, stop)
-      worker.onmessage = ({ data }) => (data.report ? done(data.report) : fail(data.error))
+      worker.onmessage = ({ data }) =>
+        data.report ? done(data.report, data.ref) : fail(data.error)
       worker.onerror = () =>
         fail('Local review unavailable. Check the connection and reload this page.')
       timer = setTimeout(
@@ -775,13 +960,23 @@ globalThis.ProjectReview = (() => {
       fail('This browser could not start the local review.')
     }
   }
-  return { render, inspect, copyWithOption }
+  return { render, inspect, copyWithOption, linkEvidence, validate }
 })()
 if (typeof module !== 'undefined') module.exports = ProjectReview
 else if (typeof importScripts === 'function')
-  globalThis.onmessage = ({ data }) => {
+  globalThis.onmessage = async ({ data }) => {
     try {
-      postMessage({ report: ProjectReview.inspect(data) })
+      const report = ProjectReview.inspect(data)
+      let ref = null
+      if (report.metrics && globalThis.crypto?.subtle) {
+        try {
+          importScripts('review-evidence.js?v=61')
+          ref = await ReviewEvidence.reference(data, report.metrics.trace)
+        } catch {
+          /* Unsupported Web Crypto must not prevent a simulation. */
+        }
+      }
+      postMessage({ report, ref })
     } catch (error) {
       postMessage({ error: error.message })
     }

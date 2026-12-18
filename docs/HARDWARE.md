@@ -42,9 +42,11 @@ Channel mode solves the steady one-dimensional momentum equation by centered dif
 The native driver is an opt-in Docker adapter for reviewed files on your own computer. The web app never launches it. Review the images and commands before installing. The wrapper has no host execution fallback, allows no host volume mounts and limits memory, time, processes, network and output. Container isolation alone is insufficient for running hostile code. No multi-tenant service is provided.
 
 ```sh
-docker pull python:3.12-slim
-docker pull gcc:14
-docker build -t flighttrace-tools:local -f tools/Dockerfile tools
+docker pull python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+docker pull gcc:14@sha256:ae5dd864170e7b0829922d8f25a9bf69443d304ef2b86aef6f86b858a4899779
+FT_BUILD_DIR="$(mktemp -d)"
+docker build --iidfile "$FT_BUILD_DIR/image.id" -f tools/Dockerfile tools
+export FT_NATIVE_IMAGE="$(cat "$FT_BUILD_DIR/image.id")"
 node tools/native.cjs python example.py
 node tools/native.cjs cpp example.cpp
 node tools/native.cjs surface draft.stl

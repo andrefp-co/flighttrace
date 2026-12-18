@@ -1562,8 +1562,9 @@
     boards.splice(active, 1)
     switchBoard(0)
   })
+  const legacyBoard = () => !DeviceProfile.cloud && !DeviceProfile.current && localStorage.getItem(key)
   $('oldBoard').onclick = guard(() => {
-    const text = localStorage.getItem(key)
+    const text = legacyBoard()
     if (!text) throw Error('No prior standalone board on this device')
     const built = cleanBoard(JSON.parse(text))
     H.compile(built)
@@ -1573,7 +1574,7 @@
     switchBoard(boards.length - 1)
   })
   try {
-    $('oldBoard').hidden = !localStorage.getItem(key)
+    $('oldBoard').hidden = !legacyBoard()
   } catch {
     $('oldBoard').hidden = true
   }

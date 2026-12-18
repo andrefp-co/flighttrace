@@ -286,6 +286,118 @@ const BoardLink = (() => {
     L.validate(next)
     return next
   }
-  return { parse, read, mesh, refresh }
+  // The raw endpoint may stream decompressed bytes. A declared length only
+  // provides an early rejection and is never trusted as an allocation limit.
+  async function limitedBytes(response) {
+    const reader = response.body?.getReader()
+    if (!reader) throw Error('Cannot safely stream this board.')
+    let buffer = new Uint8Array(65536)
+    let total = 0
+    const check = (size) => {
+      if (size > limit) throw Error('Board exceeds 12 MiB. Watch stopped.')
+    }
+    try {
+      check(Number(response.headers.get('content-length')))
+      for (;;) {
+        const { done, value } = await reader.read()
+        if (done) break
+        const end = total + value.byteLength
+        check(end)
+        if (end > buffer.length) {
+          const grown = new Uint8Array(Math.min(limit, Math.max(buffer.length * 2, end)))
+          grown.set(buffer)
+          buffer = grown
+        }
+        buffer.set(value, total)
+        total = end
+      }
+    } catch (error) {
+      await reader.cancel().catch(() => {})
+      throw error
+    } finally {
+      reader.releaseLock()
+    }
+    return buffer.length === total ? buffer.buffer : buffer.buffer.slice(0, total)
+  }
+  function pinned(source) {
+    return /^[a-f0-9]{40}$/i.test(source?.commit) && /^[a-f0-9]{64}$/.test(source?.digest)
+  }
+  function changes(old, next) {
+    const packaging = typeof module === 'undefined' ? Packaging : require('./packaging')
+    const lines = []
+    const size = (b) => [b.w, b.h, b.thickness].map((n) => +n.toFixed(4)).join(' × ') + ' mm'
+    const alertList = (b) =>
+      packaging.analyze(b).flatMap(({ f, issues }) => issues.map((issue) => f.ref + ' · ' + issue))
+    const alerts = alertList(next)
+    if (!old) return [size(next), alerts.length + ' fit or thermal warnings', ...alerts]
+    const prev = alertList(old)
+    const oldSet = new Set(prev),
+      newSet = new Set(alerts)
+    lines.push(size(old) + ' → ' + size(next))
+    lines.push('Fit and thermal warnings · ' + prev.length + ' → ' + alerts.length)
+    for (const issue of alerts) if (!oldSet.has(issue)) lines.push('+ ' + issue)
+    for (const issue of prev) if (!newSet.has(issue)) lines.push('Resolved · ' + issue)
+    const collect = (b) => {
+      const result = new Map()
+      for (const f of b.components) {
+        const key = f.ref || '(unnamed)'
+        if (!result.has(key)) result.set(key, [])
+        result.get(key).push(f)
+      }
+      return result
+    }
+    const before = collect(old),
+      after = collect(next)
+    const pose = (f) => [f.x, f.y, f.angle, f.back ? 'back' : 'front'].join(', ')
+    let netChanges = 0
+    for (const ref of new Set([...before.keys(), ...after.keys()])) {
+      const a = before.get(ref) || [],
+        b = after.get(ref) || []
+      if (a.length > 1 || b.length > 1) lines.push(ref + ' · duplicate reference. Verify manually.')
+      for (let i = 0; i < Math.max(a.length, b.length); i++) {
+        const f = a[i],
+          g = b[i]
+        if (!f || !g) lines.push(ref + (f ? ' removed' : ' added'))
+        else {
+          if (pose(f) !== pose(g))
+            lines.push(ref + ' XY mm, °, side · ' + pose(f) + ' → ' + pose(g))
+          if (f.value !== g.value || f.footprint !== g.footprint)
+            lines.push(
+              ref + ' · ' + f.footprint + ' ' + f.value + ' → ' + g.footprint + ' ' + g.value
+            )
+          const pads = (f) => JSON.stringify(f.pads.map(({ net, ...shape }) => shape))
+          if (pads(f) !== pads(g)) lines.push(ref + ' · pad geometry or order changed')
+        }
+        const pins = (f) => {
+          const map = new Map()
+          for (const p of f?.pads || []) {
+            if (!map.has(p.pin)) map.set(p.pin, new Set())
+            map.get(p.pin).add(p.net || '(unassigned)')
+          }
+          return map
+        }
+        const first = pins(f),
+          second = pins(g)
+        for (const pin of new Set([...first.keys(), ...second.keys()])) {
+          const nets = (m) => (m.has(pin) ? [...m.get(pin)].sort().join(', ') : '(absent)')
+          if (nets(first) !== nets(second)) {
+            netChanges++
+            lines.push(ref + '.' + pin + ' · ' + nets(first) + ' → ' + nets(second))
+          }
+        }
+      }
+    }
+    lines.splice(2, 0, netChanges + ' pin net changes')
+    if (JSON.stringify(old.tracks) !== JSON.stringify(next.tracks))
+      lines.push(
+        'Trace geometry or order changed · ' +
+          old.tracks.length +
+          ' → ' +
+          next.tracks.length +
+          ' segments'
+      )
+    return lines
+  }
+  return { parse, read, mesh, refresh, limitedBytes, pinned, changes }
 })()
 if (typeof module !== 'undefined') module.exports = BoardLink

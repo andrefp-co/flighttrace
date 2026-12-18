@@ -25,7 +25,7 @@ async function start({ clean = false, denied = false } = {}) {
     },
   }
   const self = {
-    location: new URL(absolute('desktop-worker.js?v=60')),
+    location: new URL(absolute('desktop-worker.js?v=61')),
     registration: { scope },
     skipWaiting() {},
     clients: { claim() {} },
@@ -104,8 +104,8 @@ test('Offline shell contains linked local assets and bundled validation data', a
   }
   assert.ok(fetched.has(absolute('brand/studio.svg')))
   assert.ok(fetched.has(absolute('teton-project.json')))
-  assert.ok(fetched.has(absolute('brand/deck.jpg?v=60')))
-  assert.ok(fetched.has(absolute('data/fixture.js?v=60')))
+  assert.ok(fetched.has(absolute('brand/deck.jpg?v=61')))
+  assert.ok(fetched.has(absolute('data/fixture.js?v=61')))
   for (const url of fetched) assert.doesNotMatch(url, /\/api\//)
 })
 
@@ -139,7 +139,7 @@ test('Offline service worker bypasses APIs, cross-origin URLs and private reques
     undefined
   )
   assert.equal(
-    request('hub.js?v=60', { headers: new Headers({ range: 'bytes=0-100' }) }),
+    request('hub.js?v=61', { headers: new Headers({ range: 'bytes=0-100' }) }),
     undefined
   )
 })

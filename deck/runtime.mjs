@@ -23,10 +23,65 @@ export async function runtime() {
       URL.revokeObjectURL(url)
     }
   }
-  const [{ JSBSimSdk }, { default: factory }] = await Promise.all([load(sdk), load(glue)])
+  const [{ JSBSimSdk }, { default: factory }] = await Promise.all([
+    load(sdk),
+    load(staticGlue(glue)),
+  ])
   return () =>
     JSBSimSdk.create({
       moduleFactory: (options) => factory({ ...options, wasmBinary }),
       log: { console: false },
     })
+}
+// The pinned Embind glue emits two dynamic JS invokers. Supply equivalent
+// synchronous closures instead so the deck never needs CSP unsafe-eval.
+// Only transform bytes after the SHA-256 check. Reject unreviewed revisions.
+export function staticGlue(bytes) {
+  const source = new TextDecoder().decode(bytes)
+  const start = source.indexOf('function createJsInvoker(')
+  const end = source.indexOf('function craftInvokerFunction(', start)
+  const startEm = source.indexOf('var captures={toValue:Emval.toValue};', end)
+  const endEm = source.indexOf('var functionName=`methodCaller<', startEm)
+  if (start < 0 || end < 0 || startEm < 0 || endEm < 0) throw Error('Unrecognized JSBSim bindings')
+  const fixed =
+    source.slice(0, start) +
+    `
+ function createJsInvoker(types,method,returns,asyncCall) {
+   if(asyncCall)throw Error('Asynchronous flight bindings are unavailable')
+   const stack=usesDestructorStack(types), size=types.length-2
+   return function(name,fail,invoke,fn,dispose,decode,instance,...convert){
+     return function(...args) {
+       const pending=stack?[]:null
+       const wire=method?[instance(pending,this)]:[]
+       for(let i=0;i<size;i++)wire.push(convert[i](pending,args[i]))
+       const result=invoke(fn,...wire)
+       if(stack)dispose(pending)
+       else {
+         let d=size,w=0
+         for(let i=method?1:2;i<types.length;i++,w++){
+           if(types[i].destructorFunction!==null)convert[d++](wire[w])
+         }
+       }
+       if(returns)return decode(result)
+     }
+   }
+ }
+ ` +
+    source.slice(end, startEm) +
+    `
+ const invokerFunction=function(handle,key,destructorsRef,args){
+   const params=argFromPtr.map((read,i)=>read(args+i*GenericWireTypeSize))
+   const ref=kind===3?null:Emval.toValue(handle)
+   let result
+   if(kind===0)result=ref(...params)
+   else if(kind===1)result=ref[getStringOrSymbol(key)](...params)
+   else if(kind===2)result=new ref(...params)
+   else if(kind===3)result=params.at(-1)
+   else throw Error('Unsupported binding')
+   if(!retType.isVoid)return emval_returnValue(toReturnWire,destructorsRef,result)
+ };
+ ` +
+    source.slice(endEm)
+  if (/\b(?:new Function|eval)\s*\(/.test(fixed)) throw Error('Unreviewed JSBSim generator')
+  return fixed
 }

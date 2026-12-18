@@ -99,14 +99,21 @@ test('command line prints JSON and fails with a message', () => {
 })
 
 test('server answers on loopback and rejects non JSON posts', async () => {
-  const server = create()
+  let key
+  const server = create({
+    onKey: (value) => {
+      key = value
+    },
+  })
+  const authorization = 'Bearer ' + key
   await new Promise((done) => server.listen(0, '127.0.0.1', done))
   const base = 'http://127.0.0.1:' + server.address().port
   try {
-    const list = await (await fetch(base + '/v1')).json()
+    assert.equal((await fetch(base + '/v1')).status, 401)
+    const list = await (await fetch(base + '/v1', { headers: { authorization } })).json()
     assert.equal(list.version, ft.version)
     const post = (p, body, type = 'application/json') =>
-      fetch(base + p, { method: 'POST', headers: { 'content-type': type }, body })
+      fetch(base + p, { method: 'POST', headers: { 'content-type': type, authorization }, body })
     const ok = await post('/v1/aircraft', '{"aircraft":{"mass":800}}')
     assert.equal(ok.status, 200)
     assert.match(ok.headers.get('content-security-policy'), /frame-ancestors/)
@@ -119,8 +126,148 @@ test('server answers on loopback and rejects non JSON posts', async () => {
     assert.equal((await post('/v1/aircraft', '{}', 'text/plain')).status, 415)
     assert.equal((await post('/v1/aircraft', '{bad')).status, 400)
     assert.equal((await post('/v1/nope', '{}')).status, 404)
-    assert.equal((await fetch(base + '/v1/aircraft')).status, 405)
+    assert.equal((await fetch(base + '/v1/aircraft', { headers: { authorization } })).status, 405)
   } finally {
     server.close()
+  }
+})
+
+test('C++ export uses bounded identifiers and separate input metadata', () => {
+  for (const name of [
+    'line\nbreak',
+    'name\rend',
+    'too long '.repeat(9),
+    '9first',
+    'bad ',
+    'x'.repeat(65),
+    'a\u2028b',
+  ]) {
+    assert.throws(
+      () => ft.run('worksheet', { script: 'out=t', rows: [{ t: 1, [name]: 1 }], cpp: true }),
+      /channel identifiers/
+    )
+  }
+  const wide = Object.fromEntries(Array.from({ length: 128 }, (_, i) => ['c' + i, i]))
+  assert.throws(
+    () => ft.run('worksheet', { script: 'out=t', rows: [{ t: 0, ...wide }], cpp: true }),
+    /128/
+  )
+  const { cpp_header, cpp_inputs } = ft.run('worksheet', {
+    script: 'result=raw_speed*2',
+    rows: [{ t: 0, raw_speed: 1 }],
+    cpp: true,
+  })
+  assert.deepEqual(cpp_inputs, [
+    { id: 'v0', name: 't' },
+    { id: 'v1', name: 'raw_speed' },
+  ])
+  assert.doesNotMatch(cpp_header, /raw_speed/)
+  assert.match(cpp_header, /double v0, double v1/)
+  const compiler = require('node:child_process').spawnSync(
+    'g++',
+    ['-std=c++17', '-x', 'c++', '-fsyntax-only', '-'],
+    { input: cpp_header, timeout: 10000, encoding: 'utf8' }
+  )
+  if (compiler.error?.code !== 'ENOENT') assert.equal(compiler.status, 0, compiler.stderr)
+})
+
+async function withAPI(budget, run) {
+  let key
+  const server = create({
+    onKey: (k) => {
+      key = k
+    },
+    budget,
+  })
+  await new Promise((done) => server.listen(0, '127.0.0.1', done))
+  const base = 'http://127.0.0.1:' + server.address().port + '/v1/'
+  try {
+    await run((name, data, credential = key) =>
+      fetch(base + name, {
+        method: 'POST',
+        headers: { authorization: 'Bearer ' + credential, 'content-type': 'application/json' },
+        body: JSON.stringify(data),
+      })
+    )
+  } finally {
+    server.close()
+  }
+}
+
+test('API rejects oversized work, redacts errors and releases worker capacity', async () => {
+  await withAPI({ concurrency: 1, maxOutput: 4096 }, async (post) => {
+    assert.equal((await post('aircraft', {}, 'invalid')).status, 401)
+    const marker = 'Private aircraft name'
+    const bad = await post('aircraft', { aircraft: { [marker]: 1 } })
+    const msg = await bad.json()
+    assert.equal(bad.status, 400)
+    assert.equal(msg.code, 'invalid_input')
+    assert.ok(msg.requestId)
+    assert.ok(!JSON.stringify(msg).includes(marker))
+    const output = await post('simulate', {})
+    assert.equal(output.status, 413)
+    assert.equal((await output.json()).code, 'output_limit')
+    const heavy = await post('ecad', {
+      steps: 10000,
+      tolerance: 'v_out',
+      net: 'V1 in 0 1\nR1 in a 2\nR2 a b 2\nR3 b c 2\nR4 c d 2\nR5 d 0 2',
+    })
+    assert.equal(heavy.status, 413)
+    assert.equal((await heavy.json()).code, 'work_limit')
+    const ok = await post('bus', { bus: { limit: 2.2 }, rows_out: false })
+    assert.equal(ok.status, 200)
+    assert.equal((await ok.json()).summary.flagged_frames, 199)
+  })
+})
+
+test('API queue admission is bounded and the wall budget kills a job', async () => {
+  await withAPI({ ms: 1, concurrency: 1, waiting: 1 }, async (post) => {
+    const fail = await post('aircraft', {})
+    assert.equal(fail.status, 504)
+    assert.equal((await fail.json()).code, 'time_limit')
+  })
+  await withAPI({ concurrency: 1, waiting: 1 }, async (post) => {
+    const statuses = await Promise.all(
+      Array.from({ length: 5 }, () => post('bus', { rows_out: false }).then((r) => r.status))
+    )
+    assert.ok(statuses.includes(429))
+    assert.ok(statuses.includes(200))
+    assert.equal((await post('aircraft', {})).status, 200)
+  })
+})
+
+test('launch credentials use private, per-run files and stay out of terminal output', () => {
+  const home = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'ft-home-'))
+  try {
+    const check = `
+      const assert = require('node:assert/strict')
+      const fs = require('node:fs')
+      const path = require('node:path')
+      const { token, privateFile } = require('./api/local.cjs')
+      const a = privateFile('key.txt')
+      const b = privateFile('key.txt')
+      const first = token(), second = token()
+      a.write(first)
+      b.write(first)
+      assert.notEqual(a.file,b.file)
+      if (process.platform !== 'win32') {
+        assert.equal(fs.statSync(a.file).mode & 0o077, 0)
+        assert.equal(fs.statSync(path.dirname(a.file)).mode & 0o077, 0)
+      }
+      a.write(second)
+      assert.ok(fs.readFileSync(a.file, 'utf8') === second)
+      assert.ok(fs.readFileSync(b.file, 'utf8') === first)
+      assert.equal(fs.readdirSync(path.dirname(a.file)).length, 1)
+    `
+    const stdout = execFileSync(process.execPath, ['-e', check], {
+      cwd: root,
+      env: { ...process.env, HOME: home, USERPROFILE: home },
+      stdio: 'pipe',
+      timeout: 10000,
+    })
+    assert.equal(stdout.length, 0)
+    assert.deepEqual(fs.readdirSync(home), [])
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true })
   }
 })

@@ -730,7 +730,8 @@ $('file').onchange = async (e) => {
     alert(err.message)
   }
 }
-function restoreRun(data) {
+function restoreRun(data, internal = false) {
+  if (internal !== true) data = DeviceProfile.portable(data)
   if (!data || typeof data !== 'object' || data.version !== 'SWORT-1')
     throw Error('Expected a FlightTrace project file')
   // Everything that can be rejected is built before anything on screen changes.
@@ -778,13 +779,14 @@ function option(label, name, type, make) {
     setTimeout(() => URL.revokeObjectURL(url), 30000)
   }
 }
-function saveProject() {
-  return JSON.stringify({
+function saveProject(internal = false) {
+  const snapshot = {
     version: 'SWORT-1',
     workspace: projectState(true),
     ...pack({ p, rows }),
     pin: pin && pack(pin),
-  })
+  }
+  return JSON.stringify(internal === true ? snapshot : DeviceProfile.portable(snapshot))
 }
 option(
   'Project   /   Settings, replay and reference',

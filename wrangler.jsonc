@@ -6,6 +6,14 @@
   "preview_urls": false,
   "routes": [{ "pattern": "swort.org", "custom_domain": true }],
   "vars": { "PUBLIC_ORIGIN": "https://swort.org" },
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "ratelimits": [
+    { "name": "AUTH_LIMIT", "namespace_id": "61401", "simple": { "limit": 20, "period": 60 } },
+    { "name": "READ_LIMIT", "namespace_id": "61402", "simple": { "limit": 360, "period": 60 } },
+    { "name": "HISTORY_LIMIT", "namespace_id": "61403", "simple": { "limit": 120, "period": 60 } },
+    { "name": "WRITE_LIMIT", "namespace_id": "61404", "simple": { "limit": 90, "period": 60 } },
+    { "name": "LOGOUT_LIMIT", "namespace_id": "61405", "simple": { "limit": 30, "period": 60 } }
+  ],
   "build": { "command": "node tools/stage-worker.cjs" },
   "assets": {
     "directory": "./node_modules/.cache/flighttrace-assets",

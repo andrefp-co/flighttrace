@@ -157,7 +157,9 @@ function bus(input) {
 function worksheet(input) {
   if (typeof input.script !== 'string') fail('script must be text, one assignment per line')
   const rows = flightOf(input),
-    compiled = Compute.compile(input.script, Object.keys(rows[0]))
+    names = Object.keys(rows[0]),
+    compiled = Compute.compile(input.script, names),
+    header = input.cpp ? compiled.header({ includeNames: false }) : undefined
   const out = rows.map((r) => ({ t: r.t, ...compiled.run({ ...r }) }))
   return {
     outputs: compiled.keys,
@@ -175,7 +177,8 @@ function worksheet(input) {
         ]
       })
     ),
-    cpp_header: input.cpp ? compiled.header() : undefined,
+    cpp_header: header,
+    cpp_inputs: input.cpp ? names.map((name, i) => ({ id: 'v' + i, name })) : undefined,
     rows: input.rows_out === false ? undefined : out.map((r) => mapValues(r, round)),
   }
 }

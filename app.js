@@ -847,7 +847,7 @@ function loadFile(file) {
       .then((buf) => done(binary ? Flight.binary(buf) : Flight.csv(new TextDecoder().decode(buf))))
       .catch((e) => fail(e.message))
   } else {
-    worker = new Worker('reader.js?v=60')
+    worker = new Worker('reader.js?v=61')
     worker.onmessage = (e) => done(e.data)
     worker.onerror = () => {
       if (id === job) worker.terminate()
@@ -978,4 +978,4 @@ function initialLog() {
       err.message + '. Showing the example. Return to Flight to send your run again.'
   }
 }
-initialLog()
+DeviceProfile.ready.then(() => { if (!DeviceProfile.locked) initialLog() })

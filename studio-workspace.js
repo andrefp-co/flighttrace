@@ -4,7 +4,54 @@
 // command buttons so every path runs the same saving and routing logic.
 ;(() => {
   // Preview geometry only joins an assembly after an explicit link action.
-  function nextCheck(report, editorOpen) {
+  function nextCheck(report, editorOpen, documentId) {
+    // Offer a relevant next check on the current document. A missing PCB is
+    // expected when working on a mechanical design or an independent run.
+    if (!report && !editorOpen) {
+      const actions = {
+        modelTab: [
+          'Check the assembly dimensions and parts list before simulation.',
+          'View drawing',
+          'drawingTab',
+        ],
+        drawingTab: [
+          'Select a part in the assembly to edit its geometry.',
+          'Edit assembly',
+          'modelTab',
+        ],
+        labTab: [
+          'Compare your bench design against a proposed change.',
+          'Design review',
+          'openReview',
+        ],
+        powerTab: [
+          'Check how the monitor responds when voltage or current crosses a limit.',
+          'Inspect firmware',
+          'monitorTab',
+        ],
+        monitorTab: [
+          'Inspect the supply limits and the loads used by this monitor.',
+          'Power system',
+          'powerTab',
+        ],
+        flyTab: [
+          'Compare this run with a measurement or a reference trace.',
+          'Compare run',
+          'validateRun',
+        ],
+        codeTab: [
+          'Inspect the recorded channels used in this worksheet.',
+          'Flight replay',
+          'flyTab',
+        ],
+        pcOpen: [
+          'Compare the prototype against its component list and package data.',
+          'Libraries',
+          'partsIndex',
+        ],
+      }
+      if (actions[documentId]) return actions[documentId]
+    }
     if (!report && editorOpen)
       return [
         'This preview is outside your project. Link the displayed board to include it in the assembly.',
@@ -77,11 +124,12 @@
       <button type="button" id="ftReturn" aria-label="Close workflow" autofocus>×</button>
     </div>
     <div class="ftPrompt"><p id="ftNext"></p><button type="button" id="ftContinue"></button></div>
+    <div class="ftSearch"><input id="ftFind" type="search" aria-label="Find a tool" autocomplete="off" placeholder="Find a tool or task" /><output id="ftCount" role="status"></output></div>
     <div class="ftFlowList"></div>
     <div class="ftFlowFoot">
       <output id="ftPersistence" aria-live="polite"></output>
       <button type="button" id="ftBackup" hidden>Export JSON</button>
-      <a href="hub.html#home">Workspace</a>
+      <a href="hub.html#home">Project overview</a>
       <a href="learn.html">Courses</a>
     </div>`
   document.body.append(workflow)
@@ -115,6 +163,39 @@
   })
   get('ftBackup').onclick = () => get('export').click()
 
+  const query = get('ftFind')
+  function filterCommands() {
+    const text = query.value.toLowerCase().trim()
+    let n = 0
+    for (const section of list.children) {
+      const all = !text || section.querySelector('h3').textContent.toLowerCase().includes(text)
+      let show = false
+      for (const action of section.querySelector('.ftActions').children) {
+        action.hidden = !all && !action.textContent.toLowerCase().includes(text)
+        if (!action.hidden) {
+          show = true
+          n++
+        }
+      }
+      section.hidden = !show
+    }
+    list.scrollTop = 0
+    get('ftCount').textContent = !text
+      ? ''
+      : !n
+        ? 'No matches'
+        : n === 1
+          ? '1 match'
+          : n + ' matches'
+  }
+  query.oninput = filterCommands
+  query.onkeydown = (e) => {
+    if (e.key !== 'Enter' && e.key !== 'ArrowDown') return
+    e.preventDefault()
+    const first = list.querySelector('.ftActions > :not([hidden])')
+    if (e.key === 'Enter') first?.click()
+    else first?.focus()
+  }
   function showWorkflow(rail) {
     const command = (id) => rail.querySelector('[data-doc="' + id + '"]') || get(id)
     const board = LayoutDesk.save()
@@ -124,7 +205,8 @@
     const lines = get('firmware')
       .value.split('\n')
       .filter((s) => s.trim()).length
-    const suggestion = nextCheck(report, get('mlDesk').open)
+    const active = rail.querySelector('[aria-pressed="true"]')
+    const suggestion = nextCheck(report, get('mlDesk').open, active?.dataset.doc || active?.id)
     get('ftNext').textContent = suggestion[0]
     get('ftContinue').textContent = suggestion[1]
     get('ftContinue').onclick = () => {
@@ -137,77 +219,72 @@
     }
     const stages = [
       [
-        'Components and materials',
-        'Choose a device and check its package and process limits.',
+        'Project',
+        parts.length +
+          ' assembly parts · ' +
+          lines +
+          ' monitor lines · ' +
+          rows.length.toLocaleString() +
+          ' samples',
         [
-          ['Libraries', 'partsIndex'],
+          ['Explorer', 'treeTab'],
+          ['Revisions', 'hub.html#projects'],
           ['Explore', 'hub.html#explore'],
-          ['Process lab', 'hub.html#process'],
+          ['Libraries', 'partsIndex'],
         ],
       ],
       [
-        'Schematic and PCB',
+        'Design',
         board
           ? board.parts.length +
-            ' parts · ' +
+            ' PCB parts · ' +
             board.layers +
             ' layers · ' +
             pending +
             ' pins to review'
-          : 'Connect components, assign pins and route the board.',
+          : 'Edit the assembly, its electrical connections and controller.',
         [
+          ['Mechanical CAD', 'modelTab'],
+          ['Drawing', 'drawingTab'],
           ['Schematic', 'circuitTab'],
           ['PCB layout', 'layoutTab'],
-          ['Power', 'powerTab'],
-        ],
-      ],
-      [
-        'Firmware and calculations',
-        lines + ' lines in the power monitor. Test its response to bus changes.',
-        [
+          ['Board link', 'mainBoard'],
+          ['Power system', 'powerTab'],
           ['Firmware', 'monitorTab'],
           ['Worksheet', 'codeTab'],
         ],
       ],
       [
-        'Mechanical assembly',
-        parts.length + ' assembly parts. Check the board fit and dimensions.',
+        'Simulate',
+        'Test a circuit, calculate heating duty or replay a flight.',
         [
-          ['CAD', 'modelTab'],
-          ['Board link', 'mainBoard'],
-          ['Drawing', 'drawingTab'],
-        ],
-      ],
-      [
-        'Simulation',
-        rows.length > 1
-          ? rows.length.toLocaleString() + ' flight samples. Compare the traces with measurements.'
-          : 'Run a circuit transient or record a flight.',
-        [
-          ['Bench', 'labTab'],
+          ['Circuit bench', 'labTab'],
+          ['Process lab', 'hub.html#process'],
           ['Flight', 'flyTab'],
           ['World', 'worldOpen'],
           ['Flight deck', 'deck.html'],
         ],
       ],
       [
-        'Design review',
+        'Verify',
         report
           ? report.warnings +
             ' board warnings · ' +
             report.air +
             ' unrouted connections. Review before release.'
-          : 'Check design changes and compare alternatives before release.',
+          : 'Check limits and compare predictions with measurements.',
         [
-          ['Checks', 'hub.html#review'],
+          ['Review findings', 'hub.html#review'],
+          ['Measurements', 'validate.html'],
+          ['Log analysis', 'analyzer.html'],
           ['Move coach', 'moveAssistant'],
           ['Assistant', 'assistant'],
         ],
       ],
       [
-        'Manufacturing',
-        'Review the project details and prepare a quote request.',
-        [['Request quote', 'hub.html#fabricate']],
+        'Manufacture',
+        'Check the saved revision and prepare a PCB quote request.',
+        [['Request a quote', 'hub.html#fabricate']],
       ],
     ]
     checkpoint()
@@ -239,7 +316,10 @@
       }
       list.append(row)
     }
+    query.value = ''
+    filterCommands()
     workflow.showModal()
+    if (matchMedia('(pointer:fine)').matches) query.focus()
     const current = list.querySelector('.ftCurrent')
     list.scrollTop =
       current && current.offsetTop + current.offsetHeight > list.clientHeight
@@ -247,6 +327,22 @@
         : 0
   }
 
+  // The project menu and the workflow drawer follow the same save policy.
+  function leave(destination) {
+    if (checkpoint()) location.assign(destination)
+    else {
+      showWorkflow(primary)
+      get('ftPersistence').textContent = 'Export a copy before leaving this tab.'
+      get('ftBackup').focus()
+    }
+  }
+  for (const a of document.querySelectorAll('header .logo, #toolPanel a')) {
+    a.addEventListener('click', (e) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      e.preventDefault()
+      leave(a.href)
+    })
+  }
   document.body.classList.add('ftStudio')
   for (const rail of [primary, ...document.querySelectorAll('nav.docRail')]) {
     const button = document.createElement('button')

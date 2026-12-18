@@ -1,74 +1,214 @@
 #!/usr/bin/env node
 'use strict'
-// Local HTTP wrapper around the same commands.
-//   node api/server.cjs            listens on http://127.0.0.1:8787
-//   GET  /v1                       command catalogue
-//   POST /v1/simulate              JSON body in, JSON result out
-// It binds to this computer only, keeps no state and writes no files.
+// Authenticated local HTTP wrapper. Use api/cli.cjs for direct, single-user commands.
 const http = require('node:http')
+const { Worker } = require('node:worker_threads')
+const { token, matches, privateFile, listen, failure } = require('./local.cjs')
 const ft = require('./flighttrace.cjs')
-const limit = 32 * 1024 * 1024
-function send(res, code, body) {
-  const text = JSON.stringify(body)
-  res.writeHead(code, {
-    'content-type': 'application/json; charset=utf-8',
-    'content-length': Buffer.byteLength(text),
-    'cache-control': 'no-store',
-    'content-security-policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
-    'referrer-policy': 'no-referrer',
-    'x-content-type-options': 'nosniff',
-  })
-  res.end(text)
+const MiB = 1024 * 1024
+const limits = {
+  concurrency: 2,
+  waiting: 2,
+  ms: 12000,
+  cpuMicros: 8000000,
+  maxOutput: 16 * MiB,
 }
-function create() {
-  return http.createServer(
+const errors = {
+  work_limit: [413, 'Reduce the number of rows, channels or simulation steps.'],
+  output_limit: [413, 'Request fewer rows or disable rows_out.'],
+  invalid_input: [400, 'Check the JSON and command inputs.'],
+  time_limit: [504, 'This job exceeded its compute budget. Reduce the workload.'],
+  worker_failed: [503, 'The job ended before completing. Reduce the workload.'],
+}
+
+function create({ onKey = () => {}, budget = {} } = {}) {
+  const key = token()
+  onKey(key)
+  // Options can tighten budgets for controlled hosts and tests, never expand them.
+  const settings = Object.fromEntries(
+    Object.entries(limits).map(([k, v]) => [
+      k,
+      Number.isSafeInteger(budget[k]) && budget[k] > 0 ? Math.min(budget[k], v) : v,
+    ])
+  )
+  let running = 0,
+    admitted = 0
+  const queue = []
+  function dispatch() {
+    while (running < settings.concurrency && queue.length) {
+      const job = queue.shift()
+      if (job.res.destroyed) {
+        job.release()
+        continue
+      }
+      running++
+      run(job)
+    }
+  }
+  function run(job) {
+    const { res, name, bytes } = job
+    let worker,
+      timer,
+      cpu,
+      finished = false
+    function finish(result) {
+      if (finished) return
+      finished = true
+      clearTimeout(timer)
+      clearInterval(cpu)
+      res.removeListener('close', cancel)
+      const clean = () => {
+        running--
+        job.release()
+        dispatch()
+      }
+      if (worker) worker.terminate().then(clean, clean)
+      else clean()
+      if (res.destroyed) return
+      if (typeof result?.out === 'string') {
+        res.writeHead(200)
+        res.end(result.out)
+      } else {
+        const code = Object.hasOwn(errors, result?.error) ? result.error : 'worker_failed'
+        const [status, message] = errors[code]
+        failure(res, status, code, message)
+      }
+    }
+    function cancel() {
+      finish()
+    }
+    const expire = () => finish({ error: 'time_limit' })
+    try {
+      worker = new Worker(require.resolve('./job-worker.cjs'), {
+        workerData: { name, bytes, maxOutput: settings.maxOutput },
+        transferList: [bytes],
+        resourceLimits: {
+          maxOldGenerationSizeMb: 192,
+          maxYoungGenerationSizeMb: 24,
+          stackSizeMb: 4,
+        },
+        env: {},
+        execArgv: [],
+      })
+      worker.once('message', finish)
+      worker.once('error', cancel)
+      worker.once('exit', cancel)
+      res.once('close', cancel)
+      // Older Node releases lack per-worker CPU sampling. Use the tighter wall limit there.
+      const sample = typeof worker.cpuUsage === 'function'
+      timer = setTimeout(
+        expire,
+        sample ? settings.ms : Math.min(settings.ms, settings.cpuMicros / 1000)
+      )
+      if (sample)
+        cpu = setInterval(() => {
+          worker
+            .cpuUsage()
+            .then(({ user, system }) => {
+              if (user + system > settings.cpuMicros) expire()
+            })
+            .catch(() => {})
+        }, 100)
+    } catch {
+      cancel()
+    }
+  }
+  const server = http.createServer(
     { maxHeaderSize: 16384, headersTimeout: 10000, requestTimeout: 30000, keepAliveTimeout: 5000 },
     (req, res) => {
+      const reject = (status, code, message) => failure(res, status, code, message)
+      res.setHeader('Content-Type', 'application/json; charset=utf-8')
+      res.setHeader('Cache-Control', 'no-store')
+      res.setHeader(
+        'Content-Security-Policy',
+        "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+      )
+      res.setHeader('Referrer-Policy', 'no-referrer')
+      res.setHeader('X-Content-Type-Options', 'nosniff')
+      const port = req.socket.localPort
       if (
         req.headers.origin ||
         req.headers['sec-fetch-site'] ||
-        !/^(?:localhost|127[.]0[.]0[.]1)(?::[0-9]+)?$/i.test(req.headers.host || '')
+        !['127.0.0.1:' + port, 'localhost:' + port].includes(req.headers.host)
       )
-        return send(res, 403, { error: 'Use the local command line or a native client.' })
+        return reject(403, 'local_only', 'Use a native loopback client.')
+      if (!matches(req.headers.authorization?.match(/^Bearer ([a-f0-9]{64})$/)?.[1], key))
+        return reject(401, 'unauthorized', 'Provide the current private API header.')
       const path = req.url.split('?')[0].replace(/\/+$/, '')
       if (req.method === 'GET' && (path === '/v1' || path === ''))
-        return send(res, 200, ft.describe())
+        return res.end(JSON.stringify(ft.describe()))
       const name = path.match(/^\/v1\/([a-z]+)$/)?.[1]
       if (!name || !ft.commands.includes(name))
-        return send(res, 404, { error: 'Unknown path. GET /v1 lists commands.' })
-      if (req.method !== 'POST') return send(res, 405, { error: 'Use POST with a JSON body.' })
-      // A JSON content type forces a browser preflight, which this server never approves,
-      // so pages on other sites cannot drive it.
-      if (!/^application\/json\b/i.test(req.headers['content-type'] || ''))
-        return send(res, 415, { error: 'Send content-type: application/json.' })
-      if (Number(req.headers['content-length']) > limit)
-        return send(res, 413, { error: 'Body exceeds 32 MB.' })
+        return reject(404, 'unknown_path', 'GET /v1 lists commands.')
+      if (req.method !== 'POST') return reject(405, 'method', 'Use POST with a JSON body.')
+      if (!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(req.headers['content-type'] || ''))
+        return reject(415, 'content_type', 'Send application/json.')
+      const limit = ['log', 'scan', 'diagnose'].includes(name) ? 32 * MiB : 8 * MiB
+      const tooLarge = () =>
+        reject(413, 'body_limit', 'This request exceeds ' + limit / MiB + ' MiB.')
+      if (Number(req.headers['content-length']) > limit) return tooLarge()
+      if (admitted >= settings.concurrency + settings.waiting)
+        return reject(429, 'busy', 'Compute queue full. Retry shortly.')
+      admitted++
+      let released = false
+      const release = () => {
+        if (!released) {
+          released = true
+          admitted--
+        }
+      }
       const chunks = []
       let size = 0
+      const abandon = () => {
+        const i = queue.findIndex((j) => j.res === res)
+        if (i !== -1) queue.splice(i, 1)
+        release()
+      }
+      res.once('close', abandon)
+      req.on('error', () => res.destroy())
       req.on('data', (chunk) => {
-        if (res.writableEnded) return
+        if (res.writableEnded || released) return
         size += chunk.length
         if (size > limit) {
-          send(res, 413, { error: 'Body exceeds 32 MB.' })
-          req.destroy()
-        } else chunks.push(chunk)
+          release()
+          tooLarge()
+          return
+        }
+        chunks.push(chunk)
       })
       req.on('end', () => {
-        if (res.writableEnded) return
-        try {
-          const text = Buffer.concat(chunks).toString('utf8')
-          send(res, 200, ft.run(name, text.trim() ? JSON.parse(text) : {}))
-        } catch (error) {
-          send(res, 400, { error: error.message })
+        if (res.writableEnded || released) return
+        const bytes = new ArrayBuffer(size)
+        let offset = 0
+        const dest = new Uint8Array(bytes)
+        for (const chunk of chunks) {
+          dest.set(chunk, offset)
+          offset += chunk.length
         }
+        chunks.length = 0
+        queue.push({ res, name, bytes, release })
+        dispatch()
       })
     }
   )
+  server.maxConnections = 24
+  server.setTimeout(30000)
+  return server
 }
+
 if (require.main === module) {
-  const port = Number(process.env.PORT || process.argv[2] || 8787)
-  create().listen(port, '127.0.0.1', () =>
-    console.log('FlightTrace API on http://127.0.0.1:' + port + '/v1')
+  const privateHeader = privateFile('api-header.txt')
+  const server = create({
+    onKey: (key) => privateHeader.write('Authorization: Bearer ' + key + '\n'),
+  })
+  listen(
+    server,
+    Number(process.env.PORT || process.argv[2] || 8787),
+    (port) =>
+      'FlightTrace API on http://127.0.0.1:' +
+      port +
+      '/v1\nPrivate header file for this launch: ' +
+      privateHeader.file
   )
 }
 module.exports = { create }

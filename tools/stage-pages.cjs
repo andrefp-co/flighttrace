@@ -1,7 +1,8 @@
-// Build the dashboard Direct Upload variant. Pages serves HTML at extensionless
-// paths, including / for index.html. Keep the Studio URL unambiguous.
+// Pages normalizes HTML paths. Bundle server-only code into _worker.js and
+// expose only the reviewed asset manifest. Build after npm ci --ignore-scripts.
 const fs = require('node:fs')
 const path = require('node:path')
+const { buildSync } = require('esbuild')
 require('./stage-worker.cjs')
 const root = path.resolve(__dirname, '..')
 const out = path.join(root, 'node_modules/.cache/flighttrace-assets')
@@ -12,21 +13,10 @@ fs.writeFileSync(
   file('404.html'),
   '<!doctype html><title>Page missing</title><a href="/">Open FlightTrace</a>'
 )
-const quotes = fs.readFileSync(path.join(root, 'cloud/quotes.mjs'), 'utf8')
-const source = fs
-  .readFileSync(path.join(root, 'cloud/worker.mjs'), 'utf8')
-  .replace(
-    "import { handleQuote } from './quotes.mjs'",
-    () =>
-      'const handleQuote = (() => { \n' +
-      quotes.replace('export async function handleQuote', 'async function handleQuote') +
-      '\nreturn handleQuote })()'
-  )
-const adapter = `const backend = makeWorker()
+const adapter = `import backend from './cloud/worker.mjs'
 export default {
   fetch(request,env) {
     const url = new URL(request.url)
-    // Preserve links from the install manifest, course pages and existing bookmarks.
     if (url.pathname === '/' || url.pathname === '/index.html') {
       const studio = url.pathname === '/index.html' ||
         ['desk', 'coach', 'study'].some((key) => url.searchParams.has(key))
@@ -37,13 +27,42 @@ export default {
   }
 }
 `
-if (!source.includes('export default makeWorker()')) throw Error('Check Pages adapter')
-fs.writeFileSync(
-  file('_worker.js'),
-  source
-    .replace('export default makeWorker()', adapter)
-    .replace('export function makeWorker', 'function makeWorker')
-)
+const { metafile } = buildSync({
+  absWorkingDir: root,
+  stdin: { contents: adapter, sourcefile: 'pages-adapter.mjs', resolveDir: root },
+  bundle: true,
+  platform: 'browser',
+  conditions: ['workerd', 'worker'],
+  format: 'esm',
+  target: 'es2022',
+  minify: true,
+  sourcemap: false,
+  legalComments: 'eof',
+  metafile: true,
+  outfile: file('_worker.js'),
+})
+// Include the license notices of each server dependency in this bundle.
+// No absolute build paths or package metadata files are published.
+const notices = new Set()
+for (const name of Object.keys(metafile.inputs)) {
+  const relative = name
+    .split('/node_modules/')
+    .at(-1)
+    .replace(/^node_modules\//, '')
+  if (relative === name) continue
+  const pkg = relative
+    .split('/')
+    .slice(0, relative.startsWith('@') ? 2 : 1)
+    .join('/')
+  const dir = path.resolve(root, name.slice(0, -relative.length), pkg)
+  const license = ['LICENSE', 'LICENSE.txt', 'LICENSE.md']
+    .map((n) => path.join(dir, n))
+    .find((f) => fs.existsSync(f))
+  if (!license) throw Error('Missing license for ' + pkg)
+  const { version } = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'))
+  notices.add(pkg + ' ' + version + '\n' + fs.readFileSync(license, 'utf8'))
+}
+if (notices.size) fs.writeFileSync(file('server-notices.txt'), [...notices].sort().join('\n\n'))
 fs.writeFileSync(
   file('_routes.json'),
   JSON.stringify({

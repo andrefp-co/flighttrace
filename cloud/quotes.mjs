@@ -13,11 +13,15 @@ export async function handleQuote(request, env, user) {
     })
   const fail = (status, error) => reply({ error }, status)
   if (!user?.id) return fail(401, 'Sign in to use the SWORT quote queue.')
+  const now = Date.now()
+  const cutoff = now - 30 * 86400000
   const query = (sql, ...args) => env.DB.prepare(sql).bind(...args)
   if (request.method === 'GET') {
     const { results } = await query(
-      'SELECT reference,created_ms,status FROM quote_requests WHERE owner=? ORDER BY created_ms DESC LIMIT 20',
-      user.id
+      `SELECT reference,created_ms,status,reply FROM quote_requests
+       WHERE owner=? AND created_ms>? ORDER BY created_ms DESC,reference LIMIT 20`,
+      user.id,
+      cutoff
     ).all()
     return reply({ requests: results })
   }
@@ -55,20 +59,14 @@ export async function handleQuote(request, env, user) {
     !Array.isArray(object) &&
     Object.keys(object).length === fields.length &&
     fields.every((key) => Object.hasOwn(object, key))
-  if (!exact(body, ['consent', 'email', 'key', 'brief']) || body.consent !== true)
+  if (!exact(body, ['consent', 'key', 'brief']) || body.consent !== true)
     return fail(400, 'Explicit consent and only the requested fields are required.')
-  const { email, key, brief: b } = body
+  const { key, brief: b } = body
   if (
     typeof key !== 'string' ||
     !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(key)
   )
     return fail(400, 'Invalid request key.')
-  if (
-    typeof email !== 'string' ||
-    email.length > 254 ||
-    !/^[^\s@<>\u0000-\u001f]+@[^\s@<>\u0000-\u001f]+\.[^\s@<>\u0000-\u001f]+$/u.test(email)
-  )
-    return fail(400, 'Enter a valid reply address.')
   const plain = (s, max) =>
     typeof s === 'string' && s.length <= max && !/[\u0000-\u001f\u007f]/u.test(s)
   if (
@@ -109,35 +107,50 @@ export async function handleQuote(request, env, user) {
   if (board === null && !b.notes.trim()) return fail(400, 'Describe the board you need priced.')
   const brief = JSON.stringify(b)
   if (new TextEncoder().encode(brief).length > 8192) return tooLarge()
-  const now = Date.now()
   const reference = 'SW-' + crypto.randomUUID().replaceAll('-', '').slice(0, 20).toUpperCase()
   // The cap and insertion run in a single SQL statement, including duplicate retries.
   const result = await query(
-    `INSERT INTO quote_requests(reference,owner,request_key,created_ms,contact,brief,consent_version)
-     SELECT ?,?,?,?,?,?,1 WHERE
+    `INSERT INTO quote_requests(reference,owner,request_key,created_ms,brief,consent_version)
+     SELECT ?,?,?,?,?,2 WHERE
        (SELECT COUNT(*) FROM quote_requests WHERE owner=? AND created_ms>=?)<5
      ON CONFLICT(owner,request_key) DO NOTHING`,
     reference,
     user.id,
     key,
     now,
-    email,
     brief,
     user.id,
     now - 86400000
   ).run()
-  if (result.meta.changes) return reply({ reference, status: 'requested', created_ms: now }, 201)
+  if (result.meta.changes)
+    return reply({ reference, status: 'requested', created_ms: now, reply: null }, 201)
   const old = await query(
-    'SELECT reference,status,created_ms,contact,brief FROM quote_requests WHERE owner=? AND request_key=?',
+    `SELECT reference,status,created_ms,brief,reply FROM quote_requests
+     WHERE owner=? AND request_key=? AND created_ms>?`,
     user.id,
-    key
+    key,
+    cutoff
   ).first()
-  if (!old)
-    return fail(
-      429,
-      'Five requests in 24 hours. Try later or contact SWORT about the existing brief.'
+  if (!old) {
+    const first = await query(
+      'SELECT MIN(created_ms) AS earliest FROM quote_requests WHERE owner=? AND created_ms>=?',
+      user.id,
+      now - 86400000
+    ).first()
+    if (first?.earliest == null) return fail(409, 'Expired request. Start a new brief.')
+    const response = fail(429, 'Five requests in 24 hours. Try later or check an existing brief.')
+    response.headers.set(
+      'Retry-After',
+      String(Math.max(1, Math.ceil((first.earliest + 86400001 - now) / 1000)))
     )
-  if (old.contact !== email || old.brief !== brief)
+    return response
+  }
+  if (old.brief !== brief)
     return fail(409, 'This request key was already used. Review your previous requests.')
-  return reply({ reference: old.reference, status: old.status, created_ms: old.created_ms })
+  return reply({
+    reference: old.reference,
+    status: old.status,
+    created_ms: old.created_ms,
+    reply: old.reply,
+  })
 }

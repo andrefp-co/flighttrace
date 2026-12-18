@@ -184,10 +184,15 @@ for (let i = 0; i < 12; i++) {
 }
 Object.assign(b, saved)
 console.log('segments', b.routes.length, 'vias', b.vias.length, L.inspect(b).errors.slice(0, 6))
+// A requested board is a user-owned output. Never create a predictable shared scratch file.
+if (process.argv[2]) {
+  const destination = require('node:path').resolve(process.argv[2])
+  if (!destination.endsWith('.kicad_pcb')) throw Error('Choose a new .kicad_pcb output file.')
+  fs.writeFileSync(destination, L.file(b), { flag: 'wx', mode: 0o600 })
+}
 fs.writeFileSync(
   'data/controller-routes.js',
   'const ControllerRoutes=' +
     JSON.stringify({ routes: b.routes, vias: b.vias }) +
     '\nif(typeof module!=="undefined")module.exports=ControllerRoutes\n'
 )
-fs.writeFileSync('/tmp/fc47.kicad_pcb', L.file(b))

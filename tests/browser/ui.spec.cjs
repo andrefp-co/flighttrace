@@ -1543,12 +1543,49 @@ test('project PCB follows a rebuilt resistor without downloading, retaining mode
   assert.equal(await page.inputValue('#brModel'), '610')
   assert.deepEqual(page.problems, [])
 })
-test('GitHub KiCad link uses raw PCB and refreshes without a downloaded archive', async () => {
+test('native links require explicit consent and never carry over with imported geometry', async () => {
+  const ctx = await browser.newContext({viewport:desktop})
+  let requests = 0
+  await ctx.route('https://freecad.virtastic.app/**',route=>{
+    requests++
+    return route.abort()
+  })
+  const page = await visit('index.html#cad',{
+    context:ctx,
+    init:()=>{
+      // Exercise the editor consent gate without loading an external workbench.
+      Object.defineProperty(window,'crossOriginIsolated',{value:true})
+      if(!WebAssembly.Suspending) WebAssembly.Suspending=function(){}
+    },
+  })
+  const id = '9c6b80fc-d041-4b60-a052-037e47b23f21'
+  await page.evaluate(id=>{
+    BrowserDesk.restore({id,plane:'XY',favorites:['symbols/one']})
+    window.flushWorkspace()
+    document.getElementById('dtFree').click()
+  },id)
+  await page.locator('#dtInfo',{hasText:'freecad.virtastic.app'}).waitFor()
+  assert.match(await page.innerText('#dtRetry'),/Allow/)
+  assert.equal(requests,0)
+  assert.equal(await page.evaluate(()=>JSON.parse(saveProject()).workspace.browser?.id),undefined)
+  await page.click('#dtBack')
+  const restored = await page.evaluate(id=>{
+    const copy=JSON.parse(saveProject())
+    copy.workspace.browser.id=id
+    restoreRun(copy)
+    return BrowserDesk.save()
+  },id)
+  assert.equal(restored.id,'')
+  assert.deepEqual(restored.favorites,['symbols/one'])
+  assert.equal(requests,0)
+  assert.deepEqual(page.problems,[])
+})
+test('GitHub watches are previews and only a pinned commit can mount a snapshot', async () => {
   const page = await visit('index.html?desk=board#cad')
   page.removeAllListeners('dialog')
-  page.on('dialog', (d) => d.accept('https://github.com/example/design/blob/main/a.kicad_pcb'))
-  let rev = 0
-  await page.route('https://raw.githubusercontent.com/example/design/main/a.kicad_pcb', (r) =>
+  let ref = 'main', rev = 0
+  page.on('dialog', (d) => d.accept('https://github.com/example/design/blob/' + ref + '/a.kicad_pcb'))
+  await page.route('https://raw.githubusercontent.com/example/design/*/a.kicad_pcb', (r) =>
     r.fulfill({
       headers: { 'Access-Control-Allow-Origin': '*' },
       body:
@@ -1558,16 +1595,23 @@ test('GitHub KiCad link uses raw PCB and refreshes without a downloaded archive'
     })
   )
   await page.click('#brRemote')
-  await page.click('#blApply')
-  await page.click('#linkedInspect')
+  await page.locator('#blApply', {hasText:'Link commit'}).waitFor()
   await page.waitForFunction(
     () => document.getElementById('blStats').innerText.startsWith('20 ×'),
     null,
     { timeout: 10000 }
   )
+  assert.equal(await page.evaluate(() => Designer.linkedPCB()), undefined)
+  ref = 'a'.repeat(40)
+  await page.click('#blApply')
+  await page.locator('#blApply', {hasText:'Mount in CAD'}).waitFor()
+  await page.click('#blApply')
+  const saved = await page.evaluate(() => Designer.linkedPCB().source)
+  assert.equal(saved.commit,ref)
+  assert.match(saved.digest,/^[a-f0-9]{64}$/)
   assert.deepEqual(page.problems, [])
 })
-test('watched KiCad file refreshes in place and a broken save preserves the last board', async () => {
+test('watched KiCad updates require approval and preserve the last mounted board on errors', async () => {
   const page = await visit('index.html?desk=board#cad', {
     init: () => {
       window.revision = 1
@@ -1601,6 +1645,16 @@ test('watched KiCad file refreshes in place and a broken save preserves the last
     null,
     { timeout: 9000 }
   )
+  assert.equal(await page.evaluate(() => Designer.linkedPCB().w),10)
+  assert.match(await page.innerText('#blChanges'), /10 × 20 × 1.6 mm → 20 × 20 × 1.6 mm/)
+  await page.click('#blApply')
+  await page.click('#linkedInspect')
+  assert.equal(await page.evaluate(() => Designer.linkedPCB().w),20)
+  const backup = await page.evaluate(async () => {
+    const rows = await Revisions.store('readonly', s=>s.getAll())
+    return rows.find(v=>v.name.startsWith('Before PCB update'))
+  })
+  assert.equal(JSON.parse(backup.json).workspace.design.parts.find(p=>p.linkedPCB).linkedPCB.w,10)
   await page.evaluate(() => {
     window.revision = 3
   })
@@ -1612,6 +1666,8 @@ test('watched KiCad file refreshes in place and a broken save preserves the last
   assert.match(await page.innerText('#blStats'), /^20 ×/)
   await page.click('#dtBack')
   assert.equal((await page.innerText('#nodes')).split('KiCad').length, 2)
+  await page.evaluate(json => restoreRun(JSON.parse(json)), backup.json)
+  assert.equal(await page.evaluate(() => Designer.linkedPCB().w),10)
   assert.deepEqual(page.problems, [])
 })
 test('KiCad project preview, mounting and reopen preserve the same assembly part', async () => {
@@ -1704,6 +1760,114 @@ test('a process revision restores in Studio and can send its flight into validat
   assert.deepEqual(page.alerts, [])
   assert.deepEqual(page.problems, [])
 })
+test('hosted account copies stay isolated across cloud restore, sign-out and owner change', async () => {
+  // Fulfil every request locally. This test never needs a live account or a running Worker.
+  const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: desktop })
+  const host = 'http://127.0.0.1:8787/'
+  const sample = JSON.parse(fs.readFileSync(path.join(root, 'teton-project.json'), 'utf8'))
+  sample.workspace.name = 'Private airframe'
+  sample.workspace.browser = { id: '26be35a0-70fe-4fe6-9728-5f0b60687313', favorites: [] }
+  const r = { name: sample.workspace.name, revision: 1, updated: Date.now(), bytes: 140000 }
+  let owner = '29'
+  const errors = []
+  await ctx.route('**/*', async (route) => {
+    const url = new URL(route.request().url())
+    if (url.origin + '/' !== host) return route.abort()
+    const pathname = url.pathname.slice(1)
+    if (!pathname.startsWith('api/')) {
+      const file = path.resolve(root, pathname || 'index.html')
+      if (!file.startsWith(root + path.sep) || !fs.existsSync(file))
+        return route.fulfill({ status: 404, body: '' })
+      return route.fulfill({ path: file })
+    }
+    const csrf = 'test-token-' + owner
+    if (pathname === 'api/session')
+      return route.fulfill({
+        json: {
+          user: owner ? { id: owner, login: 'operator' + owner, plan: 'free' } : null,
+          csrf: owner ? csrf : null,
+          limits: { projects: 3 },
+          configured: true,
+          github: true,
+        },
+      })
+    if (!owner || route.request().headers()['x-csrf-token'] !== csrf)
+      return route.fulfill({ status: 403, json: { error: 'Mismatched session' } })
+    if (pathname === 'api/logout') {
+      owner = null
+      return route.fulfill({ json: { user: null } })
+    }
+    if (pathname === 'api/projects')
+      return route.fulfill({ json: { projects: owner === '29' ? [{ ...r, id: 'first' }] : [] } })
+    if (pathname === 'api/projects/first/revisions')
+      return route.fulfill({ json: { revisions: [r] } })
+    if (pathname === 'api/projects/first/revisions/1')
+      return route.fulfill({ json: { project: sample } })
+    if (pathname === 'api/progress')
+      return route.fulfill({ json: { progress: { solved: { privateLesson: true }, misses: {} } } })
+    return route.fulfill({ status: 404, json: { error: 'Unknown action' } })
+  })
+  async function openAccount() {
+    const page = await ctx.newPage()
+    page.on('pageerror', (e) => errors.push(e.message))
+    page.on('dialog', (d) => d.accept())
+    await page.goto(host + 'hub.html#projects', { waitUntil: 'commit' })
+    await page.locator('#account[data-signed]').waitFor()
+    return page
+  }
+  const first = await openAccount()
+  await first.evaluate(() =>
+    localStorage.setItem('swort.academy.v1', JSON.stringify({ solved: { guest: true } }))
+  )
+  const other = await openAccount()
+  await other.click('#sync')
+  await other.locator('#notice', { hasText: 'merged' }).waitFor()
+  await first.getByRole('button', { name: 'History', exact: true }).click()
+  await first.getByRole('button', { name: 'Keep encrypted copy' }).click()
+  for (const input of await first.locator('#remote input[type=password]').all())
+    await input.fill('test backup secret phrase')
+  await first.getByRole('button', { name: 'Encrypt and keep' }).click()
+  await first.getByRole('button', { name: 'Unlock copy' }).waitFor()
+  await first.getByRole('button', { name: 'History', exact: true }).click()
+  await first.getByRole('button', { name: 'Open in tab' }).click()
+  await first.waitForURL('**/index.html')
+  await first.waitForFunction(
+    () => document.querySelector('#saved')?.textContent === 'Saved in this tab'
+  )
+  assert.equal(await first.inputValue('#projectName'), sample.workspace.name)
+  assert.equal(
+    await first.evaluate(() => JSON.parse(saveProject()).workspace.browser?.id),
+    undefined
+  )
+  assert.doesNotMatch(
+    await first.evaluate(() => JSON.stringify(localStorage)),
+    /Private airframe|privateLesson|test backup secret/
+  )
+  await other.click('#logout')
+  for (const tab of [first, other]) {
+    await tab.waitForURL('**/hub.html#start')
+    await tab.waitForFunction(
+      () => window.DeviceProfile && !DeviceProfile.cloud && !DeviceProfile.locked
+    )
+    assert.doesNotMatch(
+      await tab.evaluate(() => JSON.stringify(sessionStorage)),
+      /Private airframe|privateLesson|swort.private/
+    )
+  }
+  owner = 'pk_' + 'a'.repeat(32)
+  const later = await openAccount()
+  assert.equal(await later.evaluate(() => DeviceProfile.owner), owner)
+  assert.equal(await later.evaluate(() => DeviceProfile.storage().getItem(Revisions.key)), null)
+  assert.equal(
+    await later.evaluate(() =>
+      DeviceProfile.storage().getItem(DeviceProfile.scope('swort.academy.v1'))
+    ),
+    null
+  )
+  assert.match(await later.evaluate(() => localStorage.getItem('swort.academy.v1')), /guest/)
+  assert.equal(await later.getByRole('button', { name: 'Unlock copy' }).count(), 0)
+  assert.deepEqual(errors, [])
+})
 test('local sign-in separates progress, checks passphrases and resumes a profile on mobile', async () => {
   const page = await visit('hub.html', { viewport: phone })
   await page.waitForSelector('#launchStudio')
@@ -1747,6 +1911,36 @@ test('local sign-in separates progress, checks passphrases and resumes a profile
   assert.deepEqual(page.problems, [])
   assert.deepEqual(page.alerts, [])
 })
+test('project overview shares review limits, scrub time and synchronized measurement inputs', async () => {
+  const page = await visit('hub.html', { viewport: phone })
+  await page.selectOption('#previewModel', '7')
+  assert.match(await page.getAttribute('#aircraft', 'aria-label'), /Quadcopter/)
+  await page.click('#findTool')
+  await page.fill('#toolQuery', 'overview')
+  await page.press('#toolQuery', 'Enter')
+  await page.locator('#run', { hasText: '601 samples' }).waitFor()
+  assert.equal(await page.textContent('#badFrames'), '199 / 601')
+  await page.click('#firstFailure')
+  await page.locator('#sampleReadout', { hasText: '13.20 s' }).waitFor()
+  await page.click('[data-channel=bus_v]')
+  assert.match(await page.textContent('#sampleReadout'), /13.20 s.*V.*High current/)
+  await page.click('#evidenceRoute')
+  await page.waitForURL('**/validate.html#project')
+  await page.getByText(/Reviewed bus · [0-9a-f]{10}/).first().waitFor()
+  assert.deepEqual(page.problems, [])
+})
+test('Studio tool search provides a direct path from assembly to saved design review', async () => {
+  const page = await visit('index.html#cad')
+  await page.click('#ftSteps')
+  await page.fill('#ftFind', 'PCB layout')
+  assert.equal(await page.locator('.ftActions > :visible').count(), 1)
+  await page.click('#ftReturn')
+  await page.click('#toolMenu')
+  await page.click('#toolPanel a[href="hub.html#review"]')
+  await page.waitForURL('**/hub.html#review')
+  await page.waitForSelector('#reviewBoard .pr-intro')
+  assert.deepEqual(page.problems, [])
+})
 test('launch, review worker, discovery and quote form share the mobile workspace', async()=>{
   const page=await visit('hub.html',{viewport:{width:320,height:800}})
   await page.click('[data-pose="top"]')
@@ -1778,7 +1972,7 @@ test('launch, review worker, discovery and quote form share the mobile workspace
     server = await serve()
     base = 'http://127.0.0.1:' + server.address().port + '/'
   }
-  browser = await chromium.launch()
+  browser = await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH})
   let failed = 0
   for (const [name, fn] of tests) {
     const before = browser.contexts()

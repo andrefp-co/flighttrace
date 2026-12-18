@@ -482,7 +482,7 @@ const Academy = (() => {
 })()
 
 if (typeof module !== 'undefined') module.exports = Academy
-else startAcademy()
+else DeviceProfile.ready.then(() => { if (!DeviceProfile.locked) startAcademy() })
 
 function startAcademy() {
   const { courses, paths, grade, restore, record, merge, next, fmt, onStep } = Academy
@@ -494,20 +494,25 @@ function startAcademy() {
     return node
   }
   const storageKey = globalThis.DeviceProfile?.scope('swort.academy.v1') || 'swort.academy.v1'
+  if (DeviceProfile.cloud) {
+    const info = el('storage')
+    info.querySelector('span').textContent = 'Saved in this tab until sign-out.'
+    info.replaceChildren(info.querySelector('span'), ' ', info.querySelector('a'))
+  }
   function unavailable() {
     el('storage').querySelector('span').textContent =
       'Storage unavailable. Progress lasts until you leave this page.'
   }
   let state = restore(null)
   try {
-    state = restore(localStorage.getItem(storageKey))
+    state = restore(DeviceProfile.storage().getItem(storageKey))
   } catch {
     unavailable()
   }
   function save() {
     try {
-      merge(state, restore(localStorage.getItem(storageKey)))
-      localStorage.setItem(storageKey, JSON.stringify(state))
+      merge(state, restore(DeviceProfile.storage().getItem(storageKey)))
+      DeviceProfile.storage().setItem(storageKey, JSON.stringify(state))
     } catch {
       unavailable()
     }
@@ -824,7 +829,7 @@ function startAcademy() {
   // The project hub may have synced progress while this tab was in the background.
   function updateProgress() {
     try {
-      merge(state, restore(localStorage.getItem(storageKey)))
+      merge(state, restore(DeviceProfile.storage().getItem(storageKey)))
       navigation()
     } catch {
       unavailable()

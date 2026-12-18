@@ -14,7 +14,11 @@ Use the top strip to switch editors or return to **Studio**. Switching within th
 2. Edit the geometry. Leave the desired solid visible. The active document saves every 20 seconds while visible and on switching away. **Sync now** requests a save. Wait for the assembly confirmation in the footer before leaving.
 3. Return to CAD. **FreeCAD · linked solid** is a mesh in metres. Subsequent changes update the same part. The original sketch remains separate. Set the linked part's mass and role yourself and check for duplicate geometry before simulating. Assembly transforms stay in FlightTrace.
 
-One active document per link. Changing active documents can replace the saved copy. The editable FCStd is held in IndexedDB on this device and origin. JSON and project snapshots contain the link and synced geometry, not an archive of the editable document. Back up the FCStd separately before clearing storage or switching computers. A saved document can have a pending mesh update, for example above 40,000 triangles or during an unfinished sketch. FlightTrace does not propagate mesh edits back to the feature tree.
+Only approve **Allow and open in FreeCAD** if you can share the file with the external editor at `freecad.virtastic.app`. Opening the workspace from a URL does not approve a handoff. Once approved, the editor remains active until the document changes or the page closes. Changing the active document can replace its saved copy.
+
+In local mode the editable FCStd lives in an IndexedDB store for that device profile. Guest mode uses a separate store. Only the working copy retains the link. Project exports, transferred revisions and imported JSON use the synced geometry and bookmarks with the native link detached. Files from the previous shared store remain intact. Because their owner cannot be established, they do not reopen automatically. Reopen a separate FCStd backup to continue editing.
+
+**In an account session, download the FCStd before leaving the page.** The native buffer stays in memory. Working copies and cloud projects contain the synced mesh. A saved document can have a pending mesh update, for example above 40,000 triangles or during an unfinished sketch. FlightTrace does not propagate mesh edits back to the feature tree.
 
 ## KiCad
 
@@ -37,12 +41,14 @@ Pick a part. **Mount in CAD** commits the preview. Once mounted, edits in the in
 | Source | Update behavior |
 | --- | --- |
 | Use project PCB | Valid builds in FlightTrace's PCB editor regenerate a KiCad board in memory. The linked CAD part follows the same board ID, including after reload. Rebuild after editing the netlist. |
-| Link GitHub | Paste a public GitHub file URL or raw URL for a .kicad_pcb file. Mount to check for changed contents while the page is visible. The first refresh is followed by checks about once per minute. GitHub caching can delay updates. Use a branch URL to follow commits. |
-| Link local file | Choose a PCB or single-board ZIP in a supported browser. After mounting, changes in file size or modification time trigger a refresh within about three seconds while visible. |
+| Link GitHub | Paste a public GitHub or raw URL for a .kicad_pcb file. A branch opens a preview, polled around once a minute while visible. Choose **Link commit** and paste a permalink with the full 40-character commit ID. Inspect that exact snapshot before mounting. The project records its path, commit and SHA-256 digest. Pinned sources do not follow the branch. |
+| Link local file | Choose a PCB or single-board ZIP in a supported browser. After mounting, changes in file size or modification time open a preview within about three seconds while visible. The CAD snapshot stays fixed pending approval. |
 | Open PCB / ZIP | One snapshot, including downloaded PCBJam projects. |
 | KiCad Web | PCBJam has a separate session. Unsaved edits do not stream into Board Link. Back up the ZIP before leaving. |
 
-File and GitHub watches end on reload or project change. Reselect the source to resume. A failed read pauses the watch. The last mounted snapshot stays in CAD. Revisions carry assignments forward by reference, footprint and value. Recheck assignments when packages change. Board Link never pushes edits back to a repository or rewrites routed copper.
+Use **Review changes** in the inspector to compare dimensions, package position, fit and thermal warnings, and individual pad nets. The comparison covers only the supported geometry, straight segments and pads. Verify the original in KiCad before manufacture. **Approve update** saves a **Before PCB update** revision, then replaces the mounted board. If you need to roll back, open Revisions and restore that snapshot. If the backup fails, the update stops. The digest identifies the downloaded bytes. It does not prove the designer's identity or establish release approval.
+
+File and GitHub watches end on reload or project change. The GitHub reader enforces 12 MiB as data arrives, including when the response omits its length. Reselect the source to resume. A failed read pauses the watch. The last mounted snapshot stays in CAD. Revisions carry assignments forward by reference, footprint and value. Recheck assignments when packages change. Board Link never pushes edits back to a repository or rewrites routed copper.
 
 ### Model and fit
 

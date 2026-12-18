@@ -17,3 +17,11 @@ test('the workflow prioritizes board warnings and ignores intentional open pins'
   report.air = 0
   assert.equal(nextCheck(report, true)[2], 'powerTab')
 })
+
+test('the guided workflow follows the current document without requiring a PCB', () => {
+  assert.equal(nextCheck(null, false, 'modelTab')[2], 'drawingTab')
+  assert.equal(nextCheck(null, false, 'powerTab')[2], 'monitorTab')
+  assert.equal(nextCheck(null, false, 'flyTab')[2], 'validateRun')
+  assert.equal(nextCheck(null, true, 'modelTab')[2], 'mlCad')
+  assert.equal(nextCheck({ warnings: 1 }, false, 'flyTab')[3], 'mlCheckTab')
+})

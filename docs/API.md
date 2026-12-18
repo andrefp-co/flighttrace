@@ -1,6 +1,6 @@
 # FlightTrace API
 
-The studio's models also run without a browser. One library, one command line and one local HTTP server share the same ten commands, with plain JSON in and out. Nothing is installed and nothing leaves your computer.
+The studio's models also run without a browser. One library, one command line and one local HTTP server share the same commands, with plain JSON in and out. Nothing is installed and nothing leaves your computer.
 
 | File | What it is |
 | --- | --- |
@@ -24,7 +24,7 @@ node api/cli.cjs simulate
 npm run api
 ```
 
-The first prints the catalogue of commands and inputs. The second flies the default 60 second example. The third starts the server on `http://127.0.0.1:8787`. Set `PORT` to change the port.
+The first prints the catalogue of commands and inputs. The second flies the default 60 second example. The third starts the server on `http://127.0.0.1:8787`. Set `PORT` to change the port. The server prints the path to a private header file under your home directory. It contains the bearer credential for this launch. Protect it like a password. Never paste the contents into chat, source files, logs or shell arguments. Each restart generates a new credential.
 
 ## Commands
 
@@ -83,34 +83,48 @@ A recording:
 node api/cli.cjs log example.csv
 ```
 
-Over HTTP:
+For HTTP, set `FT_HEADER` to the path printed at startup. The file contains the complete authorization header.
 
 ```bash
-curl -s -X POST http://127.0.0.1:8787/v1/bus -H 'content-type: application/json' -d '{"bus":{"limit":2.4},"rows_out":false}'
+export FT_HEADER="/path/from/terminal/api-header.txt"
+curl -s -H "@$FT_HEADER" http://127.0.0.1:8787/v1
+curl -s -H "@$FT_HEADER" -X POST http://127.0.0.1:8787/v1/bus -H 'content-type: application/json' -d '{"bus":{"limit":2.4},"rows_out":false}'
 ```
 
 From Python, with the server running:
 
 ```python
-import json, urllib.request
+import json, os, urllib.request
+from pathlib import Path
+auth = Path(os.environ["FT_HEADER"]).read_text().strip().split(": ", 1)[1]
 req = urllib.request.Request(
     "http://127.0.0.1:8787/v1/simulate",
     data=json.dumps({"duration": 30, "rows_out": False}).encode(),
-    headers={"content-type": "application/json"},
+    headers={"content-type": "application/json", "Authorization": auth},
 )
 print(json.load(urllib.request.urlopen(req))["summary"])
 ```
 
-## Errors
+## Errors and limits
 
-A bad request returns `{ "error": "message" }`. The command line also exits with status 1. The server answers 400 for bad input, 404 for an unknown command, 405 for a wrong method, 413 for a body over 32 MB and 415 when the content type is not `application/json`.
+The command line exits with status 1 on invalid input and prints a local diagnostic. HTTP errors return `error`, a stable `code` and a `requestId`. Set `FLIGHTTRACE_DIAGNOSTICS=1` to log these IDs, status numbers and codes locally. The server leaves out submitted content, stack traces and native tool output.
+
+| HTTP status | Meaning |
+| --- | --- |
+| 400 | Check JSON and command inputs |
+| 401, 403 | Missing or expired launch credential, unsupported host or browser request |
+| 404, 405, 415 | Unknown command, wrong method or unsupported content type |
+| 413 | Input, estimated workload or output too large |
+| 429 | Queue full. Respect the Retry-After header |
+| 503, 504 | Worker failure or time limit. Reduce the workload before retrying |
 
 ## Server safety
 
-- It listens on `127.0.0.1` only. Other computers on the network cannot reach it.
-- It sends no cross-origin permission headers and requires a JSON content type, so a web page on another site cannot post to it from your browser.
-- It keeps no state, reads no files and writes no files. Scripts run in the same restricted expression language the studio uses, not as JavaScript.
-- It has no login. Do not put it behind a public address without adding one.
+- Keep the listener on `127.0.0.1` and off public proxies. Every request requires the private header, including the catalogue. The API accepts native clients only. Requests with Origin or Sec-Fetch-Site headers are rejected.
+- The server admits two running jobs and two waiting jobs. Commands run in disposable threads with V8 heap limits, an 8-second sampled CPU budget and a 12-second wall limit. Older Node versions use an 8-second wall limit. Worker limits do not cap all process memory. Use the CLI on trusted inputs for larger studies.
+- Body limits are 8 MiB for most commands and 32 MiB for log, scan and diagnose. Results are capped at 16 MiB. Use `rows_out: false` for summaries. Rows are limited to 100,000, 128 channels per row and 1.2 million total fields. Tolerance sweeps have an additional 250,000-step estimate limit.
+- The header file is removed on normal process exit. A forced shutdown may leave an obsolete file. Limit access to the account running the server. The HTTP and Studio pairing credentials are separate.
+- Worksheet C++ export accepts up to 128 unique ASCII channel identifiers of 1 to 64 letters, digits and underscores, starting with a letter or underscore. Use `cpp_inputs` to map generated parameter IDs in `cpp_header` back to channel names.
 
 ## Using it from an AI agent
 

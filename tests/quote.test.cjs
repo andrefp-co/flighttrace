@@ -10,7 +10,6 @@ const project = {
 const payload = (patch = {}) => ({
   consent: true,
   key: crypto.randomUUID(),
-  email: 'contact@example.org',
   brief: {
     reference: 'Board A',
     service: 'PCB assembly',
@@ -27,7 +26,7 @@ async function site(t) {
   const { handleQuote } = await import('../cloud/quotes.mjs')
   const store = new DatabaseSync(':memory:')
   t.after(() => store.close())
-  for (const migration of ['0001_accounts', '0003_quotes'])
+  for (const migration of ['0001_accounts', '0003_quotes', '0004_protection', '0005_passkeys'])
     store.exec(readFileSync('cloud/migrations/' + migration + '.sql', 'utf8'))
   store.exec("INSERT INTO accounts (id,login) VALUES ('abc','one'), ('def','two')")
   const env = {
@@ -114,7 +113,8 @@ test('One quote receipt per account and request key, local status with no email 
   const retry = await call(p)
   assert.equal(retry.status, 200)
   assert.deepEqual(await retry.json(), result)
-  assert.equal((await call({ ...p, email: 'other@example.org' })).status, 409)
+  assert.equal((await call({ ...p, email: 'other@example.org' })).status, 400)
+  assert.equal((await call({ ...p, brief: { ...p.brief, quantity: 6 } })).status, 409)
   assert.deepEqual((await (await call(undefined, 'def')).json()).requests, [])
   const other = await call(p, 'def')
   assert.notEqual((await other.json()).reference, result.reference)
@@ -123,8 +123,9 @@ test('One quote receipt per account and request key, local status with no email 
   assert.deepEqual((await list.json()).requests, [result])
   const row = store.prepare("SELECT * FROM quote_requests WHERE owner='abc'").get()
   assert.deepEqual(JSON.parse(row.brief), p.brief)
-  assert.equal(row.consent_version, 1)
-  assert.equal(row.contact, p.email)
+  assert.equal(row.consent_version, 2)
+  assert.equal(Object.hasOwn(row, 'contact'), false)
+  assert.equal(row.owner, 'abc')
   store.exec("UPDATE quote_requests SET status='reviewing' WHERE owner='abc'")
   assert.equal((await (await call()).json()).requests[0].status, 'reviewing')
 })
@@ -188,7 +189,9 @@ test('Per-account rolling limit is independent of retries and resets after a day
   const original = payload()
   assert.equal((await call(original)).status, 201)
   for (let i = 0; i < 4; i++) assert.equal((await call(payload())).status, 201)
-  assert.equal((await call(payload())).status, 429)
+  const limited = await call(payload())
+  assert.equal(limited.status, 429)
+  assert.ok(Number(limited.headers.get('Retry-After')) > 0)
   assert.equal((await call(original)).status, 200)
   assert.equal((await call(payload(), 'def')).status, 201)
   store.exec("UPDATE quote_requests SET created_ms=created_ms-86401000 WHERE owner='abc'")
@@ -237,4 +240,25 @@ test('Quote route requires an authenticated account, correct origin and session 
   const response = await submit()
   assert.equal(response.status, 201)
   assert.deepEqual(await list(), [await response.json()])
+})
+
+test('private replies are scoped to the account and expire even before physical cleanup runs', async (t) => {
+  const { call, store, env } = await site(t)
+  const owner = await call(payload())
+  const { reference } = await owner.json()
+  store
+    .prepare("UPDATE quote_requests SET reply=?,status='quoted' WHERE reference=?")
+    .run('Estimate pending supplier review', reference)
+  store
+    .prepare('INSERT INTO quote_audit VALUES(?,?,?,?)')
+    .run(reference, 'staff01', 'reply', Date.now())
+  const list = async (id) => (await (await call(undefined, id)).json()).requests
+  assert.equal((await list('abc'))[0].reply, 'Estimate pending supplier review')
+  assert.deepEqual(await list('def'), [])
+  store.exec('UPDATE quote_requests SET created_ms=created_ms-2592000000')
+  assert.deepEqual(await list('abc'), [])
+  const { makeWorker } = await import('../cloud/worker.mjs')
+  await makeWorker().scheduled({}, env)
+  assert.equal(store.prepare('SELECT count(*) n FROM quote_requests').get().n, 0)
+  assert.equal(store.prepare('SELECT count(*) n FROM quote_audit').get().n, 0)
 })

@@ -52,136 +52,330 @@
     return data
   }
   function verify() {
-    if (raw !== localStorage.getItem(Revisions.key))
+    if (raw !== DeviceProfile.storage().getItem(Revisions.key))
       throw Error('The project changed in another tab. Refresh before continuing.')
     return check(project())
   }
-  let data,
-    cursor = null
-  function series(p) {
-    if (!p) return null
-    const { rows, workspace } = p
-    try {
-      const bus = { ...workspace.bus, boards_w: 0, cut_w: 0, branch_loss_w: 0 }
-      Compute.validate(bus)
-      const { data } = Compute.circuit(bus, rows, Compute.firmware)
-      if (data.every((d) => d.online && Number.isFinite(d.current))) {
-        return {
-          label: 'Base accessory load',
-          unit: 'A',
-          limit: bus.limit,
-          points: data.map((d, i) => ({ t: rows[i].t, h: d.current })),
-        }
-      }
-    } catch {}
-    return { label: 'Altitude', unit: 'm', points: rows }
+  // One calculation drives the report and the project screen. Do not estimate
+  // the whole load with a base-accessory trace while the review is loading.
+  let data = null,
+    channel = 'current',
+    selected = 0,
+    chartFrame
+  const fmt = (v, n = 2) => (Number.isFinite(v) ? v.toFixed(n) : 'N/A')
+  const findSample = (t) => {
+    let a = 0,
+      b = data.length - 1
+    while (a < b) {
+      let mid = (a + b) >> 1
+      if (data[mid].t < t) a = mid + 1
+      else b = mid
+    }
+    return a && Math.abs(data[a - 1].t - t) < Math.abs(data[a].t - t) ? a - 1 : a
   }
+  function choose(i) {
+    if (!data) return
+    selected = Math.max(0, Math.min(data.length - 1, i))
+    $('sampleSeek').value = selected
+    if (!chartFrame)
+      chartFrame = requestAnimationFrame(() => {
+        chartFrame = null
+        chart()
+      })
+  }
+  $('sampleSeek').oninput = (e) => choose(+e.target.value)
+  $('firstFailure').onclick = () => {
+    choose(data.findIndex((r) => r.warning))
+    $('sampleSeek').focus({ preventScroll: true })
+  }
+  function pointAt(e) {
+    if (!data) return
+    const rect = $('trace').getBoundingClientRect()
+    const x = Math.max(0, Math.min(1, (e.clientX - rect.left - 50) / (rect.width - 66)))
+    choose(findSample(data[0].t + x * (data.at(-1).t - data[0].t)))
+  }
+  $('trace').onpointerdown = pointAt
   $('trace').onpointermove = (e) => {
-    const r = e.target.getBoundingClientRect()
-    cursor = Math.min(1, Math.max(0, (e.clientX - r.left - 56) / (r.width - 75)))
-    chart()
+    if (e.buttons || e.pointerType === 'mouse') pointAt(e)
   }
-  $('trace').onpointerleave = () => {
-    cursor = null
-    chart()
+  const channels = [...document.querySelectorAll('[data-channel]')]
+  for (const b of channels) {
+    b.disabled = true
+    b.onclick = () => {
+      channel = b.dataset.channel
+      for (const c of channels) c.setAttribute('aria-pressed', String(b === c))
+      chart()
+    }
   }
   function chart() {
-    if ($('home').hidden) return
-    const rows = data?.points
-    if (!rows?.length) return
+    if (!data || $('home').hidden) return
     const c = $('trace'),
       w = c.clientWidth,
       h = c.clientHeight
-    if (!w) return
-    const scale = Math.min(window.devicePixelRatio || 1, 2)
-    c.width = w * scale
-    c.height = h * scale
-    const ctx = c.getContext('2d')
-    ctx.scale(scale, scale)
-    const t0 = rows[0].t,
-      dt = rows.at(-1).t - t0
-    const min = rows.reduce((x, r) => Math.min(r.h, x), Infinity),
-      max = rows.reduce((x, r) => Math.max(r.h, x), -Infinity)
-    const { label, unit, limit } = data
-    const pad = Math.max(unit === 'A' ? 0.01 : 0.5, (max - min) * 0.12)
-    const lo = min - pad,
-      hi = max + pad
+    if (w <= 80 || h <= 80) return
+    const ctx = c.getContext('2d'),
+      ratio = Math.min(window.devicePixelRatio || 1, 2)
+    if (c.width !== Math.round(w * ratio) || c.height !== Math.round(h * ratio)) {
+      c.width = Math.round(w * ratio)
+      c.height = Math.round(h * ratio)
+    }
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+    ctx.clearRect(0, 0, w, h)
+    const t0 = data[0].t,
+      dt = data.at(-1).t - t0
+    const bus = project().workspace?.bus || {}
+    const [label, unit, limit] = {
+      current: ['Current', 'A', bus.limit],
+      bus_v: ['Voltage', 'V', bus.threshold],
+      h: ['Altitude', 'm'],
+    }[channel]
+    const x = (t) => 50 + ((w - 66) * (t - t0)) / (dt || 1)
+    let min = Infinity,
+      max = -Infinity
+    for (const r of data)
+      if (Number.isFinite(r[channel])) {
+        min = Math.min(min, r[channel])
+        max = Math.max(max, r[channel])
+      }
+    $('traceLabel').textContent = label + ' · ' + unit
+    $('run').textContent = data.length + ' samples · ' + fmt(dt, 1) + ' s'
+    const sample = data[selected],
+      value = sample[channel]
+    const readout =
+      fmt(sample.t, 2) +
+      ' s  /  ' +
+      (Number.isFinite(value) ? fmt(value, unit === 'm' ? 1 : 3) + ' ' + unit : 'N/A')
+    const flags = []
+    if (!sample.online) flags.push('Bus offline')
+    else {
+      if (sample.current > bus.limit) flags.push('High current')
+      if (sample.bus_v < bus.threshold) flags.push('Low voltage')
+    }
+    $('sampleReadout').textContent =
+      readout + (sample.warning ? ' · ' + (flags.join(' / ') || 'Bus limit') : '')
+    $('sampleReadout').toggleAttribute('data-warning', sample.warning)
+    $('sampleSeek').setAttribute('aria-valuetext', $('sampleReadout').textContent)
+    if (!Number.isFinite(min)) {
+      c.setAttribute('aria-label', 'No energized samples')
+      ctx.fillStyle = '#ecb875'
+      ctx.fillText('No energized samples', 20, 33)
+      return
+    }
+    const lo0 = Number.isFinite(limit) ? Math.min(min, limit) : min,
+      hi0 = Number.isFinite(limit) ? Math.max(max, limit) : max
+    const pad = Math.max(unit === 'm' ? 0.5 : 0.015, (hi0 - lo0) * 0.14),
+      lo = lo0 - pad,
+      hi = hi0 + pad
+    const y = (v) => 14 + ((h - 39) * (hi - v)) / (hi - lo)
+    const line = (x1, y1, x2, y2, color, width = 1) => {
+      ctx.beginPath()
+      ctx.moveTo(x1, y1)
+      ctx.lineTo(x2, y2)
+      ctx.lineWidth = width
+      ctx.strokeStyle = color
+      ctx.stroke()
+    }
     ctx.font = '11px Mono,monospace'
-    ctx.fillStyle = '#a8aeb6'
-    ctx.strokeStyle = '#34373c'
-    ctx.lineWidth = 1
-    const x = (n) => 56 + (w - 75) * n,
-      y = (n) => 13 + (h - 42) * n
-    for (let i = 0; i <= 4; i++) {
-      ctx.beginPath()
-      ctx.moveTo(x(i / 4), y(0))
-      ctx.lineTo(x(i / 4), y(1))
-      ctx.stroke()
-      ctx.textAlign = 'center'
-      ctx.fillText(((dt * i) / 4).toFixed(1), x(i / 4), h - 9)
-      if (i % 2) continue
-      ctx.beginPath()
-      ctx.moveTo(x(0), y(i / 4))
-      ctx.lineTo(x(1), y(i / 4))
-      ctx.stroke()
-      ctx.textAlign = 'right'
-      ctx.fillText(
-        (hi - ((hi - lo) * i) / 4).toFixed(unit === 'A' ? 2 : hi - lo < 5 ? 1 : 0),
-        47,
-        y(i / 4) + 4
-      )
+    ctx.fillStyle = '#b6bab5'
+    ctx.textAlign = 'right'
+    const ny = h > 163 ? 4 : 3
+    for (let i = 0; i <= ny; i++) {
+      const n = lo + ((hi - lo) * i) / ny,
+        d = y(n)
+      line(50, d, w - 16, d, '#343b3a')
+      ctx.fillText(fmt(n, unit === 'm' ? 0 : Math.abs(n) >= 100 ? 1 : 2), 42, d + 4, 42)
+    }
+    const nx = w > 355 ? 5 : 3
+    for (let i = 0; i <= nx; i++) {
+      const t = t0 + (dt * i) / nx,
+        px = x(t)
+      line(px, 14, px, h - 25, '#2c3231')
+      ctx.textAlign = i === nx ? 'right' : i ? 'center' : 'left'
+      ctx.fillText(fmt(t, dt < 10 ? 2 : 1) + 's', px, h - 5)
+    }
+    const showWarning = channel !== 'h'
+    if (showWarning) {
+      let i = 0
+      while (i < data.length) {
+        if (!data[i].warning) {
+          i++
+          continue
+        }
+        let start = x(data[i].t)
+        while (i < data.length && data[i].warning) i++
+        const width = Math.max(1, x(data[Math.min(data.length - 1, i)].t) - start)
+        ctx.fillStyle = '#edb45a14'
+        ctx.fillRect(start, 14, width, h - 39)
+        ctx.fillStyle = '#eab66d'
+        ctx.fillRect(start, 12, width, 2)
+      }
     }
     ctx.beginPath()
-    for (const r of rows) ctx.lineTo(x((r.t - t0) / (dt || 1)), y((hi - r.h) / (hi - lo)))
-    ctx.lineWidth = 1.8
-    ctx.strokeStyle = '#85d4b1'
+    let continuous = false
+    for (const r of data) {
+      const v = r[channel]
+      if (!Number.isFinite(v)) {
+        continuous = false
+        continue
+      }
+      if (continuous) ctx.lineTo(x(r.t), y(v))
+      else ctx.moveTo(x(r.t), y(v))
+      continuous = true
+    }
+    ctx.lineJoin = 'round'
+    ctx.lineWidth = 1.85
+    ctx.strokeStyle = '#abe0c5'
     ctx.stroke()
-    if (Number.isFinite(limit) && limit > lo && limit < hi) {
-      const line = y((hi - limit) / (hi - lo))
-      ctx.beginPath()
-      ctx.moveTo(x(0), line)
-      ctx.lineTo(x(1), line)
-      ctx.setLineDash([4, 4])
-      ctx.strokeStyle = '#e4ad57'
-      ctx.lineWidth = 1
-      ctx.stroke()
+    if (Number.isFinite(limit)) {
+      ctx.setLineDash([5, 5])
+      line(50, y(limit), w - 16, y(limit), '#edb45a')
       ctx.setLineDash([])
       ctx.textAlign = 'right'
-      ctx.fillStyle = '#e4ad57'
-      ctx.fillText(limit.toFixed(2) + ' A limit', x(1), line - 5)
+      const text = fmt(limit) + ' ' + unit + ' limit'
+      ctx.fillStyle = '#111616'
+      ctx.fillRect(
+        w - 21 - ctx.measureText(text).width,
+        y(limit) - 16,
+        ctx.measureText(text).width + 6,
+        14
+      )
+      ctx.fillStyle = '#f6cc8d'
+      ctx.fillText(text, w - 19, y(limit) - 5)
     }
-    $('traceLabel').textContent = label + ' · ' + unit
-    if (cursor !== null) {
-      const t = t0 + cursor * dt
-      const r = rows.reduce((a, b) => (Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a))
+    const sx = x(sample.t)
+    line(sx, 11, sx, h - 25, '#eee9')
+    if (Number.isFinite(value)) {
       ctx.beginPath()
-      ctx.moveTo(x(cursor), y(0))
-      ctx.lineTo(x(cursor), y(1))
-      ctx.strokeStyle = '#eee'
-      ctx.lineWidth = 1
+      ctx.arc(sx, y(value), 4, 0, 2 * Math.PI)
+      ctx.fillStyle = sample.warning && showWarning ? '#f6bf79' : '#dbfff0'
+      ctx.fill()
+      ctx.strokeStyle = '#121719'
+      ctx.lineWidth = 1.5
       ctx.stroke()
-      $('run').textContent = r.t.toFixed(1) + ' s / ' + r.h.toFixed(3) + ' ' + unit
-    } else $('run').textContent = rows.length + ' samples · ' + dt.toFixed(1) + ' s'
-    $('trace').setAttribute(
+    }
+    c.setAttribute(
       'aria-label',
       label +
-        ' ' +
-        min.toFixed(3) +
-        ' to ' +
-        max.toFixed(3) +
-        ' ' +
+        ' in ' +
         unit +
+        ' from ' +
+        fmt(min, 3) +
+        ' to ' +
+        fmt(max, 3) +
         ' over ' +
-        dt.toFixed(1) +
-        ' seconds'
+        fmt(dt, 1) +
+        ' seconds.' +
+        (Number.isFinite(limit) ? ' Limit ' + limit + ' ' + unit + '.' : '')
     )
+  }
+  function updateDecision(report) {
+    const m = report?.metrics
+    const findings = report?.findings || []
+    const first = findings.find((f) => f.level === 'Blocker' || f.level === 'Review')
+    const blocks = findings.filter((f) => f.level === 'Blocker').length
+    const missing = findings.filter((f) => f.level === 'Missing').length
+    $('reviewCount').textContent = report
+      ? blocks
+        ? blocks + ' blocker' + (blocks === 1 ? '' : 's')
+        : missing
+          ? missing + ' missing'
+          : 'No blockers'
+      : 'Unavailable'
+    $('reviewCount').toggleAttribute('data-warning', !!(blocks || missing))
+    $('decisionTitle').textContent =
+      first?.title || (report ? 'Review evidence gaps' : 'Could not review this design')
+    $('decisionNext').textContent = first
+      ? first.area + ' · ' + first.next
+      : report
+        ? 'Check the assumptions and missing evidence before making a design decision.'
+        : 'Open the review to see the error and retry.'
+    const proof = findings.find((f) => f.id === 'validation')
+    $('channelStatus').textContent = proof
+      ? proof.title + '. ' + proof.evidence
+      : 'Resolve the project checks before attaching measurements.'
+    const eligible = report?.evidence && m?.trace?.length > 1 && !m.offline && !m.cut_w
+    $('evidenceRoute').hidden = !eligible
+    $('evidenceFallback').hidden = !!eligible
+    $('evidenceError').hidden = true
+    $('evidenceRoute').onclick = () => {
+      try {
+        verify()
+        ProjectReview.validate(report)
+      } catch (err) {
+        $('evidenceError').hidden = false
+        $('evidenceError').textContent = err.message
+        $('evidenceFallback').hidden = false
+        $('evidenceRoute').hidden = true
+      }
+    }
+    if (!m?.trace?.length) {
+      for (const b of channels) b.disabled = true
+      $('sampleSeek').disabled = true
+      $('sampleReadout').textContent = 'No replay'
+      $('stressBlock').hidden = $('firstFailure').hidden = true
+      $('trace').width = $('trace').width
+      data = null
+      $('chartScope').textContent =
+        'The saved design could not be evaluated. Review the input warnings.'
+      $('traceLabel').textContent = 'No data'
+      $('run').textContent = ''
+      for (const k of ['peakCurrent', 'lowVoltage', 'badFrames']) $(k).textContent = 'N/A'
+      return
+    }
+    data = m.trace.map((r, i) => ({
+      ...r,
+      h: project().rows[i]?.h,
+      current: r.online ? r.current : null,
+      bus_v: r.online ? r.bus_v : null,
+    }))
+    $('peakCurrent').textContent = fmt(m.peakA, 3) + ' A'
+    $('lowVoltage').textContent = fmt(m.minV, 3) + ' V'
+    $('badFrames').textContent = m.exceptions + ' / ' + m.samples
+    $('badFrames').toggleAttribute('data-warning', m.exceptions > 0)
+    $('chartScope').textContent =
+      'Simulated accessory bus · ' +
+      fmt(m.boards_w) +
+      ' W board load · ' +
+      fmt(m.branch_loss_w) +
+      ' W wiring loss' +
+      (m.cut_w ? ' · ' + fmt(m.cut_w) + ' W disconnected' : '') +
+      '. Excludes propulsion.' +
+      (m.exceptions ? ' Amber marks electrical limit excursions.' : '')
+    for (const b of channels)
+      b.disabled = b.dataset.channel === 'h' && !data.some((r) => Number.isFinite(r.h))
+    $('sampleSeek').max = data.length - 1
+    $('sampleSeek').disabled = false
+    $('firstFailure').hidden = !m.exceptions
+    const stress = m.stress
+    $('stressBlock').hidden = !stress
+    if (stress) {
+      $('stressTitle').textContent = 'What if I add ' + stress.addedW + ' W?'
+      $('stressFinding').textContent =
+        stress.exceptions +
+        ' of ' +
+        m.samples +
+        ' samples outside limits.' +
+        (stress.firstS != null ? ' First at ' + fmt(stress.firstS, 1) + ' s.' : '') +
+        (stress.headroomW == null
+          ? ''
+          : (stress.bounded ? ' Added load tested within limits up to ' : ' At least ') +
+            (Math.floor(stress.headroomW * 100) / 100).toFixed(2) +
+            ' W' +
+            (stress.bounded ? '.' : ' tested within limits.'))
+    }
+    selected = Math.max(
+      0,
+      data.findIndex((r) => r.warning)
+    )
+    $('sampleSeek').value = selected
+    chart()
   }
   function courses() {
     let solved = 0
     try {
-      solved = Object.values(JSON.parse(localStorage.getItem(academy))?.solved || {}).filter(
-        Boolean
-      ).length
+      solved = Object.values(
+        JSON.parse(DeviceProfile.storage().getItem(academy))?.solved || {}
+      ).filter(Boolean).length
     } catch {}
     $('courseName').textContent =
       solved === 18
@@ -201,7 +395,11 @@
       title() + (current ? ' · Saved working copy' : ' · Example project')
     $('name').textContent = title()
     $('working').textContent = title() + (current ? '' : ' · Example')
-    $('where').textContent = current ? 'Local · this browser' : 'Example project'
+    $('where').textContent = current
+      ? DeviceProfile.cloud
+        ? 'Private · this tab'
+        : 'Local · this browser'
+      : 'Example project'
     $('subtitle').textContent = current
       ? [
           ws?.design?.parts?.length + ' CAD parts',
@@ -212,15 +410,15 @@
           .filter((t) => t && !t.startsWith('undefined'))
           .join('  /  ') || 'Saved on this device'
       : 'Inspect a simulated voltage margin study and change the electrical loads.'
-    $('resume').href = current ? 'index.html' : 'index.html#bus-study'
-    $('resume').textContent = current ? 'Resume project' : 'Open bus study'
+    $('resume').href = current ? 'index.html' : 'index.html#electrical'
+    $('resume').textContent = current ? 'Resume project' : 'Edit power system'
     $('board').textContent = ws?.multilayer
       ? title() +
         ' · ' +
         ws.multilayer.parts.length +
         ' placed components. Check all layers in the editor.'
       : 'No saved multilayer board in this copy. Start in the PCB editor.'
-    data = series(p)
+    if (current) globalThis.FlightExhibit?.showSaved(p)
     chart()
     courses()
     if (!dirty) fillMixer(ws?.processInputs || ProcessLab.defaults)
@@ -247,7 +445,12 @@
     for (const entry of entries.reverse()) {
       const item = row(list, entry.name, stamp(entry.time, new Blob([entry.json]).size))
       action(item, 'Restore', () => open(entry.id))
-      action(item, 'Download', () => file('revision-' + entry.id + '.json', entry.json))
+      action(item, 'Download', () =>
+        file(
+          'revision-' + entry.id + '.json',
+          JSON.stringify(DeviceProfile.portable(JSON.parse(entry.json)))
+        )
+      )
       action(item, 'Remove', async () => {
         if (confirm('Delete this local revision?')) {
           await Revisions.store('readwrite', (s) => s.delete(entry.id))
@@ -260,7 +463,11 @@
     await Revisions.add($('label').value.trim() || title(), JSON.stringify(verify()))
     $('label').value = ''
     await history()
-    notify('Revision saved on this device.')
+    notify(
+      DeviceProfile.cloud
+        ? 'Revision saved in this tab until sign-out.'
+        : 'Revision saved on this device.'
+    )
   })
   $('export').onclick = task(() => file('FlightTrace-project.json', JSON.stringify(verify())))
   $('import').onclick = () => $('file').click()
@@ -269,10 +476,38 @@
     $('file').value = ''
     if (!f) return
     if (f.size > 12e6) throw Error('Choose a project under 12 MB.')
-    const json = await f.text(),
-      p = check(JSON.parse(json))
-    await open(await Revisions.add('Imported · ' + (p.workspace?.name || f.name), json))
+    const p = DeviceProfile.portable(check(JSON.parse(await f.text())))
+    if (DeviceProfile.cloud) {
+      const msg = [
+        'Open ' + (p.workspace?.name || f.name) + ' in this signed-in tab?',
+        p.rows.length +
+          ' flight samples, ' +
+          (p.workspace?.design?.parts?.length || 0) +
+          ' CAD parts and ' +
+          (p.workspace?.multilayer?.parts?.length || 0) +
+          ' PCB parts.',
+        'May include source code and circuit data. Local copies are unchanged. Upload is separate.',
+      ].join('\n')
+      if (confirm(msg)) await restorePrivate(p)
+    } else
+      await open(
+        await Revisions.add('Imported · ' + (p.workspace?.name || f.name), JSON.stringify(p))
+      )
   })
+  function reviewResult() {
+    if (rendered.report) return Promise.resolve(rendered.report)
+    return (rendered.inFlight ||= new Promise((resolve) => {
+      const finish = (report) => {
+        clearTimeout(timer)
+        rendered.resolve = null
+        rendered.inFlight = null
+        resolve(report)
+      }
+      const timer = setTimeout(() => finish(null), 27000)
+      rendered.resolve = finish
+      checkProject()
+    }))
+  }
   $('ask').onsubmit = (e) => {
     e.preventDefault()
     task(async () => {
@@ -284,30 +519,40 @@
         project(),
         $('localAI').checked
       )
-      if (result.url === 'hub.html#review' && project()) {
-        try {
-          const report = await new Promise((resolve, reject) => {
-            if (rendered.report) {
-              resolve(rendered.report)
-              return
-            }
-            const wait = setTimeout(() => finish(null), 27000)
-            const finish = (data) => {
-              clearTimeout(wait)
-              rendered.resolve = null
-              if (data) resolve(data)
-              else reject(Error('Review unavailable'))
-            }
-            rendered.resolve = finish
-            checkProject()
-          })
-          const issue = report.findings.find((f) => f.level !== 'Result')
+      if (
+        project() &&
+        ['hub.html#review', 'index.html?coach=best#electrical'].includes(result.url)
+      ) {
+        const report = await reviewResult()
+        if (result.url === 'hub.html#review') {
+          const issue = report?.findings.find((f) => f.level !== 'Result')
           if (issue) {
             result.title = issue.level + ' · ' + issue.area + ' · ' + issue.title
             result.reason = issue.evidence + ' ' + issue.next + ' Simulation review only.'
             result.source = 'Project checks'
           }
-        } catch {}
+        } else {
+          const m = report?.metrics
+          result.title = 'Accessory bus · saved design'
+          result.reason = m
+            ? m.exceptions +
+              ' outside limits out of ' +
+              m.samples +
+              ' samples. Peak ' +
+              fmt(m.peakA, 4) +
+              ' A, minimum ' +
+              fmt(m.minV, 3) +
+              ' V. Includes ' +
+              fmt(m.boards_w) +
+              ' W of board load and ' +
+              fmt(m.branch_loss_w) +
+              ' W of branch loss. ' +
+              m.offline +
+              ' samples offline. Propulsion excluded.'
+            : 'No valid power replay. Open Engineering checks to see which inputs are missing.'
+          result.source = m ? 'Project checks' : 'No estimate'
+          if (!m) result.url = 'hub.html#review'
+        }
       }
       dest.replaceChildren()
       el(dest, 'strong', result.title)
@@ -324,6 +569,14 @@
       )
         throw Error('Choose a built-in study.')
       link.href = url.href
+      if (result.url === 'validate.html' && !$('evidenceRoute').hidden) {
+        link.textContent = 'Compare this electrical replay'
+        link.onclick = (e) => {
+          e.preventDefault()
+          $('evidenceRoute').click()
+          if (!$('evidenceError').hidden) $('evidenceError').scrollIntoView({ block: 'center' })
+        }
+      }
       el(dest, 'small', ' · ' + result.source)
     })({ currentTarget: $('ask').querySelector('.primary') })
   }
@@ -431,23 +684,72 @@
       cache: 'no-store',
       credentials: 'same-origin',
       redirect: 'error',
-      headers: body ? { 'Content-Type': 'application/json', 'X-CSRF-Token': session.csrf } : {},
+      headers: {
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        'X-CSRF-Token': session.csrf,
+      },
       body: body ? JSON.stringify(body) : undefined,
     })
     const result = await response.json()
+    if ([401, 403].includes(response.status)) await DeviceProfile.refresh()
+    if (DeviceProfile.locked) throw Error('Sign in again to continue.')
     if (!response.ok) throw Error(result.error || 'Could not complete this request.')
     return result
   }
-  const hosted =
-    (location.protocol === 'https:' && location.hostname === 'swort.org') ||
-    (['localhost', '127.0.0.1'].includes(location.hostname) && location.port === '8787')
-  async function account() {
-    if (hosted)
+  async function restorePrivate(data) {
+    verify()
+    await Revisions.restorePrivate(check(data))
+    location.assign('index.html')
+  }
+  function passwordForm(item, create, action) {
+    item.querySelector('form')?.remove()
+    const form = el(item, 'form')
+    form.className = 'buttons'
+    el(
+      form,
+      'p',
+      create
+        ? 'Trusted device only. This encrypted copy stays after sign-out. Use a unique passphrase of 12 to 256 characters. A lost passphrase cannot be recovered.'
+        : 'Enter your backup passphrase to open this copy in the current tab.'
+    )
+    const field = (label) => {
+      const input = el(form, 'input')
+      input.type = 'password'
+      input.minLength = 12
+      input.maxLength = 256
+      input.placeholder = label
+      input.setAttribute('aria-label', label)
+      input.autocomplete = create ? 'new-password' : 'current-password'
+      input.required = true
+      return input
+    }
+    const password = field('Backup passphrase')
+    const repeat = create && field('Repeat passphrase')
+    const apply = el(form, 'button', create ? 'Encrypt and keep' : 'Unlock')
+    const cancel = el(form, 'button', 'Cancel')
+    cancel.type = 'button'
+    cancel.onclick = () => form.remove()
+    form.onsubmit = async (event) => {
+      event.preventDefault()
+      if (apply.disabled) return
+      if (repeat && password.value !== repeat.value) return notify('Passphrases must match.', true)
+      apply.disabled = cancel.disabled = true
+      const secret = password.value
+      form.reset()
       try {
-        session = await api('session')
-      } catch {
-        session = null
+        await action(secret)
+        form.remove()
+      } catch (err) {
+        notify(err.message, true)
+      } finally {
+        apply.disabled = cancel.disabled = false
       }
+    }
+    password.focus()
+  }
+  async function account(initial = false) {
+    session = await (initial ? DeviceProfile.ready : DeviceProfile.refresh())
+    if (DeviceProfile.locked) return
     const user = session?.user
     $('remote').replaceChildren()
     const local = DeviceProfile.current
@@ -460,7 +762,14 @@
     $('cloudSign').hidden = !!user || !session?.configured
     accountReady = true
     panels()
-    $('login').hidden = !!user || !session?.configured
+    $('login').hidden = $('githubSign').hidden = !!user || !session?.github
+    $('cloudKeys').hidden = !!user || !session?.passkeys || !globalThis.FlightPasskeys?.available()
+    $('providerInfo').textContent =
+      session?.passkeys && $('cloudKeys').hidden && !user
+        ? 'Passkeys need a supported browser and a secure connection.'
+        : session?.passkeys && session?.github
+          ? 'Passkeys and GitHub create separate accounts.'
+          : ''
     for (const id of ['logout', 'upload', 'sync']) $(id).hidden = !user
     $('status').textContent = !session?.configured
       ? (local ? 'Local profile · ' + local.name + '. ' : 'Guest workspace. ') +
@@ -475,27 +784,78 @@
           session.limits.projects +
           ' project limit'
     if (!user) return
+    if ($('historyPolicy'))
+      $('historyPolicy').textContent =
+        'Working copies, course progress and tab revisions clear on sign-out. Upload or export to keep them. To move a local project here, export it while signed out and use Import JSON for a preview.'
     const { projects } = await api('projects')
     for (const pr of projects) {
       const item = row($('remote'), pr.name, 'Revision ' + pr.revision + ' · ' + stamp(pr.updated))
       const path = 'projects/' + encodeURIComponent(pr.id)
+      const slot = await Revisions.vaultSlot(pr.id)
+      let kept = false
+      try {
+        kept = !!localStorage.getItem(slot)
+      } catch {}
+      if (kept) {
+        action(item, 'Unlock copy', () =>
+          passwordForm(item, false, async (password) => {
+            await restorePrivate(await Revisions.unseal(pr.id, password))
+          })
+        )
+        action(item, 'Forget copy', async () => {
+          if (!confirm('Remove the encrypted copy on this device?')) return
+          localStorage.removeItem(slot)
+          await account()
+        })
+      }
       action(item, 'History', async () => {
-        const old = item.querySelector('.history')
+        const old = item.querySelector('div.history')
         if (old) {
           old.remove()
           return
         }
-        const { revisions } = await api(path + '/revisions')
         const panel = el(item, 'div')
         panel.className = 'history'
-        for (const r of revisions) {
-          const rev = row(panel, 'r' + r.revision + ' · ' + r.name, stamp(r.updated, r.bytes))
-          action(rev, 'Restore locally', async () => {
-            const data = await api(path + '/revisions/' + r.revision)
-            await open(
-              await Revisions.add(r.name + ' · r' + r.revision, JSON.stringify(check(data.project)))
+        const owner = session.user.id
+        async function appendPage(before, more) {
+          const suffix = before ? '?before=' + encodeURIComponent(before) : ''
+          const { revisions, nextBefore } = await api(path + '/revisions' + suffix)
+          if (!panel.isConnected || owner !== session?.user?.id) return
+          more?.remove()
+          for (const r of revisions) {
+            const rev = row(panel, 'r' + r.revision + ' · ' + r.name, stamp(r.updated, r.bytes))
+            const load = async () => check((await api(path + '/revisions/' + r.revision)).project)
+            action(rev, 'Open in tab', async () => restorePrivate(await load()))
+            action(rev, kept ? 'Replace encrypted copy' : 'Keep encrypted copy', () =>
+              passwordForm(rev, true, async (password) => {
+                if (
+                  localStorage.getItem(slot) &&
+                  !confirm('Replace this project’s encrypted copy?')
+                )
+                  return
+                await Revisions.seal(pr.id, password, await load())
+                await account()
+                notify('Encrypted copy saved. Sign in and use Unlock copy to reopen it.')
+              })
             )
-          })
+          }
+          if (nextBefore) {
+            const button = el(panel, 'button', 'Older revisions')
+            button.onclick = task(async () => {
+              button.disabled = true
+              try {
+                await appendPage(nextBefore, button)
+              } finally {
+                button.disabled = false
+              }
+            })
+          }
+        }
+        try {
+          await appendPage()
+        } catch (error) {
+          panel.remove()
+          throw error
         }
       })
       action(item, 'Add revision', async () => {
@@ -503,6 +863,10 @@
           await upload(pr.id, pr.revision)
       })
       action(item, 'Delete', async () => {
+        if (kept)
+          throw Error(
+            'Export or forget the encrypted copy on this device before deleting the cloud project.'
+          )
         if (confirm('Delete ' + pr.name + ' and all of its cloud revisions permanently?')) {
           await api(path, { base: pr.revision }, 'DELETE')
           await account()
@@ -524,17 +888,23 @@
   }
   $('upload').onclick = task(() => upload(crypto.randomUUID(), 0))
   $('logout').onclick = task(async () => {
+    if (
+      !confirm(
+        'Sign out on this browser? Unsynced work and course progress in all signed-in tabs will be cleared. Exports, local projects and encrypted copies stay on this device.'
+      )
+    )
+      return
     await api('logout', {})
-    await account()
+    DeviceProfile.logout()
   })
   $('sync').onclick = task(async () => {
-    const local = localStorage.getItem(academy)
+    const local = DeviceProfile.storage().getItem(academy)
     const { progress } = await api('progress', {
       progress: JSON.parse(local) || { solved: {}, misses: {} },
     })
-    if (localStorage.getItem(academy) !== local)
+    if (DeviceProfile.storage().getItem(academy) !== local)
       throw Error('Progress changed while syncing. Please sync again.')
-    localStorage.setItem(academy, JSON.stringify(progress))
+    DeviceProfile.storage().setItem(academy, JSON.stringify(progress))
     courses()
     notify('Course progress merged with this account.')
   })
@@ -548,12 +918,13 @@
       if (!data) rendered.review = null
       rendered.report = data
       rendered.resolve?.(data)
+      updateDecision(data)
     })
   }
   function panels() {
     if (!project()) return
     const route = location.hash.slice(1)
-    if (route === 'review') checkProject()
+    if (route === 'review' || route === 'home') checkProject()
     if (route === 'explore' && rendered.explore !== project()) {
       ExploreProjects.render($('discoverPanel'), project())
       rendered.explore = project()
@@ -597,7 +968,7 @@
     if (local) {
       $('accessTitle').textContent = local.name
       $('deviceInfo').textContent =
-        'Local profile on this browser. Signing out closes this tab’s profile session and keeps your local data.'
+        'Signing out ends this profile’s session across open tabs and keeps local data.'
     } else {
       let first = false
       try {
@@ -605,10 +976,38 @@
       } catch {}
       mode(first && !session?.configured)
     }
+    const cloudChoice =
+      !$('cloudSign').hidden && (!$('cloudKeys').hidden || !$('githubSign').hidden)
+    $('localChoice').hidden = !cloudChoice
+    $('localFields').open = !cloudChoice
     $('access').showModal()
-    if (!local) $('alias').focus()
+    $('access').scrollTop = 0
+    if (!$('cloudSign').hidden && !$('cloudKeys').hidden) $('useKey').focus()
+    else if (cloudChoice) $('githubSign').focus()
+    else if (!local) $('alias').focus()
   }
+  async function usePasskey(create) {
+    const status = $('keyStatus')
+    $('newKey').disabled = $('useKey').disabled = true
+    status.textContent = 'Follow the prompts on your device.'
+    try {
+      const result = create ? await FlightPasskeys.register() : await FlightPasskeys.login()
+      if (!result?.ok) throw Error('Could not verify the passkey.')
+      status.textContent = 'Signed in. Opening your workspace…'
+      reloadStart()
+    } catch (error) {
+      status.textContent =
+        error.name === 'NotAllowedError'
+          ? 'Passkey request cancelled or timed out. You can try again.'
+          : error.message || 'Sign-in failed. Please try again.'
+    } finally {
+      $('newKey').disabled = $('useKey').disabled = false
+    }
+  }
+  $('newKey').onclick = () => usePasskey(true)
+  $('useKey').onclick = () => usePasskey(false)
   $('access').onclose = () => {
+    $('keyStatus').textContent = ''
     $('pass').value = ''
   }
   $('switchMode').onclick = () => mode(!creating)
@@ -662,9 +1061,169 @@
       if (url.hash === '#bus-study' || url.searchParams.has('study')) return
       url.searchParams.set('example', 'teton')
       link.href = url.href
+
     },
     true
   )
+  const catalog = [
+    [
+      'Project',
+      [
+        ['Overview', '#home', 'Run and power budget'],
+        ['Revisions', '#projects', 'Save, restore or share a project'],
+        ['Explore designs', '#explore', 'Examples and shared projects'],
+        ['Courses', 'learn.html', 'Practical exercises'],
+        ['Plans', '#plans', 'Workspace allowances'],
+        ['Get the app', '#app', 'Install on this device'],
+      ],
+    ],
+    [
+      'Design',
+      [
+        ['Mechanical CAD', 'index.html#cad', 'Model a part or inspect an assembly'],
+        ['Drawing', 'index.html#drawing', 'Dimensions and views'],
+        ['Schematic', 'index.html#circuit', 'Connect symbols and assign pins'],
+        ['PCB layout', 'index.html#layout', 'Inspect footprints and route copper'],
+        ['Power system', 'index.html#electrical', 'Supply, wiring and loads'],
+        ['Firmware', 'index.html#firmware', 'Monitor limits and warnings'],
+        ['Worksheet', 'index.html#code', 'Write equations for recorded channels'],
+      ],
+    ],
+    [
+      'Simulate',
+      [
+        ['Circuit bench', 'index.html#bench', 'Electrical and mechanical response'],
+        ['Process lab', '#process', 'Liquid mixing and thermal duty'],
+        ['Flight simulation', 'index.html#flight', 'Replay the working design'],
+        ['Flight deck', 'deck.html', 'Fly an independent JSBSim scenario'],
+        ['World', 'index.html#world', 'Geographic replay'],
+      ],
+    ],
+    [
+      'Verify',
+      [
+        ['Engineering checks', '#review', 'Review blockers and compare alternatives'],
+        ['Measurements', 'validate.html', 'Compare model and test data'],
+        ['Cross-channel checks', '#home', 'CSIA · current, voltage and power evidence'],
+        ['Log analysis', 'analyzer.html', 'Explore telemetry and events'],
+        ['Research', 'research.html', 'Inspect benchmark results'],
+      ],
+    ],
+    ['Manufacture', [['Request a quote', '#fabricate', 'Prepare a PCB pricing brief']]],
+  ]
+  const glyphs = {
+    project: 'M3 6V4h7l2 3h9v13H3zM3 10h18',
+    design: 'M12 2 22 7.5v9L12 22 2 16.5v-9ZM2 7.5 12 13 22 7.5M12 13v9M7 5l10 5.3',
+    simulate: 'M2 13h5l3-9 4 16 3-10 2 3h3',
+    verify: 'M4 5h4V3h8v2h4v16H4zM8 5v2h8V5M8 14l3 3 5-6',
+    make: 'M3 21V10l6-4v5l6-5v5l3-2V3h3v18zM7 16v1m5-1v1m5-1v1',
+    more: 'M4 6h16M4 12h16M4 18h16',
+  }
+  for (const a of document.querySelectorAll('[data-mark]')) {
+    const ns = 'http://www.w3.org/2000/svg'
+    const svg = document.createElementNS(ns, 'svg'),
+      path = document.createElementNS(ns, 'path')
+    svg.setAttribute('viewBox', '0 0 24 24')
+    svg.setAttribute('aria-hidden', 'true')
+    path.setAttribute('d', glyphs[a.dataset.mark])
+    svg.append(path)
+    a.prepend(svg)
+  }
+  const finder = $('toolFinder'),
+    query = $('toolQuery')
+  let filter = ''
+  function listTools() {
+    const term = query.value.toLowerCase().trim()
+    const dest = $('toolChoices')
+    dest.replaceChildren()
+    for (const [section, tools] of catalog) {
+      if (!term && filter && section !== filter) continue
+      const found = tools.filter(([name, url, desc]) =>
+        (section + ' ' + name + ' ' + desc).toLowerCase().includes(term)
+      )
+      if (!found.length) continue
+      if (term || !filter) el(dest, 'h3', section)
+      for (const [name, url, desc] of found) {
+        const a = el(dest, 'a')
+        a.href = url
+        el(a, 'strong', name)
+        el(a, 'span', desc)
+        a.addEventListener('click', (e) => {
+          finder.close()
+          if (
+            name === 'Cross-channel checks' &&
+            !e.ctrlKey &&
+            !e.metaKey &&
+            !e.shiftKey &&
+            !e.altKey
+          ) {
+            e.preventDefault()
+            location.hash = 'home'
+            requestAnimationFrame(() => {
+              $('channelHeading').focus()
+              $('channelHeading').scrollIntoView({ block: 'center' })
+            })
+          }
+        })
+      }
+    }
+    if (!dest.children.length) el(dest, 'p', 'No match. Try “board”, “flight” or “power”.')
+    dest.scrollTop = 0
+    $('toolsTitle').textContent = term ? 'Find a tool' : filter || 'Find a tool'
+  }
+  function showTools(section = '') {
+    filter = section
+    query.value = ''
+    listTools()
+    finder.showModal()
+    if (matchMedia('(pointer:fine)').matches) query.focus()
+  }
+  $('findTool').onclick = () => showTools()
+  for (const b of document.querySelectorAll('[data-tools]')) {
+    b.onclick = () => showTools(b.dataset.tools)
+    b.setAttribute('aria-haspopup', 'dialog')
+  }
+  $('dismissTools').onclick = () => finder.close()
+  finder.addEventListener('click', (e) => {
+    if (e.target !== finder) return
+    const r = finder.getBoundingClientRect()
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
+      finder.close()
+  })
+  query.oninput = listTools
+  query.onkeydown = (e) => {
+    if (e.key === 'Enter' || e.key === 'ArrowDown') {
+      e.preventDefault()
+      const first = $('toolChoices').querySelector('a')
+      if (e.key === 'Enter') first?.click()
+      else first?.focus()
+    }
+  }
+  $('toolChoices').onkeydown = (e) => {
+    if (!['ArrowDown', 'ArrowUp'].includes(e.key)) return
+    const links = [...$('toolChoices').querySelectorAll('a')]
+    const i = links.indexOf(e.target) + (e.key === 'ArrowDown' ? 1 : -1)
+    e.preventDefault()
+    if (i < 0) query.focus()
+    else links[i]?.focus()
+  }
+  addEventListener('keydown', (e) => {
+    if (
+      e.key !== '/' ||
+      e.altKey ||
+      e.ctrlKey ||
+      e.metaKey ||
+      document.querySelector('dialog[open]') ||
+      e.target.closest('input,textarea,select,[contenteditable]')
+    )
+      return
+    e.preventDefault()
+    showTools()
+  })
+  document.querySelector('.skip').onclick = (e) => {
+    e.preventDefault()
+    $('content').focus()
+  }
   function navigate() {
     const id =
       [...document.querySelectorAll('main > section')].find((n) => n.id === location.hash.slice(1))
@@ -679,9 +1238,18 @@
     for (const a of document.querySelectorAll('nav a')) {
       if (a.getAttribute('href') === '#' + id) {
         a.setAttribute('aria-current', 'page')
-        if (innerWidth <= 990) a.scrollIntoView({ block: 'nearest', inline: 'nearest' })
       } else a.removeAttribute('aria-current')
     }
+    if (finder.open) finder.close()
+    document
+      .querySelector('.moreTask')
+      .toggleAttribute(
+        'data-current',
+        ['projects', 'plans', 'app', 'explore', 'fabricate'].includes(id)
+      )
+    document
+      .querySelector('[data-tools="Simulate"]')
+      .toggleAttribute('data-current', id === 'process')
     window.scrollTo(0, 0)
     if (id === 'projects') task(history)()
     if (id === 'home') chart()
@@ -690,6 +1258,7 @@
   addEventListener('hashchange', () => {
     notify('')
     navigate()
+    $('content').focus({ preventScroll: true })
   })
   addEventListener('pageshow', (e) => {
     if (e.persisted) location.reload()
@@ -715,20 +1284,23 @@
       location.hostname === 'localhost' ||
       location.hostname === '127.0.0.1')
   )
-    navigator.serviceWorker.register('desktop-worker.js?v=60').catch(() => {})
+    navigator.serviceWorker.register('desktop-worker.js?v=61').catch(() => {})
   new ResizeObserver(chart).observe($('trace'))
-  navigate()
-  task(account)()
-  task(async () => {
-    try {
-      raw = localStorage.getItem(Revisions.key)
-    } catch {
-      notify('Storage unavailable. Open the example or enable site storage to save.')
-    }
-    if (raw) current = check(JSON.parse(raw))
-    else example = check(await (await fetch('teton-project.json')).json())
-    overview()
-    panels()
-    document.fonts.ready.then(chart)
-  })()
+  DeviceProfile.ready.then(() => {
+    if (DeviceProfile.locked) return
+    navigate()
+    task(() => account(true))()
+    task(async () => {
+      try {
+        raw = DeviceProfile.storage().getItem(Revisions.key)
+      } catch {
+        notify('Storage unavailable. Open the example or enable site storage to save.')
+      }
+      if (raw) current = DeviceProfile.portable(check(JSON.parse(raw)))
+      else example = check(await (await fetch('teton-project.json')).json())
+      overview()
+      panels()
+      document.fonts.ready.then(chart)
+    })()
+  })
 })()

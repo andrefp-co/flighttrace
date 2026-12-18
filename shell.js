@@ -129,6 +129,8 @@ window.Shell = (() => {
     Object.entries(entries).map(([label, id]) => ({ label, run: click(id) }))
   const workspaces = {
     Project: () => [
+      { label: 'Project overview', run: () => document.querySelector('header .logo').click() },
+      { label: 'Find a tool', run: click('ftSteps') },
       { label: 'Workspace and account', run: () => location.assign('hub.html') },
       { label: 'Engineering courses', run: () => location.assign('learn.html') },
       { label: 'Process lab', run: () => location.assign('hub.html#process') },
@@ -175,14 +177,27 @@ window.Shell = (() => {
       ...commands({ 'Code worksheet': 'codeTab', 'Firmware monitor': 'monitorTab' }),
       { label: 'Problems and console', run: () => toggle() },
     ],
-    Simulation: () => [
+    Simulate: () => [
       { label: 'Flight computer', key: 'Ctrl + `', run: () => ControlRoom.open() },
       ...commands({ Flight: 'flyTab', 'World and replay': 'worldOpen' }),
       null,
       ...menus.Simulate(),
     ],
-    Analysis: () => [...commands({ 'Compare measurements': 'validateRun', 'Design review': 'openReview' }), null, ...menus.View()],
-    Reports: () => [
+    Verify: () => [
+      {
+        label: 'Engineering checks',
+        run: () => document.querySelector('#toolPanel a[href="hub.html#review"]').click(),
+      },
+      ...commands({ 'Compare measurements': 'validateRun', 'Bench design review': 'openReview' }),
+      null,
+      ...menus.View(),
+    ],
+    Manufacture: () => [
+      {
+        label: 'Request a quote',
+        run: () => document.querySelector('#toolPanel a[href="hub.html#fabricate"]').click(),
+      },
+      null,
       {
         label: 'Assembly drawing PDF',
         run: () => {

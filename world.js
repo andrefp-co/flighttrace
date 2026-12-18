@@ -921,8 +921,14 @@
   $('worldCAD').onclick = () => open(-1)
   // One explicit local checkpoint for long traversals, independent of studio autosave.
   async function checkpoint(value) {
+    const slot = DeviceProfile.scope('swort-world-runs')
+    if (DeviceProfile.cloud) {
+      if (!value) return JSON.parse(DeviceProfile.storage().getItem(slot))
+      DeviceProfile.storage().setItem(slot, JSON.stringify(value))
+      return
+    }
     const db = await new Promise((resolve, reject) => {
-      const r = indexedDB.open('swort-world-runs', 1)
+      const r = indexedDB.open(slot, 1)
       r.onupgradeneeded = () => r.result.createObjectStore('slot')
       r.onsuccess = () => resolve(r.result)
       r.onerror = () => reject(r.error)
@@ -976,7 +982,7 @@
         source: $('wSource').textContent,
         inputs: Object.fromEntries(settingIds.map((id) => [id, $(id).value])),
       })
-      status('Saved locally · ' + frames.length + ' samples')
+      status((DeviceProfile.cloud ? 'Saved in this tab · ' : 'Saved locally · ') + frames.length + ' samples')
     } catch (e) {
       status('Checkpoint failed · ' + e.message)
     }

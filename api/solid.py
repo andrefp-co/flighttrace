@@ -43,6 +43,6 @@ def build(job):
 if __name__ == "__main__":
     try:
         result = build(json.load(sys.stdin))
-    except Exception as exc:
-        result = {"error": str(exc)[:160]}
+    except Exception:
+        result = {"error": "Could not construct the solid. Check the profile and corner treatment."}
     print(json.dumps(result,allow_nan=False))

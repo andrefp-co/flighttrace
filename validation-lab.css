@@ -1,11 +1,11 @@
 @font-face {
   font-family: Plex;
-  src: url(brand/plex-sans.woff2?v=60);
+  src: url(brand/plex-sans.woff2?v=61);
   font-display: swap;
 }
 @font-face {
   font-family: PlexMono;
-  src: url(brand/plex-mono.woff2?v=60);
+  src: url(brand/plex-mono.woff2?v=61);
   font-display: swap;
 }
 :root {
@@ -470,4 +470,50 @@ input:invalid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
   }
+}
+#paired {
+  margin-top: 14px;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--line);
+}
+#paired label {
+  display: block;
+  margin: 9px 0 4px;
+}
+#paired p {
+  overflow-wrap: anywhere;
+}
+#paired select {
+  width: 100%;
+  min-height: 40px;
+}
+#paired #pairResult {
+  font-size: 14px;
+  color: #e4ebe9;
+}
+#paired button {
+  width: 100%;
+  margin: 8px 0 2px;
+  min-height: 40px;
+}
+#paired a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#paired .pairConsent {
+  display: flex;
+  gap: 8px;
+  line-height: 1.5;
+  align-items: flex-start;
+}
+#paired .pairConsent input {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  accent-color: var(--mint);
+  margin: 2px 0;
 }

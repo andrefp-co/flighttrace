@@ -4,9 +4,9 @@
 
 ## Start and sign in
 
-On the start screen choose **Open studio**, **Take a course** or **Project overview**. Use **Sign in** to create a local profile. Use a unique passphrase. There is no email or recovery service for local profiles. Signing out ends the profile session in this tab. Guest work remains available in guest mode. Project snapshots, the active working copy, course progress, saved scenario and telemetry handoffs use separate keys. Preferences such as units and dock widths are shared.
+On the start screen choose **Open studio**, **Take a course** or **Project overview**. Use **Sign in** to create a local profile. Use a unique passphrase. There is no email or recovery service for local profiles. Signing out closes that profile across active tabs in this browser. Guest work remains available in guest mode. Project snapshots, the active working copy, course progress, saved scenario and telemetry handoffs use separate keys. Preferences such as units and dock widths are shared.
 
-A local profile is an organizer on a trusted device. Browser storage is readable to anyone with access to the browser profile. The passphrase verifier does not encrypt the projects. Clearing browser data can erase the profile. Export backups and avoid confidential files on shared devices. GitHub login on a configured server is independent. Signing in to a device profile cannot authorize cloud access.
+A local profile is an organizer on a trusted device. Browser storage is readable to anyone with access to the browser profile. The passphrase verifier does not encrypt the projects. Clearing browser data can erase the profile. Export backups and avoid confidential files on shared devices. GitHub and passkey sign-ins on a configured server use separate accounts. Signing in to a device profile cannot authorize cloud access.
 
 ## Follow an engineering decision
 
@@ -22,9 +22,16 @@ Ask **What should I fix?** for the highest-priority finding from [Engineering ch
 
 ## Revision boundaries
 
-The studio saves one active working copy. After a save to an existing project and 15 seconds of inactivity it records a checkpoint, retaining ten across this browser. Named copies and pre-restore backups are separate. Restore uses the normal project validator and preserves the previous copy. SWORT-1 includes flight and reference data, the serialized design, PCB, code, bench and attached process inputs. Open file handles, standalone validation imports, raw kernel sessions, remote editors and course progress are outside the project. Large assemblies may exceed browser storage limits. Keep exported files.
+The local studio saves one active working copy per device profile. After a save to an existing project and 15 seconds of inactivity it records a checkpoint, retaining ten across this browser. Named copies and pre-restore backups are separate. Restore uses the normal project validator and preserves the previous copy. SWORT-1 includes flight and reference data, the serialized design, PCB, code, bench and attached process inputs. Open file handles, standalone validation imports, raw kernel sessions, remote editors and course progress are outside the project. Large assemblies may exceed browser storage limits. Keep exported files.
 
-On a configured hosted instance, sign in through **Projects**. Upload a new project or append a revision to a chosen project. Restoring a cloud version makes a local copy. Upload that revision explicitly if you want it to become the new cloud head. The service checks the previous revision before accepting an update. See [Cloud deployment](CLOUD.md). The free open-source version has no local plan limit. Paid tiers are proposed pilots with no automatic billing.
+On a configured hosted instance, sign in through **Projects**. Upload a new project or append a revision to a chosen project. Restoring a cloud version opens a temporary copy in this tab. Upload that revision explicitly if you want it to become the new cloud head. The service checks the previous revision before accepting an update. See [Cloud deployment](CLOUD.md). The free open-source version has no local plan limit. Paid tiers are proposed pilots with no automatic billing.
+
+### Account storage and moving local work
+
+- **Open in tab** uses the verified account session. The current copy, named revisions, saved scenario, World checkpoint and lesson progress are temporary. Automatic background checkpoints are disabled here. Upload a revision or export JSON and use **Sync course progress** before signing out. The browser can resume a session when it restores tabs. On shared devices explicitly sign out and wait for confirmation before leaving.
+- Sign-out clears temporary copies in active signed-in tabs. Returning to a suspended tab triggers another session check. Failed verification locks the workspace until reconnection. An expired, replaced or revoked session clears the previous session's private copies.
+- **Keep encrypted copy** in a hosted project's history is optional. It protects one snapshot on a trusted browser using an independent passphrase, PBKDF2-SHA256 with 600,000 iterations, and AES-256-GCM. To reopen it, sign in to the same account and choose **Unlock copy**. **Forget copy** removes it. You need both the passphrase and continued access to this cloud project. Before deleting a project, export any backups you need on each device. Browser data can be cleared or evicted. This protection does not encrypt ordinary guest data, working tabs or exports.
+- Older local work is preserved. Older anonymous copies, including earlier cloud restores, cannot be assigned a verified owner automatically. Review them in the original guest workspace or device profile. To move one, export its JSON, sign in to the desired cloud account, choose **Import JSON**, inspect the summary and confirm. The project stays temporary until uploaded. Remove obsolete local copies yourself after verifying the migration.
 
 ## Process lab
 

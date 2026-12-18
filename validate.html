@@ -5,24 +5,25 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <meta name="theme-color" content="#101113" />
     <title>Validation lab | SWORT FlightTrace</title>
-    <link rel="icon" href="brand/favicon-32x32.png?v=60" />
-    <link rel="stylesheet" href="validation-lab.css?v=60" />
-    <script defer src="identity.js?v=60"></script>
-    <script defer src="engine.js?v=60"></script>
-    <script defer src="data/fixture.js?v=60"></script>
-    <script defer src="validation-lab.js?v=60"></script>
-    <link rel="stylesheet" href="suite-detail.css?v=60" />
-    <script defer src="suite-detail.js?v=60"></script>
+    <link rel="icon" href="brand/favicon-32x32.png?v=61" />
+    <link rel="stylesheet" href="validation-lab.css?v=61" />
+    <script defer src="identity.js?v=61"></script>
+    <script defer src="engine.js?v=61"></script>
+    <script defer src="data/fixture.js?v=61"></script>
+    <script defer src="review-evidence.js?v=61"></script>
+    <script defer src="validation-lab.js?v=61"></script>
+    <link rel="stylesheet" href="suite-detail.css?v=61" />
+    <script defer src="suite-detail.js?v=61"></script>
   </head>
   <body data-page="validate">
     <header class="suiteBar">
       <a class="suiteIdentity" href="hub.html#home" aria-label="SWORT workspace">
-        <img src="brand/emblem.webp?v=60" width="25" height="29" alt="" />
-        <img src="brand/wordmark-light-72h.png?v=60" width="75" height="14" alt="SWORT" />
+        <img src="brand/emblem.webp?v=61" width="25" height="29" alt="" />
+        <img src="brand/wordmark-light-72h.png?v=61" width="75" height="14" alt="SWORT" />
       </a>
       <details id="suiteSwitch">
         <summary aria-label="Validation, switch workspace">Validation</summary>
@@ -77,6 +78,54 @@
             ><input type="checkbox" id="confirmed" />Both channels measure the same quantity in
             matching units.</label
           >
+          <div id="paired" hidden>
+            <h2>Link both sensors</h2>
+            <p id="revisionNote"></p>
+            <p>
+              Load one recording with time_s, current_a and bus_v. Use voltage and current measured
+              at the same converter input.
+            </p>
+            <label id="peerLabel" for="peerSignal">Other channel</label>
+            <select id="peerSignal" aria-labelledby="peerLabel"></select>
+            <label for="lineage">Recording source</label>
+            <select id="lineage">
+              <option value="unconfirmed">Unconfirmed</option>
+              <option value="same-source">Shared or simulated source</option>
+              <option value="independent">Independent instrument</option>
+            </select>
+            <div id="pairUncertainty" hidden>
+              <p id="peerHint"></p>
+              <div class="pair">
+                <label
+                  >Simulation σ<input
+                    type="number"
+                    step="any"
+                    min="0"
+                    id="peerSimU"
+                    placeholder="Unknown"
+                /></label>
+                <label
+                  >Measurement σ<input
+                    type="number"
+                    step="any"
+                    min="0"
+                    id="peerObsU"
+                    placeholder="Unknown"
+                /></label>
+              </div>
+            </div>
+            <label class="pairConsent"
+              ><input type="checkbox" id="sameNode" />I checked both channels, time basis, node and
+              units (V, A).</label
+            >
+            <p id="pairResult" role="status"></p>
+            <button type="button" disabled id="saveEvidence">Link to this revision</button>
+            <a href="hub.html#review">Back to checks</a>
+            <p>
+              Stores the latest summary and file digest for this revision in this browser. Raw
+              readings stay out of the saved summary.
+            </p>
+          </div>
           <details id="settings" open>
             <summary>Alignment and uncertainty</summary>
             <h2>Alignment</h2>

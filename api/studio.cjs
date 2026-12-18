@@ -7,7 +7,8 @@ const { execFile } = require('node:child_process')
 const N = require('../native'),
   H = require('../hardware'),
   A = require('../assembly')
-const root = path.dirname(__dirname)
+const { resolvePublic } = require('../tools/public-assets.cjs')
+const { token, matches, privateFile, listen, failure } = require('./local.cjs')
 const exists = require('node:fs').existsSync
 const debian = exists('/usr/lib/freecad/lib/FreeCAD.so')
 const python =
@@ -17,7 +18,22 @@ const bins = {
   'kicad-cli': process.env.KICAD_CLI || 'kicad-cli',
   ngspice: process.env.NGSPICE || 'ngspice',
 }
-const env = { ...process.env }
+// Never inherit cloud credentials, npm tokens or arbitrary loader settings.
+const allowed = [
+  'PATH',
+  'Path',
+  'SystemRoot',
+  'SYSTEMROOT',
+  'WINDIR',
+  'COMSPEC',
+  'PATHEXT',
+  'LANG',
+  'LC_ALL',
+]
+const env = Object.fromEntries(
+  allowed.filter((k) => process.env[k]).map((k) => [k, process.env[k]])
+)
+if (process.env.PYTHONPATH) env.PYTHONPATH = process.env.PYTHONPATH
 if (debian)
   env.PYTHONPATH = [env.PYTHONPATH, '/usr/lib/freecad/lib'].filter(Boolean).join(path.delimiter)
 function run(cwd, bin, args, input = '') {
@@ -27,24 +43,34 @@ function run(cwd, bin, args, input = '') {
       args,
       {
         cwd,
-        env,
+        env: {
+          ...env,
+          HOME: cwd,
+          USERPROFILE: cwd,
+          APPDATA: cwd,
+          LOCALAPPDATA: cwd,
+          TMPDIR: cwd,
+          TEMP: cwd,
+          TMP: cwd,
+          PYTHONNOUSERSITE: '1',
+          PYTHONDONTWRITEBYTECODE: '1',
+        },
         timeout: 30000,
         maxBuffer: 6 * 1024 * 1024,
         windowsHide: true,
         killSignal: 'SIGKILL',
       },
-      (e, out, err) => {
-        if (e)
-          reject(
-            Error(
-              bin +
-                ' failed. ' +
-                (e.code === 'ENOENT'
-                  ? 'Install it and check PATH.'
-                  : (err || out || e.message).trim().slice(-220))
-            )
+      (error, out) => {
+        if (error) {
+          const unavailable = error.code === 'ENOENT'
+          const e = Error(
+            unavailable
+              ? 'Native engine unavailable. Check the installation.'
+              : 'Native engine could not complete the job.'
           )
-        else resolve(out)
+          e.engineStatus = unavailable ? 'missing_engine' : 'engine_failed'
+          reject(e)
+        } else resolve(out)
       }
     )
     child.stdin.on('error', () => {})
@@ -169,87 +195,169 @@ const types = {
   svg: 'image/svg+xml',
   json: 'application/json',
   gz: 'application/octet-stream',
+  FCStd: 'application/octet-stream',
   xml: 'application/xml',
   woff2: 'font/woff2',
+  ttf: 'font/ttf',
   csv: 'text/csv',
   ico: 'image/x-icon',
   wasm: 'application/wasm',
+  webmanifest: 'application/manifest+json',
+  pdf: 'application/pdf',
+  zip: 'application/zip',
+  md: 'text/plain',
+  txt: 'text/plain',
 }
-const pairing = require('node:crypto').randomBytes(16).toString('hex')
-function create() {
+const approvedSites = new Set(['https://andrefp-co.github.io', 'https://swort.org'])
+const idleMs = 15 * 60 * 1000,
+  maxMs = 8 * 60 * 60 * 1000
+function create({ onPairingKey = () => {}, now = Date.now } = {}) {
   let active = 0
-  return http.createServer(async (req, res) => {
-    const send = (code, value) => {
-      res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
-      res.end(JSON.stringify(value))
-    }
-    res.setHeader('X-Content-Type-Options', 'nosniff')
-    res.setHeader('Content-Security-Policy', "frame-ancestors 'none'")
-    const host = '127.0.0.1:' + req.socket.localPort
-    if (req.headers.host !== host) return send(403, { error: 'Loopback only' })
-    const paired = req.headers.origin === 'https://andrefp-co.github.io'
-    if (paired) {
-      res.setHeader('Access-Control-Allow-Origin', req.headers.origin)
-      res.setHeader('Access-Control-Allow-Private-Network', 'true')
-      res.setHeader('Access-Control-Allow-Methods', 'POST')
-      res.setHeader('Access-Control-Allow-Headers', 'content-type,x-flighttrace')
-      if (req.method === 'OPTIONS') return res.writeHead(204).end()
-    }
-    const route = req.url.split('?')[0]
-    try {
-      if (req.method === 'GET' && !paired) {
-        const file = route === '/' ? '/index.html' : route
-        const ext = file.split('.').at(-1)
-        if (!/^\/(?:[\w-]+\/)*[\w.-]+$/.test(file) || !Object.hasOwn(types, ext))
-          return send(404, { error: 'Missing asset' })
-        const bytes = await fs.readFile(path.join(root, file))
-        res.writeHead(200, { 'Content-Type': types[ext], 'Cache-Control': 'no-cache' })
-        return res.end(
-          file === '/index.html'
-            ? bytes.toString().replace('<head>', '<head><meta name="local-engine" content="1">')
-            : bytes
-        )
+  const sessions = new Map()
+  // Exchange a private, single-use code for an origin-bound, tab-only capability.
+  let code
+  function rotate() {
+    code = token()
+    onPairingKey(code)
+  }
+  rotate()
+  function authorize(id, origin) {
+    const time = now()
+    for (const [key, entry] of sessions)
+      if (entry.expiry <= time || entry.last + idleMs <= time) sessions.delete(key)
+    const session = sessions.get(id)
+    if (!session || session.origin !== origin) return false
+    session.last = time
+    return true
+  }
+  const server = http.createServer(
+    { maxHeaderSize: 16384, headersTimeout: 10000, requestTimeout: 30000, keepAliveTimeout: 5000 },
+    async (req, res) => {
+      const send = (value) => {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+        res.end(JSON.stringify(value))
       }
-      const name = route.match(/^\/engine\/(solid|board|spice|hello)$/)?.[1]
-      const trusted = paired
-        ? req.headers['x-flighttrace'] === pairing
-        : req.headers.origin === 'http://' + host && req.headers['x-flighttrace'] === 'studio'
-      if (
-        !name ||
-        req.method !== 'POST' ||
-        req.headers['content-type'] !== 'application/json' ||
-        !trusted
+      const refuse = () => failure(res, 403, 'unauthorized', 'Pair this tab with the local Studio.')
+      res.setHeader('X-Content-Type-Options', 'nosniff')
+      res.setHeader(
+        'Content-Security-Policy',
+        "frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
       )
-        return send(403, { error: 'Open the local studio' })
-      if (name === 'hello') return send(200, { connected: true })
-      if (active >= 4) return send(429, { error: 'Engines busy. Retry shortly.' })
-      const chunks = []
-      let size = 0
-      for await (const chunk of req) {
-        size += chunk.length
-        if (size > 150000) return send(413, { error: 'Job exceeds 150 KB' })
-        chunks.push(chunk)
+      res.setHeader('Referrer-Policy', 'no-referrer')
+      const host = '127.0.0.1:' + req.socket.localPort
+      if (req.headers.host !== host) return refuse()
+      const origin = req.headers.origin
+      const local = origin === 'http://' + host
+      const remote = approvedSites.has(origin)
+      const route = req.url.split('?')[0]
+      const name = route.match(/^\/engine\/(solid|board|spice|hello|disconnect)$/)?.[1]
+      if (remote && name) {
+        res.setHeader('Vary', 'Origin')
+        res.setHeader('Access-Control-Allow-Origin', origin)
+        res.setHeader('Access-Control-Allow-Private-Network', 'true')
+        res.setHeader('Access-Control-Allow-Methods', 'POST')
+        res.setHeader('Access-Control-Allow-Headers', 'content-type,x-flighttrace')
+        if (req.method === 'OPTIONS') return res.writeHead(204).end()
       }
-      const data = JSON.parse(Buffer.concat(chunks).toString())
-      if (active >= 4) return send(429, { error: 'Engines busy. Retry shortly.' })
-      active++
       try {
-        send(200, await solve(name, data))
-      } finally {
-        active--
+        if (req.method === 'GET' && (!origin || local)) {
+          const file = route === '/' ? '/index.html' : route
+          const ext = file.split('.').at(-1)
+          const asset = resolvePublic(file.slice(1))
+          if (!asset || !Object.hasOwn(types, ext))
+            return failure(res, 404, 'not_found', 'Missing asset.')
+          const bytes = await fs.readFile(asset)
+          res.writeHead(200, {
+            'Content-Type': types[ext],
+            'Cache-Control': 'no-cache',
+            'Cross-Origin-Resource-Policy': 'same-origin',
+          })
+          return res.end(
+            file === '/index.html'
+              ? bytes.toString().replace('<head>', '<head><meta name="local-engine" content="1">')
+              : bytes
+          )
+        }
+        if (
+          !name ||
+          req.method !== 'POST' ||
+          (!local && !remote) ||
+          req.headers['content-type'] !== 'application/json'
+        )
+          return refuse()
+        const id = req.headers['x-flighttrace']
+        if (name === 'hello' ? !matches(id, code) : !authorize(id, origin)) return refuse()
+        if (active >= 4 && name !== 'disconnect')
+          return failure(res, 429, 'busy', 'Engines busy. Retry shortly.')
+        const limit = name === 'hello' || name === 'disconnect' ? 256 : 150000
+        const tooLarge = () => failure(res, 413, 'body_limit', 'Job exceeds the input limit.')
+        if (Number(req.headers['content-length']) > limit) return tooLarge()
+        const chunks = []
+        let size = 0
+        for await (const chunk of req) {
+          size += chunk.length
+          if (size > limit) return tooLarge()
+          chunks.push(chunk)
+        }
+        const data = JSON.parse(Buffer.concat(chunks).toString())
+        if (name === 'hello') {
+          // Recheck after streaming. Parallel requests must not reuse a single invitation.
+          if (!matches(id, code)) return refuse()
+          rotate()
+          if (sessions.size >= 4) sessions.delete(sessions.keys().next().value)
+          const session = token()
+          sessions.set(session, { origin, last: now(), expiry: now() + maxMs })
+          return send({ connected: true, session })
+        }
+        if (!authorize(id, origin)) return refuse()
+        if (name === 'disconnect') {
+          sessions.delete(id)
+          rotate()
+          return send({ connected: false })
+        }
+        if (active >= 4) return failure(res, 429, 'busy', 'Engines busy. Retry shortly.')
+        active++
+        try {
+          const result = await solve(name, data)
+          if (!authorize(id, origin)) return refuse()
+          return send(result)
+        } finally {
+          active--
+        }
+      } catch (e) {
+        if (e.engineStatus === 'missing_engine')
+          return failure(
+            res,
+            503,
+            'missing_engine',
+            'Native engine unavailable. Check its installation.'
+          )
+        if (e.engineStatus === 'engine_failed')
+          return failure(res, 422, 'engine_failed', 'Native engine could not complete this job.')
+        failure(res, 422, 'invalid_job', 'Check the geometry or circuit inputs.')
       }
-    } catch (e) {
-      send(e.code === 'ENOENT' ? 404 : 422, { error: e.message })
     }
+  )
+  server.maxConnections = 24
+  server.setTimeout(30000)
+  server.once('close', () => {
+    sessions.clear()
+    code = token()
   })
+  return server
 }
-if (require.main === module)
-  create().listen(Number(process.env.PORT || 8790), '127.0.0.1', function () {
-    console.log(
+if (require.main === module) {
+  const invite = privateFile('pairing-code.txt')
+  const server = create({ onPairingKey: (value) => invite.write(value + '\n') })
+  listen(
+    server,
+    Number(process.env.PORT || 8790),
+    (port) =>
       'FlightTrace Studio http://127.0.0.1:' +
-        this.address().port +
-        '/#cad\nOptional pairing key for the published app on port 8790: ' +
-        pairing
-    )
-  })
+      port +
+      '/#cad\nPrivate one-time pairing file: ' +
+      invite.file +
+      '\nOpen Engines and paste its current contents. Reopen the file to pair again.'
+  )
+}
 module.exports = { create, solve }

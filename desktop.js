@@ -5,6 +5,7 @@ window.BrowserDesk = (() => {
   let view = '',
     frames = {},
     id = '',
+    approved = '',
     favorites = [],
     plane = 'XY',
     offset = 0,
@@ -25,6 +26,10 @@ window.BrowserDesk = (() => {
   function restore(data) {
     resetLink()
     const next = /^[a-f0-9-]{36}$/.test(data?.id) ? data.id : ''
+    if (id !== next) {
+      approved = ''
+      source = null
+    }
     if (id !== next && frames.freecad) {
       frames.freecad.remove()
       delete frames.freecad
@@ -39,9 +44,19 @@ window.BrowserDesk = (() => {
     plane = ['XY', 'XZ', 'YZ'].includes(data?.plane) ? data.plane : 'XY'
     offset = Number.isFinite(data?.offset) ? data.offset : 0
   }
+  // Legacy unscoped files have no reliable owner. Leave that store intact,
+  // but never reconnect to it from a project. Cloud FCStd buffers stay in RAM.
+  const privateDocuments = new Map()
   async function database(mode, data, target) {
+    if (DeviceProfile.locked || !target || target !== approved)
+      throw Error('Document disconnected.')
+    if (DeviceProfile.cloud) {
+      if (mode === 'readonly') return privateDocuments.get(target)
+      privateDocuments.set(target, data)
+      return
+    }
     return new Promise((resolve, reject) => {
-      const r = indexedDB.open('swort.browser.documents', 1)
+      const r = indexedDB.open(DeviceProfile.scope('swort.browser.documents.v2'), 1)
       r.onupgradeneeded = () => r.result.createObjectStore('files')
       r.onerror = () => reject(r.error)
       r.onsuccess = () => {
@@ -62,6 +77,8 @@ window.BrowserDesk = (() => {
   }
   function ask(fcweb, data) {
     return new Promise((resolve, reject) => {
+      if (!approved || id !== approved || DeviceProfile.locked)
+        return reject(Error('Document disconnected.'))
       const n = ++seq
       const timer = setTimeout(() => {
         pending.delete(n)
@@ -81,7 +98,7 @@ window.BrowserDesk = (() => {
     if (view === 'freecad') status(text)
   }
   async function sync() {
-    if (!ready || busy || !id) return
+    if (!ready || busy || !id || DeviceProfile.locked || approved !== id) return
     const target = id
     busy = true
     let saved = false
@@ -108,7 +125,11 @@ window.BrowserDesk = (() => {
       }
       if (!window.flushWorkspace())
         throw Error('Studio autosave unavailable. Back up your project.')
-      fc('Saved on this device · assembly synced ' + new Date().toLocaleTimeString())
+      fc(
+        (DeviceProfile.cloud
+          ? 'FCStd in memory only · assembly synced '
+          : 'Saved on this device · assembly synced ') + new Date().toLocaleTimeString()
+      )
     } catch (e) {
       if (target === id)
         fc((saved ? 'Document saved · assembly paused · ' : 'Sync paused · ') + e.message)
@@ -117,15 +138,18 @@ window.BrowserDesk = (() => {
     }
   }
   async function startDocument() {
+    if (!approved || approved !== id || DeviceProfile.locked) return
     const target = id
     try {
       const data = await database('readonly', null, target)
       if (target !== id) return
       if (data) await ask('open', { data, name: 'FlightTrace' })
       else if (source) {
-        const r = await fetch('data/feature.xml?v=60')
+        const r = await fetch('data/feature.xml?v=61')
         if (!r.ok) throw Error('Missing profile template')
-        const bytes = DocumentBridge.make(source, await r.text())
+        const text = await r.text()
+        if (target !== id) return
+        const bytes = DocumentBridge.make(source, text)
         await ask('open', { data: bytes, name: 'FlightTrace' })
         await ask('set', {
           object: 'Extrusion',
@@ -137,7 +161,12 @@ window.BrowserDesk = (() => {
       if (target !== id) return
       ready = true
       if (source || data) await sync()
-      else fc('Create or open a document · the active document saves locally every 20 seconds.')
+      else
+        fc(
+          DeviceProfile.cloud
+            ? 'Open a document · export FCStd before leaving this page.'
+            : 'Create or open a document · the active document saves locally every 20 seconds.'
+        )
     } catch (e) {
       fc('Could not open the project · ' + e.message)
     }
@@ -174,7 +203,7 @@ window.BrowserDesk = (() => {
     try {
       if (!window.flushWorkspace())
         throw Error('Save this project first. Browser storage is unavailable or has changed.')
-      const reg = await navigator.serviceWorker.register('./desktop-worker.js?v=60')
+      const reg = await navigator.serviceWorker.register('./desktop-worker.js?v=61')
       await navigator.serviceWorker.ready
       if (!navigator.serviceWorker.controller)
         await new Promise((resolve, reject) => {
@@ -276,28 +305,47 @@ window.BrowserDesk = (() => {
       }
       return
     }
-    if (kind === 'freecad' && !id) {
+    if (kind === 'freecad' && (!id || approved !== id)) {
       const state = Designer.save(),
         part = state?.parts[state.selected]
       const q = part?.profile
-      const can = q && (!q.feature || q.feature === 'extrude') && (!q.edge || q.edge === 'sharp') && !state.drawing
+      const target = id
+      const can =
+        !target &&
+        q &&
+        (!q.feature || q.feature === 'extrude') &&
+        (!q.edge || q.edge === 'sharp') &&
+        !state.drawing
       gate(
         'FreeCAD Web',
-        'Virtastic runs FreeCAD in this tab. The active document is saved on this device and its visible mesh becomes a linked assembly part. ' +
-          (can
-            ? 'Start with a copy of ' +
-              part.name +
-              ' in local sketch coordinates. Your original stays unchanged.'
-            : 'Start a new document or open an existing FCStd inside FreeCAD.'),
+        'The external editor at freecad.virtastic.app receives the active document. Only share files you are allowed to send. ' +
+          (DeviceProfile.cloud
+            ? 'Native files stay in memory. Download FCStd before leaving. '
+            : 'The active file saves on this device. ') +
+          (target
+            ? 'Send the linked document if available, or start a new one.'
+            : can
+              ? 'Start with a copy of ' +
+                part.name +
+                ' in local sketch coordinates. Your original stays unchanged.'
+              : 'Start a new document or open an existing FCStd inside FreeCAD.'),
         () => {
-          id = key()
-          source = can ? structuredClone(q) : null
-          plane = source?.plane || 'XY'
-          offset = source?.offset || 0
-          window.flushWorkspace()
+          if (target !== id || DeviceProfile.locked) return
+          if (!id) {
+            id = key()
+            source = can ? structuredClone(q) : null
+            plane = source?.plane || 'XY'
+            offset = source?.offset || 0
+            window.flushWorkspace()
+          }
+          approved = id
           open(kind)
         },
-        can ? 'Open selected sketch in FreeCAD' : 'Start FreeCAD'
+        target
+          ? 'Allow and open in FreeCAD'
+          : can
+            ? 'Open selected sketch in FreeCAD'
+            : 'Start FreeCAD'
       )
       return
     }
@@ -312,6 +360,7 @@ window.BrowserDesk = (() => {
   }
   // The embedded PCB editor has no dirty flag or parent document API.
   window.addEventListener('beforeunload', (e) => {
+    if (DeviceProfile.locked) return
     if (frames.kicad || busy || (dlg.open && view === 'freecad' && ready)) {
       e.preventDefault()
       e.returnValue = true
@@ -364,7 +413,9 @@ window.BrowserDesk = (() => {
     root.append(el)
     return el
   }
-  let board = null,
+  let baseline = null,
+    applying = false,
+    board = null,
     handle = null,
     watch = null,
     epoch = 0,
@@ -383,6 +434,7 @@ window.BrowserDesk = (() => {
   }
   function resetLink() {
     stopLink()
+    baseline = null
     board = null
     chosen = 0
     notice('Choose a file or try the sample board.')
@@ -390,7 +442,7 @@ window.BrowserDesk = (() => {
   function commit(next) {
     if (board === Designer.linkedPCB()) {
       Designer.linkPCB(next, false)
-      board = next
+      board = baseline = next
       notice(
         window.flushWorkspace()
           ? 'CAD synced · saved locally'
@@ -530,10 +582,46 @@ window.BrowserDesk = (() => {
       el.setAttribute('aria-pressed', chosen === i)
     }
   }
+  const differences = document.createElement('details')
+  differences.id = 'blChanges'
+  $('brName').before(differences)
+  function renderChanges() {
+    const current = Designer.linkedPCB()
+    const remote = board?.source
+    differences.hidden = !board || (!remote && (!current || current === board))
+    differences.replaceChildren()
+    if (differences.hidden) return
+    add(differences, 'summary', current === board ? 'Source snapshot' : 'Review changes')
+    if (remote) {
+      add(
+        differences,
+        'p',
+        BoardLink.pinned(remote)
+          ? 'Git commit ' + remote.commit
+          : 'Branch preview · commit required'
+      )
+      add(differences, 'p', 'SHA-256 ' + remote.digest)
+    }
+    if (current !== board) {
+      differences.open = true
+      const lines = BoardLink.changes(current, board)
+      for (const line of lines.slice(0, 50)) add(differences, 'div', line)
+      if (lines.length > 50)
+        add(differences, 'button', 'Show all ' + lines.length + ' lines', (e) => {
+          e.currentTarget.replaceWith(document.createTextNode(lines.slice(50).join(' · ')))
+        })
+    }
+  }
   function renderLink() {
     const b = board
-    $('blApply').disabled = !b
-    $('blApply').textContent = Designer.linkedPCB() ? 'Update CAD part' : 'Mount in CAD'
+    const unpinned = b?.source && !BoardLink.pinned(b.source)
+    $('blApply').disabled = !b || applying
+    $('blApply').textContent = unpinned
+      ? 'Link commit'
+      : Designer.linkedPCB() && b !== Designer.linkedPCB()
+        ? 'Approve update'
+        : 'Mount in CAD'
+    renderChanges()
     $('blStats').textContent = b
       ? [b.w, b.h, b.thickness].map((n) => +n.toFixed(3)).join(' × ') +
         ' mm   /   ' +
@@ -548,36 +636,53 @@ window.BrowserDesk = (() => {
     inspect()
   }
   function mountLink(manual) {
+    if (board.source && !BoardLink.pinned(board.source))
+      throw Error('A GitHub commit link is required.')
     Designer.linkPCB(board, manual)
+    baseline = board
     if (!window.flushWorkspace())
       throw Error('CAD updated in memory only. Export JSON before leaving.')
-    watch = handle
+    watch = handle?.commit ? null : handle
     $('blStop').hidden = !watch
     notice(
       (watch ? 'Watching ' + watch.name + ' · ' : 'Snapshot · ') +
-        'Saved locally ' +
+        (DeviceProfile.cloud ? 'Saved in this tab ' : 'Saved locally ') +
         new Date().toLocaleTimeString()
     )
   }
   async function preview(file, token, h = null, auto = false) {
     const b = await BoardLink.read(file)
     if (token !== epoch) return
-    if (auto && Designer.linkedPCB() !== board)
-      throw Error('CAD changed. Review the board before relinking.')
-    board = auto ? Packaging.retain(board, b) : b
+    const mounted = Designer.linkedPCB() || null
+    if (auto && mounted !== baseline) throw Error('CAD changed. Review the board before relinking.')
+    if (h?.remote) {
+      b.source = { path: h.path, commit: h.commit, digest: h.digest }
+      const old = mounted?.source
+      if (h.commit && old?.commit === h.commit && old.path === h.path && old.digest !== h.digest)
+        throw Error('The pinned file digest changed. Check the source independently.')
+    }
+    const next = Packaging.retain(mounted, b)
+    // Validate before changing the preview. A parse or package failure must
+    // leave both the last good preview and the mounted model intact.
+    Packaging.analyze(next)
+    baseline = mounted
+    board = next
     handle = h
     stamp = file.lastModified + ':' + file.size
     chosen = 0
     $('blFind').value = ''
     renderLink()
-    if (auto) mountLink(false)
-    else
+    if (h?.remote && !h.commit) {
+      watch = h
+      $('blStop').hidden = false
+      notice('Watching branch · preview only. Link a commit permalink to mount.')
+    } else if (auto) {
+      notice('File changed · inspect the preview and approve to update CAD.')
+      if (!dlg.open) $('alert').textContent = 'Board Link · changed file awaiting review'
+    } else
       notice(
         file.name +
-          ' · ' +
-          (h
-            ? 'Mount to watch this file for saved changes.'
-            : 'Preview only. Mount to save this snapshot.')
+          (h && !h.remote ? ' · mount to watch for changes.' : ' · review before mounting.')
       )
   }
   async function choose(getFile) {
@@ -622,6 +727,9 @@ window.BrowserDesk = (() => {
     })
   $('blStop').onclick = () => {
     stopLink()
+    board = baseline = Designer.linkedPCB() || null
+    chosen = 0
+    renderLink()
     notice('Watch stopped. The CAD snapshot stays in your project.')
   }
   $('brLive').onclick = () => {
@@ -663,7 +771,7 @@ window.BrowserDesk = (() => {
   })
   $('brRemote').onclick = async () => {
     const entered = prompt(
-      'Public .kicad_pcb URL on github.com or raw.githubusercontent.com. Refreshes every minute while this tab is visible.'
+      'Paste a public GitHub .kicad_pcb link. Branches are preview only. Use a permalink with a full 40-character commit ID to mount in CAD.'
     )
     if (!entered) return
     try {
@@ -677,13 +785,17 @@ window.BrowserDesk = (() => {
         url.username ||
         url.password ||
         url.search ||
-        !/\.kicad_pcb$/i.test(url.pathname)
+        url.hash ||
+        !/^\/[^/]+\/[^/]+\/[^/]+\/.+\.kicad_pcb$/i.test(url.pathname)
       )
         throw Error('Use a public GitHub PCB URL without query parameters.')
       let previous = '',
         rev = 0
+      const ref = url.pathname.split('/')[3]
       const h = {
         name: url.pathname.split('/').pop(),
+        path: url.pathname,
+        commit: /^[0-9a-f]{40}$/i.test(ref) ? ref.toLowerCase() : '',
         remote: true,
         async getFile() {
           const r = await fetch(url, {
@@ -694,11 +806,12 @@ window.BrowserDesk = (() => {
             signal: AbortSignal.timeout(20000),
           })
           if (!r.ok) throw Error('GitHub HTTP ' + r.status)
-          if (Number(r.headers.get('content-length')) > 12582912) throw Error('Board too large')
-          const buf = await r.arrayBuffer()
-          const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', buf))).join(
-            '.'
-          )
+          const buf = await BoardLink.limitedBytes(r)
+          const hash = Array.from(
+            new Uint8Array(await crypto.subtle.digest('SHA-256', buf)),
+            (byte) => byte.toString(16).padStart(2, '0')
+          ).join('')
+          h.digest = hash
           if (hash !== previous) {
             rev++
             previous = hash
@@ -713,8 +826,21 @@ window.BrowserDesk = (() => {
     }
   }
   $('blFind').oninput = browse
-  $('blApply').onclick = () => {
+  $('blApply').onclick = async () => {
+    if (applying || !board) return
+    if (board.source && !BoardLink.pinned(board.source)) return $('brRemote').click()
+    applying = true
+    $('blApply').disabled = true
     try {
+      const mounted = Designer.linkedPCB()
+      const proposal = board
+      if (!board.projectId && board !== mounted && baseline !== (mounted || null))
+        throw Error('The mounted board changed. Reopen the source file.')
+      if (mounted && mounted !== board) {
+        await Revisions.add('Before PCB update · ' + $('projectName').value, saveProject())
+        if (proposal !== board || mounted !== Designer.linkedPCB() || DeviceProfile.locked)
+          throw Error('The board changed during review. Check the preview again.')
+      }
       mountLink(true)
       dlg.close()
       if ($('pcBrowser').closest('dialog')?.open) $('pcBrowser').closest('dialog').close()
@@ -722,10 +848,13 @@ window.BrowserDesk = (() => {
       Designer.focusPCB()
     } catch (e) {
       notice(e.message)
+    } finally {
+      applying = false
+      $('blApply').disabled = !board
     }
   }
   setInterval(async () => {
-    if (!watch || waiting || document.hidden) return
+    if (!watch || waiting || applying || document.hidden || DeviceProfile.locked) return
     if (watch.remote && Date.now() < (watch.next || 0)) return
     if (watch.remote) watch.next = Date.now() + 60000
     const token = epoch
@@ -881,7 +1010,7 @@ window.BrowserDesk = (() => {
       if (!libraries[type]) {
         list.replaceChildren()
         details.replaceChildren()
-        const r = await fetch('data/' + type + '.gz?v=60')
+        const r = await fetch('data/' + type + '.gz?v=61')
         if (!r.ok) throw Error('Cannot load library')
         const data = await r.arrayBuffer()
         const json =

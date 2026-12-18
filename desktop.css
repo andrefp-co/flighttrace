@@ -612,3 +612,18 @@ body header nav.suite #toolPanel :is(button, a):hover {
 #brName:empty {
   display: none;
 }
+
+#blChanges {
+  margin: 6px 0 12px;
+  padding: 8px 0;
+  border-block: 1px solid #383838;
+  font: 12px/1.5 var(--mono, monospace);
+  overflow-wrap: anywhere;
+  max-height: 34vh;
+  overflow: auto;
+}
+#blChanges summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #eee;
+}

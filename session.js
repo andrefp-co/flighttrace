@@ -20,23 +20,23 @@
     conflict = false
   const status = $('saved')
   function persist() {
-    if (!active) return true
+    if (!active || DeviceProfile.locked) return true
     try {
-      const value = saveProject()
+      const value = saveProject(true)
       if (conflict) throw Error('Newer project in another tab')
       // A restored project that nobody edited is not written back. Opening a second
       // tab would otherwise replace the stored copy and block saving in the first.
       if (value !== previous && value !== baseline) {
         baseline = null
-        if (localStorage.getItem(key) !== previous) {
+        if (DeviceProfile.storage().getItem(key) !== previous) {
           conflict = true
           throw Error('Newer project in another tab')
         }
-        localStorage.setItem(key, value)
-        if (previous) scheduleSnapshot(value)
+        DeviceProfile.storage().setItem(key, value)
+        if (previous && !DeviceProfile.cloud) scheduleSnapshot(value)
         previous = value
       }
-      status.textContent = 'Saved locally'
+      status.textContent = DeviceProfile.cloud ? 'Saved in this tab' : 'Saved locally'
       warning = false
       return true
     } catch (e) {
@@ -59,7 +59,7 @@
     if (document.hidden) persist()
   })
   window.addEventListener('beforeunload', (e) => {
-    if (!persist() || warning) {
+    if (!DeviceProfile.locked && (!persist() || warning)) {
       e.preventDefault()
       e.returnValue = true
     }
@@ -78,7 +78,7 @@
       )
     ) {
       try {
-        localStorage.removeItem(key)
+        DeviceProfile.storage().removeItem(key)
         active = false
         status.textContent = 'Autosave off'
         status.disabled = true
@@ -107,7 +107,7 @@
         DeviceProfile.scope('swort.flighttrace.validation'),
         JSON.stringify({ name: $('projectName').value, csv: telemetryText() })
       )
-      if (persist()) location.assign('validate.html?v=60#run')
+      if (persist()) location.assign('validate.html?v=61#run')
     } catch {
       alert('No room for this run. Export Telemetry CSV and open it in Validation.')
     }
@@ -222,13 +222,15 @@
     else desk('drawing')
   }
   async function boot() {
+    await DeviceProfile.ready
+    if (DeviceProfile.locked) return
     $('alert').textContent = 'Preparing the example flight'
     await Scenery.load()
     launch(Aero.defaults)
     ready = true
     let restored = false
     try {
-      previous = localStorage.getItem(key)
+      previous = DeviceProfile.storage().getItem(key)
       if (previous) {
         const saved = JSON.parse(previous)
         if (
@@ -237,7 +239,7 @@
           )
         )
           await Scenery.detail()
-        restoreRun(saved)
+        restoreRun(saved, true)
         restored = true
       }
       units(localStorage.getItem('swort.flighttrace.units') === 'aviation')
@@ -253,7 +255,7 @@
         const chosen = await Revisions.take(previous)
         if (chosen) {
           await Scenery.detail()
-          if (localStorage.getItem(key) !== previous) throw Error('Project changed in another tab')
+          if (DeviceProfile.storage().getItem(key) !== previous) throw Error('Project changed in another tab')
           restoreRun(chosen)
           openedRevision = restored = true
         }
@@ -304,7 +306,7 @@
     window.MoveCoach?.flight()
     active = true
     activeStudio = true
-    if (restored && !openedRevision) baseline = saveProject()
+    if (restored && !openedRevision) baseline = saveProject(true)
     persist()
     window.addEventListener('hashchange', navigate)
     BrowserDesk.boot()

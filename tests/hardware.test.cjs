@@ -50,12 +50,14 @@ test('beam equilibrium and channel mesh convergence', () => {
 test('local tools do not bind hosts or automatically pull images', () => {
   const { args } = require('../tools/native.cjs')
   for (const k of ['python', 'cpp', 'spice', 'surface']) {
-    const a = args(k, 'test')
+    const a = args(k, 'test', 'sha256:' + 'd'.repeat(64))
+    assert.match(a.at(-4), /sha256:[a-f0-9]{64}$/)
     for (const item of ['--network=none', '--read-only', '--pull=never', '--cap-drop=ALL'])
       assert.ok(a.includes(item))
     assert.ok(!a.includes('-v'))
   }
   assert.throws(() => args('unexpected'))
+  assert.throws(() => args('surface', 'test', 'mutable:tag'), /FT_NATIVE_IMAGE/)
 })
 test('independent script rebuilds the same nets from copper and drill files', (t) => {
   const cp = require('node:child_process'),

@@ -36,6 +36,48 @@ const MoveSearch = (() => {
       choices: better.sort((a, b) => a.score - b.score).slice(0, 3),
     }
   }
+  // A separate load case, never an optimization objective. Extra power is an
+  // ideal, constant load behind the converter. Existing branches stay fixed.
+  function powerStress(bus, frames, baselineFailures) {
+    const boards = bus.boards_w ?? 0
+    if (frames.length > 5000 || frames.length < 2 || bus.cut_w || boards + 2 > 8000) return null
+    function test(addedW) {
+      const { data } = C.circuit({ ...bus, boards_w: boards + addedW }, frames, C.firmware)
+      let exceptions = 0,
+        firstS = null,
+        peakA = null,
+        offline = 0
+      for (const row of data) {
+        if (!row.online) offline++
+        else peakA = Math.max(row.current, peakA ?? 0)
+        if (!row.online || row.current > bus.limit || row.bus_v < bus.threshold) {
+          exceptions++
+          firstS ??= row.t
+        }
+      }
+      return { addedW, exceptions, firstS, peakA, offline }
+    }
+    const result = { ...test(2), headroomW: null, upperW: null, bounded: false }
+    // Automatic pack transfer can change the limiting source and break monotonicity.
+    if (baselineFailures || bus.backup) return result
+    let lo = 0,
+      hi = 2,
+      failed = result.exceptions > 0
+    const cap = Math.min(64, 8000 - boards)
+    while (!failed && hi < cap) {
+      lo = hi
+      hi = Math.min(cap, hi * 2)
+      failed = test(hi).exceptions > 0
+    }
+    if (!failed) return { ...result, headroomW: hi }
+    // Keep the actually tested lower bound and the first failing upper bound.
+    while (hi - lo > 0.004) {
+      const trial = (hi + lo) / 2
+      if (test(trial).exceptions) hi = trial
+      else lo = trial
+    }
+    return { ...result, headroomW: lo, upperW: hi, bounded: true }
+  }
   function power({ bus, frames, monitor }) {
     if (frames.length < 2 || frames.length > 20000)
       throw Error('Use a replay with 2 to 20,000 frames.')
@@ -415,6 +457,6 @@ const MoveSearch = (() => {
       input: { cfg: { ...cfg }, limits: { ...limits } },
     }
   }
-  return { power, bench, joint, flight, pcb, cad }
+  return { power, powerStress, bench, joint, flight, pcb, cad }
 })()
 if (typeof module !== 'undefined') module.exports = MoveSearch

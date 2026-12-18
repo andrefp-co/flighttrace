@@ -3,7 +3,7 @@
   const $ = (id) => document.getElementById(id)
   if (!$('featuresOpen')) return
   const css = document.createElement('link')
-  css.href = 'solid-kernel.css?v=60'
+  css.href = 'solid-kernel.css?v=61'
   css.rel = 'stylesheet'
   document.head.append(css)
   const open = document.createElement('button')
@@ -255,7 +255,7 @@
     reset()
     try {
       const data = request()
-      worker = new Worker('solid-worker.js?v=60')
+      worker = new Worker('solid-worker.js?v=61')
       const fail = (msg) => {
         stop()
         status(msg, true)
