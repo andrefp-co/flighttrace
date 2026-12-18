@@ -1,11 +1,11 @@
 @font-face {
   font-family: Plex;
-  src: url(brand/plex-sans.woff2?v=61) format('woff2');
+  src: url(brand/plex-sans.woff2?v=62) format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: PlexMono;
-  src: url(brand/plex-mono.woff2?v=61) format('woff2');
+  src: url(brand/plex-mono.woff2?v=62) format('woff2');
   font-display: swap;
 }
 :root {

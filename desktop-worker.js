@@ -1,142 +1,225 @@
-// Only public, application-owned files may enter the offline cache. Never
-// store browser responses, authenticated requests or arbitrary URLs.
+// Only explicitly saved, public application files belong to this cache.
+// URLs are defined by the release, never by messages or user-supplied documents.
 const scope = new URL(self.registration.scope)
-const version = new URL(self.location.href).searchParams.get('v') || '61'
-const prefix = 'swort-public:' + encodeURIComponent(scope.pathname) + ':'
+const version = new URL(self.location.href).searchParams.get('v') || '62'
+const prefix = 'swort-public:' + encodeURIComponent(scope.pathname) + ':installed:'
 const cacheName = prefix + version
-const pages = ['hub.html', 'learn.html', 'validate.html']
-const assets = [
-  'studio.webmanifest',
-  'hub.css',
-  'identity.js',
-  'airframe.js',
-  'assembly.js',
-  'fleet.js',
-  'exhibit.js',
-  'portal.css',
-  'review-board.css',
-  'review-board.js',
-  'review-evidence.js',
-  'passkeys.js',
-  'quote.css',
-  'quote.js',
-  'explore.css',
-  'explore.js',
-  'suite-detail.css',
-  'suite-detail.js',
-  'ecad.js',
-  'hardware.js',
-  'distribution.js',
-  'board-data.js',
-  'vendor/clipper.js',
-  'data/layout-parts.js',
-  'data/package-meshes.js',
-  'layout.js',
-  'circuit.js',
-  'review.js',
-  'move-search.js',
+const absolute = (name) => new URL(name, scope).href
+const stamped = (names) =>
+  names
+    .trim()
+    .split(/\s+/)
+    .map((name) => name + '?v=' + encodeURIComponent(version))
 
-  'hub.js',
-  'revisions.js',
-  'process-lab.js',
-  'engineering-guide.js',
-  'compute.js',
-  'components.js',
-  'dynamics.js',
-  'profiles.js',
-  'vendor/earcut.js',
-  'learn.css',
-  'learn.js',
-  'validation-lab.css',
-  'validation-lab.js',
-  'engine.js',
-  'data/fixture.js',
-  'brand/favicon-32x32.png',
+// Static source installs use the individual files. Pages replaces this list
+// with the actual deployed references, including the lazy editor bundles.
+const sourceFiles = `
+  airframe.js analysis.js app.js assembly-review.css assembly-review.js assembly.js assistant.js
+  atlas.js atmosphere.js bench.css board-checks.js board-data.js board-link.js board-review.js
+  brand.css brand/deck.jpg brand/emblem-paper.png brand/emblem.webp brand/favicon-32x32.png
+  brand/wordmark-light-72h.png brand/wordmark.png bundle.js charts.js circuit.js coach.css
+  coach.js commands.js components.js compute.js console.css console.js dashboard.js
+  data/alfa-results.js data/controller-routes.js data/fixture.js data/layout-parts.js
+  data/model.js data/nasa-results.js data/overview.js data/package-meshes.js data/packages.js
+  data/sections.js dc-study.css dc-study.js designer.css designer.js desktop.css desktop.js
+  diagnostic-ui.js diagnostics.js distribution.js document-bridge.js documents.css documents.js
+  drawing.css drawing.js dynamics.js earth.js ecad.js editor.js electronics.css engine.js
+  engineering-guide.js entry.js envelope.js exhibit.js explore.css explore.js external-flow.js
+  fleet.js foam.js forest.js frame.css frame.js hardware.js hub.css hub.js identity.js inspect.js
+  instruments.js lab.js layout-desk.js layout.css layout.js learn.css learn.js live.css live.js
+  move-search.js move-ui.js native.js navigation.js net-sheet.js orbit.js packaging.js
+  passkeys.js pcb.css pcb.js portal.css predict.js process-lab.js profiles.js quote.css quote.js
+  render.js replay.js research.css review-board.css review-board.js review-evidence.js
+  review-ui.js review.css review.js revisions.js router.js scenery.js schematic-core.js scope.js
+  session.js sheet-editor.css sheet-editor.js shell.css shell.js solid-kernel.js station.css
+  station.js stream.js studies.js studio-rail.js studio-workspace.css studio-workspace.js
+  studio.css studio.js studio.webmanifest studio27.css study-panel.js study.js style.css
+  suite-detail.css suite-detail.js suite.css systems.css systems.js trainer.js validation-lab.css
+  validation-lab.js vendor/clipper.js vendor/earcut.js workbench.js workspace.js world.css
+  world.js
+  brand/bebasneue-BebasNeue-Regular.ttf brand/dmmono-DMMono-Regular.ttf
+  brand/plex-sans.woff2 brand/plex-mono.woff2
+`
+// Workers import modules independently of the document bundles.
+const background = `
+  console-worker.js console-core.js kernel.js field.js reader.js engine.js
+  solid-worker.js solid.js solid-kernel.css console.css step-worker.js study-worker.js review-board.js review-evidence.js
+  airframe.js assembly.js ecad.js hardware.js distribution.js board-data.js
+  vendor/clipper.js vendor/earcut.js data/layout-parts.js data/package-meshes.js layout.js
+  compute.js process-lab.js dynamics.js circuit.js review.js move-search.js
+  data/coast.js data/relief.js data/tetons.js
+  data/ortho0.webp data/ortho1.webp data/ortho2.webp data/ortho3.webp
+  data/feature.xml data/symbols.gz data/materials.gz data/footprints.gz
+`
+const assets = new Set([
+  ...(self.FLIGHTTRACE_OFFLINE || stamped(sourceFiles)),
+  ...stamped(background),
+  'teton-project.json',
+  'brand/studio.svg',
+  'vendor/three.webgpu.min.js',
+  'vendor/three.core.min.js',
+  'vendor/GLTFLoader.js',
+  'vendor/BufferGeometryUtils.js',
   'brand/emblem.webp',
   'brand/wordmark-light-72h.png',
-  'brand/deck.jpg',
   'brand/plex-sans.woff2',
   'brand/plex-mono.woff2',
-]
-const files = new Set(
-  [
-    ...pages,
-    'brand/studio.svg',
-    'teton-project.json',
-    ...assets.map((path) => path + '?v=' + encodeURIComponent(version)),
-  ].map((path) => new URL(path, scope).href)
-)
-
-// Workers Assets may use extensionless HTML routes. Only these three known
-// aliases are accepted, with no query parameters and no arbitrary redirects.
+])
+const pages = ['hub', 'learn', 'validate', 'analyzer', 'research']
+const pageStudio = self.FLIGHTTRACE_OFFLINE ? 'studio' : 'index'
+const rootHub = !!self.FLIGHTTRACE_OFFLINE || scope.href === 'https://swort.org/'
 const aliases = new Map()
-for (const page of pages) {
-  const url = new URL(page, scope).href
-  const pretty = url.slice(0, -5)
-  aliases.set(url, pretty)
-  aliases.set(pretty, url)
+for (const name of [...pages, pageStudio]) {
+  aliases.set(name, name)
+  aliases.set(name + '.html', name)
+}
+aliases.set('index.html', pageStudio)
+aliases.set('', rootHub ? 'hub' : pageStudio)
+if (rootHub) {
+  aliases.set('flighttrace', 'hub')
+  aliases.set('flighttrace/', 'hub')
 }
 
-// Only the hosted apex serves the Hub at /. The GitHub Pages root serves Studio.
-if (scope.href === 'https://swort.org/') aliases.set(scope.href, new URL('hub.html', scope).href)
+const pagePaths = (name) => (name === 'index' ? ['index.html'] : [name + '.html', name])
 
-async function prepare() {
+async function complete(cache) {
+  const paths = new Set((await cache.keys()).map((req) => req.url))
+  for (const path of assets) if (!paths.has(absolute(path))) return false
+  return [...pages, pageStudio].every((page) =>
+    pagePaths(page).some((path) => paths.has(absolute(path)))
+  )
+}
+
+let pending
+async function save() {
   const cache = await caches.open(cacheName)
-  // addAll is atomic. A failed update cannot leave a mixture of releases.
-  const probe = await fetch(new URL(pages[0], scope).href, {
+  if (await complete(cache)) return
+  const options = { mode: 'same-origin', credentials: 'omit' }
+  // Capture the actual public route. A redirect response cannot satisfy an
+  // offline navigation with redirect mode manual on every browser.
+  const probe = await fetch(absolute('hub.html'), {
+    ...options,
     method: 'HEAD',
-    mode: 'same-origin',
-    credentials: 'omit',
     redirect: 'manual',
+    cache: 'no-store',
   })
-  const cleanRoutes = probe.type === 'opaqueredirect'
-  const requests = [...files].map(
-    (url) =>
-      new Request(cleanRoutes && aliases.has(url) ? aliases.get(url) : url, {
-        mode: 'same-origin',
-        credentials: 'omit',
+  const clean = probe.type === 'opaqueredirect'
+  const routes = [...pages, pageStudio].map((name) => {
+    const choices = pagePaths(name)
+    return clean ? choices.at(-1) : choices[0]
+  })
+  const requests = [...routes, ...assets].map(
+    (name) =>
+      new Request(absolute(name), {
+        ...options,
         redirect: 'error',
-        cache: 'reload',
+        cache: assets.has(name) && name !== 'teton-project.json' ? 'default' : 'reload',
       })
   )
+  // A redirect, missing file or quota error fails the entire transaction.
   await cache.addAll(requests)
+  if (!(await complete(cache))) throw Error('Incomplete offline release')
 }
 
-self.addEventListener('install', (e) => {
-  e.waitUntil(
-    Promise.all([
-      self.skipWaiting(),
-      prepare().catch(() =>
-        console.warn('Public offline files unavailable. Online use remains available.')
-      ),
-    ])
-  )
-})
-self.addEventListener('activate', (e) => {
-  e.waitUntil(Promise.all([self.clients.claim(), clean()]))
-})
-async function clean() {
+function prepare() {
+  if (!pending)
+    pending = save().finally(() => {
+      pending = undefined
+    })
+  return pending
+}
+
+async function install() {
+  let previous
   try {
-    for (const key of await caches.keys()) {
-      if (key.startsWith(prefix) && key !== cacheName) await caches.delete(key)
+    previous = (await caches.keys()).filter((key) => key.startsWith(prefix) && key !== cacheName)
+  } catch {
+    // Shared memory headers must still work when site storage is disabled.
+    return self.skipWaiting()
+  }
+  // Ordinary visits never preload CAD, the map or electronics. If this device
+  // already saved a full release, do not replace it until the new copy succeeds.
+  for (const key of previous) {
+    if ((await (await caches.open(key)).keys()).length) {
+      await prepare()
+      break
+    }
+  }
+  await self.skipWaiting()
+}
+
+self.addEventListener('install', (e) => e.waitUntil(install()))
+self.addEventListener('activate', (e) => e.waitUntil(activate()))
+async function activate() {
+  await self.clients.claim()
+  try {
+    if ((await caches.has(cacheName)) && (await complete(await caches.open(cacheName)))) {
+      for (const key of await caches.keys())
+        if (key.startsWith(prefix) && key !== cacheName) await caches.delete(key)
     }
   } catch {
-    // Private sessions can deny cache storage. Workbench isolation still works.
+    // Retain the old copy if storage becomes unavailable.
   }
 }
 
-async function onlineFirst(request) {
+self.addEventListener('message', (event) => {
+  const reply = event.ports[0]
+  if (!reply || event.origin !== scope.origin || !event.source?.url?.startsWith(scope.href)) return
+  const action = event.data?.type
+  if (action !== 'save-shell' && action !== 'check-shell') return
+  event.waitUntil(
+    (async () => {
+      try {
+        if (action === 'save-shell') await prepare()
+        const ok = (await caches.has(cacheName)) && (await complete(await caches.open(cacheName)))
+        reply.postMessage(ok ? 'ready' : 'missing')
+      } catch {
+        reply.postMessage('unavailable')
+      }
+    })()
+  )
+})
+
+async function cached(paths) {
   try {
-    return await fetch(request)
-  } catch (error) {
+    if (!(await caches.has(cacheName))) return
     const cache = await caches.open(cacheName)
-    const alias = aliases.get(request.url)
-    const copy = (await cache.match(request.url)) || (alias && (await cache.match(alias)))
-    if (copy) return copy
-    throw error
+    for (const path of paths) {
+      const copy = await cache.match(absolute(path))
+      if (copy) return copy
+    }
+  } catch {
+    // A browser can disable or evict the cache.
   }
 }
 
+async function pageResponse(request, name, isolate) {
+  let response
+  try {
+    response = await fetch(request)
+  } catch (error) {
+    response = await cached(pagePaths(name))
+    if (!response) throw error
+    // Without this normal redirect, relative assets would resolve under
+    // /flighttrace/static/ instead of /static/ in the offline document.
+    if (new URL(request.url).pathname === scope.pathname + 'flighttrace/')
+      return Response.redirect(scope.href, 302)
+  }
+  if (!isolate || !response.ok || !response.headers.get('content-type')?.includes('text/html'))
+    return response
+  const headers = new Headers(response.headers)
+  headers.set('Cross-Origin-Opener-Policy', 'same-origin')
+  headers.set('Cross-Origin-Embedder-Policy', 'credentialless')
+  return new Response(response.body, { headers, status: response.status })
+}
+
+const studioParams = {
+  coach: ['best'],
+  study: ['power', 'flight', 'joint', 'bench'],
+  example: ['teton'],
+  studio: ['', '1'],
+  desk: ['freecad', 'kicad', 'board', 'library', 'layout', 'schematic', 'assembly'],
+}
 self.addEventListener('fetch', (e) => {
   const request = e.request
   const u = new URL(request.url)
@@ -148,27 +231,26 @@ self.addEventListener('fetch', (e) => {
     request.headers.has('range')
   )
     return
-
-  if (files.has(u.href) || aliases.has(u.href)) {
-    e.respondWith(onlineFirst(request))
+  const local = u.pathname.slice(scope.pathname.length)
+  const asset = local + u.search
+  if (assets.has(asset)) {
+    e.respondWith(cached([asset]).then((copy) => copy || fetch(request)))
     return
   }
-  // Keep shared memory isolation confined to the desktop workbench. API
-  // endpoints must bypass this handler even when they have a desk parameter.
-  const local = u.pathname.slice(scope.pathname.length)
-  if (
-    request.mode !== 'navigate' ||
-    !u.searchParams.has('desk') ||
-    (local !== '' && local !== 'index.html')
-  )
-    return
-  e.respondWith(
-    fetch(request).then((res) => {
-      if (!res.ok || !res.headers.get('content-type')?.includes('text/html')) return res
-      const headers = new Headers(res.headers)
-      headers.set('Cross-Origin-Opener-Policy', 'same-origin')
-      headers.set('Cross-Origin-Embedder-Policy', 'credentialless')
-      return new Response(res.body, { headers, status: res.status })
-    })
-  )
+  if (request.mode !== 'navigate' || !aliases.has(local)) return
+  let name = aliases.get(local)
+  if (u.search) {
+    if (local === '' && ['coach', 'desk', 'study'].some((k) => u.searchParams.has(k)))
+      name = pageStudio
+    for (const [key, value] of u.searchParams) {
+      if (key === 'v' && value === version) continue
+      if (
+        name !== pageStudio ||
+        !Object.hasOwn(studioParams, key) ||
+        !studioParams[key].includes(value)
+      )
+        return
+    }
+  }
+  e.respondWith(pageResponse(request, name, name === pageStudio && u.searchParams.has('desk')))
 })

@@ -414,6 +414,10 @@ input {
   pointer-events: none;
   opacity: 0.5;
 }
+#designer:has(#drawTools:not([hidden])) #ribbon #send {
+  pointer-events: auto;
+  opacity: 1;
+}
 #designer:has(#drawTools:not([hidden])) #drawBar {
   display: flex;
   position: absolute;

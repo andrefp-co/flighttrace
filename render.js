@@ -366,5 +366,5 @@ void main(){
       return false
     }
   }
-  return { draw, resolution: () => pixels }
+  return { draw, available: () => !failed, resolution: () => pixels }
 })()

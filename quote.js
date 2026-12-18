@@ -231,12 +231,11 @@ globalThis.SwortQuotes = (() => {
           : 'Online requests are unavailable on this host. Review and send the draft from your email app.'
       )
       left.append(submit)
-      if (session?.configured)
-        {
-          const login = make(submit, 'button', 'Sign in', 'primary')
-          login.type = 'button'
-          login.onclick = () => document.getElementById('account').click()
-        }
+      if (session?.configured) {
+        const login = make(submit, 'button', 'Sign in', 'primary')
+        login.type = 'button'
+        login.onclick = () => document.getElementById('account').click()
+      }
     }
     const draft = make(submit, 'button', 'Open email draft', session?.configured ? '' : 'primary')
     const download = make(submit, 'button', 'Save brief')
@@ -308,7 +307,10 @@ globalThis.SwortQuotes = (() => {
         cache: 'no-store',
         credentials: 'same-origin',
         redirect: 'error',
-        headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), 'X-CSRF-Token': session.csrf },
+        headers: {
+          ...(body ? { 'Content-Type': 'application/json' } : {}),
+          'X-CSRF-Token': session.csrf,
+        },
         body: body ? JSON.stringify(body) : undefined,
       })
       const result = await response.json()

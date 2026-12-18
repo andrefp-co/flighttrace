@@ -157,6 +157,7 @@ function buildLanes(order) {
       value = node('strong', '', head)
     value.style.color = colors[i]
     const canvas = node('canvas', '', section)
+    canvas.setAttribute('role', 'img')
     select.onchange = () => {
       const duplicate = lanes.find((l) => l.select !== select && l.select.value === select.value)
       if (duplicate) duplicate.select.value = key
@@ -333,7 +334,7 @@ function windowTo(a, b, remember = true) {
   for (const k of keys) {
     const s = stats[k],
       row = node('tr', '', $('rows'))
-    const link = (text, t) => {
+    const link = (text, t, metric) => {
       const cell = node('td', '', row)
       if (!s.count) {
         cell.textContent = text
@@ -341,14 +342,18 @@ function windowTo(a, b, remember = true) {
       }
       const btn = node('button', text, cell)
       btn.title = t === undefined ? 'Plot ' + k : 'Show ' + k + ' at ' + stamp(t)
+      btn.setAttribute(
+        'aria-label',
+        metric ? text + ', ' + metric + ' of ' + k + ', jump to ' + stamp(t) : btn.title
+      )
       btn.onclick = () => reveal(k, t ?? cursor)
     }
     link(k)
     node('td', s.count.toLocaleString(), row)
-    link(fmt(s.min), s.trough)
+    link(fmt(s.min), s.trough, 'minimum')
     node('td', fmt(s.mean), row)
-    link(fmt(s.max), s.peak)
-    link(s.count ? stamp(s.peak) : 'n/a', s.peak)
+    link(fmt(s.max), s.peak, 'maximum')
+    link(s.count ? stamp(s.peak) : 'n/a', s.peak, 'peak time')
     node('td', s.count > 1 ? s.gaps : 'n/a', row)
     for (const n of [s.rateHz, s.rms, s.sigma, s.coveredSeconds]) node('td', fmt(n), row)
   }
@@ -656,13 +661,13 @@ function paint() {
       : stamp(reference) + '  Δ ' + delta(cursor - reference) + ' s'
 
   $('scrub').value = cursor
+  $('scrub').setAttribute('aria-valuetext', fmt(cursor) + ' seconds')
   $('time').textContent = end - start < 3 ? cursor.toFixed(4) + ' s' : stamp(cursor)
   for (const { restore, s, value, range, color, X, Y, bottom, select, canvas } of lanes) {
     const c = restore(),
       x = X(cursor)
     line(c, x, 5, x, bottom, '#cecece')
-    if (drag)
-      ((c.fillStyle = '#b3b3b332'), c.fillRect(X(drag.from), 5, x - X(drag.from), bottom - 5))
+    if (drag) (c.fillStyle = '#b3b3b332'), c.fillRect(X(drag.from), 5, x - X(drag.from), bottom - 5)
     const point = reading(s, cursor, start, end)
     const ref = reference === null ? null : reading(s, reference)
     const st = stats[select.value]
@@ -847,7 +852,7 @@ function loadFile(file) {
       .then((buf) => done(binary ? Flight.binary(buf) : Flight.csv(new TextDecoder().decode(buf))))
       .catch((e) => fail(e.message))
   } else {
-    worker = new Worker('reader.js?v=61')
+    worker = new Worker('reader.js?v=62')
     worker.onmessage = (e) => done(e.data)
     worker.onerror = () => {
       if (id === job) worker.terminate()
@@ -978,4 +983,6 @@ function initialLog() {
       err.message + '. Showing the example. Return to Flight to send your run again.'
   }
 }
-DeviceProfile.ready.then(() => { if (!DeviceProfile.locked) initialLog() })
+DeviceProfile.ready.then(() => {
+  if (!DeviceProfile.locked) initialLog()
+})

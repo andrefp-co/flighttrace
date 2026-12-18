@@ -1019,3 +1019,15 @@ textarea {
     width: 68px;
   }
 }
+
+#module-status:not([hidden]) {
+  position: fixed;
+  inset: auto 12px 30px auto;
+  z-index: 9999;
+  max-width: calc(100vw - 24px);
+  padding: 9px 12px;
+  background: #1d2024;
+  border: 1px solid #60646a;
+  color: #ecedef;
+  pointer-events: none;
+}

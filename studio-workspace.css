@@ -616,3 +616,284 @@ body.ftStudio > header :is(#toolPanel, #menubar) :is(a, button):focus-visible {
     bottom: 8px !important;
   }
 }
+
+/* A single command tray per phone editor. The native popover handles
+   outside taps, keyboard dismissal and focus across modal editors. */
+@media (max-width: 950px) {
+  body.ftStudio .ftOverflow:popover-open {
+    position: fixed;
+    inset: auto 6px auto auto;
+    margin: 0;
+    box-sizing: border-box;
+    width: min(420px, calc(100vw - 12px));
+    border: 1px solid #545b61;
+    background: #15181b;
+    color: #edeeee;
+    padding: 0 12px 12px;
+    border-radius: 4px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    box-shadow: 0 10px 36px #0006;
+  }
+  body.ftStudio .ftOverflow section {
+    background: transparent;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+  body.ftStudio #worldLab .ftOverflow section > strong,
+  body.ftStudio .ftOverflow section > strong {
+    display: block;
+    grid-column: 1/-1;
+    padding: 12px 0 3px;
+    font: 500 12px var(--ui-font);
+    color: #bdc8cc;
+  }
+  body.ftStudio
+    :is(#designer #ribbon, #worldLab .worldTop, #mlDesk .mlTools)
+    .ftOverflow
+    :is(button, select) {
+    padding: 5px 7px !important;
+    margin: 0;
+    width: auto;
+    height: auto;
+    min-width: 0;
+    min-height: 42px;
+    border: 1px solid #393e44;
+    color: #ecedef !important;
+    background: #202328 !important;
+    font: 500 13px/1.25 var(--ui-font);
+    text-align: center;
+    justify-content: center;
+    white-space: normal;
+  }
+  body.ftStudio
+    :is(#designer #ribbon, #worldLab .worldTop, #mlDesk .mlTools)
+    .ftOverflow
+    button[aria-pressed='true'] {
+    background: var(--ft-selection) !important;
+    border-color: var(--ft-accent) !important;
+  }
+
+  /* Keep the flight handoff in view and move the floating camera row
+     off the geometry. The original controls return at desktop width. */
+  body.ftStudio #designer #ribbon {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    height: auto;
+    overflow: visible;
+  }
+  body.ftStudio
+    #designer
+    #ribbon
+    > :is([popovertarget^='cadP'], [popovertarget='cadExports'], i, span) {
+    display: none;
+  }
+  body.ftStudio #designer #ribbon > button {
+    flex: 1;
+    font-size: 12px;
+    padding-inline: 4px !important;
+    white-space: nowrap;
+    height: 38px;
+  }
+  body.ftStudio #designer #ribbon #send {
+    order: 2;
+    flex: 0 0 auto;
+  }
+  body.ftStudio #designer #cadTools #camera {
+    display: grid;
+    grid-column: 1/-1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    position: static;
+    padding: 0;
+    max-width: none;
+    background: none;
+    transform: none;
+    box-shadow: none;
+    border: 0;
+    overflow: visible;
+  }
+  body.ftStudio #designer #cadMessage {
+    padding: 5px 10px;
+    line-height: 1.4;
+    max-height: 5.3em;
+    overflow: auto;
+  }
+  body.ftStudio #designer #cadMessage:empty {
+    display: none;
+  }
+
+  /* The document rail already switches schematic and PCB. Keep the
+     canvas, panels and export controls accessible without a second rail. */
+  body.ftStudio #mlDesk[open] {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 41px 44px minmax(0, 1fr) auto;
+  }
+  body.ftStudio #mlDesk :is(#mlCenter, .mlLeft, .mlRight) {
+    grid-row: 3;
+    grid-column: 1/-1;
+  }
+  body.ftStudio #mlDesk .mlBar {
+    grid-column: 2;
+    grid-row: 1;
+    padding: 0 3px;
+    min-height: 0;
+    gap: 2px;
+  }
+  body.ftStudio #mlDesk .mlBar :is(img, b),
+  body.ftStudio #mlDesk .mlViews,
+  body.ftStudio #mlDesk .mlTools .mlCommands > i {
+    display: none !important;
+  }
+  body.ftStudio #mlDesk .mlMobile {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+  }
+  body.ftStudio #mlDesk .mlMobile button {
+    flex: 1 1 auto;
+  }
+  body.ftStudio #mlDesk :is(.mlMobile, .mlBar) > button {
+    min-width: 32px;
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+  body.ftStudio #mlDesk[data-panel='File'] .mlFiles {
+    top: 84px;
+  }
+  body.ftStudio #mlDesk .mlTools {
+    grid-row: 2;
+    grid-column: 1/-1;
+    display: flex;
+    flex-wrap: nowrap;
+    padding: 3px 4px;
+    gap: 4px;
+    justify-content: end;
+  }
+  body.ftStudio #mlDesk .mlCommands {
+    align-items: center;
+    padding: 0;
+    min-width: 0;
+    gap: 3px;
+    background: transparent;
+    overflow: visible;
+  }
+  body.ftStudio #mlDesk .mlTools > button,
+  body.ftStudio #mlDesk .mlCommands > button {
+    height: 37px;
+    min-width: 32px;
+    flex: 1;
+    padding: 0 4px;
+    font: 500 12px var(--ui-font);
+    white-space: nowrap;
+  }
+  body.ftStudio #mlDesk .mlCommands #mlPlanner {
+    min-width: 42px;
+  }
+  body.ftStudio #mlDesk .mlTools #mlMore {
+    flex: 0 0 auto;
+    min-width: 54px;
+  }
+  body.ftStudio #mlDesk .mlTools .mlCommands > button[data-mode] span {
+    display: none;
+  }
+  body.ftStudio #mlDesk .mlCommands :is(#mlIn, #mlOut) {
+    font-size: 19px;
+    order: 0;
+  }
+  body.ftStudio #mlDesk .mlTools #mlTools button span {
+    display: inline;
+  }
+  body.ftStudio #mlDesk .mlTools #mlActive {
+    margin-left: 0;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+  }
+  body.ftStudio #mlDesk .mlTools #mlLayer {
+    grid-column: 1/-1;
+  }
+  body.ftStudio #mlDesk .ftOverflow section label {
+    margin: 0;
+    min-width: 0;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    font-size: 12px;
+  }
+  body.ftStudio #mlDesk .ftOverflow label #mlWidth {
+    width: 100%;
+  }
+  body.ftStudio #mlDesk:not([data-view='pcb']) #mlTools section:has(#mlActive) {
+    display: none;
+  }
+  body.ftStudio #mlDesk #mlTools section:has(#mlRemove) #mlRemove {
+    color: #f0bbb8 !important;
+  }
+  body.ftStudio #worldLab .worldTop {
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 4px;
+  }
+  body.ftStudio #worldLab .worldTop > strong {
+    display: none;
+  }
+  body.ftStudio #worldLab .worldTop > :is(button, select) {
+    min-width: 0;
+    padding-inline: 6px;
+    font-size: 12px;
+    height: 38px;
+  }
+  body.ftStudio #worldLab #wCamera {
+    flex: 1;
+  }
+  body.ftStudio #worldLab #worldClose {
+    order: 2;
+  }
+}
+
+@media (max-width: 374px) {
+  body.ftStudio #worldLab #worldPause {
+    min-width: 48px;
+  }
+  body.ftStudio #worldLab #worldTouches {
+    gap: 3px;
+  }
+  body.ftStudio #worldLab #worldTouches button {
+    min-width: 35px;
+  }
+  body.ftStudio #designer #ribbon #sketch svg {
+    display: none;
+  }
+  body.ftStudio #designer #ribbon > button {
+    padding-inline: 2px !important;
+  }
+  body.ftStudio #mlDesk :is(.mlMobile, .mlBar) > button {
+    padding-inline: 2px;
+  }
+  body.ftStudio #mlDesk .mlCommands {
+    gap: 1px;
+  }
+  body.ftStudio #mlDesk .mlCommands > button {
+    min-width: 27px;
+    padding-inline: 2px;
+  }
+  body.ftStudio #mlDesk .mlTools #mlMore {
+    min-width: 49px;
+  }
+}
+@media (min-width: 951px) and (max-width: 1279px) {
+  body.ftStudio #designer #ribbon {
+    height: auto;
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+}

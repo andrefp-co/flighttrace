@@ -97,7 +97,9 @@ For regression checks run `node tests/compute.test.cjs` and `node tests/dynamics
 5. Edit wing span, root, taper, sweep, dihedral and thickness per wing. For a fuselage, insert or remove elliptical sections, then edit Y station, half-width, half-height and vertical center. The surface loft connects successive sections. Custom lofts omit stock cowl details.
 6. Use [Sketch or Revolve](PROFILES.md) on XY, XZ or YZ. Draw or import an outline, add through cuts, set signed depth, then edit the profile from Properties.
 7. Set the component role and mass. Body contributes surface drag and mass. Detail contributes mass only. Wing supplies the main reference area. Tail supplies a horizontal trim surface. Fin is normally Body. Positions use right X, forward Y and up Z. CG offset is a longitudinal mass offset from the transformed bounding-box center. Starting component masses and offsets are assumptions.
-8. Review the live measurements and select Test in flight. Pin the existing flight first to compare it with the new run. The Flight sidebar uses the assembly geometry until a preset replaces it. To modify shape, return to CAD. The earlier scalar preset model is retained for legacy projects.
+8. Review the live measurements and choose **Test in flight**. The simulator loads the terrain, applies the current assembly and starts recording. If the reference slot is free, the previous trajectory is pinned for comparison. Otherwise you can cancel before replacing the active run. **Use CAD & restart** in Flight loads the draft paused. The Flight sidebar uses the assembly geometry until a preset replaces it. Return to CAD to modify shape.
+
+If the flight check fails, the previous flight remains available. Finish any open sketch and check wing role, total mass, conditions and trim. Reference models without assigned masses can be viewed in World with prescribed motion. That preview cannot predict flight performance.
 
 ### STEP interchange
 

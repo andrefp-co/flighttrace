@@ -15,6 +15,28 @@ window.BrowserDesk = (() => {
     seq = 0,
     source = null,
     launching = false
+  // Studio can be installed from a direct link, without first visiting the Hub.
+  // Wait for an actual install or a launch as an app before preparing the shell.
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    async function saveInstalledStudio() {
+      try {
+        const workers = navigator.serviceWorker
+        const url = new URL('desktop-worker.js?v=62', location.href).href
+        const registration = await workers.register(url)
+        await workers.ready
+        if (registration.active?.scriptURL === url) {
+          const channel = new MessageChannel()
+          channel.port1.onmessage = () => channel.port1.close()
+          registration.active.postMessage({ type: 'save-shell' }, [channel.port2])
+        }
+      } catch {
+        // Offline launches keep their previous files. Recheck in Get the app.
+      }
+    }
+    addEventListener('appinstalled', saveInstalledStudio)
+    if (navigator.standalone || matchMedia('(display-mode: standalone)').matches)
+      saveInstalledStudio()
+  }
   const pending = new Map()
   const status = (text) => {
     $('dtStatus').textContent = text
@@ -145,7 +167,7 @@ window.BrowserDesk = (() => {
       if (target !== id) return
       if (data) await ask('open', { data, name: 'FlightTrace' })
       else if (source) {
-        const r = await fetch('data/feature.xml?v=61')
+        const r = await fetch('data/feature.xml?v=62')
         if (!r.ok) throw Error('Missing profile template')
         const text = await r.text()
         if (target !== id) return
@@ -203,7 +225,7 @@ window.BrowserDesk = (() => {
     try {
       if (!window.flushWorkspace())
         throw Error('Save this project first. Browser storage is unavailable or has changed.')
-      const reg = await navigator.serviceWorker.register('./desktop-worker.js?v=61')
+      const reg = await navigator.serviceWorker.register('./desktop-worker.js?v=62')
       await navigator.serviceWorker.ready
       if (!navigator.serviceWorker.controller)
         await new Promise((resolve, reject) => {
@@ -454,7 +476,10 @@ window.BrowserDesk = (() => {
     }
     renderLink()
   }
-  BoardReview.init(inspect)
+  function initializeModels() {
+    BoardReview.init(inspect)
+  }
+  if (!globalThis.FTModules) initializeModels()
   function inspect() {
     $('brName').textContent = board?.components[chosen]?.ref || ''
     paintLayout()
@@ -1010,7 +1035,7 @@ window.BrowserDesk = (() => {
       if (!libraries[type]) {
         list.replaceChildren()
         details.replaceChildren()
-        const r = await fetch('data/' + type + '.gz?v=61')
+        const r = await fetch('data/' + type + '.gz?v=62')
         if (!r.ok) throw Error('Cannot load library')
         const data = await r.arrayBuffer()
         const json =
@@ -1036,5 +1061,5 @@ window.BrowserDesk = (() => {
     catalog()
   }
   query.oninput = filter
-  return { save, restore, boot }
+  return { save, restore, boot, initializeModels }
 })()

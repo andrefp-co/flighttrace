@@ -45,7 +45,11 @@
       delete a.assembly
       return { aircraft: a }
     }
-    if (k === 'pcb') return LayoutDesk.studyInput()
+    if (k === 'pcb') {
+      if (!globalThis.LayoutDesk)
+        throw Error('Open Multilayer and select an outer trace layer first.')
+      return LayoutDesk.studyInput()
+    }
     const design = Designer.save(),
       part = design?.parts[design.selected]
     if (!part?.shape || design.drawing || part.layoutLink || part.boardId || part.linkedPCB)
@@ -291,7 +295,7 @@
           k === 'cad' ? MoveSearch.cad(input, Components) : MoveSearch.pcb(input, TraceRouter)
         done({ result })
       } else {
-        worker = new Worker('study-worker.js?v=61')
+        worker = new Worker('study-worker.js?v=62')
         worker.onmessage = ({ data }) => {
           if (token !== epoch) return
           if (data.total)

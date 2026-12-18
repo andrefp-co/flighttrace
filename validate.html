@@ -9,24 +9,24 @@
     />
     <meta name="theme-color" content="#101113" />
     <title>Validation lab | SWORT FlightTrace</title>
-    <link rel="icon" href="brand/favicon-32x32.png?v=61" />
-    <link rel="stylesheet" href="validation-lab.css?v=61" />
-    <script defer src="identity.js?v=61"></script>
-    <script defer src="engine.js?v=61"></script>
-    <script defer src="data/fixture.js?v=61"></script>
-    <script defer src="review-evidence.js?v=61"></script>
-    <script defer src="validation-lab.js?v=61"></script>
-    <link rel="stylesheet" href="suite-detail.css?v=61" />
-    <script defer src="suite-detail.js?v=61"></script>
+    <link rel="icon" href="brand/favicon-32x32.png?v=62" />
+    <link rel="stylesheet" href="validation-lab.css?v=62" />
+    <script defer src="identity.js?v=62"></script>
+    <script defer src="engine.js?v=62"></script>
+    <script defer src="data/fixture.js?v=62"></script>
+    <script defer src="review-evidence.js?v=62"></script>
+    <script defer src="validation-lab.js?v=62"></script>
+    <link rel="stylesheet" href="suite-detail.css?v=62" />
+    <script defer src="suite-detail.js?v=62"></script>
   </head>
   <body data-page="validate">
     <header class="suiteBar">
       <a class="suiteIdentity" href="hub.html#home" aria-label="SWORT workspace">
-        <img src="brand/emblem.webp?v=61" width="25" height="29" alt="" />
-        <img src="brand/wordmark-light-72h.png?v=61" width="75" height="14" alt="SWORT" />
+        <img src="brand/emblem.webp?v=62" width="25" height="29" alt="" />
+        <img src="brand/wordmark-light-72h.png?v=62" width="75" height="14" alt="SWORT" />
       </a>
       <details id="suiteSwitch">
-        <summary aria-label="Validation, switch workspace">Validation</summary>
+        <summary aria-label="Measurements, switch workspace">Measurements</summary>
         <div id="suiteLinks"></div>
       </details>
       <div class="suiteQuick" role="navigation" aria-label="Workspace"></div>
@@ -57,8 +57,20 @@
           <div class="inputs">
             <div>
               <div class="source">
-                <strong><i></i>Simulation</strong> <button id="loadSim">Open file</button
-                ><input id="simFile" hidden type="file" accept=".csv,.tsv,.ulg,.ulog,.bin" />
+                <strong><i></i>Simulation</strong>
+                <button
+                  id="loadSim"
+                  aria-label="Open file for simulation"
+                  aria-describedby="simName"
+                >
+                  Open file</button
+                ><input
+                  id="simFile"
+                  aria-label="Simulation recording"
+                  hidden
+                  type="file"
+                  accept=".csv,.tsv,.ulg,.ulog,.bin"
+                />
               </div>
               <span class="filename" id="simName">No file</span>
               <select id="simKey" aria-label="Simulation channel" disabled></select>
@@ -66,8 +78,19 @@
             <div>
               <div class="source">
                 <strong><i class="measured"></i>Measurement</strong>
-                <button id="loadObs">Open file</button
-                ><input id="obsFile" hidden type="file" accept=".csv,.tsv,.ulg,.ulog,.bin" />
+                <button
+                  id="loadObs"
+                  aria-label="Open file for measurement"
+                  aria-describedby="obsName"
+                >
+                  Open file</button
+                ><input
+                  id="obsFile"
+                  aria-label="Measurement recording"
+                  hidden
+                  type="file"
+                  accept=".csv,.tsv,.ulg,.ulog,.bin"
+                />
               </div>
               <span class="filename" id="obsName">No file</span>
               <select id="obsKey" aria-label="Measurement channel" disabled></select>
@@ -207,17 +230,27 @@
             </div>
           </div>
           <div class="plot">
-            <canvas id="trace" aria-label="Simulated and measured signal over time"></canvas>
+            <canvas
+              id="trace"
+              role="img"
+              aria-label="Simulated and measured signal over time"
+            ></canvas>
           </div>
           <div class="plotHead">
             <strong>Residual · measured − simulated</strong>
             <span id="band"></span>
           </div>
           <div class="plot residual" id="residuals">
-            <canvas id="residual" aria-label="Residual and uncertainty bounds over time"></canvas>
+            <canvas
+              id="residual"
+              role="img"
+              aria-label="Residual and uncertainty bounds over time"
+            ></canvas>
           </div>
           <div class="cursor">
-            <button id="peak" disabled>Largest error</button>
+            <button id="peak" aria-label="Largest error, jump to sample" disabled>
+              Largest error
+            </button>
             <input
               id="scrub"
               type="range"

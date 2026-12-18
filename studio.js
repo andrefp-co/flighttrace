@@ -724,7 +724,7 @@ $('file').onchange = async (e) => {
   try {
     if (file.size > 64000000) throw Error('Project too large')
     const data = JSON.parse(await file.text())
-    await Scenery.detail()
+    await Promise.all([Scenery.detail(), globalThis.StudioModules?.prepare(data)])
     restoreRun(data)
   } catch (err) {
     alert(err.message)

@@ -85,10 +85,12 @@ globalThis.LayoutDesk = (() => {
     for (const a of $('Parts').children) a.hidden = !a.textContent.toLowerCase().includes(q)
   }
   $('Filter').oninput = filter
+  const compact = matchMedia('(max-width: 950px)')
+  const readingZoom = () => (compact.matches ? 1 : 1.2)
   let view = 'pcb',
     probe = '',
     wireStart = null,
-    paperZoom = 0.83,
+    paperZoom = readingZoom(),
     checkpoint = null,
     checkpointName = '',
     cadIndex = 0
@@ -158,6 +160,9 @@ globalThis.LayoutDesk = (() => {
     $('Place').textContent = v === 'sheet' ? 'Place symbol' : 'Place on board'
     c.hidden = v !== 'pcb'
     paper.hidden = v === 'pcb'
+    const fitLabel = v === 'sheet' ? 'Toggle full sheet width and readable symbol size' : 'Fit'
+    $('Fit').title = fitLabel
+    $('Fit').setAttribute('aria-label', fitLabel)
     if (v !== 'pcb' && sel?.key !== 'parts') sel = null
     tool('select', false)
     if (!b) return
@@ -167,14 +172,25 @@ globalThis.LayoutDesk = (() => {
       if (sel?.key === 'parts') focus(xy(b.parts[sel.i]))
     }
     draw()
-    reveal()
+    if (view === 'sheet' && !sel && b.parts.length) showSymbol(b.parts[0])
+    else reveal()
+  }
+  function showSymbol(part) {
+    const handle = paper.querySelector('[data-ref="' + CSS.escape(part.ref) + '"] .handle')
+    if (!handle) return
+    const box = handle.getBoundingClientRect()
+    const viewport = paper.getBoundingClientRect()
+    paper.scrollBy(
+      box.left + box.width / 2 - viewport.left - viewport.width / 2,
+      box.top - viewport.top - 18
+    )
   }
   function reveal() {
     if (view === 'sheet' && sel?.key === 'parts') {
       const p = b.parts[sel.i]
       if (p)
         paper
-          .querySelector('[data-ref="' + p.ref + '"]')
+          .querySelector('[data-ref="' + CSS.escape(p.ref) + '"]')
           ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
     }
   }
@@ -698,7 +714,6 @@ globalThis.LayoutDesk = (() => {
         : 'Example only · Edit or view in CAD to attach to this project'
     )
   }
-  const compact = matchMedia('(max-width: 950px)')
   function buttons() {
     $('Undo').disabled = !undo.length
     $('Redo').disabled = !redo.length
@@ -790,7 +805,7 @@ globalThis.LayoutDesk = (() => {
     if (!estimate()) return
     const pair = !!$('Negative').value
     const options = { ...setting(), pair, inner: buried(), fit, target: $('TargetZ').valueAsNumber }
-    const job = (worker = new Worker('field.js?v=61'))
+    const job = (worker = new Worker('field.js?v=62'))
     job.postMessage(options)
     $('FieldRun').disabled = true
     $('FieldFit').disabled = true
@@ -1832,6 +1847,7 @@ globalThis.LayoutDesk = (() => {
   }
   $('Cancel').onclick = () => tool('select')
   compact.onchange = () => {
+    if (paperZoom === (compact.matches ? 1.2 : 1)) paperZoom = readingZoom()
     if (desk.open) {
       panel('Board')
       buttons()
@@ -1840,15 +1856,28 @@ globalThis.LayoutDesk = (() => {
   }
   $('Undo').onclick = () => travel(undo, redo)
   $('Redo').onclick = () => travel(redo, undo)
-  $('In').onclick = () =>
-    view === 'sheet' ? ((paperZoom = Math.min(2, paperZoom * 1.2)), draw()) : zoom(1.35)
-  $('Out').onclick = () =>
-    view === 'sheet' ? ((paperZoom = Math.max(0.2, paperZoom / 1.2)), draw()) : zoom(1 / 1.35)
+  function scalePaper(factor) {
+    const x = paper.clientWidth / 2,
+      y = paper.clientHeight / 2
+    const next = Math.min(2, Math.max(0.2, paperZoom * factor))
+    const ratio = next / paperZoom
+    const left = (paper.scrollLeft + x) * ratio - x,
+      top = (paper.scrollTop + y) * ratio - y
+    paperZoom = next
+    draw()
+    paper.scrollTo(left, top)
+  }
+  $('In').onclick = () => (view === 'sheet' ? scalePaper(1.2) : zoom(1.35))
+  $('Out').onclick = () => (view === 'sheet' ? scalePaper(1 / 1.2) : zoom(1 / 1.35))
   $('Fit').onclick = () => {
     if (view === 'sheet') {
-      paperZoom = Math.min(1, paper.clientWidth / 1270)
+      const width = paper.querySelector('svg')?.viewBox.baseVal.width || 1270
+      const overview = Math.min(1, paper.clientWidth / width)
+      const read = paperZoom === overview && b.parts.length
+      paperZoom = read ? readingZoom() : overview
       draw()
-      paper.scrollTo(0, 0)
+      if (read) showSymbol(b.parts[sel?.key === 'parts' ? sel.i : 0])
+      else paper.scrollTo(0, 0)
     } else fit()
   }
   $('Layer').onchange = () => {
@@ -1910,7 +1939,7 @@ globalThis.LayoutDesk = (() => {
     if (e.key === 'v' && path.length) finish(cursor, true)
   }
   async function data(name) {
-    const a = await (await fetch('data/' + name + '.gz?v=61')).arrayBuffer()
+    const a = await (await fetch('data/' + name + '.gz?v=62')).arrayBuffer()
     return new Response(
       new Uint8Array(a)[0] === 31
         ? new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))
@@ -2282,6 +2311,16 @@ globalThis.LayoutDesk = (() => {
     })
   $('Close').onclick = () => desk.close()
   for (const name of ['Power', 'Pcb', 'Sheet']) $(name).onclick = open
+  let paperWidth
+  new ResizeObserver(() => {
+    if (!desk.open || view !== 'sheet' || !paper.clientWidth) return
+    if (paperWidth && paperWidth !== paper.clientWidth) {
+      draw()
+      if (paperZoom === readingZoom() && b.parts.length)
+        showSymbol(b.parts[sel?.key === 'parts' ? sel.i : 0])
+    }
+    paperWidth = paper.clientWidth
+  }).observe(paper)
   let lastSize
   new ResizeObserver(() => {
     const w = c.clientWidth,

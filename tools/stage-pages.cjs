@@ -8,20 +8,104 @@ const root = path.resolve(__dirname, '..')
 const out = path.join(root, 'node_modules/.cache/flighttrace-assets')
 const file = (name) => path.join(out, name)
 fs.renameSync(file('index.html'), file('studio.html'))
+const { version } = require('./browser-groups.json')
+const extra = require('./browser-bundles.cjs')(out)
+// Cloudflare injects a versioned, integrity-checked script on proxied pages.
+// Keep worker, frame, and connection policies unchanged. Automatic collection
+// uses the same-origin /cdn-cgi/rum endpoint. Local builds stay self-contained.
+for (const page of [...require('./browser-groups.json').pages, 'deck']) {
+  const name = file(page + '.html')
+  const html = fs.readFileSync(name, 'utf8')
+  const policy = html.includes("script-src 'self'") ? "script-src 'self'" : "default-src 'self';"
+  if (!html.includes(policy)) throw Error('Missing script policy in ' + page)
+  const script = policy === "script-src 'self'" ? policy : policy + " script-src 'self'"
+  const suffix = policy.endsWith(';') ? ';' : ''
+  fs.writeFileSync(
+    name,
+    html.replace(policy, script + ' https://static.cloudflareinsights.com/beacon.min.js/' + suffix)
+  )
+}
 fs.copyFileSync(file('hub.html'), file('index.html'))
+require('./offline-assets.cjs')(out, extra)
+// Static release paths are immutable. HTML, manifests, the service worker and
+// authentication responses must still be able to pick up a new deployment.
+fs.appendFileSync(
+  file('_headers'),
+  '\n/static/*\n  Cache-Control: public, max-age=31536000, immutable\n/desktop-worker.js\n  Cache-Control: no-cache\n'
+)
+const stamped = [
+  '/brand/*',
+  '/data/*',
+  '/vendor/*',
+  '/deck/*',
+  ...[
+    'app',
+    'hub',
+    'studio',
+    'designer',
+    'scenery',
+    'world',
+    'pcb',
+    'layout-desk',
+    'net-sheet',
+    'learn',
+    'validation-lab',
+    'research',
+    'airframe',
+    'assembly',
+    'board-data',
+    'circuit',
+    'compute',
+    'console-core',
+    'console-worker',
+    'distribution',
+    'dynamics',
+    'ecad',
+    'engine',
+    'field',
+    'hardware',
+    'identity',
+    'kernel',
+    'layout',
+    'move-search',
+    'process-lab',
+    'reader',
+    'review-board',
+    'review-evidence',
+    'review',
+    'solid',
+    'solid-worker',
+    'step-worker',
+    'study-worker',
+  ].map((f) => '/' + f + '.js'),
+  '/studio.css',
+  '/designer.css',
+  '/hub.css',
+  '/solid-kernel.css',
+  '/console.css',
+]
 fs.writeFileSync(
   file('404.html'),
   '<!doctype html><title>Page missing</title><a href="/">Open FlightTrace</a>'
 )
 const adapter = `import backend from './cloud/worker.mjs'
 export default {
-  fetch(request,env) {
+  async fetch(request,env) {
     const url = new URL(request.url)
     if (url.pathname === '/' || url.pathname === '/index.html') {
       const studio = url.pathname === '/index.html' ||
         ['desk', 'coach', 'study'].some((key) => url.searchParams.has(key))
       url.pathname = studio ? '/studio' : '/hub'
       return env.ASSETS.fetch(new Request(url, request))
+    }
+    if (!url.pathname.startsWith('/api/') &&
+      url.search === '?v=${version}' && /\\.(?:js|mjs|css|woff2?|ttf|webp|svg|jpg|png|gz|xml)$/.test(url.pathname) &&
+      url.pathname !== '/desktop-worker.js' && ['GET','HEAD'].includes(request.method)) {
+      const asset = await env.ASSETS.fetch(request)
+      if (asset.status !== 200 || (asset.headers.get('content-type') || '').includes('text/html')) return asset
+      const response = new Response(asset.body, asset)
+      response.headers.set('Cache-Control','public, max-age=31536000, immutable')
+      return response
     }
     return backend.fetch(request, { ...env, PUBLIC_ORIGIN: 'https://swort.org' })
   }
@@ -67,7 +151,7 @@ fs.writeFileSync(
   file('_routes.json'),
   JSON.stringify({
     version: 1,
-    include: ['/', '/index.html', '/api/*', '/flighttrace', '/flighttrace/'],
+    include: ['/', '/index.html', '/api/*', '/flighttrace', '/flighttrace/', ...stamped],
     exclude: [],
   })
 )

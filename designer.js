@@ -1,5 +1,5 @@
 'use strict'
-const Designer = (() => {
+globalThis.Designer = (() => {
   const A = Assembly,
     scene = $('scene'),
     pick = $('properties'),
@@ -12,7 +12,6 @@ const Designer = (() => {
     selected = -1,
     built,
     geometry,
-    flight,
     frame,
     hit,
     dragging = null,
@@ -29,8 +28,10 @@ const Designer = (() => {
     scale = 1,
     sketch = null,
     token = 0
-  const hint =
-    'Drag a part to move it. Drag the background to orbit. Shift + drag pans. Scroll to zoom.'
+  const hint = () =>
+    matchMedia('(max-width: 920px)').matches
+      ? 'Drag a part to move it. Drag empty space to orbit.'
+      : 'Drag a part to move it. Drag the background to orbit. Shift + drag pans. Scroll to zoom.'
   function message(text) {
     $('cadMessage').textContent = text
   }
@@ -85,14 +86,7 @@ const Designer = (() => {
     token++
     history.length = future.length = 0
     if (!state) {
-      const base = p || Aero.defaults
-      const list = base.assembly || A.initial()
-      set({
-        parts: structuredClone(list),
-        selected: -1,
-        params: Object.fromEntries(Object.keys(Aero.defaults).map((k) => [k, base[k]])),
-      })
-      if (!base.assembly) for (const item of parts) item.mass *= base.mass / 930
+      set(initialDesign(p || Aero.defaults))
     } else {
       set(state)
       if (state.drawing) startSketch(state.drawing, state.drawing.editId)
@@ -104,7 +98,8 @@ const Designer = (() => {
   function save() {
     if (!parts) return null
     const state = snapshot()
-    if (sketch) state.drawing = { ...profileData(), editId }
+    // A stale draft is recoverable as a new part, never as an edit of its neighbour.
+    if (sketch) state.drawing = { ...profileData(), editId: sameEditTarget() ? editId : -1 }
     return state
   }
   function back(stack, other) {
@@ -138,8 +133,8 @@ const Designer = (() => {
     geometry = A.measure(built)
     Lab.syncMass(geometry.mass)
     window.MoveCoach?.cad(parts, geometry.mass)
-    flight = null
-    let t,
+    let flight,
+      t,
       d,
       reason = ''
     try {
@@ -152,9 +147,10 @@ const Designer = (() => {
     } catch (e) {
       reason = e.message
     }
-    $('send').disabled = !flight
     if (parts.some((q) => Number.isInteger(q.reference)) && !geometry.mass)
-      reason = 'Sizing reference · masses unassigned. Explore in World or edit parts.'
+      reason =
+        'This sizing model has no assigned masses. Flight requires a light aircraft with measured mass and a lifting wing. World can preview prescribed motion.'
+    $('send').title = rejected || reason || 'Start recording a flight with this assembly'
     const m = geometry,
       show = (v) => (Number.isFinite(v) ? (Math.abs(v) < 0.005 ? 0 : v).toFixed(2) : '·')
     metrics('geometry', [
@@ -172,8 +168,9 @@ const Designer = (() => {
         ? rejected
         : parts.length && !m.wing.area
           ? 'General assembly · Set masses in the inspector. Transfer the load to Bench.'
-          : reason || hint
+          : reason || hint()
     )
+    return { flight, issue: rejected || reason }
   }
   function refresh(fit = false) {
     rebuild()
@@ -1230,33 +1227,80 @@ const Designer = (() => {
       : 'CAD draft · ' + parts.length + ' parts. Flight retains the prior run.'
     $('useDraft').hidden = same
   }
-  $('useDraft').onclick = () => {
-    if (!parts) return
-    rebuild()
-    if (!flight) {
-      $('modelTab').click()
-      return
-    }
-    if (
-      rows.length > 1 &&
-      !confirm('Start a new run with this assembly? Export the current run first to keep it.')
-    )
-      return
-    $('send').click()
+  function flightIssue(text, preview = false) {
+    if ($('designer').hidden) $('modelTab').click()
+    message(text)
+    const dialog = add(document.body, 'dialog')
+    dialog.id = 'cadFlightIssue'
+    dialog.setAttribute('aria-labelledby', 'cadFlightTitle')
+    dialog.setAttribute('aria-describedby', 'cadFlightReason')
+    add(dialog, 'strong', 'Cannot start this flight').id = 'cadFlightTitle'
+    add(dialog, 'p', text).id = 'cadFlightReason'
+    const actions = add(dialog, 'div')
+    actions.className = 'buttons'
+    add(actions, 'button', 'Back to CAD').onclick = () => dialog.close()
+    if (preview)
+      add(actions, 'button', 'Preview in World').onclick = () => {
+        dialog.close()
+        $('worldCAD').click()
+      }
+    dialog.onclose = () => dialog.remove()
+    dialog.showModal()
   }
-  $('inspectCad').onclick = () => $('modelTab').click()
-  $('send').onclick = () => {
-    if (!flight) return
-    const model = { ...flight, assembly: snapshot().parts }
+  async function applyAssembly(fly) {
+    if (!ready || $('send').disabled) return
     try {
+      if (!parts) restore(null)
+      if (sketch)
+        return flightIssue('Finish or cancel the open sketch before testing the assembly.')
+      // Recompute from the current draft, including mounted hardware and any last input edit.
+      const { flight, issue } = rebuild()
+      if (issue)
+        return flightIssue(
+          issue,
+          parts.some((q) => Number.isInteger(q.reference))
+        )
+      const saveReference = fly && rows.length > 1 && !pin
+      if (
+        rows.length > 1 &&
+        !saveReference &&
+        !confirm('Start a new run with this assembly? Export the current run first to keep it.')
+      )
+        return
+      if (fly && !Scenery.detailed()) {
+        const draft = built
+        $('send').disabled = true
+        message('Loading terrain for the test flight…')
+        await Scenery.detail()
+        // A slow terrain download must never launch a changed model or steal focus.
+        if (
+          $('designer').hidden ||
+          draft !== built ||
+          sketch ||
+          document.querySelector('dialog[open]')
+        ) {
+          if (!$('designer').hidden && !sketch)
+            message('Flight cancelled. Check the current draft and select Test in flight to retry.')
+          return
+        }
+      }
+      const previous = saveReference && { p: { ...p }, rows }
+      const model = { ...flight, assembly: structuredClone(parts) }
       launch(model)
+      if (previous) pin = previous
       $('preset').selectedIndex = 3
       populate(model)
       $('flyTab').click()
+      if (fly) start()
     } catch (err) {
-      message(err.message)
+      if (!fly || !$('designer').hidden) flightIssue(err.message)
+    } finally {
+      $('send').disabled = false
     }
   }
+  $('useDraft').onclick = () => applyAssembly(false)
+  $('inspectCad').onclick = () => $('modelTab').click()
+  $('send').onclick = () => applyAssembly(true)
   function tool(r) {
     rotate = r
     $('moveCAD').setAttribute('aria-pressed', !rotate)
@@ -1474,7 +1518,7 @@ const Designer = (() => {
       sketch = null
       $('drawTools').hidden = true
       select(-1)
-      message(hint)
+      message(hint())
     }
     if (['x', 'y', 'z'].includes(e.key))
       $('axis').selectedIndex = axes.indexOf(e.key.toUpperCase()) + 1
@@ -1482,6 +1526,7 @@ const Designer = (() => {
   let loops = [],
     loopId = 0,
     editId = -1,
+    editTarget,
     editKey = '',
     vertexDrag = -1,
     hoverPoint
@@ -1877,10 +1922,20 @@ const Designer = (() => {
     tilt = Math.PI / 2
     request()
   }
+  function sameEditTarget() {
+    // Copies can have identical profiles. Old projects may not have UIDs yet.
+    const target = parts[editId]
+    return (
+      target?.profile &&
+      (target === editTarget || target.uid === editTarget) &&
+      JSON.stringify(target.profile) === editKey
+    )
+  }
   function startSketch(q = { plane: 'XY', depth: 20, offset: 0, loops: [[]] }, edit = -1) {
     checkDrawing(q)
     loops = structuredClone(q.loops)
     editId = edit
+    editTarget = parts[edit]?.uid || parts[edit]
     editKey = edit < 0 ? '' : JSON.stringify(parts[edit]?.profile)
     $('skPlane').value = q.plane
     undoLoops.length = redoLoops.length = 0
@@ -1913,11 +1968,12 @@ const Designer = (() => {
     vertexDrag = -1
     hoverPoint = null
     editId = -1
+    editTarget = undefined
     $('drawTools').hidden = true
     camera(0)
     fitView()
     tree()
-    message(hint)
+    message(hint())
     window.dispatchEvent(new Event('sketchclosed'))
     request()
   }
@@ -2173,7 +2229,7 @@ const Designer = (() => {
       if (!result && !Components.volume(shape))
         throw Error('Open mesh. Adjust the profile or axis.')
       // The list can change under an open sketch by delete, duplicate or undo.
-      if (editId >= 0 && JSON.stringify(parts[editId]?.profile) !== editKey)
+      if (editId >= 0 && !sameEditTarget())
         throw Error('The edited part changed. Press Esc and open the sketch again')
       const next = parts.slice(),
         i = editId < 0 ? parts.length : editId
@@ -2212,7 +2268,7 @@ const Designer = (() => {
     let worker, timer
     try {
       const buffer = await file.arrayBuffer()
-      worker = new Worker('step-worker.js?v=61')
+      worker = new Worker('step-worker.js?v=62')
       return await new Promise((resolve, reject) => {
         worker.onerror = () => reject(Error('STEP worker unavailable'))
         worker.onmessage = (e) =>

@@ -17,7 +17,7 @@ globalThis.FlightStudio = (() => {
   }
   function job(d, kind, input) {
     return new Promise((resolve, reject) => {
-      const w = new Worker('kernel.js?v=61')
+      const w = new Worker('kernel.js?v=62')
       const cancel = () => {
         w.terminate()
         d.removeEventListener('close', cancel)
@@ -35,6 +35,9 @@ globalThis.FlightStudio = (() => {
       w.postMessage({ kind, input })
     })
   }
+  // This file can run from a nested release bundle. Resolve the 3D runtime
+  // against the page like the worker and the other on-demand editors.
+  const loadRenderer = () => import(new URL('solid.js?v=62', document.baseURI).href)
   async function solid(pcb, file) {
     const d = dialog(
       file
@@ -53,7 +56,7 @@ globalThis.FlightStudio = (() => {
     )
     try {
       if (file) {
-        const module = await import('./solid.js?v=61')
+        const module = await loadRenderer()
         const groups = await module.reference(file)
         if (d.open) await module.show(d, groups, null)
         return
@@ -63,10 +66,7 @@ globalThis.FlightStudio = (() => {
         const b = LayoutDesk.currentBoard()
         data = { board: { ...Layout.mesh(b), parts: b.parts.map((p) => p.ref + ' · ' + p.kind) } }
       } else data = Designer.inspectGeometry()
-      const [module, groups] = await Promise.all([
-        import('./solid.js?v=61'),
-        job(d, 'geometry', data),
-      ])
+      const [module, groups] = await Promise.all([loadRenderer(), job(d, 'geometry', data)])
       if (d.open) await module.show(d, groups, pcb ? LayoutDesk.selectPart : Designer.selectPart)
     } catch (e) {
       if (d.open) $('solidInfo').textContent = '3D unavailable · ' + e.message

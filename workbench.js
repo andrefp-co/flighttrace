@@ -90,7 +90,8 @@ function desk(next) {
   if (
     mode === 'fly' &&
     ready &&
-    (activeStudio || location.hash === '#flight' || location.hash === '#world')
+    location.hash !== '#world' &&
+    (activeStudio || location.hash === '#flight')
   )
     Scenery.showPhotos()
   $('chartTip').hidden = true
@@ -161,6 +162,16 @@ function busValues(includeBoards = true) {
 $('firmware').value = Compute.firmware
 $('editor').value = Compute.script
 let processInputs
+// Drawing and the full editor start from exactly the same geometry.
+function initialDesign(base) {
+  const parts = structuredClone(base.assembly || Assembly.initial())
+  if (!base.assembly) for (const item of parts) item.mass *= base.mass / 930
+  return {
+    parts,
+    selected: -1,
+    params: Object.fromEntries(Object.keys(Aero.defaults).map((k) => [k, base[k]])),
+  }
+}
 function projectState(compact = false) {
   scripts[sourceIndex] = $('editor').value
   const design = Designer.save()
@@ -193,7 +204,8 @@ function validateProject(raw) {
       scripts: [Compute.script, '', ''],
     }
   if (raw.processInputs !== undefined) ProcessLab.solve(raw.processInputs)
-  ProjectBoards.validate(raw.boards)
+  if (raw.boards && !globalThis.ProjectBoards) throw Error('Board editor not loaded.')
+  globalThis.ProjectBoards?.validate(raw.boards)
   if (raw.multilayer) Layout.validate(raw.multilayer)
   if (raw.analogLink) {
     const { id, ids } = raw.analogLink
@@ -259,7 +271,7 @@ function restoreProject(data) {
   processInputs = data.processInputs
   globalThis.LayoutDesk?.restore(data.multilayer, data.boardRevision, data.analogLink)
   $('projectName').value = data.name
-  ProjectBoards.restore(data.boards)
+  globalThis.ProjectBoards?.restore(data.boards)
   if (
     !data.multilayer &&
     data.boards?.items?.length === 1 &&

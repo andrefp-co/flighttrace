@@ -47,9 +47,10 @@ async function site(t) {
     data,
     owner = 'abc',
     method = data === undefined ? 'GET' : 'POST',
-    contentType = 'application/json'
+    contentType = 'application/json',
+    query = ''
   ) => {
-    const request = new Request('https://swort.org/api/quotes', {
+    const request = new Request('https://swort.org/api/quotes' + query, {
       method,
       headers: { 'Content-Type': contentType },
       body: data === undefined ? undefined : JSON.stringify(data),
@@ -261,4 +262,63 @@ test('private replies are scoped to the account and expire even before physical 
   await makeWorker().scheduled({}, env)
   assert.equal(store.prepare('SELECT count(*) n FROM quote_requests').get().n, 0)
   assert.equal(store.prepare('SELECT count(*) n FROM quote_audit').get().n, 0)
+})
+
+test('pilot requests have a separate history without billing or entitlement changes', async (t) => {
+  const { call, store } = await site(t)
+  const pilot = (data, owner = 'abc', query = '?kind=pilot') =>
+    call(data, owner, undefined, undefined, query)
+  const request = payload({ brief: { plan: 'Pro', goal: 'history', projects: 18 } })
+  assert.equal((await pilot(request, null)).status, 401)
+  assert.equal((await pilot({ ...request, consent: false })).status, 400)
+  assert.equal((await pilot(request, 'abc', '?kind=pilot&kind=pilot')).status, 400)
+  assert.equal((await pilot(request, 'abc', '?kind=unknown')).status, 400)
+  assert.equal((await call(request)).status, 400)
+  assert.equal((await pilot(payload())).status, 400)
+  for (const change of [
+    { plan: 'free' },
+    { goal: 'custom' },
+    { projects: 0 },
+    { projects: 10000 },
+    { projects: 1.1 },
+    { projects: '1' },
+    { email: 'bad@example.com' },
+    { price: 1 },
+    { project },
+  ]) {
+    assert.equal((await pilot({ ...request, brief: { ...request.brief, ...change } })).status, 400)
+  }
+  const created = await pilot(request)
+  assert.equal(created.status, 201)
+  const receipt = await created.json()
+  assert.match(receipt.reference, /^SWP-[A-F0-9]{20}$/)
+  assert.deepEqual(await (await pilot(request)).json(), receipt)
+  assert.equal(
+    (await pilot({ ...request, brief: { ...request.brief, plan: 'Business' } })).status,
+    409
+  )
+  assert.equal(store.prepare("SELECT plan FROM accounts WHERE id='abc'").get().plan, 'free')
+  assert.deepEqual(
+    JSON.parse(store.prepare('SELECT brief FROM quote_requests').get().brief),
+    request.brief
+  )
+  assert.deepEqual((await (await pilot(undefined, 'def')).json()).requests, [])
+  assert.equal((await call(payload())).status, 201)
+  assert.deepEqual((await (await pilot()).json()).requests, [receipt])
+  assert.equal((await (await call()).json()).requests.length, 1)
+  store
+    .prepare('UPDATE quote_requests SET reply=? WHERE reference=?')
+    .run('Your reply', receipt.reference)
+  assert.equal((await (await pilot()).json()).requests[0].reply, 'Your reply')
+  for (let i = 0; i < 3; i++)
+    assert.equal(
+      (await pilot(payload({ brief: { plan: 'Business', goal: 'storage', projects: 120 } })))
+        .status,
+      201
+    )
+  assert.equal((await call(payload())).status, 429)
+  assert.equal((await pilot(payload({ brief: request.brief }))).status, 429)
+  assert.equal((await pilot(request)).status, 200)
+  store.exec('UPDATE quote_requests SET created_ms=created_ms-2592000000')
+  assert.deepEqual((await (await pilot()).json()).requests, [])
 })

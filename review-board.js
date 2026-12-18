@@ -20,7 +20,7 @@ globalThis.ProjectReview = (() => {
   }
   function load(names) {
     if (!node && typeof importScripts === 'function')
-      importScripts(...names.map((name) => name + '.js?v=61'))
+      importScripts(...names.map((name) => name + '.js?v=62'))
   }
   function boardLoads(ws, add) {
     const boards = ws.boards?.items || []
@@ -737,7 +737,9 @@ globalThis.ProjectReview = (() => {
     }
     const link = (parent, action) => {
       const [title, href] = routes[action]
-      element(parent, 'a', title).href = href
+      const a = element(parent, 'a', title)
+      a.href = href
+      return a
     }
     container.replaceChildren()
     const status = element(container, 'div', null, 'info')
@@ -861,6 +863,8 @@ globalThis.ProjectReview = (() => {
             : 'Only an energized replay in a secure browser can link measurements.'
       }
       const tools = element(container, 'div', null, 'tools')
+      tools.setAttribute('role', 'group')
+      tools.setAttribute('aria-label', 'Filter findings by severity')
       const list = element(container, 'div', null, 'list')
       const records = []
       for (const name of ['All', ...levels]) {
@@ -882,26 +886,30 @@ globalThis.ProjectReview = (() => {
         const item = element(list, 'details')
         item.dataset.level = f.level
         const summary = element(item, 'summary')
+        const issue = f.area + ', ' + f.title
+        summary.setAttribute('aria-label', f.level + ', ' + issue)
         element(summary, 'span', f.level, 'level')
         element(summary, 'span', f.area, 'area')
         element(summary, 'strong', f.title)
         const text = element(item, 'div', null, 'body')
         element(text, 'p', f.evidence, 'evidence')
         element(text, 'p', f.next)
+        let action
         if (
           f.action === 'test' &&
           report.evidence &&
           !report.metrics?.cut_w &&
           !report.metrics?.offline
         )
-          button(text, 'Compare measurements', () => {
+          action = button(text, 'Compare measurements', () => {
             try {
               validate(report)
             } catch {
               element(text, 'p', 'Unable to open this recording. Check available storage.')
             }
           })
-        else link(text, f.action)
+        else action = link(text, f.action)
+        action.setAttribute('aria-label', action.textContent + ', ' + issue)
         item.open = !records.length
         records.push([item, f])
       }
@@ -935,6 +943,7 @@ globalThis.ProjectReview = (() => {
             const copy = copyWithOption(project, option)
             await api.add((option.title + ' · ' + report.name).slice(0, 70), JSON.stringify(copy))
             save.textContent = 'Saved'
+            save.setAttribute('aria-label', 'Saved ' + option.title)
             reply.textContent = 'New revision saved locally. '
             element(reply, 'a', 'View projects').href = 'hub.html#projects'
           } catch (err) {
@@ -942,10 +951,11 @@ globalThis.ProjectReview = (() => {
             save.disabled = false
           }
         })
+        save.setAttribute('aria-label', 'Save copy of ' + option.title)
       }
     }
     try {
-      worker = new Worker('review-board.js?v=61')
+      worker = new Worker('review-board.js?v=62')
       tasks.set(container, stop)
       worker.onmessage = ({ data }) =>
         data.report ? done(data.report, data.ref) : fail(data.error)
@@ -970,7 +980,7 @@ else if (typeof importScripts === 'function')
       let ref = null
       if (report.metrics && globalThis.crypto?.subtle) {
         try {
-          importScripts('review-evidence.js?v=61')
+          importScripts('review-evidence.js?v=62')
           ref = await ReviewEvidence.reference(data, report.metrics.trace)
         } catch {
           /* Unsupported Web Crypto must not prevent a simulation. */

@@ -2,7 +2,7 @@
 // Line numbers, colouring, problem markers and completion for the small expression
 // editors. The textarea stays the real input, so every existing handler keeps working;
 // a mirrored layer behind it draws the text.
-const CodeEditor = (() => {
+globalThis.CodeEditor = (() => {
   const functions = ['abs', 'sqrt', 'sin', 'cos', 'exp', 'log', 'pow', 'min', 'max']
   const editors = new Map()
   const list = document.createElement('div')

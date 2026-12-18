@@ -75,9 +75,15 @@ const Drawing = (() => {
       cy = y + h / 2 - 24
     if (iso) {
       // Fit the projected mesh, including tall parts and asymmetric assemblies.
-      const ca = Math.cos(yaw), sa = Math.sin(yaw), ce = Math.cos(tilt), se = Math.sin(tilt)
+      const ca = Math.cos(yaw),
+        sa = Math.sin(yaw),
+        ce = Math.cos(tilt),
+        se = Math.sin(tilt)
       const [ox, oy, oz] = box.center
-      let left = Infinity, right = -Infinity, top = -Infinity, bottom = Infinity
+      let left = Infinity,
+        right = -Infinity,
+        top = -Infinity,
+        bottom = Infinity
       for (const face of faces) {
         for (const [px, py, pz] of face.v) {
           const u = (px - ox) * ca - (py - oy) * sa
@@ -88,9 +94,12 @@ const Drawing = (() => {
           bottom = Math.min(bottom, v)
         }
       }
-      scale = Math.min((w - 150) / Math.max(right - left, 1e-8), (h - 140) / Math.max(top - bottom, 1e-8))
-      cx = x + w / 2 - (left + right) * scale / 2
-      cy += (top + bottom) * scale / 2
+      scale = Math.min(
+        (w - 150) / Math.max(right - left, 1e-8),
+        (h - 140) / Math.max(top - bottom, 1e-8)
+      )
+      cx = x + w / 2 - ((left + right) * scale) / 2
+      cy += ((top + bottom) * scale) / 2
     } else scaleFactor = scale
     if (!iso) {
       ctx.setLineDash([28, 7, 5, 7])

@@ -1,26 +1,42 @@
 'use strict'
 const Earth = (() => {
-  let shore
+  async function inflate(base64) {
+    const bytes = Uint8Array.fromBase64
+      ? Uint8Array.fromBase64(base64)
+      : Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+    return new Uint8Array(await new Response(stream).arrayBuffer())
+  }
+
+  // Elevations affect flight and must be ready before simulating. The 32 MB
+  // shoreline mask affects colors only. Decode it after the first World frame.
+  let shore, coastWork
   function loadCoast() {
-    return new Promise((resolve) => {
+    if (coastWork) return coastWork
+    coastWork = new Promise((resolve) => {
       const script = document.createElement('script')
-      script.src = 'data/coast.js?v=61'
-      script.onerror = () => resolve()
+      script.src = 'data/coast.js?v=62'
+      script.onerror = () => {
+        script.remove()
+        resolve()
+      }
       script.onload = async () => {
         try {
-          const bytes = Uint8Array.from(atob(globalThis.ftCoast), (c) => c.charCodeAt(0))
-          const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
-          const bits = new Uint8Array(await new Response(stream).arrayBuffer())
+          const bits = await inflate(globalThis.ftCoast)
           if (bits.length === 32040000) shore = bits
         } catch {
           /* Coarse relief also encodes ocean. */
         } finally {
+          script.remove()
           delete globalThis.ftCoast
           resolve()
         }
       }
       document.head.append(script)
+    }).finally(() => {
+      if (!shore) coastWork = null
     })
+    return coastWork
   }
   function bit(i, j, local) {
     const col = local ? i : ((i % 21600) + 21600) % 21600
@@ -46,9 +62,7 @@ const Earth = (() => {
   let grid, pending, map, buf, px
   const step = 2161,
     rad = Math.PI / 180
-  const texture = Uint8Array.from({ length: 65536 }, (_, i) =>
-    Math.floor(127.5 + 127.5 * Math.sin(i * 8434.843 + Math.sin(i * 38.27) * 43))
-  )
+  let texture
   function noise(x, y) {
     const i = Math.floor(x),
       j = Math.floor(y),
@@ -69,23 +83,24 @@ const Earth = (() => {
   function load() {
     if (grid) return Promise.resolve()
     if (pending) return pending
-    const coast = loadCoast()
     pending = new Promise((ok, fail) => {
       const script = document.createElement('script')
-      script.src = 'data/relief.js?v=61'
-      script.onerror = () => fail(Error('Elevation download failed. Retry when online.'))
+      script.src = 'data/relief.js?v=62'
+      script.onerror = () => {
+        script.remove()
+        fail(Error('Elevation download failed. Retry when online.'))
+      }
       script.onload = async () => {
         try {
-          const bytes = Uint8Array.from(atob(globalThis.ftRelief), (c) => c.charCodeAt(0))
-          delete globalThis.ftRelief
-          const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
-          const values = new Uint8Array(await new Response(stream).arrayBuffer())
+          const values = await inflate(globalThis.ftRelief)
           if (values.length !== 2161 * 1081) throw Error('Invalid relief size')
-          await coast
           grid = values
           ok()
         } catch (e) {
           fail(e)
+        } finally {
+          script.remove()
+          delete globalThis.ftRelief
         }
       }
       document.head.append(script)
@@ -214,6 +229,9 @@ const Earth = (() => {
     quality = 1
   ) {
     if (!grid) return
+    texture ??= Uint8Array.from({ length: 65536 }, (_, i) =>
+      Math.floor(127.5 + 127.5 * Math.sin(i * 8434.843 + Math.sin(i * 38.27) * 43))
+    )
     const W = high
         ? w
         : ultra
@@ -426,5 +444,76 @@ const Earth = (() => {
     }
     ctx.restore()
   }
-  return { images, clearImages, load, render, ground, inset, ready: () => !!grid }
+  return { images, clearImages, load, loadCoast, render, ground, inset, ready: () => !!grid }
+})()
+
+// Studio uses Earth for remote terrain, but only the vehicle library and
+// World use the fleet, renderer and mission engines. Share concurrent loads.
+// Keep each successful classic script on a retry to avoid redeclaring globals.
+;(() => {
+  const loads = new Map()
+  function script(src) {
+    if (!loads.has(src)) {
+      const task = new Promise((resolve, reject) => {
+        const el = document.createElement('script')
+        el.src = src
+        el.onload = resolve
+        el.onerror = () => {
+          loads.delete(src)
+          el.remove()
+          reject(Error('World is unavailable. Close and reopen to retry.'))
+        }
+        document.head.append(el)
+      })
+      loads.set(src, task)
+    }
+    return loads.get(src)
+  }
+
+  async function load() {
+    if (globalThis.FTModules?.world) return script(globalThis.FTModules.world)
+    await Promise.all(
+      [
+        'fleet.js?v=62',
+        'render.js?v=62',
+        'trainer.js?v=62',
+        'envelope.js?v=62',
+        'replay.js?v=62',
+      ].map(script)
+    )
+    await script('world.js?v=62')
+  }
+
+  let turn = 0
+  for (const id of ['worldOpen', 'worldCAD', 'fleetOpen']) {
+    const button = document.getElementById(id)
+    const launch = async () => {
+      const request = ++turn
+      if (document.readyState === 'loading')
+        await new Promise((resolve) =>
+          document.addEventListener('DOMContentLoaded', resolve, { once: true })
+        )
+      if (request !== turn) return
+      const fleet = id === 'fleetOpen'
+      const dialog = document.getElementById(fleet ? 'fleetBox' : 'worldLab')
+      const notice = document.getElementById(fleet ? 'fleetTitle' : 'worldNotice')
+      document.getElementById(fleet ? 'fleetClose' : 'worldClose').onclick = () => dialog.close()
+      if (!dialog.open) dialog.showModal()
+      notice.textContent = fleet ? 'Loading aircraft library…' : 'Loading World…'
+      dialog.setAttribute('aria-busy', 'true')
+      try {
+        await load()
+        if (request !== turn || !dialog.open) return
+        // world.js takes ownership of all three buttons. Call the action once,
+        // without a second click that would also rerun the navigation handlers.
+        if (button.onclick === launch) throw Error('World could not start. Reload this page.')
+        button.onclick()
+      } catch (error) {
+        if (request === turn) notice.textContent = error.message
+      } finally {
+        if (request === turn || !dialog.open) dialog.removeAttribute('aria-busy')
+      }
+    }
+    button.onclick = launch
+  }
 })()

@@ -42,12 +42,18 @@
         'small',
         new Date(e.time).toLocaleString() + ' · ' + Math.ceil(e.json.length / 1024) + ' KB'
       )
-      add(row, 'button', 'Export').onclick = () => download('flighttrace-' + e.id + '.json', JSON.stringify(DeviceProfile.portable(JSON.parse(e.json))))
+      add(row, 'button', 'Export').onclick = () =>
+        download(
+          'flighttrace-' + e.id + '.json',
+          JSON.stringify(DeviceProfile.portable(JSON.parse(e.json)))
+        )
       add(row, 'button', 'Restore').onclick = safe(async () => {
         await save('Before restore · ' + $('projectName').value)
         await Scenery.detail()
         try {
-          restoreRun(JSON.parse(e.json))
+          const snapshot = JSON.parse(e.json)
+          await globalThis.StudioModules?.prepare(snapshot)
+          restoreRun(snapshot)
         } catch (err) {
           await history()
           throw err
@@ -71,7 +77,9 @@
     await save($('revisionName').value.trim() || $('projectName').value || 'Untitled')
     $('revisionName').value = ''
     await history()
-    msg.textContent = DeviceProfile.cloud ? 'Saved in this tab until sign-out.' : 'Saved on this device.'
+    msg.textContent = DeviceProfile.cloud
+      ? 'Saved in this tab until sign-out.'
+      : 'Saved on this device.'
   })
   $('closeHub').onclick = () => hub.close()
   $('bom').onclick = safe(() => {

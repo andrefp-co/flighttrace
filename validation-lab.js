@@ -322,6 +322,7 @@ function installValidationLab() {
     for (const key of ['csv', 'json', 'peak', 'scrub']) $(key).disabled = true
     for (const key of ['rmse', 'bias', 'mae', 'outside', 'cursorTime']) $(key).textContent = '·'
     $('scrub').max = '0'
+    $('scrub').removeAttribute('aria-valuetext')
     $('gap').placeholder = 'Auto'
     $('signal').textContent = 'Signal comparison'
     $('band').textContent = ''
@@ -713,12 +714,14 @@ function installValidationLab() {
     const { time, predicted, measured, residual } = result
     $('scrub').value = index
     $('cursorTime').textContent = fmt(time[index], 7) + ' s'
+    const readings = [
+      'Sim ' + fmt(predicted[index], 7),
+      'Measured ' + fmt(measured[index], 7),
+      'Residual ' + fmt(residual[index], 6),
+    ]
+    $('scrub').setAttribute('aria-valuetext', [$('cursorTime').textContent, ...readings].join(', '))
     $('tip').replaceChildren(
-      ...[
-        'Sim ' + fmt(predicted[index], 7),
-        'Measured ' + fmt(measured[index], 7),
-        'Residual ' + fmt(residual[index], 6),
-      ].map((text) => {
+      ...readings.map((text) => {
         const span = document.createElement('span')
         span.textContent = text
         return span

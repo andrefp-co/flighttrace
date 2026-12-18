@@ -1,19 +1,28 @@
 # FlightTrace offline access
 
-Open the [Hub](../hub.html) over HTTPS or localhost with an internet connection and allow the first download to finish. In a browser with service workers and site storage enabled, these pages can then reopen without a connection.
+Open [Get the app](../hub.html#app) in a supported browser over HTTPS or localhost. Select **Save for offline use** while connected. Keep the page open until **Ready offline** appears. Use **Check offline files** before leaving a reliable connection. You can do this without an account or a browser installation.
 
-- The [Hub](../hub.html) includes the local project history, bundled project example and process calculations.
-- [Academy](../learn.html) includes the lessons and local progress.
-- [Validation](../validate.html) includes the example data and local comparison tools.
+An installation from the Hub also starts a download when the browser reports installation. Launch an installed app once online, especially on iOS where a Home Screen app may use separate storage. Check **Get the app** inside that app. Ordinary visits do not download every editor and map in the background.
 
-Links to the main Studio, CAD and electronics workbenches, the Flight Deck, account sign-in, synchronization and supplier websites may still require a connection. Offline access does not queue requests for later upload. Keep backups of important projects. Clearing site data can erase both local projects and offline files. The browser can evict cached files when space runs low.
+## What works without a network
 
-## How to check it
+- Open the Hub, local project history, Teton example, process calculations and engineering checks.
+- Launch Studio. Edit a local assembly, schematic or PCB, use the bundled electronics catalogs, run a circuit transient and review a simulation. World includes local terrain and imagery.
+- Open Academy lessons and local progress, compare measurements in Validation, inspect logs in Analysis and read the bundled research results.
 
-1. On a fresh browser profile, open the Hub online. In the browser's application tools, wait for the service worker to activate and the cache beginning with `swort-public:` to populate.
-2. Disconnect from the network. Reload the Hub, open a lesson and try the validation example.
-3. Reconnect to use cloud features. If a download failed or storage permissions were denied, check connectivity and site permissions before reinstalling the service worker. Avoid clearing project data.
+Use a local device profile or a guest workspace. A cloud working copy requires a verified session. While online, save any unsynced work and export a project JSON if you need it locally. Sign out, then import it into your local workspace before disconnecting. Saving offline files copies the program and examples only. Browser storage can be cleared or evicted. Keep separate backups.
 
-The worker requests the live version first. A network failure allows fallback to exact public filenames, including the three corresponding extensionless page routes on hosts that use them. HTTP errors from a reachable server remain visible. Only the fixed list in [desktop-worker.js](../desktop-worker.js) is downloaded for offline use, using same-origin requests without cookies. User projects, API responses, private routes, external hosts and live session data are excluded from that cache. Shared-memory headers apply only to Studio desktop navigation with a `desk` parameter.
+Sign-in, sync, quote and pilot submissions, online map and weather sources, Flight Deck downloads, external editors, and remote project or library imports need a connection. A STEP or solid operation that needs a missing external kernel also requires a connection. Nothing is queued for upload.
 
-When adding an asset, update the worker list and bump the request version on the pages and worker registration together. Run `node --test tests/offline.test.cjs` to check the public dependencies and request boundaries.
+## Check an installation
+
+1. Save the offline files and close all FlightTrace tabs.
+2. Disconnect. Open the installed app, or revisit the Hub in the same browser profile. Open Studio and select Circuit bench. Run the example transient. Check that it returns 1,500 samples.
+3. Open Engineering checks for the bundled Teton example. Confirm the nominal result of 199 out of 601 samples outside limits.
+4. Reconnect to use cloud features. If the download failed, check available storage and browser permissions. Retry from **Get the app** without clearing project data.
+
+## Release checks
+
+The worker fetches public assets without credentials, with redirects disabled, and commits the release as a single cache transaction. It prefers the live HTML and falls back to saved pages on a network failure. It serves known assets from the installed release. A failed upgrade leaves the previous offline installation available. API responses, arbitrary links, cookies, credentials, project data and external resources stay out of this cache.
+
+[The Pages build](../tools/offline-assets.cjs) collects static references from the deployed HTML and CSS, plus the lazy bundles passed by the build. Add new worker imports and dynamically loaded dependencies to [the offline worker](../desktop-worker.js). Keep the plain source list current for unbundled hosts. Bump the worker and asset versions together. Run `node --test tests/offline.test.cjs` and repeat the offline browser check on the staged release.

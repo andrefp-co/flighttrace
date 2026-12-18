@@ -1,16 +1,18 @@
 'use strict'
 ;(() => {
   const $ = (id) => document.getElementById(id)
-  if (!$('featuresOpen')) return
+  const anchor = $('revolve')
+  if (!anchor) return
   const css = document.createElement('link')
-  css.href = 'solid-kernel.css?v=61'
+  css.href = 'solid-kernel.css?v=62'
   css.rel = 'stylesheet'
   document.head.append(css)
   const open = document.createElement('button')
-  open.id = 'solidOpen'
+  open.id = 'solidKernelOpen'
   open.textContent = 'Solids'
   open.title = 'Open Cascade · Booleans, through bores and STEP'
-  $('featuresOpen').after(open)
+  // Revolve stays on the ribbon even when the secondary tools move into More.
+  anchor.after(open)
   const dialog = document.createElement('dialog')
   dialog.id = 'solidKernel'
   dialog.setAttribute('aria-labelledby', 'solidTitle')
@@ -255,7 +257,7 @@
     reset()
     try {
       const data = request()
-      worker = new Worker('solid-worker.js?v=61')
+      worker = new Worker('solid-worker.js?v=62')
       const fail = (msg) => {
         stop()
         status(msg, true)

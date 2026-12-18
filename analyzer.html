@@ -12,20 +12,20 @@
       content="default-src 'self'; connect-src 'self'; img-src 'self' https://tile.openstreetmap.org; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>FlightTrace | Telemetry review</title>
-    <link rel="icon" href="brand/favicon-32x32.png?v=61" type="image/png" />
-    <link rel="stylesheet" href="style.css?v=61" />
-    <link rel="stylesheet" href="suite.css?v=61" />
-    <link rel="stylesheet" href="systems.css?v=61" />
-    <link rel="stylesheet" href="brand.css?v=61" />
-    <link rel="stylesheet" href="suite-detail.css?v=61" />
-    <script src="identity.js?v=61"></script>
-    <script defer src="suite-detail.js?v=61"></script>
+    <link rel="icon" href="brand/favicon-32x32.png?v=62" type="image/png" />
+    <link rel="stylesheet" href="style.css?v=62" />
+    <link rel="stylesheet" href="suite.css?v=62" />
+    <link rel="stylesheet" href="systems.css?v=62" />
+    <link rel="stylesheet" href="brand.css?v=62" />
+    <link rel="stylesheet" href="suite-detail.css?v=62" />
+    <script src="identity.js?v=62"></script>
+    <script defer src="suite-detail.js?v=62"></script>
   </head>
   <body data-page="analyzer">
     <header class="suiteBar">
       <a class="suiteIdentity" href="hub.html#home" aria-label="SWORT workspace">
-        <img src="brand/emblem.webp?v=61" width="25" height="29" alt="" />
-        <img src="brand/wordmark-light-72h.png?v=61" width="75" height="14" alt="SWORT" />
+        <img src="brand/emblem.webp?v=62" width="25" height="29" alt="" />
+        <img src="brand/wordmark-light-72h.png?v=62" width="75" height="14" alt="SWORT" />
       </a>
       <details id="suiteSwitch">
         <summary aria-label="Log analysis, switch workspace">Log analysis</summary>
@@ -38,7 +38,7 @@
     </header>
     <main>
       <nav class="logActions" aria-label="Recording tools">
-        <button id="find">
+        <button id="find" aria-label="Search signals, events or time" aria-keyshortcuts="/">
           <svg
             width="16"
             height="16"
@@ -79,7 +79,13 @@
             <path d="M3 19V5h7l3 3h8v11z" />
           </svg>
           Open log</button
-        ><input type="file" accept=".csv,.ulg,.ulog,.bin,.tsv" hidden id="file" />
+        ><input
+          type="file"
+          accept=".csv,.ulg,.ulog,.bin,.tsv"
+          hidden
+          id="file"
+          aria-label="Open flight log"
+        />
       </nav>
 
       <div id="notice" role="status"></div>
@@ -112,7 +118,7 @@
         <div id="metrics"></div>
         <div class="brief">
           <span id="extent"></span><span id="distance"></span><span id="charge"></span
-          ><span class="flex"></span><button id="quality"></button>
+          ><span class="flex"></span><button id="quality">Recording quality</button>
         </div>
       </section>
       <div class="pageSections" role="navigation" aria-label="Log sections">
@@ -585,17 +591,17 @@ time_ms,battery_v,current_a
         <p id="pathInfo"></p>
       </div>
     </dialog>
-    <script src="engine.js?v=61"></script>
-    <script src="analysis.js?v=61"></script>
-    <script src="inspect.js?v=61"></script>
-    <script src="stream.js?v=61"></script>
-    <script src="data/fixture.js?v=61"></script>
-    <script src="forest.js?v=61"></script>
-    <script src="atlas.js?v=61"></script>
-    <script src="app.js?v=61"></script>
-    <script src="lab.js?v=61"></script>
-    <script src="workspace.js?v=61"></script>
-    <script src="orbit.js?v=61"></script>
+    <script src="engine.js?v=62"></script>
+    <script src="analysis.js?v=62"></script>
+    <script src="inspect.js?v=62"></script>
+    <script src="stream.js?v=62"></script>
+    <script src="data/fixture.js?v=62"></script>
+    <script src="forest.js?v=62"></script>
+    <script src="atlas.js?v=62"></script>
+    <script src="app.js?v=62"></script>
+    <script src="lab.js?v=62"></script>
+    <script src="workspace.js?v=62"></script>
+    <script src="orbit.js?v=62"></script>
     <dialog id="evidenceDesk" class="labModal" aria-label="Diagnostics">
       <div class="sysbar">
         <div>
@@ -612,6 +618,7 @@ time_ms,battery_v,current_a
         ><button id="refreshDx">Update</button><button id="compareDx">Compare logs</button
         ><input
           id="moreLogs"
+          aria-label="Open logs for comparison"
           type="file"
           hidden
           multiple
@@ -622,7 +629,7 @@ time_ms,battery_v,current_a
       <p id="dxMessage" role="status"></p>
       <div id="diagnosis"></div>
     </dialog>
-    <script src="diagnostics.js?v=61"></script>
-    <script src="diagnostic-ui.js?v=61"></script>
+    <script src="diagnostics.js?v=62"></script>
+    <script src="diagnostic-ui.js?v=62"></script>
   </body>
 </html>

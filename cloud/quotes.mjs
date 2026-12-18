@@ -12,16 +12,24 @@ export async function handleQuote(request, env, user) {
       },
     })
   const fail = (status, error) => reply({ error }, status)
-  if (!user?.id) return fail(401, 'Sign in to use the SWORT quote queue.')
+  if (!user?.id) return fail(401, 'Sign in to use the SWORT request queue.')
+  const kinds = new URL(request.url).searchParams.getAll('kind')
+  if (kinds.length && (kinds.length !== 1 || kinds[0] !== 'pilot'))
+    return fail(400, 'Unknown request type.')
+  // References are server-generated. Separate receipts without returning private
+  // briefs or changing the existing D1 retention, audit and per-owner budgets.
+  const pilot = kinds.length === 1
   const now = Date.now()
   const cutoff = now - 30 * 86400000
   const query = (sql, ...args) => env.DB.prepare(sql).bind(...args)
   if (request.method === 'GET') {
     const { results } = await query(
       `SELECT reference,created_ms,status,reply FROM quote_requests
-       WHERE owner=? AND created_ms>? ORDER BY created_ms DESC,reference LIMIT 20`,
+       WHERE owner=? AND created_ms>? AND (reference GLOB 'SWP-*')=?
+       ORDER BY created_ms DESC,reference LIMIT 20`,
       user.id,
-      cutoff
+      cutoff,
+      pilot ? 1 : 0
     ).all()
     return reply({ requests: results })
   }
@@ -67,47 +75,60 @@ export async function handleQuote(request, env, user) {
     !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(key)
   )
     return fail(400, 'Invalid request key.')
-  const plain = (s, max) =>
-    typeof s === 'string' && s.length <= max && !/[\u0000-\u001f\u007f]/u.test(s)
-  if (
-    !exact(b, ['reference', 'service', 'quantity', 'finish', 'sourcing', 'board', 'notes']) ||
-    !plain(b.reference, 60) ||
-    !b.reference.trim() ||
-    !['Bare PCB', 'PCB assembly'].includes(b.service) ||
-    !Number.isSafeInteger(b.quantity) ||
-    b.quantity < 1 ||
-    b.quantity > 100000 ||
-    !['Supplier recommendation', 'Lead-free HASL', 'ENIG'].includes(b.finish) ||
-    !(b.service === 'Bare PCB'
-      ? b.sourcing === 'None'
-      : ['SWORT sources parts', 'Customer supplies parts', 'Mixed sourcing'].includes(
-          b.sourcing
-        )) ||
-    typeof b.notes !== 'string' ||
-    !plain(b.notes.replaceAll('\n', ''), 600) ||
-    b.notes.length > 600
-  )
-    return fail(400, 'Review the reference, quantity and board options.')
-  const board = b.board
-  if (
-    board !== null &&
-    (!exact(board, ['width', 'height', 'layers', 'thickness', 'placements']) ||
-      ![board.width, board.height].every((x) => Number.isFinite(x) && x > 0 && x <= 2000) ||
-      ![2, 4, 6, 8].includes(board.layers) ||
-      !Number.isFinite(board.thickness) ||
-      board.thickness < 0.4 ||
-      board.thickness > 4 ||
-      (b.service === 'Bare PCB'
-        ? board.placements !== null
-        : !Number.isSafeInteger(board.placements)) ||
-      board.placements < 0 ||
-      board.placements > 100000)
-  )
-    return fail(400, 'Review the board summary.')
-  if (board === null && !b.notes.trim()) return fail(400, 'Describe the board you need priced.')
+  if (pilot) {
+    if (
+      !exact(b, ['plan', 'goal', 'projects']) ||
+      !['Pro', 'Business'].includes(b.plan) ||
+      !['projects', 'history', 'storage'].includes(b.goal) ||
+      !Number.isSafeInteger(b.projects) ||
+      b.projects < 1 ||
+      b.projects > 9999
+    )
+      return fail(400, 'Check the pilot plan, goal and expected project count.')
+  } else {
+    const plain = (s, max) =>
+      typeof s === 'string' && s.length <= max && !/[\u0000-\u001f\u007f]/u.test(s)
+    if (
+      !exact(b, ['reference', 'service', 'quantity', 'finish', 'sourcing', 'board', 'notes']) ||
+      !plain(b.reference, 60) ||
+      !b.reference.trim() ||
+      !['Bare PCB', 'PCB assembly'].includes(b.service) ||
+      !Number.isSafeInteger(b.quantity) ||
+      b.quantity < 1 ||
+      b.quantity > 100000 ||
+      !['Supplier recommendation', 'Lead-free HASL', 'ENIG'].includes(b.finish) ||
+      !(b.service === 'Bare PCB'
+        ? b.sourcing === 'None'
+        : ['SWORT sources parts', 'Customer supplies parts', 'Mixed sourcing'].includes(
+            b.sourcing
+          )) ||
+      typeof b.notes !== 'string' ||
+      !plain(b.notes.replaceAll('\n', ''), 600) ||
+      b.notes.length > 600
+    )
+      return fail(400, 'Review the reference, quantity and board options.')
+    const board = b.board
+    if (
+      board !== null &&
+      (!exact(board, ['width', 'height', 'layers', 'thickness', 'placements']) ||
+        ![board.width, board.height].every((x) => Number.isFinite(x) && x > 0 && x <= 2000) ||
+        ![2, 4, 6, 8].includes(board.layers) ||
+        !Number.isFinite(board.thickness) ||
+        board.thickness < 0.4 ||
+        board.thickness > 4 ||
+        (b.service === 'Bare PCB'
+          ? board.placements !== null
+          : !Number.isSafeInteger(board.placements)) ||
+        board.placements < 0 ||
+        board.placements > 100000)
+    )
+      return fail(400, 'Review the board summary.')
+    if (board === null && !b.notes.trim()) return fail(400, 'Describe the board you need priced.')
+  }
   const brief = JSON.stringify(b)
   if (new TextEncoder().encode(brief).length > 8192) return tooLarge()
-  const reference = 'SW-' + crypto.randomUUID().replaceAll('-', '').slice(0, 20).toUpperCase()
+  const reference =
+    (pilot ? 'SWP-' : 'SW-') + crypto.randomUUID().replaceAll('-', '').slice(0, 20).toUpperCase()
   // The cap and insertion run in a single SQL statement, including duplicate retries.
   const result = await query(
     `INSERT INTO quote_requests(reference,owner,request_key,created_ms,brief,consent_version)

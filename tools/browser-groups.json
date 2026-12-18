@@ -1,0 +1,12 @@
+{
+  "version": 62,
+  "pages": ["studio", "hub", "learn", "validate", "research", "analyzer"],
+  "groups": {
+    "cad": ["data/sections.js", "designer.js", "solid-kernel.js"],
+    "pcb": ["schematic-core.js", "board-checks.js", "pcb.js", "sheet-editor.js", "assembly-review.js"],
+    "layout": ["vendor/clipper.js", "data/layout-parts.js", "data/controller-routes.js", "board-data.js", "data/package-meshes.js", "layout.js", "net-sheet.js", "router.js", "layout-desk.js"],
+    "models": ["data/packages.js", "packaging.js", "board-review.js"],
+    "solvers": ["external-flow.js", "foam.js", "studies.js", "study-panel.js"],
+    "world": ["fleet.js", "render.js", "trainer.js", "envelope.js", "replay.js", "world.js"]
+  }
+}

@@ -75,6 +75,7 @@ function draw() {
   points.forEach((t) => line(t, '#3fb950'))
   if (r.onset != null) line(r.onset, '#d29922')
   line(now, '#fff')
+  const readings = [now.toFixed(2) + ' seconds']
   r.trace.slice(1).forEach((a, j) => {
     const top = 74 * j,
       lo = a.reduce((m, v) => Math.min(m, v), Infinity),
@@ -82,13 +83,12 @@ function draw() {
     const y = (v) => top + 65 - (40 * (v - lo)) / (hi - lo || 1)
     c.fillStyle = '#eee'
     c.textAlign = 'left'
-    c.fillText(['Airspeed', 'Ground speed', 'Throttle', 'Climb'][j], 6, top + 15)
+    const signal = ['Airspeed', 'Ground speed', 'Throttle', 'Climb'][j]
+    const value = j === 2 ? (a[idx] * 100).toFixed(1) + '%' : a[idx].toFixed(2) + ' m/s'
+    readings.push(signal + ' ' + value)
+    c.fillText(signal, 6, top + 15)
     c.textAlign = 'right'
-    c.fillText(
-      j === 2 ? (a[idx] * 100).toFixed(1) + '%' : a[idx].toFixed(2) + ' m/s',
-      w - 6,
-      top + 15
-    )
+    c.fillText(value, w - 6, top + 15)
     c.strokeStyle = ['#969696', '#f0883e', '#db61a2', '#e3b341'][j]
     c.lineWidth = 1.5
     c.beginPath()
@@ -98,6 +98,7 @@ function draw() {
     c.arc(x(t[idx]), y(a[idx]), 3, 0, 2 * Math.PI)
     c.fill()
   })
+  scrub.setAttribute('aria-valuetext', readings.join(', '))
 }
 function update() {
   r = rows[+record.value]
@@ -110,6 +111,14 @@ function update() {
     const b = document.createElement('button')
     b.textContent = label + '  ' + t.toFixed(2) + ' s'
     b.className = cls
+    b.setAttribute(
+      'aria-label',
+      'Jump to ' +
+        (cls === 'ref' ? 'recorded fault status' : 'model pick ' + label) +
+        ' at ' +
+        t.toFixed(2) +
+        ' seconds'
+    )
     b.onclick = () => seek(t)
     el('positions').append(b)
   }
@@ -179,6 +188,7 @@ function compare() {
     b.setAttribute('aria-pressed', id === active)
     bar.style.width = 100 * score + '%'
     v.textContent = score.toFixed(3)
+    b.setAttribute('aria-label', label + ', macro F1 ' + v.textContent + ', show confusion matrix')
     b.append(label, v, bar)
     b.onclick = () => {
       active = id

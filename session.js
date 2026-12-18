@@ -107,7 +107,7 @@
         DeviceProfile.scope('swort.flighttrace.validation'),
         JSON.stringify({ name: $('projectName').value, csv: telemetryText() })
       )
-      if (persist()) location.assign('validate.html?v=61#run')
+      if (persist()) location.assign('validate.html?v=62#run')
     } catch {
       alert('No room for this run. Export Telemetry CSV and open it in Validation.')
     }
@@ -221,11 +221,18 @@
     } else if (dest) $(dest + 'Tab').click()
     else desk('drawing')
   }
+  // The overview includes exact DEM samples across the example corridor.
+  // Check both traces before restoring. Only trajectories outside this inset
+  // need the full terrain grids to recompute above-ground height.
+  function prepareTerrain(project) {
+    const outside = (r) => r.x < -2400 || r.x > 7600 || r.y < -9300 || r.y > 700
+    if (project.rows.some(outside) || project.pin?.rows?.some(outside)) return Scenery.detail()
+  }
   async function boot() {
     await DeviceProfile.ready
     if (DeviceProfile.locked) return
     $('alert').textContent = 'Preparing the example flight'
-    await Scenery.load()
+    await Promise.all([Scenery.load(), globalThis.StudioModules?.boot()])
     launch(Aero.defaults)
     ready = true
     let restored = false
@@ -233,12 +240,8 @@
       previous = DeviceProfile.storage().getItem(key)
       if (previous) {
         const saved = JSON.parse(previous)
-        if (
-          [...saved.rows, ...(saved.pin?.rows || [])].some(
-            (r) => r.x < -2400 || r.x > 7600 || r.y < -9300 || r.y > 700
-          )
-        )
-          await Scenery.detail()
+        await prepareTerrain(saved)
+        await globalThis.StudioModules?.prepare(saved)
         restoreRun(saved, true)
         restored = true
       }
@@ -254,8 +257,10 @@
       try {
         const chosen = await Revisions.take(previous)
         if (chosen) {
-          await Scenery.detail()
-          if (DeviceProfile.storage().getItem(key) !== previous) throw Error('Project changed in another tab')
+          await prepareTerrain(chosen)
+          await globalThis.StudioModules?.prepare(chosen)
+          if (DeviceProfile.storage().getItem(key) !== previous)
+            throw Error('Project changed in another tab')
           restoreRun(chosen)
           openedRevision = restored = true
         }
@@ -273,7 +278,8 @@
         const response = await fetch('teton-project.json')
         if (!response.ok) throw Error('Example unavailable')
         const sample = await response.json()
-        await Scenery.detail()
+        await prepareTerrain(sample)
+        await globalThis.StudioModules?.prepare(sample)
         restoreRun(sample)
         openedRevision = restored = true
       } catch (e) {
@@ -308,7 +314,9 @@
     activeStudio = true
     if (restored && !openedRevision) baseline = saveProject(true)
     persist()
-    window.addEventListener('hashchange', navigate)
+    window.addEventListener('hashchange', () =>
+      globalThis.StudioModules ? StudioModules.navigate(navigate) : navigate()
+    )
     BrowserDesk.boot()
     const deskLink = new URL(location.href).searchParams.get('desk')
     if (

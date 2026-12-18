@@ -7,19 +7,22 @@
   const related = [
     ['Academy', 'learn'],
     ['Log analysis', 'analyzer'],
-    ['Validation', 'validate'],
+    ['Measurements', 'validate'],
     ['Research', 'research'],
   ]
   const makeLink = (label, href, parent) => {
     const a = document.createElement('a')
     a.href = href
     a.textContent = label
+    a.setAttribute('aria-label', label)
     parent.append(a)
     return a
   }
   const group = (heading, items) => {
     const container = document.createElement('div')
     const title = document.createElement('b')
+    container.setAttribute('role', 'group')
+    container.setAttribute('aria-label', heading)
     title.textContent = heading
     container.append(title)
     for (const [label, href] of items) {
@@ -37,11 +40,12 @@
     ...related.map(([label, name]) => [label, name + '.html']),
   ])
   group('Studio', [
-    ['CAD', 'index.html#cad'],
-    ['Electronics', 'index.html#electrical'],
+    ['CAD assembly', 'index.html#cad'],
+    ['Schematic', 'index.html#circuit'],
+    ['Power system', 'index.html#electrical'],
     ['PCB layout', 'index.html#layout'],
     ['Code', 'index.html#code'],
-    ['Test bench', 'index.html#bench'],
+    ['Circuit bench', 'index.html#bench'],
     ['Flight', 'index.html#flight'],
     ['World', 'index.html#world'],
     ['Flight deck', 'deck.html'],

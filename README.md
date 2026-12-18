@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://andrefp-co.github.io/flighttrace/hub.html?v=61"><img src="docs/images/start60.png" alt="SWORT FlightTrace launch screen with an interactive reference airframe." width="100%" /></a>
+  <a href="https://swort.org/"><img src="docs/images/start60.png" alt="SWORT FlightTrace launch screen with an interactive reference airframe." width="100%" /></a>
 </p>
 
 <p align="center">
@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://andrefp-co.github.io/flighttrace/hub.html?v=61"><b>Open the app</b></a> ·
+  <a href="https://swort.org/"><b>Open the app</b></a> ·
   <a href="https://andrefp-co.github.io/flighttrace/deck.html">JSBSim flight deck</a> · <a href="docs/FLIGHT-DECK.md">Cesium and Unreal replay</a> ·
   <a href="https://andrefp-co.github.io/flighttrace/#cad">CAD</a> ·
   <a href="https://andrefp-co.github.io/flighttrace/#bench">Bench</a> ·
@@ -24,7 +24,7 @@
 
 # SWORT FlightTrace
 
-Start with [a project](https://andrefp-co.github.io/flighttrace/hub.html?v=61) or [a guided exercise](https://andrefp-co.github.io/flighttrace/learn.html). The studio runs in your browser. Sign in locally to separate projects and course progress on one device. Guest mode remains available.
+Start with [a project](https://swort.org/) or [a guided exercise](https://andrefp-co.github.io/flighttrace/learn.html). The studio runs in your browser. Sign in locally to separate projects and course progress on one device. Guest mode remains available.
 
 - [Engineering checks](https://andrefp-co.github.io/flighttrace/hub.html#review) replay loads, inspect missing evidence and save proposed changes as separate revisions. [Read the assumptions](docs/PROJECT-REVIEW.md).
 - [Explore](docs/EXPLORER.md) sample studies and public projects, compare a snapshot or prepare a [PCB quote request](docs/QUOTES.md).
@@ -35,23 +35,23 @@ Start with [a project](https://andrefp-co.github.io/flighttrace/hub.html?v=61) o
 
 [Start a joint study](https://andrefp-co.github.io/flighttrace/index.html?coach=best&study=joint#bench) to compare 95 electrical, mechanical and controller alternatives for the motorized slide. [Inspect the results and tradeoffs](docs/JOINT.md). The [workspace guide](docs/HUB.md) covers the engineering assistant, revision restore, manufacturing handoff and offline use.
 
-[Open the flight computer](https://andrefp-co.github.io/flighttrace/?v=61#console) · [Desktop launcher and commands](docs/CONSOLE.md)
+[Open the flight computer](https://swort.org/studio#console) · [Desktop launcher and commands](docs/CONSOLE.md)
 
 Run the example, detach the console and compare simulated readings to their targets. Save the simulation timeline or export a CSV for the log analyzer. This is a virtual control loop without hardware outputs.
 
 ![Flight computer example](docs/images/computer55.png)
 
-[Compare three alternatives](https://andrefp-co.github.io/flighttrace/?v=61&coach=best#electrical) in **Best move**. The study evaluates the current project before ranking eligible changes. Preview the numbers, apply a change and undo it in the same session. [Study assumptions, checks and limitations](docs/BEST-MOVE.md)
+[Compare three alternatives](https://swort.org/studio?coach=best#electrical) in **Best move**. The study evaluates the current project before ranking eligible changes. Preview the numbers, apply a change and undo it in the same session. [Study assumptions, checks and limitations](docs/BEST-MOVE.md)
 
-[Move coach](docs/COACH.md) compares recent changes across workspaces. Open [Electrical](https://andrefp-co.github.io/flighttrace/?v=61#electrical), change a load, then click **Coach** in the bottom bar to see which measurements improved or regressed. Results are local to this tab.
+[Move coach](docs/COACH.md) compares recent changes across workspaces. Open [Electrical](https://swort.org/studio#electrical), change a load, then click **Coach** in the bottom bar to see which measurements improved or regressed. Results are local to this tab.
 
-[Draw and revolve a profile](docs/PROFILES.md) in the [browser CAD editor](https://andrefp-co.github.io/flighttrace/?v=61#cad). Sketch with two clicks, edit individual vertices, and preview a revolve, taper, twist or oblique extrusion before committing.
+[Draw and revolve a profile](docs/PROFILES.md) in the [browser CAD editor](https://swort.org/studio#cad). Sketch with two clicks, edit individual vertices, and preview a revolve, taper, twist or oblique extrusion before committing.
 
 CAD bounds mates now follow resizes and rotations. New mates retain their signed gap, with a gap editor in Properties. Existing fixed-offset links retain their original behavior. The 3D inspector has optional four-frame sampling for stationary views. Flight deck supports a selectable Cesium ion 3D Tiles asset and ambient occlusion on compatible devices.
 
-[Inspect a CAD assembly](https://andrefp-co.github.io/flighttrace/?v=61#cad) with **Inspect 3D** or open **3D Board** in [Electronics](https://andrefp-co.github.io/flighttrace/?v=61#layout). Select a part, cut a section and return to its editor. [Viewer, signal scope and performance notes](docs/STATION.md)
+[Inspect a CAD assembly](https://swort.org/studio#cad) with **Inspect 3D** or open **3D Board** in [Electronics](https://swort.org/studio#layout). Select a part, cut a section and return to its editor. [Viewer, signal scope and performance notes](docs/STATION.md)
 
-[Open the assembly drawing](https://andrefp-co.github.io/flighttrace/?v=61#drawing) to inspect the current project. Select a part in the model tree to see its dimensions and mass, then choose **Edit component** to work on it in CAD. Return to **Drawing** to review the updated geometry. Flight simulation is under **Flight**.
+[Open the assembly drawing](https://swort.org/studio#drawing) to inspect the current project. Select a part in the model tree to see its dimensions and mass, then choose **Edit component** to work on it in CAD. Return to **Drawing** to review the updated geometry. In CAD, choose **Test flight** to start recording the current airplane. The previous run stays available for comparison.
 
 The sheet shows world-axis bounds, including hidden geometry. **Measure** reads the projected distance between two clicks in a single orthographic view. It does not snap to edges. Export the parts list as CSV or print an [A3 reference sheet](docs/assembly-reference.pdf). Views use independent scales. Recorded run checks describe the loaded telemetry and can predate your edits.
 
@@ -69,13 +69,13 @@ Use current Chrome or Edge on Windows. FreeCAD autosaves one document locally an
 
 Choose **Explorer** on the workspace rail. Search for a document, CAD part, circuit reference or assigned multilayer net. Press Enter to open the first result. The Review section links to available diagnostics. On phones, swipe the document bar horizontally.
 
-[Firmware](https://andrefp-co.github.io/flighttrace/?v=61#firmware) edits the simulated power monitor. Code opens telemetry worksheets.
+[Firmware](https://swort.org/studio#firmware) edits the simulated power monitor. Code opens telemetry worksheets.
 
 ## Linked schematic, PCB and CAD
 
-[Open Schematic](https://andrefp-co.github.io/flighttrace/?v=61#circuit) · [Open PCB](https://andrefp-co.github.io/flighttrace/?v=61#layout) · [Editing and verification](docs/MULTILAYER.md)
+[Open Schematic](https://swort.org/studio#circuit) · [Open PCB](https://swort.org/studio#layout) · [Editing and verification](docs/MULTILAYER.md)
 
-Try [Plan traces](https://andrefp-co.github.io/flighttrace/?v=61#layout) on a spare project. **Load pair example** replaces the current board after confirmation. Choose a signal layer, **Fit target Ω**, **Preview route**, then **Apply** to route a differential pair around a mounting hole. [Routing assumptions](docs/MULTILAYER.md#plan-traces) · [19 bundled package meshes and credits](docs/PACKAGES.md)
+Try [Plan traces](https://swort.org/studio#layout) on a spare project. **Load pair example** replaces the current board after confirmation. Choose a signal layer, **Fit target Ω**, **Preview route**, then **Apply** to route a differential pair around a mounting hole. [Routing assumptions](docs/MULTILAYER.md#plan-traces) · [19 bundled package meshes and credits](docs/PACKAGES.md)
 
 Select pin 5 on U2 in the controller example. Follow `IMU_CS` to U1 pin 20 in **Netlist**, switch to **PCB** to inspect the copper, then open **CAD** to inspect the packages. **Changes** compares the working board with one saved baseline.
 
@@ -97,7 +97,7 @@ On the [DC distribution sheet](https://andrefp-co.github.io/flighttrace/?v=44#el
 
 ## Replay and inspect a vehicle sequence
 
-[Open World](https://andrefp-co.github.io/flighttrace/?v=61#world), select the inspection quadcopter, survey UAV or model rocket and press **Play**. Select a recorded stage or drag the cursor to inspect the vehicle pose and instruments. **Latest** returns to the newest sample. Save a checkpoint before switching vehicles. **Analyze** opens the log in this tab. **CSV** includes stage transitions as events.
+[Open World](https://swort.org/studio#world), select the inspection quadcopter, survey UAV or model rocket and press **Play**. Select a recorded stage or drag the cursor to inspect the vehicle pose and instruments. **Latest** returns to the newest sample. Save a checkpoint before switching vehicles. **Analyze** opens the log in this tab. **CSV** includes stage transitions as events.
 
 ![Quadcopter inspection sequence and altitude trace](docs/images/world-telemetry.jpg)
 
@@ -267,6 +267,6 @@ Optional [native engines](docs/LIVE.md) process the current sketch or board on y
 
 The studio autosaves one working copy and up to ten automatic checkpoints. Named snapshots and restore backups are kept separately. Select **Saved locally** to clear it and pause saving. Export JSON before clearing site data or changing devices. Imported recordings stay in memory. Sending a simulated run to the analyzer keeps its telemetry in that tab’s session storage.
 
-No analytics. GitHub Pages keeps projects local. On a configured hosted instance, GitHub sign-in and explicit cloud saves send account details and project data including recordings to the service. Course progress sync is optional. The Solids editor fetches hash-checked Open Cascade assets from jsDelivr or unpkg on first use. Flight deck downloads CesiumJS and JSBSim from jsDelivr. Optional USGS and Cesium ion requests reveal the viewed area. See [flight deck data sources](docs/FLIGHT-DECK.md). Optional Blue Marble imagery requests visible tiles from NASA GIBS, revealing your approximate viewing region and IP. Peer review shares connection details and explicitly sent board revisions with your peer. Requesting station weather sends the station identifier and your IP address to api.weather.gov. On a cache miss, STEP import tries a local kernel and may download pinned JavaScript and WebAssembly from jsDelivr or unpkg. Both files are hash-checked. STEP files stay local. Enabling Streets requests tiles from OpenStreetMap and reveals the approximate viewing area and your IP address. See [offline STEP setup](docs/STUDIO.md#step-interchange).
+The hosted site allows the Cloudflare Web Analytics beacon for page performance. The GitHub Pages copy keeps projects local. On a configured hosted instance, GitHub sign-in and explicit cloud saves send account details and project data including recordings to the service. Course progress sync is optional. The Solids editor fetches hash-checked Open Cascade assets from jsDelivr or unpkg on first use. Flight deck downloads CesiumJS and JSBSim from jsDelivr. Optional USGS and Cesium ion requests reveal the viewed area. See [flight deck data sources](docs/FLIGHT-DECK.md). Optional Blue Marble imagery requests visible tiles from NASA GIBS, revealing your approximate viewing region and IP. Peer review shares connection details and explicitly sent board revisions with your peer. Requesting station weather sends the station identifier and your IP address to api.weather.gov. On a cache miss, STEP import tries a local kernel and may download pinned JavaScript and WebAssembly from jsDelivr or unpkg. Both files are hash-checked. STEP files stay local. Enabling Streets requests tiles from OpenStreetMap and reveals the approximate viewing area and your IP address. See [offline STEP setup](docs/STUDIO.md#step-interchange).
 
 [MIT](LICENSE) covers original FlightTrace code. Third-party materials retain their own terms. See the [PX4 sample notice](PX4-LICENSE.md), [terrain credits](docs/STUDIO.md#teton-aerial-layer-and-4k-output) and [research data sources](docs/PAPER.md). Simulation and research use only.

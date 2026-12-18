@@ -23,7 +23,7 @@ const Scenery = (() => {
     const tiles = await Promise.all(
       [0, 1, 2, 3].map(async (i) => {
         const tile = new Image()
-        tile.src = 'data/ortho' + i + '.webp?v=61'
+        tile.src = 'data/ortho' + i + '.webp?v=62'
         await tile.decode()
         return tile
       })
@@ -48,7 +48,7 @@ const Scenery = (() => {
       pending = new Promise((resolve, reject) => {
         if (typeof reliefPNG !== 'undefined') return resolve()
         const script = document.createElement('script')
-        script.src = 'data/tetons.js?v=61'
+        script.src = 'data/tetons.js?v=62'
         script.onload = resolve
         script.onerror = () => {
           script.remove()
@@ -385,8 +385,13 @@ const Scenery = (() => {
   // Front-to-back height-field projection with a separate horizon for each ray.
   // quality below 1 renders fewer columns and rows and scales the result up. The flight loop
   // lowers it while the picture is moving and restores it when the picture is still.
+  let regionalCoast
   function landscape(ctx, w, h, s, yaw, pitch, quality = 1) {
     if (outside(s) && Earth.ready()) {
+      // Local Flight and instrument views never need the global shoreline.
+      regionalCoast ??= Earth.loadCoast().then(() => {
+        dirty = true
+      })
       const [lon, lat] = geo(s)
       return Earth.render(
         ctx,

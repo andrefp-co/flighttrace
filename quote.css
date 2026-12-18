@@ -145,5 +145,13 @@
     min-height: 44px;
   }
 }
-#quotePanel .qEntry { flex-wrap:wrap }
-#quotePanel .qReply { flex-basis:100%; white-space:pre-wrap; overflow-wrap:anywhere; margin-top:6px; color:inherit }
+#quotePanel .qEntry {
+  flex-wrap: wrap;
+}
+#quotePanel .qReply {
+  flex-basis: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-top: 6px;
+  color: inherit;
+}

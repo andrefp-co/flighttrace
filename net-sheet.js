@@ -16,9 +16,16 @@ const NetSheet = (() => {
       y[col] = Math.max(y[col], d.symbol[1] + height(b, d) + 22)
     }
   }
+  // Keep saved projects in their original paper units. Expand the vertical
+  // spacing for touch targets, mapping drags and new placements back to paper.
+  const pitch = 26
+  const scaleY = pitch / 21
   let previous
   function render(root, b, o) {
-    const key = JSON.stringify([o.zoom, o.selected, o.net, o.start])
+    // Bring the pin columns inward on very narrow displays, keeping the
+    // paper coordinates, centre line, font size and distances between pins.
+    const inset = Math.max(0, Math.min(38, Math.ceil((388 - root.clientWidth) / 2)))
+    const key = JSON.stringify([o.zoom, o.selected, o.net, o.start, inset])
     if (previous?.board === b && previous.key === key && root.firstChild?.tagName === 'svg') return
     previous = { board: b, key }
     const ns = 'http://www.w3.org/2000/svg'
@@ -31,7 +38,7 @@ const NetSheet = (() => {
     }
     root.replaceChildren()
     const w = Math.max(620, ...b.parts.map((d) => d.symbol[0] + 408)),
-      h = Math.max(350, ...b.parts.map((d) => d.symbol[1] + height(b, d) + 30))
+      h = Math.max(350, ...b.parts.map((d) => d.symbol[1] + height(b, d) + 30)) * scaleY
     const page = svg(root, 'svg', {
       width: w * o.zoom,
       height: h * o.zoom,
@@ -47,11 +54,12 @@ const NetSheet = (() => {
     if (!b.parts.length)
       txt(page, 40, 60, 'Choose a component, then place it on this sheet.', 'title')
     b.parts.forEach((d, i) => {
-      const [x, y] = d.symbol,
+      const [x, paperY] = d.symbol,
+        y = paperY * scaleY,
         k = Layout.library(b, d),
         p = pins(b, d),
         short = p.length <= 2,
-        H = height(b, d)
+        H = height(b, d) + (short ? 0 : Math.ceil(p.length / 2) * (pitch - 21))
       const g = svg(page, 'g', {
         transform: 'translate(' + x + ' ' + y + ')',
         'data-ref': d.ref,
@@ -72,10 +80,12 @@ const NetSheet = (() => {
           next = start.map((v, j) =>
             Math.max(
               0,
-              Math.round((d.symbol[j] + ([ev.clientX, ev.clientY][j] - v) / o.zoom) / 5) * 5
+              Math.round(
+                (d.symbol[j] + ([ev.clientX, ev.clientY][j] - v) / o.zoom / (j ? scaleY : 1)) / 5
+              ) * 5
             )
           )
-          g.setAttribute('transform', 'translate(' + next.join(' ') + ')')
+          g.setAttribute('transform', 'translate(' + next[0] + ' ' + next[1] * scaleY + ')')
         }
         head.onpointerup = (ev) => {
           head.onpointermove = null
@@ -88,21 +98,29 @@ const NetSheet = (() => {
         }
       }
       if (!short) {
-        const rect = svg(g, 'rect', { x: 96, y: 31, width: 188, height: H - 31, class: 'package' })
+        const rect = svg(g, 'rect', {
+          x: 96 + inset,
+          y: 31,
+          width: 188 - 2 * inset,
+          height: H - 31,
+          class: 'package',
+        })
         rect.onclick = () => o.select(i)
       } else {
         const symbol =
           k.prefix === 'C'
-            ? 'M96 57H185M185 43v28M195 43v28M195 57H284'
+            ? '185M185 43v28M195 43v28M195 57'
             : k.prefix === 'R'
-              ? 'M96 57H153v-10h74v20h-74v-10M227 57H284'
-              : 'M96 57H157v-14h66v28h-66v-14M223 57H284'
-        path(g, symbol, 'device').onclick = () => o.select(i)
+              ? '153v-10h74v20h-74v-10M227 57'
+              : '157v-14h66v28h-66v-14M223 57'
+        path(g, 'M' + (96 + inset) + ' 57H' + symbol + 'H' + (284 - inset), 'device').onclick =
+          () => o.select(i)
       }
       p.forEach((n, j) => {
         const right = j >= Math.ceil(p.length / 2),
-          py = short ? 57 : 53 + 21 * (right ? p.length - 1 - j : j),
-          px = right ? 310 : 70
+          py = short ? 57 : 53 + pitch * (right ? p.length - 1 - j : j),
+          dx = right ? -inset : inset,
+          px = (right ? 310 : 70) + dx
         const net = d.nets[n],
           active = net && net === o.net
         const port = svg(g, 'g', {
@@ -116,33 +134,39 @@ const NetSheet = (() => {
           'aria-label': d.ref + ' pin ' + n + ' ' + (net || 'unassigned'),
         })
         svg(port, 'rect', {
-          x: right ? 192 : 0,
-          y: py - 10,
-          width: 188,
-          height: 20,
+          x: right ? 192 : inset,
+          y: py - 13,
+          width: 188 - inset,
+          height: 25,
           fill: 'transparent',
         })
-        path(port, 'M' + px + ' ' + py + 'H' + (right ? 284 : 96))
+        path(port, 'M' + px + ' ' + py + 'H' + ((right ? 284 : 96) + dx))
         svg(port, 'circle', { cx: px, cy: py, r: 3.5 })
-        txt(port, right ? 290 : 90, py - 4, n, 'number', right ? 'start' : 'end')
-        if (!short)
-          txt(
+        txt(port, (right ? 290 : 90) + dx, py - 3, n, 'number', right ? 'start' : 'end')
+        if (!short) {
+          const signal = txt(
             port,
-            right ? 278 : 102,
+            (right ? 278 : 102) + dx,
             py + 4,
             String(k.pins[n] || n).slice(0, 12),
             'signal',
             right ? 'end' : 'start'
           )
+          const room = 87 - inset
+          if (signal.textContent.length * 8 > room) {
+            signal.setAttribute('textLength', room)
+            signal.setAttribute('lengthAdjust', 'spacingAndGlyphs')
+          }
+        }
         const t = txt(
           port,
-          right ? 317 : 63,
+          (right ? 317 : 63) + dx,
           py + 4,
           net || (d.openPins?.[n] ? '×' : '○'),
           'net',
           right ? 'start' : 'end'
         )
-        if (net?.length > 9) {
+        if (net?.length > 8) {
           t.setAttribute('textLength', 61)
           t.setAttribute('lengthAdjust', 'spacingAndGlyphs')
         }
@@ -155,7 +179,7 @@ const NetSheet = (() => {
         if (active) links.push([x + px, y + py])
         port.onclick = () => o.pin(i, n)
         port.onkeydown = (e) => {
-          if (e.key === 'Enter') {
+          if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault()
             o.pin(i, n)
           }
@@ -169,7 +193,9 @@ const NetSheet = (() => {
       path(wires, 'M' + x + ' ' + y + 'H' + mx + 'V' + v + 'H' + u, 'connection')
     }
     page.onclick = (e) => {
-      if (e.target === page) o.blank(e.offsetX / o.zoom, e.offsetY / o.zoom)
+      if (e.target !== page) return
+      const bounds = page.getBoundingClientRect()
+      o.blank((e.clientX - bounds.left) / o.zoom, (e.clientY - bounds.top) / o.zoom / scaleY)
     }
   }
   return { arrange, render }

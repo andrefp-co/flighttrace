@@ -390,7 +390,11 @@
   function overview() {
     const p = project(),
       ws = p?.workspace
-    if (current) $('startDetail').textContent = 'Resume ' + title()
+    if (current) {
+      $('startDetail').textContent = 'Resume ' + title()
+      // Keep the example's simulation result separate from a saved design.
+      $('startResult').textContent = 'Inspect current project results'
+    }
     $('reviewTitle').textContent =
       title() + (current ? ' · Saved working copy' : ' · Example project')
     $('name').textContent = title()
@@ -921,7 +925,144 @@
       updateDecision(data)
     })
   }
+  const pilotForm = $('pilotForm')
+  const pilotTriggers = [...document.querySelectorAll('[data-pilot]')]
+  const pilotPath = 'quotes?kind=pilot'
+  let pilotHistoryId = 0,
+    pilotKey,
+    pilotBusy = false,
+    pilotSent = false,
+    pilotSession
+  const pilotUser = () => !!(session?.configured && session.user && session.csrf)
+  function pilotUpdate() {
+    const plan = $('pilotPlan').value
+    for (const button of pilotTriggers) {
+      button.setAttribute(
+        'aria-expanded',
+        String(!pilotForm.hidden && button.dataset.pilot === plan)
+      )
+      button.disabled = pilotBusy
+    }
+    $('pilotTitle').textContent = plan + ' pilot request'
+    const signedIn = pilotUser()
+    $('pilotLogin').hidden = signedIn || !session?.configured
+    $('pilotHosted').hidden = !!session?.configured
+    $('pilotConsent').hidden = $('pilotSend').hidden = !signedIn
+    $('pilotSend').disabled = pilotBusy || pilotSent || !$('pilotCheck').checked
+    const limit = plan === 'Pro' ? 30 : 150
+    $('pilotCapacity').textContent =
+      $('pilotCount').valueAsNumber > limit
+        ? 'This exceeds the ' +
+          limit +
+          '-project limit. SWORT can review your needs before you choose a plan.'
+        : ''
+    $('pilotCancel').textContent = pilotSent ? 'Done' : 'Cancel'
+  }
+  function resetPilot() {
+    pilotKey = null
+    pilotSent = false
+    $('pilotCheck').checked = false
+    $('pilotStatus').textContent = ''
+    pilotUpdate()
+  }
+  function openPilot(plan) {
+    pilotForm.hidden = false
+    $('pilotPlan').value = plan
+    resetPilot()
+    $('pilotTitle').focus({ preventScroll: true })
+    pilotForm.scrollIntoView({ block: 'nearest' })
+  }
+  for (const b of pilotTriggers) b.onclick = () => openPilot(b.dataset.pilot)
+  $('pilotCancel').onclick = () => {
+    const original = pilotTriggers.find((b) => b.dataset.pilot === $('pilotPlan').value)
+    pilotForm.hidden = true
+    pilotForm.reset()
+    resetPilot()
+    original?.focus()
+  }
+  $('pilotLogin').onclick = () => $('account').click()
+  pilotForm.oninput = (e) => {
+    if (e.target === $('pilotCheck')) pilotUpdate()
+    else resetPilot()
+  }
+  async function pilotHistory() {
+    const requestId = ++pilotHistoryId
+    const owner = session
+    const list = $('pilotHistory')
+    list.replaceChildren()
+    if (!pilotUser()) return
+    try {
+      const { requests } = await api(pilotPath)
+      if (requestId !== pilotHistoryId || owner !== session || !requests.length) return
+      el(list, 'h2', 'Pilot requests · last 30 days')
+      for (const request of requests) {
+        const item = el(list, 'div')
+        el(item, 'strong', request.reference)
+        el(item, 'span', new Date(request.created_ms).toLocaleDateString() + ' · ' + request.status)
+        if (request.reply) el(item, 'p', request.reply)
+      }
+    } catch {
+      if (requestId === pilotHistoryId && owner === session)
+        list.textContent =
+          'Could not load pilot requests. Check your connection before submitting again.'
+    }
+  }
+  pilotForm.onsubmit = async (e) => {
+    e.preventDefault()
+    if (
+      !pilotUser() ||
+      pilotBusy ||
+      pilotSent ||
+      !$('pilotCheck').checked ||
+      !pilotForm.reportValidity()
+    )
+      return
+    const brief = {
+      plan: $('pilotPlan').value,
+      goal: $('pilotGoal').value,
+      projects: $('pilotCount').valueAsNumber,
+    }
+    const owner = session
+    pilotKey ??= crypto.randomUUID()
+    pilotBusy = true
+    for (const field of pilotForm.elements) field.disabled = true
+    pilotUpdate()
+    $('pilotStatus').textContent = 'Sending request…'
+    try {
+      const { reference } = await api(pilotPath, { key: pilotKey, brief, consent: true })
+      if (owner !== session) return
+      if (!reference) throw Error('Missing receipt.')
+      pilotSent = true
+      $('pilotCheck').checked = false
+      $('pilotStatus').textContent =
+        'Request received. Keep ' +
+        reference +
+        ' and check Plans for replies. Requests stay visible for 30 days.'
+    } catch (err) {
+      if (owner === session)
+        $('pilotStatus').textContent =
+          'Request unconfirmed. ' + err.message + ' Check the history before retrying.'
+    } finally {
+      pilotBusy = false
+      for (const field of pilotForm.elements) field.disabled = false
+      pilotUpdate()
+      pilotHistory()
+    }
+  }
+  function showPlans() {
+    if (!accountReady || session === pilotSession) return
+    pilotSession = session
+    pilotHistory()
+    const draft = window.history.state?.pilot
+    if (draft && pilotUser()) {
+      window.history.replaceState(null, '', '#plans')
+      $('pilotGoal').value = draft.goal
+      $('pilotCount').value = draft.projects
+      openPilot(draft.plan)
+    } else pilotUpdate()
+  }
   function panels() {
+    if (location.hash === '#plans') showPlans()
     if (!project()) return
     const route = location.hash.slice(1)
     if (route === 'review' || route === 'home') checkProject()
@@ -994,7 +1135,16 @@
       const result = create ? await FlightPasskeys.register() : await FlightPasskeys.login()
       if (!result?.ok) throw Error('Could not verify the passkey.')
       status.textContent = 'Signed in. Opening your workspace…'
-      reloadStart()
+      if (location.hash === '#plans' && !pilotForm.hidden) {
+        // Restore only the three request fields once. Consent never survives sign-in.
+        const pilot = {
+          plan: $('pilotPlan').value,
+          goal: $('pilotGoal').value,
+          projects: $('pilotCount').value,
+        }
+        window.history.replaceState({ pilot }, '', '#plans')
+        location.reload()
+      } else reloadStart()
     } catch (error) {
       status.textContent =
         error.name === 'NotAllowedError'
@@ -1061,7 +1211,6 @@
       if (url.hash === '#bus-study' || url.searchParams.has('study')) return
       url.searchParams.set('example', 'teton')
       link.href = url.href
-
     },
     true
   )
@@ -1080,7 +1229,7 @@
     [
       'Design',
       [
-        ['Mechanical CAD', 'index.html#cad', 'Model a part or inspect an assembly'],
+        ['CAD assembly', 'index.html#cad', 'Model a part or inspect an assembly'],
         ['Drawing', 'index.html#drawing', 'Dimensions and views'],
         ['Schematic', 'index.html#circuit', 'Connect symbols and assign pins'],
         ['PCB layout', 'index.html#layout', 'Inspect footprints and route copper'],
@@ -1229,12 +1378,24 @@
       [...document.querySelectorAll('main > section')].find((n) => n.id === location.hash.slice(1))
         ?.id || 'start'
     document.body.classList.toggle('launching', id === 'start')
+    // Only the active view owns a top-level heading. Its title may be updated
+    // asynchronously when a local copy is restored.
+    for (const section of document.querySelectorAll('main > section')) {
+      section.hidden = section.id !== id
+      const heading = section.querySelector('[data-view-title]')
+      const tag = section.hidden ? 'h2' : 'h1'
+      if (heading && heading.localName !== tag) {
+        const next = document.createElement(tag)
+        next.dataset.viewTitle = ''
+        if (heading.id) next.id = heading.id
+        next.textContent = heading.textContent
+        heading.replaceWith(next)
+      }
+    }
     document.title =
       id === 'start'
         ? 'FlightTrace | SWORT Engineering'
         : ($(id).querySelector('h1')?.textContent || 'Projects') + ' | FlightTrace'
-    for (const section of document.querySelectorAll('main > section'))
-      section.hidden = section.id !== id
     for (const a of document.querySelectorAll('nav a')) {
       if (a.getAttribute('href') === '#' + id) {
         a.setAttribute('aria-current', 'page')
@@ -1251,6 +1412,7 @@
       .querySelector('[data-tools="Simulate"]')
       .toggleAttribute('data-current', id === 'process')
     window.scrollTo(0, 0)
+    if (id !== 'plans') pilotSession = undefined
     if (id === 'projects') task(history)()
     if (id === 'home') chart()
     panels()
@@ -1278,13 +1440,70 @@
     install = null
     $('install').hidden = true
   })
-  if (
-    'serviceWorker' in navigator &&
-    (location.protocol === 'https:' ||
-      location.hostname === 'localhost' ||
-      location.hostname === '127.0.0.1')
-  )
-    navigator.serviceWorker.register('desktop-worker.js?v=61').catch(() => {})
+  const keepOffline = $('keepOffline')
+  const offlineStatus = $('offlineStatus')
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    const workers = navigator.serviceWorker
+    const workerURL = new URL('desktop-worker.js?v=62', location.href).href
+    const registration = workers.register(workerURL).catch(() => workers.getRegistration())
+    let saving = false
+    async function offline(save) {
+      if (saving) return
+      if (save) {
+        saving = true
+        keepOffline.disabled = true
+        offlineStatus.textContent = 'Saving Studio, lessons and examples. Stay online until ready.'
+      }
+      let timer
+      const channel = new MessageChannel()
+      try {
+        const reply = new Promise((resolve, reject) => {
+          timer = setTimeout(() => reject(Error('Timeout')), save ? 180000 : 20000)
+          channel.port1.onmessage = ({ data }) => resolve(data)
+        })
+        // Resolve only when the worker that matches this page takes control.
+        const ask = async () => {
+          const reg = await registration
+          if (!reg) throw Error('Registration unavailable')
+          await workers.ready
+          if (reg.active?.scriptURL !== workerURL) {
+            await new Promise((resolve) =>
+              workers.addEventListener('controllerchange', resolve, { once: true })
+            )
+          }
+          if (reg.active?.scriptURL !== workerURL) throw Error('Reload required')
+          reg.active.postMessage({ type: save ? 'save-shell' : 'check-shell' }, [channel.port2])
+          return reply
+        }
+        const state = await Promise.race([ask(), reply])
+        if (!save && saving) return
+        if (state === 'ready') {
+          offlineStatus.textContent =
+            'Ready offline. Open Studio, lessons and examples on this device.'
+          keepOffline.textContent = 'Check offline files'
+        } else if (state === 'missing') {
+          offlineStatus.textContent = 'Save the local tools before disconnecting.'
+        } else throw Error('Unavailable')
+      } catch {
+        if (save || !saving)
+          offlineStatus.textContent =
+            'Could not verify the offline copy. Check your connection and available storage, then reload and retry.'
+      } finally {
+        clearTimeout(timer)
+        channel.port1.close()
+        if (save) {
+          saving = false
+          keepOffline.disabled = false
+        }
+      }
+    }
+    keepOffline.onclick = () => offline(true)
+    addEventListener('appinstalled', () => offline(true))
+    offline(!!(navigator.standalone || window.matchMedia('(display-mode: standalone)').matches))
+  } else {
+    keepOffline.disabled = true
+    offlineStatus.textContent = 'Offline installation requires HTTPS and service worker support.'
+  }
   new ResizeObserver(chart).observe($('trace'))
   DeviceProfile.ready.then(() => {
     if (DeviceProfile.locked) return

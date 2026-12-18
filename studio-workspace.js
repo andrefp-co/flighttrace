@@ -198,8 +198,8 @@
   }
   function showWorkflow(rail) {
     const command = (id) => rail.querySelector('[data-doc="' + id + '"]') || get(id)
-    const board = LayoutDesk.save()
-    const report = LayoutDesk.diagnostics()
+    const board = globalThis.LayoutDesk?.save()
+    const report = globalThis.LayoutDesk?.diagnostics()
     const pending = report ? Math.max(0, report.unassigned - report.intentional) : 0
     const parts = Designer.save()?.parts || []
     const lines = get('firmware')
@@ -244,7 +244,7 @@
             ' pins to review'
           : 'Edit the assembly, its electrical connections and controller.',
         [
-          ['Mechanical CAD', 'modelTab'],
+          ['CAD assembly', 'modelTab'],
           ['Drawing', 'drawingTab'],
           ['Schematic', 'circuitTab'],
           ['PCB layout', 'layoutTab'],
@@ -274,7 +274,7 @@
             ' unrouted connections. Review before release.'
           : 'Check limits and compare predictions with measurements.',
         [
-          ['Review findings', 'hub.html#review'],
+          ['Engineering checks', 'hub.html#review'],
           ['Measurements', 'validate.html'],
           ['Log analysis', 'analyzer.html'],
           ['Move coach', 'moveAssistant'],
@@ -401,4 +401,145 @@
     observer.observe(rail, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] })
     new ResizeObserver(reveal).observe(rail)
   }
+})()
+
+// Move the original controls, including live values and event handlers, rather
+// than maintaining a second set of commands for small screens.
+;(() => {
+  if (typeof document === 'undefined') return
+  const narrow = matchMedia('(max-width: 950px)')
+  const byId = (name) => document.getElementById(name)
+  function compactTools(id, title, anchor, groups, extra) {
+    const menu = document.createElement('div')
+    menu.id = id + 'Tools'
+    menu.className = 'ftOverflow'
+    menu.popover = 'auto'
+    menu.setAttribute('role', 'group')
+    menu.setAttribute('aria-label', title)
+    const button = document.createElement('button')
+    button.id = id + 'More'
+    button.type = 'button'
+    button.textContent = 'More ▾'
+    button.setAttribute('aria-label', 'More ' + title)
+    button.setAttribute('popovertarget', menu.id)
+    button.setAttribute('aria-controls', menu.id)
+    button.setAttribute('aria-expanded', 'false')
+    menu.addEventListener('beforetoggle', (event) => {
+      const open = event.newState === 'open'
+      button.setAttribute('aria-expanded', String(open))
+      if (!open) return
+      const top = Math.max(4, button.getBoundingClientRect().bottom + 4)
+      menu.style.top = top + 'px'
+      menu.style.maxHeight = 'calc(100dvh - ' + (top + 8) + 'px)'
+    })
+    menu.addEventListener('click', (e) => {
+      if (e.target.closest('button') && menu.matches(':popover-open')) menu.hidePopover()
+    })
+    const slots = new Map()
+    function move(target, node) {
+      const marker = document.createComment('desktop')
+      node.before(marker)
+      slots.set(node, marker)
+      target.append(node)
+    }
+    function resize() {
+      if (!narrow.matches) {
+        if (menu.matches(':popover-open')) menu.hidePopover()
+        for (const [node, marker] of slots) marker.replaceWith(node)
+        slots.clear()
+        menu.replaceChildren()
+        menu.remove()
+        button.remove()
+        return
+      }
+      anchor.append(button, menu)
+      for (const [heading, ...commands] of groups) {
+        const section = document.createElement('section')
+        const label = document.createElement('strong')
+        label.textContent = heading
+        section.append(label)
+        for (const command of commands)
+          move(section, typeof command === 'string' ? byId(command) : command)
+        menu.append(section)
+      }
+      extra?.(move)
+    }
+    narrow.addEventListener('change', resize)
+    resize()
+  }
+  compactTools(
+    'cad',
+    'CAD tools',
+    byId('ribbon'),
+    [
+      ['View', 'camera'],
+      [
+        'Edit',
+        'undoCAD',
+        'redoCAD',
+        'moveCAD',
+        'orbitCAD',
+        'axis',
+        'snap',
+        'planeToggle',
+        'featuresOpen',
+      ],
+      [
+        'Assembly',
+        'blank',
+        'stepIn',
+        'fleetOpen',
+        'factory',
+        'fromFlight',
+        'studiesOpen',
+        'liveConnect',
+      ],
+      ['Export', 'sheet', 'wingDxf', 'stlOut', 'surface'],
+    ],
+    (move) => {
+      move(byId('designer'), byId('cadMessage'))
+      byId('ribbon').after(byId('cadMessage'))
+    }
+  )
+  const desk = byId('mlDesk')
+  const commands = desk.querySelector('.mlCommands')
+  for (const [id, short] of [
+    ['mlPlanner', 'Plan'],
+    ['mlExport', 'ZIP'],
+  ]) {
+    const button = byId(id)
+    const full = button.textContent
+    button.title = full
+    button.setAttribute('aria-label', full)
+    const label = () => {
+      button.textContent = narrow.matches ? short : full
+    }
+    narrow.addEventListener('change', label)
+    label()
+  }
+  compactTools('ml', 'electronics tools', desk.querySelector('.mlTools'), [
+    [
+      'Documents',
+      'solidBoard',
+      'solidBOM',
+      'mlNetlist',
+      'mlDelta',
+      'mlAnalog',
+      'mlUnlink',
+      'moveBoard',
+      'mlBuy',
+    ],
+    [
+      'Edit',
+      'mlArrange',
+      ...commands.querySelectorAll('[data-mode]:not([data-mode="select"],[data-mode="route"])'),
+      'mlRotate',
+      'mlRemove',
+    ],
+    ['Routing', ...commands.querySelectorAll('label')],
+  ])
+  compactTools('world', 'World tools', document.querySelector('#worldLab .worldTop'), [
+    ['Flight', 'worldReset', 'wCinema', 'worldLogs'],
+    ['Export', 'worldCsv', 'worldShot'],
+  ])
 })()

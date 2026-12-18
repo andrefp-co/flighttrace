@@ -7,7 +7,8 @@
     "verify:studio": "node tools/verify-studio.cjs",
     "studio": "node api/studio.cjs",
     "api": "node api/server.cjs",
-    "format": "prettier --write \"*.{js,html,css}\" \"{tests,tools,api}/*.cjs\""
+    "format": "prettier --write tools/studio-modules.js \"*.{js,html,css}\" \"{tests,tools,api}/*.cjs\"",
+    "format:check": "prettier --check tools/studio-modules.js \"*.{js,html,css}\" \"{tests,tools,api}/*.cjs\""
   },
   "engines": {
     "node": ">=22"

@@ -10,7 +10,7 @@
   scrollbar-width: thin;
 }
 #mlDesk[data-view='sheet'] #mlPaper {
-  background: radial-gradient(#cdd5d7 0.7px, transparent 0.8px) 0 0/14px 14px;
+  background: #f9fbfa radial-gradient(#dbe2df 0.65px, transparent 0.85px) 0 0/20px 20px;
 }
 #mlPaper svg {
   display: block;
@@ -62,12 +62,12 @@
   stroke-width: 1.6;
 }
 #mlPaper .port .number {
-  font-size: 10px;
-  fill: #707878;
+  font-size: 12.5px;
+  fill: #465150;
 }
 #mlPaper .port .net {
   font:
-    bold 12px Consolas,
+    bold 12.5px Consolas,
     monospace;
   fill: #1e6755;
 }
@@ -85,6 +85,10 @@
 #mlPaper .port:is(.hot, .start, :hover) circle {
   fill: #ecae47;
   stroke: #894400;
+}
+#mlPaper .port:focus-visible rect {
+  stroke: #29705d;
+  stroke-width: 2;
 }
 #mlPaper .port:hover rect,
 #mlPaper .port.start rect {

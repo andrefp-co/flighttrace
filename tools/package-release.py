@@ -19,6 +19,10 @@ STAGED = ROOT / 'node_modules/.cache/flighttrace-assets'
 LIMIT = 64 * 1024 * 1024
 MANIFEST = set(json.loads((ROOT / 'tools/public-assets.json').read_text(encoding='utf8')))
 GENERATED = {'_headers','_routes.json','_worker.js','404.html','studio.html','server-notices.txt'}
+BUNDLES = json.loads((ROOT / 'tools/browser-groups.json').read_text(encoding='utf8'))
+STATIC = 'static/v' + str(BUNDLES['version']) + '/'
+GENERATED.update(STATIC + name + '.' + ext for name in BUNDLES['pages'] for ext in ['js', 'css'])
+GENERATED.update(STATIC + name + '.js' for name in BUNDLES['groups'])
 SENSITIVE = re.compile(
     rb'-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----|'
     rb'(?:gh[pousr]_|github_pat_|sk-(?:proj-)?|AIza|xox[baprs]-|[rs]k_live_|whsec_)[A-Za-z0-9_-]{24,}|'

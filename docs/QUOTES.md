@@ -1,4 +1,4 @@
-# PCB pricing requests
+# PCB pricing and workspace pilot requests
 
 Open [Fabrication](../hub.html#fabricate), select bare boards or assembly, set quantity and finish, then choose who supplies components for assembly. Use a reference SWORT may see. Inspect **Review the exact brief** before sending.
 
@@ -19,6 +19,14 @@ Complete the [cloud deployment](CLOUD.md) with all five migrations before accept
 `POST /api/quotes` accepts only `{brief,consent:true,key}` where key is a UUIDv4 retry key. The brief includes reference, quantity, service, finish, sourcing and notes. The optional board summary includes extents, thickness, layer count and, for assembly, a placement count. The Worker rejects unexpected fields, including reply addresses, and bodies above 8 KiB. It stores account ID, timestamp, consent version, retry key, brief, SW reference, status and optional staff reply.
 
 A new request returns 201. An identical retry returns 200 with the original receipt. A changed brief using that key returns 409. The account limit is five new requests per rolling 24 hours, enforced together with insertion. Respect `Retry-After` on 429. `GET /api/quotes` returns the signed-in owner's 20 latest references, dates, statuses and replies within 30 days.
+
+## Workspace pilots
+
+In [Plans](../hub.html#plans), choose **Request Pro pilot** or **Request Business pilot**. Pick a goal, enter the expected number of projects and sign in to your cloud account. Confirm the three answers and select **Send pilot request**. Return to Plans to read the private reply. The request leaves the current plan and billing unchanged.
+
+Pilot inquiries use `GET` and `POST /api/quotes?kind=pilot`. The POST envelope and consent rules are the same as for board pricing. The brief accepts exactly `plan` (Pro or Business), `goal` (projects, history or storage) and `projects` (integer from 1 to 9,999). No price, address or design data is accepted. Both queues share the five-request daily limit, account checks, retry protection, existing database tables, operator audit and 30-day retention. No additional migration is required.
+
+The operator inbox below includes both types. Route references beginning with `SWP-` to workspace review and `SW-` to board pricing. Only Plans shows pilot receipts, and only Fabrication shows board receipts. Each account can see its latest 20 requests per type. Reply through the same audited process. Handle any entitlement change separately using the [cloud account guidance](CLOUD.md).
 
 ## Operator workflow
 

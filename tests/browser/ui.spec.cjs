@@ -63,6 +63,12 @@ async function visit(route, { viewport = desktop, context, init } = {}) {
   return page
 }
 const project = (page) => page.evaluate(() => saveProject())
+require('./accessibility.cjs')({ test, visit, desktop, phone })
+require('./pilot.cjs')({ test, visit, phone })
+require('./mobile-tools.cjs')({ test, visit, phone })
+require('./menu-loading.cjs')({ test, visit })
+require('./world-loading.cjs')({ test, visit, phone })
+require('./project-integrity.cjs')({ test, visit })
 test('a filtered package pad corresponds to the PCB part placed on mobile',async()=>{
   const page=await visit('index.html#layout',{viewport:phone})
   await page.click('[data-panel="File"]')
@@ -517,11 +523,12 @@ test('an invalid, truncated or inconsistent import reports and leaves the projec
 
 test('an import that fails part way puts the previous project back', async () => {
   const page = await visit('index.html')
-  const result = await page.evaluate(() => {
+  const result = await page.evaluate(async () => {
     const state = () =>
       JSON.stringify([rows.length, p.mass, $('projectName').value, $('firmware').value, Lab.save()])
     const before = state()
     const other = JSON.parse(saveProject())
+    await globalThis.StudioModules?.prepare(other)
     other.p.mass = 1200
     other.rows = other.rows.slice(0, 5)
     other.workspace.name = 'Should not stay'
@@ -577,7 +584,7 @@ test('the ECAD menu checks ratings and downloads a KiCad netlist and a parts lis
   )
   const choose = async (label) => {
     await page.click('#ecad')
-    await page.click('text=' + label)
+    await page.getByRole('menuitem', { name: label }).click()
   }
   await choose('Check part ratings')
   assert.match(await page.textContent('#solver'), /Ratings not checked: run the circuit first/)
@@ -1013,6 +1020,80 @@ test('mounted mass reaches Flight only after applying the CAD revision', async (
   assert.equal(await page.innerText('#flightRevision'), 'Flight uses current CAD')
   assert.deepEqual(page.problems, [])
 })
+test('CAD test flight records the edited wing and preserves the previous trajectory', async () => {
+  const page = await visit('index.html#cad')
+  await page.locator('#nodes button').filter({ hasText: 'Wing' }).first().click()
+  const span = page.locator('#properties label').filter({ hasText: 'Span · m' }).locator('input')
+  await span.fill('13')
+  const before = JSON.parse(await project(page))
+  await page.click('#send')
+  await page.waitForURL('**#flight')
+  await page.waitForFunction(() => running && rows.length >= 3)
+  await page.click('#play')
+  const saved = JSON.parse(await project(page))
+  assert.equal(saved.p.geometry.span, 13)
+  assert.ok(Math.abs(saved.p.geometry.area - 19.0632) < 1e-6)
+  assert.deepEqual(saved.p.assembly, saved.workspace.design.parts)
+  assert.ok(saved.rows.at(-1).t > 0)
+  assert.deepEqual(saved.pin.rows, before.rows)
+  assert.equal(await page.innerText('#flightRevision'), 'Flight uses current CAD')
+  await page.click('#modelTab')
+  await page.click('#send') // The default dialog handler cancels replacing a second recording.
+  assert.match(page.alerts.at(-1), /Start a new run/)
+  assert.deepEqual(JSON.parse(await project(page)).rows, saved.rows)
+  assert.deepEqual(page.problems, [])
+})
+test('CAD flight reports an unfinished sketch and missing wing without replacing the run', async () => {
+  const page = await visit('index.html#cad')
+  await page.waitForSelector('#nodes button')
+  const before = JSON.parse(await project(page))
+  await page.click('#blank')
+  await page.click('#sketch')
+  await page.click('#send')
+  assert.match(await page.innerText('#cadFlightReason'), /open sketch/)
+  await page.click('#cadFlightIssue button')
+  await page.click('#cancelDraw')
+  await page.click('#send')
+  assert.match(await page.innerText('#cadFlightReason'), /wing/i)
+  const after = JSON.parse(await project(page))
+  assert.deepEqual(after.p, before.p)
+  assert.deepEqual(after.rows, before.rows)
+  assert.equal(after.pin, before.pin)
+  assert.deepEqual(page.problems, [])
+})
+test('editing CAD while terrain loads cancels the stale test flight', async () => {
+  const page = await visit('index.html#cad')
+  await page.waitForSelector('#nodes button')
+  const before = JSON.parse(await project(page))
+  await page.evaluate(() => {
+    Scenery.detailed = () => false
+    Scenery.detail = () => new Promise((resolve) => (window.finishTerrain = resolve))
+  })
+  await page.click('#send')
+  assert.ok(await page.isDisabled('#send'))
+  await page.click('#blank')
+  await page.evaluate(() => window.finishTerrain())
+  await page.waitForSelector('#send:enabled')
+  assert.match(await page.innerText('#cadMessage'), /cancelled/)
+  const after = JSON.parse(await project(page))
+  assert.equal(after.workspace.design.parts.length, 0)
+  assert.deepEqual(after.rows, before.rows)
+  assert.equal(after.pin, before.pin)
+  assert.deepEqual(page.problems, [])
+})
+test('mobile CAD flight starts recording and exposes pause', async () => {
+  const page = await visit('index.html#cad', { viewport: phone })
+  await page.waitForSelector('#nodes button')
+  const button = await page.locator('#send').boundingBox()
+  assert.ok(button && button.x >= 0 && button.x + button.width <= phone.width)
+  await page.click('#send')
+  await page.waitForURL('**#flight')
+  await page.waitForFunction(() => running && rows.length >= 2)
+  assert.match(await page.innerText('#play'), /Pause/)
+  await page.click('#play')
+  assert.equal(await page.evaluate(() => running), false)
+  assert.deepEqual(page.problems, [])
+})
 test('revolve from canvas supports undo, draft restore, axis checks and rebuild', async () => {
   const page = await visit('index.html#cad')
   await page.click('#blank')
@@ -1173,7 +1254,7 @@ test('fillet rebuild survives reload and mounted board follows valid edits only'
   await page.waitForFunction(() =>
     JSON.parse(
       localStorage.getItem('swort.flighttrace.autosave.1')
-    ).workspace.boards.items[0].built.net.endsWith('in 0 1')
+    )?.workspace.boards?.items[0].built?.net.endsWith('in 0 1')
   )
   await page.reload()
   await page.waitForFunction(() =>

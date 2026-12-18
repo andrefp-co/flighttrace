@@ -154,8 +154,8 @@ globalThis.Documents = (() => {
     const parts = Designer.save()?.parts || []
     const state = ProjectBoards.sheetState()
     const sheet = state.pending || state.sheet
-    const layout = LayoutDesk.save(),
-      stats = LayoutDesk.diagnostics()
+    const layout = globalThis.LayoutDesk?.save(),
+      stats = globalThis.LayoutDesk?.diagnostics()
     group('Project documents')
     item('Drawing', parts.length + ' assembly parts', 'drawingTab')
     item('CAD', 'Assembly and sketches', 'modelTab')

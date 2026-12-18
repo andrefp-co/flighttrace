@@ -114,7 +114,7 @@
   $('region').value = '1'
   function catalog() {
     setRunning(false)
-    box.showModal()
+    if (!box.open) box.showModal()
     select(chosen)
   }
   $('fleetOpen').onclick = catalog
@@ -467,6 +467,9 @@
   })
   $('worldClose').onclick = () => dialog.close()
   dialog.onclose = () => {
+    if (dialog.open) return
+    opening++
+    if (mode === 'fly') Scenery.showPhotos()
     pause()
     cancelAnimationFrame(raf)
     weatherToken++
@@ -705,7 +708,7 @@
         dirty = true
       })
     const ultra = $('wQuality').value === 'Ultra',
-      auto = $('wRender').value === 'Auto',
+      auto = $('wRender').value === 'Auto' && Renderer.available(),
       magnification = +$('wZoom').value
     Earth.render(
       ctx,
@@ -885,9 +888,11 @@
     }
     raf = requestAnimationFrame(loop)
   }
+  let opening = 0
   async function open(i = 1) {
+    const token = ++opening
     setRunning(false)
-    dialog.showModal()
+    if (!dialog.open) dialog.showModal()
     status('Loading global elevation…')
     $('vehicle').value = i
     try {
@@ -899,11 +904,17 @@
             .catch(() => {})
         ),
       ])
-      if (!dialog.open) return
+      if (!dialog.open || token !== opening) return
       region()
       cancelAnimationFrame(raf)
       last = performance.now()
       loop(last)
+      requestAnimationFrame(() => {
+        if (!dialog.open || token !== opening) return
+        Earth.loadCoast().then(() => {
+          dirty = true
+        })
+      })
       if (i === -1 && !Designer.save()?.parts?.length) {
         $('vehicle').value = 1
         preset()
@@ -914,7 +925,7 @@
       preset()
       reset()
     } catch (e) {
-      status(e.message)
+      if (dialog.open && token === opening) status(e.message)
     }
   }
   $('worldOpen').onclick = () => open()
@@ -982,7 +993,11 @@
         source: $('wSource').textContent,
         inputs: Object.fromEntries(settingIds.map((id) => [id, $(id).value])),
       })
-      status((DeviceProfile.cloud ? 'Saved in this tab · ' : 'Saved locally · ') + frames.length + ' samples')
+      status(
+        (DeviceProfile.cloud ? 'Saved in this tab · ' : 'Saved locally · ') +
+          frames.length +
+          ' samples'
+      )
     } catch (e) {
       status('Checkpoint failed · ' + e.message)
     }
@@ -1059,7 +1074,10 @@
           ? ' · Trainer dynamics'
           : ' · Kinematic World')
     try {
-      sessionStorage.setItem(DeviceProfile.scope('swort.flighttrace.review'), JSON.stringify({ name, csv }))
+      sessionStorage.setItem(
+        DeviceProfile.scope('swort.flighttrace.review'),
+        JSON.stringify({ name, csv })
+      )
     } catch {
       throw Error('Run too large for this tab. Export CSV instead.')
     }

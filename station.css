@@ -572,24 +572,73 @@ dialog.station[open] {
   background: #191c20 !important;
   color: #e7eaed !important;
 }
-#designer #drawTools .liveForm { padding: 6px 0; border:0; }
-#designer #drawTools :is(.cadhead,strong,h3,output,label,p),
-#designer #shapePalette #skGuide {color:#c7cdd4 !important;}
-#designer #drawTools #skHelp {min-height:0; margin:5px 0;line-height:1.4;}
-#designer #drawTools #skHelp[data-error], #designer #drawTools #skKernel[data-error] {color:#ffc177 !important;}
-#designer :is(#shapePalette,#drawTools) [hidden] {display:none!important}
-#designer #drawTools #extrude, #designer #shapePalette #skModes [aria-pressed=true] {
-  background:#eceef0!important; color:#13161a!important; font-weight:600;
+#designer #drawTools .liveForm {
+  padding: 6px 0;
+  border: 0;
 }
-#designer #skPreview {display:block;width:100%;background:#24282d;border:1px solid #3c424a;margin:0 0 6px;}
-#designer #skModes.pair {display:grid;grid-template-columns:1fr 1fr;}
-#designer #shapePalette #skGuide {line-height:1.4;margin:6px 0;}
-#designer:has(#drawTools:not([hidden])) #ribbon {opacity:1;}
-#designer:has(#drawTools:not([hidden])) #ribbon > * {opacity:.55;}
-#designer:has(#drawTools:not([hidden])) #ribbon :is(#sketch,#revolve) {opacity:1;pointer-events:auto;}
-@media(max-width:920px){
-  #designer:has(#drawTools:not([hidden])) :is(#shapePalette,#drawTools) :is(button,select,input){min-height:36px;}
-  #designer:has(#drawTools:not([hidden])) #drawTools label {grid-template-columns:1fr 52%;}
-  #designer:has(#drawTools:not([hidden])) #shapePalette .pair {display:grid;grid-template-columns:1fr 1fr;}
-  #designer:has(#drawTools:not([hidden])) #drawBar {gap:4px;left:6px;top:6px;}
+#designer #drawTools :is(.cadhead, strong, h3, output, label, p),
+#designer #shapePalette #skGuide {
+  color: #c7cdd4 !important;
+}
+#designer #drawTools #skHelp {
+  min-height: 0;
+  margin: 5px 0;
+  line-height: 1.4;
+}
+#designer #drawTools #skHelp[data-error],
+#designer #drawTools #skKernel[data-error] {
+  color: #ffc177 !important;
+}
+#designer :is(#shapePalette, #drawTools) [hidden] {
+  display: none !important;
+}
+#designer #drawTools #extrude,
+#designer #shapePalette #skModes [aria-pressed='true'] {
+  background: #eceef0 !important;
+  color: #13161a !important;
+  font-weight: 600;
+}
+#designer #skPreview {
+  display: block;
+  width: 100%;
+  background: #24282d;
+  border: 1px solid #3c424a;
+  margin: 0 0 6px;
+}
+#designer #skModes.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+#designer #shapePalette #skGuide {
+  line-height: 1.4;
+  margin: 6px 0;
+}
+#designer:has(#drawTools:not([hidden])) #ribbon {
+  opacity: 1;
+}
+#designer:has(#drawTools:not([hidden])) #ribbon > * {
+  opacity: 0.55;
+}
+#designer:has(#drawTools:not([hidden])) #ribbon :is(#sketch, #revolve) {
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (max-width: 920px) {
+  #designer:has(#drawTools:not([hidden]))
+    :is(#shapePalette, #drawTools)
+    :is(button, select, input) {
+    min-height: 36px;
+  }
+  #designer:has(#drawTools:not([hidden])) #drawTools label {
+    grid-template-columns: 1fr 52%;
+  }
+  #designer:has(#drawTools:not([hidden])) #shapePalette .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  #designer:has(#drawTools:not([hidden])) #drawBar {
+    gap: 4px;
+    left: 6px;
+    top: 6px;
+  }
 }

@@ -8,19 +8,19 @@
       content="default-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
     />
     <title>FlightTrace | Research</title>
-    <link rel="icon" href="brand/favicon-32x32.png?v=61" />
-    <link rel="stylesheet" href="research.css?v=61" />
-    <link rel="stylesheet" href="suite.css?v=61" />
-    <link rel="stylesheet" href="brand.css?v=61" />
-    <link rel="stylesheet" href="suite-detail.css?v=61" />
-    <script defer src="identity.js?v=61"></script>
-    <script defer src="suite-detail.js?v=61"></script>
+    <link rel="icon" href="brand/favicon-32x32.png?v=62" />
+    <link rel="stylesheet" href="research.css?v=62" />
+    <link rel="stylesheet" href="suite.css?v=62" />
+    <link rel="stylesheet" href="brand.css?v=62" />
+    <link rel="stylesheet" href="suite-detail.css?v=62" />
+    <script defer src="identity.js?v=62"></script>
+    <script defer src="suite-detail.js?v=62"></script>
   </head>
   <body data-page="research">
     <header class="suiteBar">
       <a class="suiteIdentity" href="hub.html#home" aria-label="SWORT workspace">
-        <img src="brand/emblem.webp?v=61" width="25" height="29" alt="" />
-        <img src="brand/wordmark-light-72h.png?v=61" width="75" height="14" alt="SWORT" />
+        <img src="brand/emblem.webp?v=62" width="25" height="29" alt="" />
+        <img src="brand/wordmark-light-72h.png?v=62" width="75" height="14" alt="SWORT" />
       </a>
       <details id="suiteSwitch">
         <summary aria-label="Research, switch workspace">Research</summary>
@@ -66,6 +66,7 @@
           </div>
           <canvas
             id="chart"
+            role="img"
             height="318"
             aria-label="Four telemetry traces with model picks and status time"
           ></canvas>
@@ -84,7 +85,12 @@
             Local processing only. The model fits all 46 labeled ALFA clips for new imports. Picks
             use future data and can appear in healthy clips. Never use for in-flight decisions.
           </p>
-          <input id="file" type="file" accept=".csv" />
+          <input
+            id="file"
+            type="file"
+            accept=".csv"
+            aria-label="Open flight recording CSV for fault analysis"
+          />
           <p id="error" role="status"></p>
         </details>
       </section>
@@ -130,10 +136,10 @@
         >
       </footer>
     </main>
-    <script src="data/alfa-results.js?v=61"></script>
-    <script src="data/nasa-results.js?v=61"></script>
-    <script src="data/model.js?v=61"></script>
-    <script src="predict.js?v=61"></script>
-    <script src="dashboard.js?v=61"></script>
+    <script src="data/alfa-results.js?v=62"></script>
+    <script src="data/nasa-results.js?v=62"></script>
+    <script src="data/model.js?v=62"></script>
+    <script src="predict.js?v=62"></script>
+    <script src="dashboard.js?v=62"></script>
   </body>
 </html>

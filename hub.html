@@ -9,35 +9,35 @@
       content="default-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'self'"
     />
     <title>FlightTrace | SWORT Engineering</title>
-    <link rel="icon" href="brand/favicon-32x32.png?v=61" />
-    <link rel="manifest" href="studio.webmanifest?v=61" />
-    <link rel="stylesheet" href="hub.css?v=61" />
-    <link rel="stylesheet" href="portal.css?v=61" />
-    <link rel="stylesheet" href="review-board.css?v=61" />
-    <link rel="stylesheet" href="quote.css?v=61" />
-    <link rel="stylesheet" href="explore.css?v=61" />
-    <script defer src="identity.js?v=61"></script>
-    <script defer src="airframe.js?v=61"></script>
-    <script defer src="assembly.js?v=61"></script>
-    <script defer src="fleet.js?v=61"></script>
-    <script defer src="exhibit.js?v=61"></script>
-    <script defer src="revisions.js?v=61"></script>
-    <script defer src="process-lab.js?v=61"></script>
-    <script defer src="compute.js?v=61"></script>
-    <script defer src="engineering-guide.js?v=61"></script>
-    <script defer src="review-evidence.js?v=61"></script>
-    <script defer src="review-board.js?v=61"></script>
-    <script defer src="quote.js?v=61"></script>
-    <script defer src="explore.js?v=61"></script>
-    <script defer src="passkeys.js?v=61"></script>
-    <script defer src="hub.js?v=61"></script>
+    <link rel="icon" href="brand/favicon-32x32.png?v=62" />
+    <link rel="manifest" href="studio.webmanifest?v=62" />
+    <link rel="stylesheet" href="hub.css?v=62" />
+    <link rel="stylesheet" href="portal.css?v=62" />
+    <link rel="stylesheet" href="review-board.css?v=62" />
+    <link rel="stylesheet" href="quote.css?v=62" />
+    <link rel="stylesheet" href="explore.css?v=62" />
+    <script defer src="identity.js?v=62"></script>
+    <script defer src="airframe.js?v=62"></script>
+    <script defer src="assembly.js?v=62"></script>
+    <script defer src="fleet.js?v=62"></script>
+    <script defer src="exhibit.js?v=62"></script>
+    <script defer src="revisions.js?v=62"></script>
+    <script defer src="process-lab.js?v=62"></script>
+    <script defer src="compute.js?v=62"></script>
+    <script defer src="engineering-guide.js?v=62"></script>
+    <script defer src="review-evidence.js?v=62"></script>
+    <script defer src="review-board.js?v=62"></script>
+    <script defer src="quote.js?v=62"></script>
+    <script defer src="explore.js?v=62"></script>
+    <script defer src="passkeys.js?v=62"></script>
+    <script defer src="hub.js?v=62"></script>
   </head>
   <body class="launching">
     <a class="skip" href="#content">Skip to workspace</a>
     <header>
       <a class="word" href="#start"
-        ><img src="brand/emblem.webp?v=61" height="33" alt="" /><img
-          src="brand/wordmark-light-72h.png?v=61"
+        ><img src="brand/emblem.webp?v=62" height="33" alt="" /><img
+          src="brand/wordmark-light-72h.png?v=62"
           width="83"
           alt="SWORT"
         /><span>FlightTrace</span></a
@@ -59,14 +59,15 @@
         <button type="button" class="mainTask" data-mark="design" data-tools="Design">
           Design
         </button>
-        <a href="index.html#cad">Mechanical CAD</a>
+        <a href="index.html#cad">CAD assembly</a>
         <a href="index.html#circuit">Schematic</a>
         <a href="index.html#layout">PCB layout</a>
+        <a href="index.html#electrical">Power system</a>
         <a href="index.html#firmware">Firmware</a>
         <button type="button" class="mainTask" data-mark="simulate" data-tools="Simulate">
           Simulate
         </button>
-        <a href="index.html#bench">Test bench</a>
+        <a href="index.html#bench">Circuit bench</a>
         <a href="#process">Process lab</a>
         <a href="deck.html">Flight deck</a>
         <a href="#review" class="mainTask" data-mark="verify">Verify</a>
@@ -84,7 +85,7 @@
           <div class="portWrap">
             <div class="portHead">
               <div class="eyebrow" id="launchFlag">SWORT / ENGINEERING SYSTEMS</div>
-              <h1>FlightTrace</h1>
+              <h1 data-view-title>FlightTrace</h1>
               <p id="welcome">
                 Change a design. See how it performs.<br />Check the prediction against real data.
               </p>
@@ -110,7 +111,12 @@
                   ></a
                 >
               </div>
-              <a href="#home" class="startHub">Inspect project results</a>
+              <a href="#home" class="startHub">
+                <span id="startResult">
+                  <strong>199 of 601 samples outside limits</strong>
+                  <small>Teton simulation · First overcurrent at 13.2 s</small>
+                </span>
+              </a>
             </div>
             <div class="viewPanel">
               <div class="viewCap">
@@ -149,20 +155,20 @@
         </section>
         <section id="review" hidden>
           <div class="cap"><b>Project review</b><a href="#projects">Save a revision</a></div>
-          <h1>Engineering checks</h1>
+          <h2 data-view-title>Engineering checks</h2>
           <p id="reviewTitle"></p>
           <div id="reviewBoard"></div>
         </section>
         <section id="explore" hidden>
           <div class="cap"><b>Library</b><a href="#projects">My revisions</a></div>
-          <h1>Explore projects</h1>
+          <h2 data-view-title>Explore projects</h2>
           <div id="discoverPanel"></div>
         </section>
         <section hidden id="home">
           <div class="cap"><b>Project overview</b><span id="where">This browser</span></div>
           <div class="summaryHeader">
             <div>
-              <h1 id="name">Teton</h1>
+              <h2 data-view-title id="name">Teton</h2>
               <p id="subtitle"></p>
             </div>
             <div class="buttons">
@@ -292,7 +298,7 @@
               <h2>Simulation</h2>
               <a class="scene" href="deck.html"
                 ><img
-                  src="brand/deck.jpg?v=61"
+                  src="brand/deck.jpg?v=62"
                   alt="FlightTrace instrument panel overlooking Manhattan"
                 /><strong>Manhattan flight deck</strong></a
               >
@@ -309,7 +315,7 @@
         </section>
         <section hidden id="projects">
           <div class="cap"><b>Workspace</b><a href="#plans">View plans</a></div>
-          <h1>Projects and revisions</h1>
+          <h2 data-view-title>Projects and revisions</h2>
           <div class="line">
             <h2 id="working">Working copy</h2>
             <a class="action" href="index.html">Edit project</a>
@@ -322,7 +328,7 @@
               placeholder="Revision name"
             /><button class="primary" id="save">Save revision</button
             ><button id="export">Export JSON</button><button id="import">Import JSON</button
-            ><input type="file" accept=".json" hidden id="file" />
+            ><input type="file" aria-label="Import project JSON" accept=".json" hidden id="file" />
           </div>
           <p id="historyPolicy">
             Opening a revision first saves the current copy. Named revisions stay in this browser
@@ -348,56 +354,119 @@
         </section>
         <section hidden id="plans">
           <div class="cap"><b>Account</b><a href="#projects">View projects</a></div>
-          <h1>Choose your workspace</h1>
+          <h2 data-view-title>Choose your workspace</h2>
           <p>
-            The open-source studio includes every solver and course. Local projects have no plan
-            limit. Storage depends on your device.
+            Every account includes all local tools, solvers and courses. Pro and Business raise the
+            number of projects and revisions you can keep online. Each plan is for one person.
           </p>
           <div class="plans">
             <article>
               <h2>Community</h2>
               <strong>Free</strong>
-              <p>Study and build on your own device.</p>
+              <p>Build locally and back up a few designs.</p>
               <ul>
                 <li>3 hosted projects</li>
+                <li>300 cloud revisions</li>
                 <li>32 MiB cloud storage</li>
-                <li>Full local history</li>
               </ul>
               <a class="primary" href="index.html">Open studio</a>
             </article>
             <article>
               <h2>Pro</h2>
-              <strong>$19 <small>/ month</small></strong>
-              <p>Keep more design iterations online.</p>
+              <strong>$19 <small>/ month · pilot</small></strong>
+              <p>Keep ten times as many design iterations online.</p>
               <ul>
                 <li>30 hosted projects</li>
+                <li>3,000 cloud revisions</li>
                 <li>320 MiB cloud storage</li>
-                <li>One account</li>
               </ul>
-              <a class="action" href="mailto:contact@swort.net?subject=FlightTrace%20Pro%20pilot"
-                >Request Pro pilot</a
+              <button
+                type="button"
+                class="action"
+                data-pilot="Pro"
+                aria-controls="pilotForm"
+                aria-expanded="false"
               >
+                Request Pro pilot
+              </button>
             </article>
             <article>
               <h2>Business</h2>
-              <strong>$79 <small>/ month</small></strong>
-              <p>Retain a larger project archive.</p>
+              <strong>$79 <small>/ month · pilot</small></strong>
+              <p>Archive a larger portfolio under one account.</p>
               <ul>
                 <li>150 hosted projects</li>
+                <li>15,000 cloud revisions</li>
                 <li>1,600 MiB cloud storage</li>
-                <li>One account, no shared seats</li>
               </ul>
-              <a
+              <button
+                type="button"
                 class="action"
-                href="mailto:contact@swort.net?subject=FlightTrace%20Business%20pilot"
-                >Request Business pilot</a
+                data-pilot="Business"
+                aria-controls="pilotForm"
+                aria-expanded="false"
               >
+                Request Business pilot
+              </button>
             </article>
           </div>
+          <form hidden id="pilotForm" aria-labelledby="pilotTitle">
+            <h2 id="pilotTitle" tabindex="-1">Pilot request</h2>
+            <p>
+              Share your intended use with SWORT. Your current plan stays the same. No charge,
+              subscription or design files.
+            </p>
+            <div class="pilotFields">
+              <label
+                >Plan<select id="pilotPlan" required>
+                  <option>Pro</option>
+                  <option>Business</option>
+                </select></label
+              >
+              <label
+                >What do you need?<select id="pilotGoal" required>
+                  <option value="">Choose a goal</option>
+                  <option value="projects">More active projects</option>
+                  <option value="history">Longer revision history</option>
+                  <option value="storage">More cloud storage</option>
+                </select></label
+              >
+              <label
+                >Expected project count<input
+                  id="pilotCount"
+                  type="number"
+                  min="1"
+                  max="9999"
+                  step="1"
+                  required
+              /></label>
+            </div>
+            <p id="pilotCapacity" role="status"></p>
+            <div hidden id="pilotConsent">
+              <label
+                ><input type="checkbox" id="pilotCheck" /> I agree to send these three answers to
+                SWORT and receive a reply in this account.</label
+              >
+            </div>
+            <div class="buttons">
+              <button hidden type="submit" id="pilotSend" class="primary" disabled>
+                Send pilot request
+              </button>
+              <button hidden type="button" id="pilotLogin" class="primary">
+                Sign in to request
+              </button>
+              <a hidden id="pilotHosted" class="primary" href="https://swort.org/#plans"
+                >Request at swort.org</a
+              >
+              <button type="button" id="pilotCancel">Cancel</button>
+            </div>
+            <output role="status" id="pilotStatus"></output>
+          </form>
+          <div id="pilotHistory"></div>
           <p>
-            Proposed pilot pricing in USD. Requests open your mail app. No charge or subscription.
-            Cloud allowances apply only on a configured hosted instance. Each cloud revision has a
-            1.6 MB limit and counts toward storage.
+            Proposed prices in USD. Project, revision and storage limits apply across the account.
+            Each cloud revision can be up to 1.6 MB. Local projects are limited by device storage.
+            Shared seats and team editing are unavailable.
           </p>
           <a class="quiet" href="https://github.com/andrefp-co/flighttrace"
             >Open source on GitHub</a
@@ -407,7 +476,7 @@
           <div class="cap">
             <b>Chemical engineering</b><a href="learn.html#chemistry">Open lesson</a>
           </div>
-          <h1>Mixing and thermal duty</h1>
+          <h2 data-view-title>Mixing and thermal duty</h2>
           <p>
             Two compatible liquid streams enter a steady mixer. Change any feed to predict the mass
             fraction, outlet temperature and heat input needed to meet a target.
@@ -445,7 +514,16 @@
         </section>
         <section hidden id="fabricate">
           <div class="cap"><b>Electronics</b><a href="index.html#layout">PCB layout</a></div>
-          <h1>Fabrication</h1>
+          <h2 data-view-title>Fabrication</h2>
+          <p class="quoteChoice">
+            <strong>Choose SWORT</strong> for help pricing a board, sourcing parts or arranging
+            assembly.
+            <a href="https://www.pcbway.com/orderonline.aspx" target="_blank" rel="noreferrer"
+              >Choose PCBWay</a
+            >
+            to upload your reviewed files and order directly from the fabricator in a new tab.
+            FlightTrace sends no files to PCBWay.
+          </p>
           <div id="quotePanel"></div>
           <h2>Manufacturing files</h2>
           <p id="board"></p>
@@ -473,7 +551,7 @@
               </p>
             </div>
             <aside>
-              <h2>Supplier quote</h2>
+              <h2>Order directly from PCBWay</h2>
               <p>
                 PCBWay opens in a separate tab. You choose what to upload and approve any cost
                 directly with the fabricator.
@@ -483,7 +561,7 @@
                 target="_blank"
                 rel="noreferrer"
                 class="primary"
-                >Get a PCB quote</a
+                >Open PCBWay</a
               >
               <p>No design is sent automatically.</p>
             </aside>
@@ -491,13 +569,18 @@
         </section>
         <section hidden id="app">
           <div class="cap"><b>Installation</b></div>
-          <h1>Use FlightTrace as an app</h1>
+          <h2 data-view-title>Use FlightTrace as an app</h2>
           <h2>Phone and desktop</h2>
           <p id="installText">
             In Chrome or Edge, choose Install or Add to Home Screen in the browser menu. On iPhone,
-            open this site in Safari and choose Share, then Add to Home Screen. Online features
-            still require a connection.
+            open this site in Safari and choose Share, then Add to Home Screen. Save the studio
+            while connected to use local tools offline. Sign-in, cloud sync and external services
+            need a connection.
           </p>
+          <div class="buttons">
+            <button id="keepOffline" type="button">Save for offline use</button>
+            <output id="offlineStatus" role="status"></output>
+          </div>
           <h2>Portable desktop</h2>
           <p>
             Windows and Linux x64 builds run from an extracted folder in a local browser. Export

@@ -482,7 +482,10 @@ const Academy = (() => {
 })()
 
 if (typeof module !== 'undefined') module.exports = Academy
-else DeviceProfile.ready.then(() => { if (!DeviceProfile.locked) startAcademy() })
+else
+  DeviceProfile.ready.then(() => {
+    if (!DeviceProfile.locked) startAcademy()
+  })
 
 function startAcademy() {
   const { courses, paths, grade, restore, record, merge, next, fmt, onStep } = Academy

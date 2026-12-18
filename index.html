@@ -11,44 +11,59 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; frame-src https://freecad.virtastic.app https://demo.pcbjam.com; connect-src 'self' http://127.0.0.1:8790 https://api.weather.gov https://gibs.earthdata.nasa.gov https://raw.githubusercontent.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self' blob:"
     />
-    <script src="entry.js?v=61"></script>
+    <script src="entry.js?v=62"></script>
     <title>SWORT FlightTrace | Engineering studio</title>
-    <link rel="manifest" href="studio.webmanifest?v=61" />
+    <link rel="manifest" href="studio.webmanifest?v=62" />
     <meta name="theme-color" content="#101113" />
-    <link rel="icon" href="brand/favicon-32x32.png?v=61" />
-    <link rel="stylesheet" href="studio.css?v=61" />
-    <link rel="stylesheet" href="designer.css?v=61" />
-    <link rel="stylesheet" href="bench.css?v=61" />
-    <link rel="stylesheet" href="suite.css?v=61" />
-    <link rel="stylesheet" href="shell.css?v=61" />
-    <link rel="stylesheet" href="review.css?v=61" />
-    <link rel="stylesheet" href="systems.css?v=61" />
-    <link rel="stylesheet" href="world.css?v=61" />
-    <link rel="stylesheet" href="pcb.css?v=61" />
-    <link rel="stylesheet" href="studio27.css?v=61" />
-    <link rel="stylesheet" href="brand.css?v=61" />
+    <link rel="icon" href="brand/favicon-32x32.png?v=62" />
+    <link rel="stylesheet" href="studio.css?v=62" />
+    <link rel="stylesheet" href="designer.css?v=62" />
+    <link rel="stylesheet" href="bench.css?v=62" />
+    <link rel="stylesheet" href="suite.css?v=62" />
+    <link rel="stylesheet" href="shell.css?v=62" />
+    <link rel="stylesheet" href="review.css?v=62" />
+    <link rel="stylesheet" href="systems.css?v=62" />
+    <link rel="stylesheet" href="world.css?v=62" />
+    <link rel="stylesheet" href="pcb.css?v=62" />
+    <link rel="stylesheet" href="studio27.css?v=62" />
+    <link rel="stylesheet" href="brand.css?v=62" />
   </head>
   <body>
-    <img hidden id="swPaper" alt="" src="brand/emblem-paper.png?v=61" /><img
+    <img hidden id="swPaper" alt="" src="brand/emblem-paper.png?v=62" /><img
       hidden
       id="swPrint"
       alt=""
-      src="brand/wordmark-light-72h.png?v=61"
+      src="brand/wordmark-light-72h.png?v=62"
     />
     <output id="chartTip" hidden></output>
     <header>
       <a class="logo" href="hub.html#home" title="Project overview"
-        ><img id="swEmblem" class="swEmblem" src="brand/emblem.webp?v=61" alt="" /><img
+        ><img id="swEmblem" class="swEmblem" src="brand/emblem.webp?v=62" alt="" /><img
           class="swWord"
-          src="brand/wordmark.png?v=61"
-          srcset="brand/wordmark-light-72h.png?v=61 3x"
+          src="brand/wordmark.png?v=62"
+          srcset="brand/wordmark-light-72h.png?v=62 3x"
           alt="SWORT" /></a
       ><span class="product">FlightTrace</span>
       <nav class="suite">
-        <button id="treeTab">Explorer</button><button id="drawingTab">Drawing</button><button id="modelTab">CAD</button><button id="powerTab">Electrical</button><button id="circuitTab">Schematic</button><button id="pcOpen">Prototype</button><button id="layoutTab">Multilayer</button><button id="monitorTab">Firmware</button><button id="mainBoard">Board Link</button><button id="codeTab">Code</button>
-        <button class="divider" id="labTab">Bench</button><button id="flyTab" aria-pressed="true">Flight</button>
-        <button id="partsIndex" class="divider">Libraries</button><button id="toolMenu" popovertarget="toolPanel">More ▾</button>
-        <div popover id="toolPanel"><a href="hub.html#home">Project overview</a><a href="learn.html">Courses</a><a href="hub.html#process">Process lab</a><strong>Design editors</strong><button id="browserCAD">FreeCAD</button><button id="browserPCB">KiCad Web</button><strong>Simulation</strong><button id="fcOpen">Flight computer</button><button id="worldOpen">World</button><a href="deck.html">Flight deck</a><strong>Verify</strong><a href="hub.html#review">Engineering checks</a><a href="analyzer.html">Log analysis</a><a href="research.html">Research</a><strong>Manufacture</strong><a href="hub.html#fabricate">Request a quote</a></div>
+        <button id="treeTab">Explorer</button><button id="drawingTab">Drawing</button
+        ><button id="modelTab">CAD</button><button id="powerTab">Electrical</button
+        ><button id="circuitTab">Schematic</button><button id="pcOpen">Prototype</button
+        ><button id="layoutTab">Multilayer</button><button id="monitorTab">Firmware</button
+        ><button id="mainBoard">Board Link</button><button id="codeTab">Code</button>
+        <button class="divider" id="labTab">Bench</button
+        ><button id="flyTab" aria-pressed="true">Flight</button>
+        <button id="partsIndex" class="divider">Libraries</button
+        ><button id="toolMenu" popovertarget="toolPanel">More ▾</button>
+        <div popover id="toolPanel">
+          <a href="hub.html#home">Project overview</a><a href="learn.html">Courses</a
+          ><a href="hub.html#process">Process lab</a><strong>Design editors</strong
+          ><button id="browserCAD">FreeCAD</button><button id="browserPCB">KiCad Web</button
+          ><strong>Simulation</strong><button id="fcOpen">Flight computer</button
+          ><button id="worldOpen">World</button><a href="deck.html">Flight deck</a
+          ><strong>Verify</strong><a href="hub.html#review">Engineering checks</a
+          ><a href="analyzer.html">Log analysis</a><a href="research.html">Research</a
+          ><strong>Manufacture</strong><a href="hub.html#fabricate">Request a quote</a>
+        </div>
       </nav>
       <div class="right">
         <button id="help" title="Guide and keyboard shortcuts (?)">?</button
@@ -163,41 +178,58 @@
         </div>
         <div class="dcCenter">
           <div id="dcSheet">
-            <div class="dcHead"><b>E01 &nbsp; / &nbsp; Auxiliary DC distribution</b><span>Single-line diagram</span></div>
-            <div id="dcScroll"><svg id="dcSvg" viewBox="0 0 840 390" aria-label="Select a component or test point to inspect the circuit"></svg></div>
+            <div class="dcHead">
+              <b>E01 &nbsp; / &nbsp; Auxiliary DC distribution</b><span>Single-line diagram</span>
+            </div>
+            <div id="dcScroll">
+              <svg
+                id="dcSvg"
+                viewBox="0 0 840 390"
+                aria-label="Select a component or test point to inspect the circuit"
+              ></svg>
+            </div>
             <div id="wiringDrop"></div>
           </div>
           <div hidden id="dcReport"></div>
           <div class="dcPlot">
             <div class="dcHead">
-            <select aria-label="Bus signal" id="busSignal">
-              <option value="current">Current · A</option>
-              <option value="bus_v">Bus voltage · V</option>
-              <option value="remaining_ah">Charge · Ah</option>
-              <option value="ocv_v">Open circuit · V</option>
-              <option value="soc_pct">Charge · %</option>
-              <option value="on_backup">Backup active</option>
-              <option value="primary_ah">Primary · Ah</option>
-              <option value="backup_ah">Standby · Ah</option>
-              <option value="branch_loss_w">Branch loss · W</option>
-              <option value="demand_w">Demand · W</option>
-              <option value="delivered_w">Delivered · W</option>
-              <option value="harness_loss_w">Harness loss · W</option>
-              <option value="harness_drop_v">Cable drop · V</option>
-              <option value="pack_v">Pack terminals · V</option>
-              <option value="pack_loss_w">Pack loss · W</option>
-              <option value="converter_loss_w">Converter loss · W</option>
-              <option value="unserved_w">Unserved · W</option>
-              <option value="warning">Warning flag</option>
-            </select>
+              <select aria-label="Bus signal" id="busSignal">
+                <option value="current">Current · A</option>
+                <option value="bus_v">Bus voltage · V</option>
+                <option value="remaining_ah">Charge · Ah</option>
+                <option value="ocv_v">Open circuit · V</option>
+                <option value="soc_pct">Charge · %</option>
+                <option value="on_backup">Backup active</option>
+                <option value="primary_ah">Primary · Ah</option>
+                <option value="backup_ah">Standby · Ah</option>
+                <option value="branch_loss_w">Branch loss · W</option>
+                <option value="demand_w">Demand · W</option>
+                <option value="delivered_w">Delivered · W</option>
+                <option value="harness_loss_w">Harness loss · W</option>
+                <option value="harness_drop_v">Cable drop · V</option>
+                <option value="pack_v">Pack terminals · V</option>
+                <option value="pack_loss_w">Pack loss · W</option>
+                <option value="converter_loss_w">Converter loss · W</option>
+                <option value="unserved_w">Unserved · W</option>
+                <option value="warning">Warning flag</option>
+              </select>
               <b id="dcValue"></b>
               <button id="dcMin">Min</button><button id="dcMax">Max</button>
               <button id="dcNext">Next flag</button>
             </div>
-            <canvas id="powerGraph" aria-label="Click to inspect a sample. Shift click to set measurement cursors."></canvas>
+            <canvas
+              id="powerGraph"
+              aria-label="Click to inspect a sample. Shift click to set measurement cursors."
+            ></canvas>
             <div class="dcHead">
               <output id="dcTime"></output>
-              <input type="range" id="dcIndex" aria-label="Inspect recorded sample" min="0" value="0">
+              <input
+                type="range"
+                id="dcIndex"
+                aria-label="Inspect recorded sample"
+                min="0"
+                value="0"
+              />
               <span id="dcCount"></span>
             </div>
             <p id="powerStatus" role="status"></p>
@@ -213,12 +245,13 @@
           <section id="boardBudget">
             <div class="title">
               <h2>Project boards</h2>
-
             </div>
             <div id="boardRows"></div>
-
           </section>
-          <p>Accessory loads only. Exclude linked boards from base loads. Servo demand follows recorded bank angle.</p>
+          <p>
+            Accessory loads only. Exclude linked boards from base loads. Servo demand follows
+            recorded bank angle.
+          </p>
         </div>
         <div class="rail firmware" hidden>
           <div class="title">
@@ -318,32 +351,70 @@ speed_kmh = v * 3.6</pre
       <div class="drTools">
         <strong>Assembly drawing</strong>
         <button id="drAll">All parts</button>
-        <select id="drPlane" aria-label="Drawing projection"><option value="sheet">Four views</option><option value="0">Top</option><option value="1">Isometric</option><option value="2">Front</option><option value="3">Left</option></select>
+        <select id="drPlane" aria-label="Drawing projection">
+          <option value="sheet">Four views</option>
+          <option value="0">Top</option>
+          <option value="1">Isometric</option>
+          <option value="2">Front</option>
+          <option value="3">Left</option>
+        </select>
         <button id="drDims" aria-pressed="true">Dimensions</button>
-        <button id="drMeasure" aria-pressed="false">Measure</button><button id="drZoomOut" aria-label="Zoom out">−</button><button id="drFit">Fit</button><button id="drZoomIn" aria-label="Zoom in">+</button>
+        <button id="drMeasure" aria-pressed="false">Measure</button
+        ><button id="drZoomOut" aria-label="Zoom out">−</button><button id="drFit">Fit</button
+        ><button id="drZoomIn" aria-label="Zoom in">+</button>
         <div></div>
-        <button id="drCsv">Parts CSV</button><button id="drPrint">Print / PDF</button><button id="drEdit">Edit in CAD</button>
+        <button id="drCsv">Parts CSV</button><button id="drPrint">Print / PDF</button
+        ><button id="drEdit">Edit in CAD</button>
       </div>
       <div class="drTree">
         <h2>Model tree</h2>
-        <input type="search" id="drFilter" placeholder="Filter components" aria-label="Filter drawing components"/>
+        <input
+          type="search"
+          id="drFilter"
+          placeholder="Filter components"
+          aria-label="Filter drawing components"
+        />
         <div id="drNodes"></div>
         <h2>Project documents</h2>
-        <button data-target="powerTab">Power system</button><button data-target="pcOpen">Circuit and PCB</button><button data-target="mainBoard">Package review</button><button data-target="codeTab">Calculations</button>
+        <button data-target="powerTab">Power system</button
+        ><button data-target="pcOpen">Circuit and PCB</button
+        ><button data-target="mainBoard">Package review</button
+        ><button data-target="codeTab">Calculations</button>
       </div>
-      <div id="drPaper" tabindex="0" aria-label="Drawing sheet. Use the projection menu or double-click a view to enlarge.">
-        <output id="drReading" hidden></output><canvas id="drDrawing" width="2400" height="1700" aria-label="Dimensioned reference drawing in millimeters"></canvas>
+      <div
+        id="drPaper"
+        tabindex="0"
+        aria-label="Drawing sheet. Use the projection menu or double-click a view to enlarge."
+      >
+        <output id="drReading" hidden></output
+        ><canvas
+          id="drDrawing"
+          width="2400"
+          height="1700"
+          aria-label="Dimensioned reference drawing in millimeters"
+        ></canvas>
       </div>
-      <div class="drInspector"><h2>Properties</h2><div id="drProperties"></div></div>
+      <div class="drInspector">
+        <h2>Properties</h2>
+        <div id="drProperties"></div>
+      </div>
       <div class="drBottom">
-        <div class="drTabs"><button id="drItems" aria-pressed="true">Parts list</button><button id="drIssues">Checks</button><span id="drSummary"></span></div>
-        <div class="drGrid"><table><thead id="drColumns"></thead><tbody id="drRows"></tbody></table></div>
+        <div class="drTabs">
+          <button id="drItems" aria-pressed="true">Parts list</button
+          ><button id="drIssues">Checks</button><span id="drSummary"></span>
+        </div>
+        <div class="drGrid">
+          <table>
+            <thead id="drColumns"></thead>
+            <tbody id="drRows"></tbody>
+          </table>
+        </div>
       </div>
     </div>
     <div id="designer" hidden>
       <div id="ribbon">
-        <button id="sketch" class="white">Sketch</button
-        ><button id="revolve">Revolve</button><button id="planeToggle" aria-pressed="false">Planes</button
+        <button id="sketch" class="white">Sketch</button><button id="revolve">Revolve</button
+        ><button id="planeToggle" aria-pressed="false">Planes</button
         ><button id="sheet">Drawing ↓</button><button id="studiesOpen">FEA / Flow</button
         ><button id="featuresOpen" class="white">Features</button
         ><button id="fleetOpen">Vehicles</button><button id="blank">＋ New</button
@@ -365,7 +436,10 @@ speed_kmh = v * 3.6</pre
           <option value=".1">100 mm</option>
           <option value=".5">500 mm</option>
         </select>
-        <span class="flexCAD"></span><button id="liveConnect" title="FreeCAD, KiCad and ngspice on your computer">Engines</button><button id="wingDxf">DXF ↓</button
+        <span class="flexCAD"></span
+        ><button id="liveConnect" title="FreeCAD, KiCad and ngspice on your computer">
+          Engines</button
+        ><button id="wingDxf">DXF ↓</button
         ><button id="stlOut" title="Selected part, or all parts when nothing is selected. Metres.">
           STL ↓</button
         ><button id="surface">OBJ ↓</button
@@ -380,13 +454,26 @@ speed_kmh = v * 3.6</pre
               <button data-mode="Disc">Circle</button><button data-mode="Ellipse">Ellipse</button>
               <button data-mode="Slot">Slot</button><button data-mode="Polygon">Polygon</button>
             </div>
-            <label id="sideRow" hidden>Sides<input id="skSides" type="number" min="3" max="96" value="6"></label>
+            <label id="sideRow" hidden
+              >Sides<input id="skSides" type="number" min="3" max="96" value="6"
+            /></label>
             <p id="skGuide"></p>
-            <div class="pair"><button id="skBack">Undo</button><button id="skForward">Redo</button></div>
+            <div class="pair">
+              <button id="skBack">Undo</button><button id="skForward">Redo</button>
+            </div>
             <div id="skEdit" hidden>
               <h3 id="skVertex">Vertex</h3>
-              <div class="pair"><input id="skU" aria-label="Vertex U in mm" type="number" step="any"><input id="skV" aria-label="Vertex V in mm" type="number" step="any"></div>
-              <div class="pair"><button id="skMove">Apply</button><button id="skDelete">Delete</button></div>
+              <div class="pair">
+                <input id="skU" aria-label="Vertex U in mm" type="number" step="any" /><input
+                  id="skV"
+                  aria-label="Vertex V in mm"
+                  type="number"
+                  step="any"
+                />
+              </div>
+              <div class="pair">
+                <button id="skMove">Apply</button><button id="skDelete">Delete</button>
+              </div>
               <button id="skSplit">Split next edge</button>
             </div>
             <h3>Dimensioned shapes</h3>
@@ -412,8 +499,12 @@ speed_kmh = v * 3.6</pre
             <button id="skSlice">Slice at plane offset</button>
             <button id="skDxf">Profile DXF ↓</button>
             <h3>Desktop CAD</h3>
-            <button id="skFree" title="Run in FreeCAD to create an editable sketch and extrusion">FreeCAD macro ↓</button>
-            <button id="skEdge" title="Empty 1.6 mm board with this outline and cutouts">KiCad outline ↓</button>
+            <button id="skFree" title="Run in FreeCAD to create an editable sketch and extrusion">
+              FreeCAD macro ↓
+            </button>
+            <button id="skEdge" title="Empty 1.6 mm board with this outline and cutouts">
+              KiCad outline ↓
+            </button>
             <p>Local sketch in mm. The outline starts a new board.</p>
           </div>
           <div class="cadhead">Assembly <output id="count"></output></div>
@@ -421,7 +512,9 @@ speed_kmh = v * 3.6</pre
           <div id="nodes"></div>
           <div class="cadhead">Add component</div>
           <div id="library"></div>
-          <button id="solidOpen">Inspect 3D</button><button id="refOpen">Open GLB reference</button><input type="file" id="refGLB" hidden accept=".glb"><button id="worldCAD">Explore assembly in World</button
+          <button id="solidOpen">Inspect 3D</button><button id="refOpen">Open GLB reference</button
+          ><input type="file" id="refGLB" hidden accept=".glb" /><button id="worldCAD">
+            Explore assembly in World</button
           ><button id="linkLab">Link mass to Bench</button
           ><button id="toLab">Use mass in Bench →</button>
           <details>
@@ -453,7 +546,8 @@ speed_kmh = v * 3.6</pre
             ><button>Fit</button><button id="spread">Explode</button
             ><button id="focusPart" title="Isolate selection (Shift F). Fit restores all.">
               Focus</button
-            ><button id="linkedInspect" hidden>Board Link ↗</button><button id="editBoard" hidden>PCB ↗</button>
+            ><button id="linkedInspect" hidden>Board Link ↗</button
+            ><button id="editBoard" hidden>PCB ↗</button>
           </div>
           <div id="viewCube">
             <button title="Top">Top</button><button title="Front">Front</button
@@ -483,21 +577,58 @@ speed_kmh = v * 3.6</pre
               </select></label
             >
             <label>Offset · mm <input type="number" id="skOffset" value="0" step="any" /></label>
-            <label>Operation<select id="skOp"><option value="extrude">Extrude</option><option value="revolve">Revolve</option><option value="taper">Taper</option><option value="oblique">Oblique</option><option value="twist">Twist</option></select></label>
-            <label id="axisRow">Axis<select id="skAxis"><option value="1">Vertical</option><option value="0">Horizontal</option></select></label>
-            <label id="lineRow"><span id="axisName">Position</span><input type="number" id="skLine" placeholder="Auto" step="any"></label>
-            <label id="angleRow">Angle · °<input type="number" id="skAngle" min="-360" max="360" step="any"></label>
-            <label id="sizeRow">End size · %<input type="number" id="skSize" min="1" max="1000" step="any"></label>
-            <label id="duRow">Shift U · mm<input type="number" id="skDu" step="any"></label>
-            <label id="dvRow">Shift V · mm<input type="number" id="skDv" step="any"></label>
-            <label id="depthRow">Depth · mm <input type="number" id="ftDepth" value="20" step="any" /></label>
+            <label
+              >Operation<select id="skOp">
+                <option value="extrude">Extrude</option>
+                <option value="revolve">Revolve</option>
+                <option value="taper">Taper</option>
+                <option value="oblique">Oblique</option>
+                <option value="twist">Twist</option>
+              </select></label
+            >
+            <label id="axisRow"
+              >Axis<select id="skAxis">
+                <option value="1">Vertical</option>
+                <option value="0">Horizontal</option>
+              </select></label
+            >
+            <label id="lineRow"
+              ><span id="axisName">Position</span
+              ><input type="number" id="skLine" placeholder="Auto" step="any"
+            /></label>
+            <label id="angleRow"
+              >Angle · °<input type="number" id="skAngle" min="-360" max="360" step="any"
+            /></label>
+            <label id="sizeRow"
+              >End size · %<input type="number" id="skSize" min="1" max="1000" step="any"
+            /></label>
+            <label id="duRow">Shift U · mm<input type="number" id="skDu" step="any" /></label>
+            <label id="dvRow">Shift V · mm<input type="number" id="skDv" step="any" /></label>
+            <label id="depthRow"
+              >Depth · mm <input type="number" id="ftDepth" value="20" step="any"
+            /></label>
             <div class="pair">
               <button id="extrude">Extrude</button><button id="cancelDraw">Cancel</button>
             </div>
             <div class="liveForm">
-              <canvas id="skPreview" width="440" height="250" hidden aria-label="Solid preview"></canvas>
-              <label>Outer corners<select id="skEdgeMode"><option value="sharp">Sharp</option><option value="fillet">Fillet</option><option value="chamfer">Chamfer</option></select></label>
-              <label id="skRadiusRow" hidden>Size · mm <input id="skRadius" type="number" min="0.01" max="500" value="2" step="0.5"></label>
+              <canvas
+                id="skPreview"
+                width="440"
+                height="250"
+                hidden
+                aria-label="Solid preview"
+              ></canvas>
+              <label
+                >Outer corners<select id="skEdgeMode">
+                  <option value="sharp">Sharp</option>
+                  <option value="fillet">Fillet</option>
+                  <option value="chamfer">Chamfer</option>
+                </select></label
+              >
+              <label id="skRadiusRow" hidden
+                >Size · mm
+                <input id="skRadius" type="number" min="0.01" max="500" value="2" step="0.5"
+              /></label>
               <output id="skKernel"></output>
             </div>
             <p id="skHelp" role="status"></p>
@@ -622,7 +753,8 @@ speed_kmh = v * 3.6</pre
           </div>
           <div class="plots">
             <div class="title">
-              <button id="validateRun">Compare measurements</button><button id="reviewRun">Open run in Log analysis ↗</button><span id="ref"></span
+              <button id="validateRun">Compare measurements</button
+              ><button id="reviewRun">Open run in Log analysis ↗</button><span id="ref"></span
               ><select aria-label="Telemetry channel" id="channel"></select>
             </div>
             <canvas id="plot" aria-label="Telemetry history"></canvas>
@@ -713,24 +845,24 @@ speed_kmh = v * 3.6</pre
       </p>
       <div id="formats"></div>
     </dialog>
-    <script src="engine.js?v=61"></script>
-    <script src="data/fixture.js?v=61"></script>
-    <script src="compute.js?v=61"></script>
-    <script src="dynamics.js?v=61"></script>
-    <script src="airframe.js?v=61"></script>
-    <script src="assembly.js?v=61"></script>
-    <script src="data/overview.js?v=61"></script>
-    <script src="earth.js?v=61"></script>
-    <script src="scenery.js?v=61"></script>
-    <script src="charts.js?v=61"></script>
-    <script src="studio.js?v=61"></script>
-    <script src="study.js?v=61"></script>
-    <script src="process-lab.js?v=61"></script>
-    <script src="identity.js?v=61"></script>
-    <script src="revisions.js?v=61"></script>
-    <script src="workbench.js?v=61"></script>
-    <script src="bundle.js?v=61"></script>
-    <script src="components.js?v=61"></script>
+    <script src="engine.js?v=62"></script>
+    <script src="data/fixture.js?v=62"></script>
+    <script src="compute.js?v=62"></script>
+    <script src="dynamics.js?v=62"></script>
+    <script src="airframe.js?v=62"></script>
+    <script src="assembly.js?v=62"></script>
+    <script src="data/overview.js?v=62"></script>
+    <script src="earth.js?v=62"></script>
+    <script src="scenery.js?v=62"></script>
+    <script src="charts.js?v=62"></script>
+    <script src="studio.js?v=62"></script>
+    <script src="study.js?v=62"></script>
+    <script src="process-lab.js?v=62"></script>
+    <script src="identity.js?v=62"></script>
+    <script src="revisions.js?v=62"></script>
+    <script src="workbench.js?v=62"></script>
+    <script src="bundle.js?v=62"></script>
+    <script src="components.js?v=62"></script>
     <dialog id="features">
       <div class="pcLine"><strong>Part features</strong><button id="ftClose">Close</button></div>
       <label
@@ -749,16 +881,17 @@ speed_kmh = v * 3.6</pre
       <p id="ftNote"></p>
       <button class="white" id="ftMake">Apply feature</button>
     </dialog>
-    <script src="vendor/earcut.js?v=61"></script>
-    <script src="profiles.js?v=61"></script>
-    <script src="data/sections.js?v=61"></script>
-    <script src="native.js?v=61"></script>
-    <link rel="stylesheet" href="live.css?v=61" />
-    <script src="live.js?v=61"></script>
-    <script src="designer.js?v=61"></script>
+    <script src="vendor/earcut.js?v=62"></script>
+    <script src="profiles.js?v=62"></script>
+    <script src="data/sections.js?v=62"></script>
+    <script src="native.js?v=62"></script>
+    <link rel="stylesheet" href="live.css?v=62" />
+    <script src="live.js?v=62"></script>
+    <script src="designer.js?v=62"></script>
     <dialog id="copilot">
       <form method="dialog"><button style="float: right">Close</button></form>
-      <h2>Project assistant</h2><button id="moveAssistant">Review my moves</button>
+      <h2>Project assistant</h2>
+      <button id="moveAssistant">Review my moves</button>
       <small id="engineLabel">Local intent search</small>
       <p id="advice">Ask about this design or a simulation result.</p>
       <div id="topics"></div>
@@ -772,22 +905,22 @@ speed_kmh = v * 3.6</pre
         /><button class="white">Ask</button>
       </form>
     </dialog>
-    <script src="circuit.js?v=61"></script>
-    <script src="ecad.js?v=61"></script>
-    <script src="instruments.js?v=61"></script>
-    <script src="assistant.js?v=61"></script>
-    <script src="navigation.js?v=61"></script>
-    <script src="commands.js?v=61"></script>
-    <script src="editor.js?v=61"></script>
-    <script src="shell.js?v=61"></script>
-    <script src="frame.js?v=61"></script>
+    <script src="circuit.js?v=62"></script>
+    <script src="ecad.js?v=62"></script>
+    <script src="instruments.js?v=62"></script>
+    <script src="assistant.js?v=62"></script>
+    <script src="navigation.js?v=62"></script>
+    <script src="commands.js?v=62"></script>
+    <script src="editor.js?v=62"></script>
+    <script src="shell.js?v=62"></script>
+    <script src="frame.js?v=62"></script>
     <dialog id="reviewWindow" aria-labelledby="reviewTitle">
       <div class="revRow">
         <small
           ><img
             class="swWord"
-            src="brand/wordmark.png?v=61"
-            srcset="brand/wordmark-light-72h.png?v=61 3x"
+            src="brand/wordmark.png?v=62"
+            srcset="brand/wordmark-light-72h.png?v=62 3x"
             alt="SWORT"
           />
           &nbsp; / &nbsp; BENCH &nbsp; / &nbsp; SIMULATION</small
@@ -869,12 +1002,13 @@ speed_kmh = v * 3.6</pre
         >
       </div>
     </dialog>
-    <script src="review.js?v=61"></script>
-    <script src="review-ui.js?v=61"></script>
+    <script src="review.js?v=62"></script>
+    <script src="review-ui.js?v=62"></script>
 
     <dialog class="labModal" id="projectHub">
       <div class="sysbar">
-        <h2>Project history</h2><button id="cloudOpen">Workspace and cloud</button>
+        <h2>Project history</h2>
+        <button id="cloudOpen">Workspace and cloud</button>
         <button id="closeHub">Close</button>
       </div>
       <p>
@@ -921,15 +1055,15 @@ speed_kmh = v * 3.6</pre
       </div>
       <p id="wireMessage" role="status"></p>
     </dialog>
-    <script src="diagnostics.js?v=61"></script>
-    <script src="systems.js?v=61"></script>
+    <script src="diagnostics.js?v=62"></script>
+    <script src="systems.js?v=62"></script>
     <dialog id="worldLab" aria-label="World exploration">
       <div class="worldTop">
         <strong
           ><img
             class="swWord"
-            src="brand/wordmark.png?v=61"
-            srcset="brand/wordmark-light-72h.png?v=61 3x"
+            src="brand/wordmark.png?v=62"
+            srcset="brand/wordmark-light-72h.png?v=62 3x"
             alt="SWORT"
           />
           <span> / WORLD</span></strong
@@ -940,33 +1074,53 @@ speed_kmh = v * 3.6</pre
           <option>Front quarter</option>
           <option>Overhead</option>
           <option>Free orbit</option></select
-        ><button id="wCinema">Cinema</button><button id="wScope">Scope</button><button id="worldLogs">Analyze</button
-        ><button id="worldCsv">CSV ↓</button><button id="worldShot">4K ↓</button
-        ><button id="worldClose">Close</button>
+        ><button id="wCinema">Cinema</button><button id="wScope">Scope</button
+        ><button id="worldLogs">Analyze</button><button id="worldCsv">CSV ↓</button
+        ><button id="worldShot">4K ↓</button><button id="worldClose">Close</button>
       </div>
       <div class="worldSplit">
-        <div id="missionStage"><section id="globe">
-          <canvas id="earthView" aria-label="Drag to orbit the airframe"></canvas>
-          <div id="worldRead"></div>
-          <output id="worldNotice"></output>
-          <div id="worldTouches">
-            <button data-key="ArrowLeft">←</button><button data-key="ArrowUp">▲</button
-            ><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">→</button
-            ><button id="levelWorld">Level</button>
+        <div id="missionStage">
+          <section id="globe">
+            <canvas id="earthView" aria-label="Drag to orbit the airframe"></canvas>
+            <div id="worldRead"></div>
+            <output id="worldNotice"></output>
+            <div id="worldTouches">
+              <button data-key="ArrowLeft">←</button><button data-key="ArrowUp">▲</button
+              ><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">→</button
+              ><button id="levelWorld">Level</button>
+            </div>
+          </section>
+          <div id="missionStrip">
+            <div class="runLine">
+              <strong id="runPhase">Ready</strong>
+              <output id="runTime">0.0 s</output>
+              <select id="runChannel" aria-label="Telemetry channel">
+                <option value="3">Altitude · m MSL</option>
+                <option value="21">Height · m AGL</option>
+                <option value="7">Airspeed · m/s</option>
+                <option value="8">Ground speed · m/s</option>
+                <option value="9">Climb · m/s</option>
+                <option value="14">Dynamic pressure · Pa</option>
+                <option value="10">Mach</option>
+                <option value="6">Bank · °</option>
+                <option value="22">Distance · m</option>
+              </select>
+              <output id="runValue"></output><span id="runCount"></span
+              ><button id="runLive">Latest</button>
+            </div>
+            <canvas id="runPlot" aria-label="Recorded samples. Drag to inspect."></canvas>
+            <input
+              id="runCursor"
+              type="range"
+              min="0"
+              max="0"
+              step="1"
+              value="0"
+              aria-label="Inspect a recorded sample"
+            />
+            <div id="runStages"></div>
           </div>
-        </section>
-<div id="missionStrip">
- <div class="runLine">
- <strong id="runPhase">Ready</strong>
- <output id="runTime">0.0 s</output>
- <select id="runChannel" aria-label="Telemetry channel"><option value="3">Altitude · m MSL</option><option value="21">Height · m AGL</option><option value="7">Airspeed · m/s</option><option value="8">Ground speed · m/s</option><option value="9">Climb · m/s</option><option value="14">Dynamic pressure · Pa</option><option value="10">Mach</option><option value="6">Bank · °</option><option value="22">Distance · m</option></select>
- <output id="runValue"></output><span id="runCount"></span><button id="runLive">Latest</button>
- </div>
- <canvas id="runPlot" aria-label="Recorded samples. Drag to inspect."></canvas>
- <input id="runCursor" type="range" min="0" max="0" step="1" value="0" aria-label="Inspect a recorded sample">
- <div id="runStages"></div>
-</div>
-</div>
+        </div>
         <aside id="worldRail">
           <label>Vehicle<select id="vehicle"></select></label>
           <p id="trainerInfo"></p>
@@ -1131,33 +1285,34 @@ speed_kmh = v * 3.6</pre
         supports Undo.
       </p>
     </dialog>
-    <script src="fleet.js?v=61"></script>
-    <script src="atmosphere.js?v=61"></script>
-    <script src="render.js?v=61"></script>
-    <script src="trainer.js?v=61"></script>
-    <script src="envelope.js?v=61"></script>
-    <script src="replay.js?v=61"></script>
-    <script src="world.js?v=61"></script>
+    <script src="atmosphere.js?v=62"></script>
     <dialog id="pcb" aria-label="Hardware editor">
       <div class="pcTop">
         <b
           ><img
             class="swWord"
-            src="brand/wordmark.png?v=61"
-            srcset="brand/wordmark-light-72h.png?v=61 3x"
+            src="brand/wordmark.png?v=62"
+            srcset="brand/wordmark-light-72h.png?v=62 3x"
             alt="SWORT"
           />
           <span id="boardProject">Project boards</span></b
         >
         <span id="boardSaved"></span><button id="boardAssembly">CAD</button
-        ><button id="boardElectrical">Electrical</button>
-        <button id="mlPcb">Multilayer</button><button id="pcBrowser">KiCad Web</button><button id="pcCatalog">Libraries</button><button id="pcClose">Close</button></div>
-        <div class="pcTop pcActions"><div id="pcTabs">
+        ><button id="boardElectrical">Electrical</button> <button id="mlPcb">Multilayer</button
+        ><button id="pcBrowser">KiCad Web</button><button id="pcCatalog">Libraries</button
+        ><button id="pcClose">Close</button>
+      </div>
+      <div class="pcTop pcActions">
+        <div id="pcTabs">
           <button>Schematic</button><button>PCB layout</button><button>3D board</button
           ><button>Firmware</button><button>BOM</button><button id="liveTab">KiCad + SPICE</button>
         </div>
-        <button id="pcLink">Board Link</button><span class="pcOutput">Export</span><button id="pcProject" title="Schematic, board, project libraries and BOM">KiCad project ↓</button><button id="pcKi">PCB file ↓</button><button id="pcPack" class="white">Gerbers ZIP ↓</button
-        ></div>
+        <button id="pcLink">Board Link</button><span class="pcOutput">Export</span
+        ><button id="pcProject" title="Schematic, board, project libraries and BOM">
+          KiCad project ↓</button
+        ><button id="pcKi">PCB file ↓</button
+        ><button id="pcPack" class="white">Gerbers ZIP ↓</button>
+      </div>
       <div class="pcGrid">
         <aside>
           <h3>Project boards</h3>
@@ -1225,10 +1380,12 @@ speed_kmh = v * 3.6</pre
             ><label>High ms<input type="number" id="pcOn" /></label
             ><label>Low ms<input type="number" id="pcOff" /></label>
           </div>
-          <button id="pcCheckBoard">Board review</button><button id="pcRun" class="white">Rebuild &amp; simulate</button>
+          <button id="pcCheckBoard">Board review</button
+          ><button id="pcRun" class="white">Rebuild &amp; simulate</button>
           <h3>03 / Exchange</h3>
-          <button id="sheetPCB">Schematic</button><button id="pcRead">From Bench</button><button id="pcSend">To Bench</button>
-          <button id="pcSave">Save JSON</button><button id="pcImport">Open JSON</button
+          <button id="sheetPCB">Schematic</button><button id="pcRead">From Bench</button
+          ><button id="pcSend">To Bench</button> <button id="pcSave">Save JSON</button
+          ><button id="pcImport">Open JSON</button
           ><input type="file" hidden id="pcFile" accept=".json" />
           <p id="pcLocal"></p>
           <h3>04 / Edit proposal</h3>
@@ -1295,12 +1452,26 @@ speed_kmh = v * 3.6</pre
             <canvas id="pcCanvas"></canvas>
             <pre id="pcText" hidden></pre>
             <div id="liveBoard" hidden>
-              <div class="liveTools"><button id="liveCopper">Copper</button><button id="liveSheet">Schematic</button>
-                <button id="liveZoom" title="Zoom the drawing">2×</button><button id="liveLink">Engines</button><button id="liveRetry">Recheck</button></div>
+              <div class="liveTools">
+                <button id="liveCopper">Copper</button><button id="liveSheet">Schematic</button>
+                <button id="liveZoom" title="Zoom the drawing">2×</button
+                ><button id="liveLink">Engines</button><button id="liveRetry">Recheck</button>
+              </div>
               <output id="liveChecks" role="status"></output>
-              <div id="livePaper"><svg id="livePlot" role="group" aria-label="Interactive electronics drawing"></svg></div>
-              <div class="liveTools"><strong>Transient</strong><select id="liveNet" aria-label="Probe net"></select><output id="liveRead"></output></div>
-              <svg id="liveTrace" viewBox="0 0 600 130" role="img" aria-label="Net voltage versus time"></svg>
+              <div id="livePaper">
+                <svg id="livePlot" role="group" aria-label="Interactive electronics drawing"></svg>
+              </div>
+              <div class="liveTools">
+                <strong>Transient</strong
+                ><select id="liveNet" aria-label="Probe net"></select
+                ><output id="liveRead"></output>
+              </div>
+              <svg
+                id="liveTrace"
+                viewBox="0 0 600 130"
+                role="img"
+                aria-label="Net voltage versus time"
+              ></svg>
               <output id="liveStats"></output>
             </div>
           </div>
@@ -1360,21 +1531,45 @@ speed_kmh = v * 3.6</pre
         </aside>
       </div>
     </dialog>
-    <script src="hardware.js?v=61"></script>
-    <script src="scope.js?v=61"></script>
-    <script src="distribution.js?v=61"></script>
+    <script src="hardware.js?v=62"></script>
+    <script src="scope.js?v=62"></script>
+    <script src="distribution.js?v=62"></script>
     <dialog id="engineSetup">
       <form method="dialog"><button>Close</button></form>
-      <h2>Local engines</h2><p id="engineState"></p>
-      <p>Install FreeCAD with Python bindings, KiCad 10 and ngspice on your computer. Run the following in the FlightTrace folder.</p>
+      <h2>Local engines</h2>
+      <p id="engineState"></p>
+      <p>
+        Install FreeCAD with Python bindings, KiCad 10 and ngspice on your computer. Run the
+        following in the FlightTrace folder.
+      </p>
       <pre>npm run studio</pre>
-      <p>Open the private pairing file named in your terminal. Paste its one-time code here to process sketches and circuits on this computer.</p>
-      <button id="engineToggle" hidden>Use browser solver</button><div id="pairFields"><input type="password" id="pairKey" autocomplete="off" placeholder="One-time code" maxlength="64" aria-label="One-time engine pairing code"><button id="pairGo">Connect</button><button id="pairOff">Disconnect</button></div>
-      <p><a target="_blank" rel="noopener" href="https://github.com/andrefp-co/flighttrace/blob/main/docs/LIVE.md">Setup and supported features ↗</a></p>
+      <p>
+        Open the private pairing file named in your terminal. Paste its one-time code here to
+        process sketches and circuits on this computer.
+      </p>
+      <button id="engineToggle" hidden>Use browser solver</button>
+      <div id="pairFields">
+        <input
+          type="password"
+          id="pairKey"
+          autocomplete="off"
+          placeholder="One-time code"
+          maxlength="64"
+          aria-label="One-time engine pairing code"
+        /><button id="pairGo">Connect</button><button id="pairOff">Disconnect</button>
+      </div>
+      <p>
+        <a
+          target="_blank"
+          rel="noopener"
+          href="https://github.com/andrefp-co/flighttrace/blob/main/docs/LIVE.md"
+          >Setup and supported features ↗</a
+        >
+      </p>
     </dialog>
-    <script src="schematic-core.js?v=61"></script>
-    <script src="board-checks.js?v=61"></script>
-    <script src="pcb.js?v=61"></script>
+    <script src="schematic-core.js?v=62"></script>
+    <script src="board-checks.js?v=62"></script>
+    <script src="pcb.js?v=62"></script>
     <dialog id="studyPanel">
       <div class="pcLine"><b>Verification studies</b><button id="sClose">Close</button></div>
       <label
@@ -1393,30 +1588,74 @@ speed_kmh = v * 3.6</pre
       <p id="residuals"></p>
       <button id="sFoam">OpenFOAM case ZIP ↓</button><button id="sCsv">Profile CSV ↓</button>
     </dialog>
-    <script src="external-flow.js?v=61"></script>
-    <script src="foam.js?v=61"></script>
-    <script src="studies.js?v=61"></script>
-    <script src="study-panel.js?v=61"></script>
-    <link rel="stylesheet" href="desktop.css?v=61" />
+    <script src="external-flow.js?v=62"></script>
+    <script src="foam.js?v=62"></script>
+    <script src="studies.js?v=62"></script>
+    <script src="study-panel.js?v=62"></script>
+    <link rel="stylesheet" href="desktop.css?v=62" />
     <dialog id="desktop">
       <header class="dtHead">
         <button id="dtBack">← Studio</button>
-        <button id="dtFree">FreeCAD</button><button id="dtKi">KiCad</button><button id="dtLink">Board Link</button><button id="dtLib">Libraries</button>
+        <button id="dtFree">FreeCAD</button><button id="dtKi">KiCad</button
+        ><button id="dtLink">Board Link</button><button id="dtLib">Libraries</button>
         <span id="dtTitle"></span><button id="dtSave">Sync now</button>
         <a id="dtExternal" target="_blank" rel="noopener noreferrer">Open separately ↗</a>
       </header>
       <div id="dtStage">
         <section id="blDesk" hidden>
-         <div id="blTools"><button id="brLive">Use project PCB</button><button id="brRemote">Link GitHub</button><button id="blPick">Open PCB / ZIP</button><input hidden id="blFile" type="file" accept=".kicad_pcb,.zip"/>
-          <button id="blWatch">Link local file</button><button id="blStop" hidden>Stop watching</button><button id="blDemo">Try RLC board</button>
-          <span id="blNotice" role="status">Choose a file or try the sample board.</span>
-          <button id="blApply">Mount in CAD</button></div>
-         <aside><h3>Components</h3><input id="blFind" type="search" aria-label="Search footprints and nets" placeholder="Reference, value or net" /><div id="blList"></div></aside>
-         <article><div class="brBar"><strong id="blStats"></strong><div id="brModes"><button data-mode="layout">Layout</button><button data-mode="solid">3D fit</button><button data-mode="heat">Heat</button></div></div>
-         <canvas id="brScene" hidden width="1600" height="1000"></canvas><canvas width="1600" height="1000" id="blView"></canvas>
-          <div id="blEmpty"><h2>Review a board in 3D</h2><p>Choose <b>Use project PCB</b> to follow the current FlightTrace circuit. Or link a public KiCad board on GitHub. Both work without downloading a file.</p><p>Assign a package, check its fit and estimate temperature. Mount once to keep changes in CAD.</p><p>PCBJam edits require a separate ZIP transfer.</p></div>
-         <small id="brCaption">TOP VIEW   /   mm from upper left   ·   Front copper in coral, other layers in violet   ·   Select a pad to inspect its pins</small></article>
-         <aside><h3>Inspector</h3><div id="brName"></div><div id="brPanel"></div><div id="blDetails"></div></aside>
+          <div id="blTools">
+            <button id="brLive">Use project PCB</button><button id="brRemote">Link GitHub</button
+            ><button id="blPick">Open PCB / ZIP</button
+            ><input hidden id="blFile" type="file" accept=".kicad_pcb,.zip" />
+            <button id="blWatch">Link local file</button
+            ><button id="blStop" hidden>Stop watching</button
+            ><button id="blDemo">Try RLC board</button>
+            <span id="blNotice" role="status">Choose a file or try the sample board.</span>
+            <button id="blApply">Mount in CAD</button>
+          </div>
+          <aside>
+            <h3>Components</h3>
+            <input
+              id="blFind"
+              type="search"
+              aria-label="Search footprints and nets"
+              placeholder="Reference, value or net"
+            />
+            <div id="blList"></div>
+          </aside>
+          <article>
+            <div class="brBar">
+              <strong id="blStats"></strong>
+              <div id="brModes">
+                <button data-mode="layout">Layout</button><button data-mode="solid">3D fit</button
+                ><button data-mode="heat">Heat</button>
+              </div>
+            </div>
+            <canvas id="brScene" hidden width="1600" height="1000"></canvas
+            ><canvas width="1600" height="1000" id="blView"></canvas>
+            <div id="blEmpty">
+              <h2>Review a board in 3D</h2>
+              <p>
+                Choose <b>Use project PCB</b> to follow the current FlightTrace circuit. Or link a
+                public KiCad board on GitHub. Both work without downloading a file.
+              </p>
+              <p>
+                Assign a package, check its fit and estimate temperature. Mount once to keep changes
+                in CAD.
+              </p>
+              <p>PCBJam edits require a separate ZIP transfer.</p>
+            </div>
+            <small id="brCaption"
+              >TOP VIEW / mm from upper left · Front copper in coral, other layers in violet ·
+              Select a pad to inspect its pins</small
+            >
+          </article>
+          <aside>
+            <h3>Inspector</h3>
+            <div id="brName"></div>
+            <div id="brPanel"></div>
+            <div id="blDetails"></div>
+          </aside>
         </section>
         <div id="dtLibrary" hidden>
           <aside>
@@ -1426,223 +1665,576 @@ speed_kmh = v * 3.6</pre
               <option value="footprints">KiCad · Footprints</option>
               <option value="materials">FreeCAD · Materials</option>
             </select>
-            <input type="search" id="dtSearch" aria-label="Search library" placeholder="Filter by part or family" />
-            <span id="dtCount"></span><div id="dtList"></div>
+            <input
+              type="search"
+              id="dtSearch"
+              aria-label="Search library"
+              placeholder="Filter by part or family"
+            />
+            <span id="dtCount"></span>
+            <div id="dtList"></div>
           </aside>
           <article id="dtDetails"></article>
-          <aside><h2>Saved to project</h2><div id="dtFavorites"></div>
-          <p>Reference list only. Saving an item does not place it or supply an electrical model.</p>
-          <a href="https://github.com/andrefp-co/flighttrace/blob/main/docs/BROWSER.md" target="_blank" rel="noopener">Sources and licenses ↗</a></aside>
+          <aside>
+            <h2>Saved to project</h2>
+            <div id="dtFavorites"></div>
+            <p>
+              Reference list only. Saving an item does not place it or supply an electrical model.
+            </p>
+            <a
+              href="https://github.com/andrefp-co/flighttrace/blob/main/docs/BROWSER.md"
+              target="_blank"
+              rel="noopener"
+              >Sources and licenses ↗</a
+            >
+          </aside>
         </div>
-        <div id="dtGate" hidden><h2 id="dtHeading"></h2><p id="dtInfo"></p><button id="dtRetry">Retry</button></div>
+        <div id="dtGate" hidden>
+          <h2 id="dtHeading"></h2>
+          <p id="dtInfo"></p>
+          <button id="dtRetry">Retry</button>
+        </div>
       </div>
       <footer id="dtStatus" role="status"></footer>
     </dialog>
-    <script src="document-bridge.js?v=61"></script>
-    <script src="data/packages.js?v=61"></script><script src="packaging.js?v=61"></script><script src="board-review.js?v=61"></script>
-    <script src="board-link.js?v=61"></script>
-    <script src="desktop.js?v=61"></script>
-    <link rel="stylesheet" href="frame.css?v=61" />
-    <script src="studio-rail.js?v=61"></script>
-    <link rel="stylesheet" href="drawing.css?v=61" />
-    <script src="drawing.js?v=61"></script>
-    <link rel="stylesheet" href="dc-study.css?v=61" />
+    <script src="document-bridge.js?v=62"></script>
+    <script src="data/packages.js?v=62"></script>
+    <script src="packaging.js?v=62"></script>
+    <script src="board-review.js?v=62"></script>
+    <script src="board-link.js?v=62"></script>
+    <script src="desktop.js?v=62"></script>
+    <link rel="stylesheet" href="frame.css?v=62" />
+    <script src="studio-rail.js?v=62"></script>
+    <link rel="stylesheet" href="drawing.css?v=62" />
+    <script src="drawing.js?v=62"></script>
+    <link rel="stylesheet" href="dc-study.css?v=62" />
     <dialog id="dcCable" aria-labelledby="dcCableTitle">
       <form method="dialog">
-        <div><strong id="dcCableTitle">R2 &nbsp; / &nbsp; Compare feeder cable</strong><button formnovalidate>Close</button></div>
+        <div>
+          <strong id="dcCableTitle">R2 &nbsp; / &nbsp; Compare feeder cable</strong
+          ><button formnovalidate>Close</button>
+        </div>
         <fieldset>
           <legend>Copper pair</legend>
-          <label>Gauge · AWG<input id="dcGauge" type="number" min="10" max="30" value="20" required></label>
-          <label>One-way length · m<input id="dcLength" type="number" min="0" max="200" value="2" step="any" required></label>
-          <label>Conductor · °C<input id="dcTemp" type="number" min="-50" max="150" step="any" value="20" required></label>
-          <label>Total contacts · mΩ<input id="dcContact" type="number" min="0" max="1000" step="any" value="10" required></label>
+          <label
+            >Gauge · AWG<input id="dcGauge" type="number" min="10" max="30" value="20" required
+          /></label>
+          <label
+            >One-way length · m<input
+              id="dcLength"
+              type="number"
+              min="0"
+              max="200"
+              value="2"
+              step="any"
+              required
+          /></label>
+          <label
+            >Conductor · °C<input
+              id="dcTemp"
+              type="number"
+              min="-50"
+              max="150"
+              step="any"
+              value="20"
+              required
+          /></label>
+          <label
+            >Total contacts · mΩ<input
+              id="dcContact"
+              type="number"
+              min="0"
+              max="1000"
+              step="any"
+              value="10"
+              required
+          /></label>
         </fieldset>
         <div id="dcComparison" aria-live="polite"></div>
-        <p>Both cases use the same bank history, loads and monitor. The model assumes two equal copper conductors at fixed temperature. It does not check ampacity or predict insulation temperature.</p>
+        <p>
+          Both cases use the same bank history, loads and monitor. The model assumes two equal
+          copper conductors at fixed temperature. It does not check ampacity or predict insulation
+          temperature.
+        </p>
         <p>Apply saves the calculated loop resistance only. Trial dimensions stay in this tab.</p>
         <div><button type="button" id="dcApply">Apply loop resistance</button></div>
       </form>
     </dialog>
-    <script src="dc-study.js?v=61"></script>
+    <script src="dc-study.js?v=62"></script>
     <dialog id="sheetDesk" aria-label="Schematic editor">
-      <div class="seheader"><img alt="" src="brand/emblem.webp?v=61" height="28"><img src="brand/wordmark-light-72h.png?v=61" alt="SWORT" width="74"><strong>&nbsp; / &nbsp; Schematic</strong><span id="seBoard"></span>
+      <div class="seheader">
+        <img alt="" src="brand/emblem.webp?v=62" height="28" /><img
+          src="brand/wordmark-light-72h.png?v=62"
+          alt="SWORT"
+          width="74"
+        /><strong>&nbsp; / &nbsp; Schematic</strong><span id="seBoard"></span>
         <button id="seNew">New board</button><button id="seResume">Resume draft</button>
-        <button id="seBind">Link to PCB</button><button id="mlSheet">Electronics</button><button id="seReview">Board review</button><button id="sePCB">Prototype PCB</button><button id="seCAD">CAD assembly</button><button id="seClose">Close</button>
+        <button id="seBind">Link to PCB</button><button id="mlSheet">Electronics</button
+        ><button id="seReview">Board review</button><button id="sePCB">Prototype PCB</button
+        ><button id="seCAD">CAD assembly</button><button id="seClose">Close</button>
       </div>
       <div class="seTools">
         <button id="seSelect">Select</button><button id="seWire">Wire</button>
-        <button data-create="V">+ Rail</button><button data-create="R">Resistor</button><button data-create="C">Capacitor</button><button data-create="L">Inductor</button><button data-create="D">Diode</button>
-        <button id="seRotate">Rotate</button><button id="seDelete">Delete</button><button id="seUndo">Undo</button>
-        <button id="seZoomOut" aria-label="Zoom out">−</button><button id="seFit">Fit</button><button id="seZoomIn" aria-label="Zoom in">+</button>
+        <button data-create="V">+ Rail</button><button data-create="R">Resistor</button
+        ><button data-create="C">Capacitor</button><button data-create="L">Inductor</button
+        ><button data-create="D">Diode</button> <button id="seRotate">Rotate</button
+        ><button id="seDelete">Delete</button><button id="seUndo">Undo</button>
+        <button id="seZoomOut" aria-label="Zoom out">−</button><button id="seFit">Fit</button
+        ><button id="seZoomIn" aria-label="Zoom in">+</button>
       </div>
       <aside class="seTree">
-        <h3>Project sheets</h3><div id="sePages"></div>
+        <h3>Project sheets</h3>
+        <div id="sePages"></div>
         <button id="seAddPage">+ Child sheet</button>
-        <h3>Components</h3><div id="seList"></div>
-        <h3>Net navigator</h3><div id="seNets"></div>
+        <h3>Components</h3>
+        <div id="seList"></div>
+        <h3>Net navigator</h3>
+        <div id="seNets"></div>
         <h3>Board setup</h3>
-        <label>Excitation<select id="seMode"><option value="dc">DC rails</option><option value="pulse">Pulse</option></select></label>
-        <p>Transient solver supports 24 branches. For ICs and larger boards open Multilayer PCB. Use 0 for the common return. Matching labels join across sheets. Double-click a sheet to rename it.</p>
+        <label
+          >Excitation<select id="seMode">
+            <option value="dc">DC rails</option>
+            <option value="pulse">Pulse</option>
+          </select></label
+        >
+        <p>
+          Transient solver supports 24 branches. For ICs and larger boards open Multilayer PCB. Use
+          0 for the common return. Matching labels join across sheets. Double-click a sheet to
+          rename it.
+        </p>
         <button id="seExample">New two-rail example</button>
       </aside>
-      <div class="semain" id="seWork"><div id="seCanvas"><svg id="seGraphic" aria-label="Schematic sheet" viewBox="0 0 960 660"></svg></div>
+      <div class="semain" id="seWork">
+        <div id="seCanvas">
+          <svg id="seGraphic" aria-label="Schematic sheet" viewBox="0 0 960 660"></svg>
+        </div>
         <div id="seHint"></div>
-        <div class="senav"><button id="seOperating">Electrical</button><button id="seHeat">Thermal</button><button id="seSource">Netlist</button><button id="seSpice">SPICE deck ↓</button></div>
+        <div class="senav">
+          <button id="seOperating">Electrical</button><button id="seHeat">Thermal</button
+          ><button id="seSource">Netlist</button><button id="seSpice">SPICE deck ↓</button>
+        </div>
         <div id="seResults"></div>
       </div>
-      <aside class="seInspector"><h3>Properties</h3><div id="seProps"></div>
-        <h3>Thermal network</h3><div id="seParams"></div>
-        <p>Average resistor and diode losses heat a shared board. Thermal values are editable assumptions. Temperatures do not feed back into the electrical solver.</p>
-        <h3>Design checks</h3><div id="seChecks"></div>
+      <aside class="seInspector">
+        <h3>Properties</h3>
+        <div id="seProps"></div>
+        <h3>Thermal network</h3>
+        <div id="seParams"></div>
+        <p>
+          Average resistor and diode losses heat a shared board. Thermal values are editable
+          assumptions. Temperatures do not feed back into the electrical solver.
+        </p>
+        <h3>Design checks</h3>
+        <div id="seChecks"></div>
       </aside>
       <div class="sefooter" id="seStatus" role="status"></div>
     </dialog>
-    <link rel="stylesheet" href="sheet-editor.css?v=61" />
-    <script src="sheet-editor.js?v=61"></script>
+    <link rel="stylesheet" href="sheet-editor.css?v=62" />
+    <script src="sheet-editor.js?v=62"></script>
     <dialog id="arDesk" aria-label="Board review">
-      <div class="arBar"><img src="brand/emblem.webp?v=61" height="28" alt=""><img src="brand/wordmark-light-72h.png?v=61" alt="SWORT" width="72">
+      <div class="arBar">
+        <img src="brand/emblem.webp?v=62" height="28" alt="" /><img
+          src="brand/wordmark-light-72h.png?v=62"
+          alt="SWORT"
+          width="72"
+        />
         <strong>Board review</strong><span id="arTitle"></span>
         <button id="arPack">Review ZIP</button><button id="arClose">Close</button>
       </div>
       <div class="arBody">
         <section class="arViewer">
-          <div class="arSub"><b>PCB &nbsp; / &nbsp; Top view</b>
-            <select id="arLayer" aria-label="Copper layers"><option value="">Both layers</option><option>F.Cu</option><option>B.Cu</option></select>
-            <select id="arNet" aria-label="Inspect net"></select><button id="arReset">Clear selection</button>
+          <div class="arSub">
+            <b>PCB &nbsp; / &nbsp; Top view</b>
+            <select id="arLayer" aria-label="Copper layers">
+              <option value="">Both layers</option>
+              <option>F.Cu</option>
+              <option>B.Cu</option>
+            </select>
+            <select id="arNet" aria-label="Inspect net"></select
+            ><button id="arReset">Clear selection</button>
           </div>
-          <svg id="arMap" viewBox="-4 -3 59 45" aria-label="PCB, selected components and clearance markers"></svg>
+          <svg
+            id="arMap"
+            viewBox="-4 -3 59 45"
+            aria-label="PCB, selected components and clearance markers"
+          ></svg>
           <div id="arRead"></div>
         </section>
         <aside>
-          <div class="arSub"><b>Design rules &nbsp; / &nbsp; mm</b><button id="arDefaults">Reset limits</button></div>
+          <div class="arSub">
+            <b>Design rules &nbsp; / &nbsp; mm</b><button id="arDefaults">Reset limits</button>
+          </div>
           <div id="arRules"></div>
-          <p>Enter the limits from your fabricator. Select a rule to locate its smallest measurement. Defaults are examples.</p>
+          <p>
+            Enter the limits from your fabricator. Select a rule to locate its smallest measurement.
+            Defaults are examples.
+          </p>
           <div class="arSub"><b>Findings</b></div>
           <div id="arFindings"></div>
         </aside>
         <section class="arParts">
-          <div class="arSub"><b>Assembly</b><input type="search" id="arSearch" aria-label="Filter assembly" placeholder="Reference, net or MPN"><label><input type="checkbox" id="arRemaining"> Unfitted only</label><span id="arProgress"></span></div>
+          <div class="arSub">
+            <b>Assembly</b
+            ><input
+              type="search"
+              id="arSearch"
+              aria-label="Filter assembly"
+              placeholder="Reference, net or MPN"
+            /><label><input type="checkbox" id="arRemaining" /> Unfitted only</label
+            ><span id="arProgress"></span>
+          </div>
           <div id="arRows"></div>
         </section>
       </div>
       <div id="arStatus" role="status"></div>
     </dialog>
-    <link rel="stylesheet" href="assembly-review.css?v=61" />
-    <script src="assembly-review.js?v=61"></script>
+    <link rel="stylesheet" href="assembly-review.css?v=62" />
+    <script src="assembly-review.js?v=62"></script>
     <dialog id="mlDesk" aria-label="Multilayer PCB">
-      <div class="mlBar"><img src="brand/emblem.webp?v=61" height="27" alt=""><img src="brand/wordmark-light-72h.png?v=61" width="76" alt="SWORT"><b>Electronics</b>
-        <div class="mlFiles"><button id="mlNew">New board</button><button id="mlDemo">Example</button><button id="mlLoad">Open layout</button><button id="mlSavePCB" title="Save a separate, generated .kicad_pcb file">Save PCB</button><button id="mlWatch" title="Refresh a matching FlightTrace .kicad_pcb while Electronics stays open">Watch KiCad</button><input type="file" hidden id="mlIncoming" accept=".kicad_pcb"><input type="file" hidden id="mlFile" accept=".json"></div>
-        <span id="mlSync"></span><button id="moveBoard">Coach</button><button id="mlCad" title="Link this board and focus it in CAD">CAD</button><button id="mlExport">KiCad ZIP</button><button id="mlBuy">Fabrication</button><button id="mlClose">Close</button>
+      <div class="mlBar">
+        <img src="brand/emblem.webp?v=62" height="27" alt="" /><img
+          src="brand/wordmark-light-72h.png?v=62"
+          width="76"
+          alt="SWORT"
+        /><b>Electronics</b>
+        <div class="mlFiles">
+          <button id="mlNew">New board</button><button id="mlDemo">Example</button
+          ><button id="mlLoad">Open layout</button
+          ><button id="mlSavePCB" title="Save a separate, generated .kicad_pcb file">
+            Save PCB</button
+          ><button
+            id="mlWatch"
+            title="Refresh a matching FlightTrace .kicad_pcb while Electronics stays open"
+          >
+            Watch KiCad</button
+          ><input type="file" hidden id="mlIncoming" accept=".kicad_pcb" /><input
+            type="file"
+            hidden
+            id="mlFile"
+            accept=".json"
+          />
+        </div>
+        <span id="mlSync"></span><button id="moveBoard">Coach</button
+        ><button id="mlCad" title="Link this board and focus it in CAD">CAD</button
+        ><button id="mlExport">KiCad ZIP</button><button id="mlBuy">Fabrication</button
+        ><button id="mlClose">Close</button>
       </div>
-      <div class="mlMobile"><button data-panel="Board">Board</button><button data-panel="Parts">Parts</button><button data-panel="Inspector">Inspector</button><button data-panel="File">File</button></div>
+      <div class="mlMobile">
+        <button data-panel="Board">Board</button><button data-panel="Parts">Parts</button
+        ><button data-panel="Inspector">Inspector</button><button data-panel="File">File</button>
+      </div>
       <div class="mlTools">
-        <div class="mlViews"><button id="mlSchematic">Schematic</button><button id="mlBoardView">PCB</button><button id="solidBoard">3D Board</button><button id="solidBOM">BOM</button><button id="mlNetlist">Netlist</button><button id="mlDelta">Changes</button></div><div class="mlCommands"><i></i>
-        <button id="mlUnlink" hidden>Unlink analog</button><button id="mlAnalog" title="Open the legacy two-terminal simulator">Analog sheet</button>
-        <button id="mlWire">Wire</button><button id="mlArrange">Arrange</button>
-        <button data-mode="select">Select</button><button data-mode="route">Route</button><button id="mlPlanner">Plan traces</button><button data-mode="via">Via</button><button data-mode="edge">Outline</button><button data-mode="hole">Hole</button>
-        <button data-mode="pan">Pan</button><i></i><button id="mlRotate">Rotate</button><button id="mlRemove">Delete</button><i></i><button id="mlUndo">Undo</button><button id="mlRedo">Redo</button>
-        <i></i><label id="mlActive">Layer <select id="mlLayer"></select></label><label>Width (mm) <input id="mlWidth" type="number" min=".08" max="3" step=".01" value=".15"></label>
-        <label>Grid (mm) <select id="mlGrid"><option>0.05</option><option selected>0.1</option><option>0.25</option><option>0.5</option><option>1</option></select></label>
-        <label><input type="checkbox" id="mlAngle" checked> 45°</label><i></i><button id="mlFit">Fit</button><button id="mlOut" aria-label="Zoom out">−</button><button id="mlIn" aria-label="Zoom in">+</button></div>
+        <div class="mlViews">
+          <button id="mlSchematic">Schematic</button><button id="mlBoardView">PCB</button
+          ><button id="solidBoard">3D Board</button><button id="solidBOM">BOM</button
+          ><button id="mlNetlist">Netlist</button><button id="mlDelta">Changes</button>
+        </div>
+        <div class="mlCommands">
+          <i></i> <button id="mlUnlink" hidden>Unlink analog</button
+          ><button id="mlAnalog" title="Open the legacy two-terminal simulator">
+            Analog sheet
+          </button>
+          <button id="mlWire">Wire</button><button id="mlArrange">Arrange</button>
+          <button data-mode="select">Select</button><button data-mode="route">Route</button
+          ><button id="mlPlanner">Plan traces</button><button data-mode="via">Via</button
+          ><button data-mode="edge">Outline</button><button data-mode="hole">Hole</button>
+          <button data-mode="pan">Pan</button><i></i><button id="mlRotate">Rotate</button
+          ><button id="mlRemove">Delete</button><i></i><button id="mlUndo">Undo</button
+          ><button id="mlRedo">Redo</button> <i></i
+          ><label id="mlActive"
+            >Layer
+            <select id="mlLayer"></select></label
+          ><label
+            >Width (mm) <input id="mlWidth" type="number" min=".08" max="3" step=".01" value=".15"
+          /></label>
+          <label
+            >Grid (mm)
+            <select id="mlGrid">
+              <option>0.05</option>
+              <option selected>0.1</option>
+              <option>0.25</option>
+              <option>0.5</option>
+              <option>1</option>
+            </select></label
+          >
+          <label><input type="checkbox" id="mlAngle" checked /> 45°</label><i></i
+          ><button id="mlFit">Fit</button><button id="mlOut" aria-label="Zoom out">−</button
+          ><button id="mlIn" aria-label="Zoom in">+</button>
+        </div>
       </div>
       <div class="mlLeft">
         <h3>Component library</h3>
-        <input type="search" id="mlFind" placeholder="Search ICs and footprints" aria-label="Find parts">
+        <input
+          type="search"
+          id="mlFind"
+          placeholder="Search ICs and footprints"
+          aria-label="Find parts"
+        />
         <select id="mlLibrary" size="6" aria-label="Parts library"></select>
         <button id="mlPlace">Place on board</button>
         <button type="button" id="mlInspectPackage">Inspect footprint and pins</button>
         <p id="mlLibInfo"></p>
-        <h3>On board <span id="mlCount"></span></h3><input type="search" id="mlFilter" placeholder="Find reference or value" aria-label="Filter assembly"><div id="mlParts"></div>
+        <h3>On board <span id="mlCount"></span></h3>
+        <input
+          type="search"
+          id="mlFilter"
+          placeholder="Find reference or value"
+          aria-label="Filter assembly"
+        />
+        <div id="mlParts"></div>
       </div>
       <div id="mlCenter">
         <div id="mlPaper" hidden tabindex="0"></div>
-        <canvas id="mlCanvas" tabindex="0" autofocus aria-label="Board editor, wheel zoom and right drag pan"></canvas>
-        <div id="mlCandidate" hidden><span id="mlLengths"></span><button id="mlAccept">Apply</button><button id="mlReject">Discard</button></div>
-<div class="mlFoot"><span id="mlSize"></span><span id="mlHint"></span><div id="mlTouch" hidden><button id="mlEnd">Finish</button><button id="mlDrop">Drop via</button><button id="mlCancel">Cancel</button></div></div>
-        <div class="mlLine" id="mlTabs"><button id="mlCheckTab">Checks</button><button id="mlNetTab">Connections</button><button id="mlRouteTab">Tracks</button><button id="mlPinsTab">Pins</button><span id="mlSummary"></span></div>
+        <canvas
+          id="mlCanvas"
+          tabindex="0"
+          autofocus
+          aria-label="Board editor, wheel zoom and right drag pan"
+        ></canvas>
+        <div id="mlCandidate" hidden>
+          <span id="mlLengths"></span><button id="mlAccept">Apply</button
+          ><button id="mlReject">Discard</button>
+        </div>
+        <div class="mlFoot">
+          <span id="mlSize"></span><span id="mlHint"></span>
+          <div id="mlTouch" hidden>
+            <button id="mlEnd">Finish</button><button id="mlDrop">Drop via</button
+            ><button id="mlCancel">Cancel</button>
+          </div>
+        </div>
+        <div class="mlLine" id="mlTabs">
+          <button id="mlCheckTab">Checks</button><button id="mlNetTab">Connections</button
+          ><button id="mlRouteTab">Tracks</button><button id="mlPinsTab">Pins</button
+          ><span id="mlSummary"></span>
+        </div>
         <div id="mlResults"></div>
       </div>
       <div class="mlRight">
-        <div id="mlConnectivity"><h3>Cross-probe</h3><div class="mlLine"><select id="mlProbe" aria-label="Highlight net"></select><button id="mlRename">Rename</button></div><div id="mlEnds"></div></div>
+        <div id="mlConnectivity">
+          <h3>Cross-probe</h3>
+          <div class="mlLine">
+            <select id="mlProbe" aria-label="Highlight net"></select
+            ><button id="mlRename">Rename</button>
+          </div>
+          <div id="mlEnds"></div>
+        </div>
         <div id="mlBoardOptions">
-<details id="mlPlan">
- <summary>Trace planner</summary>
- <div class="plannerBody">
- <label>Signal layer<select id="mlRouteLayer"></select></label>
- <div class="mlPair"><label>Signal<select id="mlPositive"></select></label><label>Mate<select id="mlNegative"></select></label></div>
- <div class="mlPair"><label>Width, mm<input id="mlTraceW" type="number" value="0.15" step=".01" min=".15"></label><label>Pair gap, mm<input id="mlTraceS" type="number" value="0.20" min=".05" step=".01"></label></div>
- <div class="mlPair"><label>Plane depth, mm<input id="mlDepth" type="number" value="0.12" step=".01"></label><label>Copper, µm<input id="mlCopper" type="number" value="35" step="1"></label></div>
- <div class="mlPair"><label>Relative ε<input id="mlEr" type="number" value="4.2" step=".1"></label><label>Grid, mm<select id="mlPitch"><option>0.1</option><option selected>0.2</option><option>0.25</option><option>0.5</option></select></label></div>
- <div class="mlPair"><label>Target Ω<input type="number" id="mlTargetZ" value="90" step="1"></label><button id="mlSolve">Quick width</button></div>
- <output id="mlOhms"></output>
- <small id="mlPlaneNote"></small>
- <div class="mlPair"><button id="mlFieldRun">Solve 2D field</button><button id="mlFieldFit">Fit target Ω</button></div><canvas hidden id="mlField" width="460" height="154" style="width:100%" aria-label="Voltage cross-section, green positive, amber negative"></canvas><output id="mlFieldStatus"></output>
- <label class="mlTick"><input type="checkbox" id="mlReplace"> Replace selected nets’ tracks and vias</label>
- <button id="mlPreview">Preview route</button><button id="mlCoupon">Load pair example</button>
- <output id="mlReason" role="status"></output>
- </div></details>
- <label class="mlTick"><input id="mlAssist" type="checkbox"> Walk around obstacles in Route</label>
- <label class="mlTick" title="Use Save PCB to choose a new output file first"><input id="mlMirror" type="checkbox" disabled> Auto-update saved PCB copy</label>
- <label class="mlTick"><input id="mlCatalog" type="checkbox"> Library 3D models</label>
-<h3>Layer stack</h3>
-        <div class="mlPair"><label>Layers<select id="mlLayers"><option>2</option><option>4</option><option>6</option><option>8</option></select></label><label>Thickness (mm)<input type="number" id="mlThick" step=".1" min=".4" max="4"></label></div>
-        <div id="mlStack"></div>
-        <div class="mlLine"><label><input type="checkbox" id="mlAir" checked> Airwires</label><label><input type="checkbox" id="mlSolo"> Solo layer</label></div>
-        <h3>Routing &amp; copper</h3>
-        <div class="mlPair"><label>Active net<input id="mlNet" list="mlNets" maxlength="48"></label><label>Gap (mm)<input id="mlGap" type="number" min=".05" max="2" step=".01"></label></div>
-        <datalist id="mlNets"></datalist>
-        <div class="mlLine"><button id="mlFill">Pour layer</button><button id="mlClear">Remove pour</button></div>
-        </div><h3 id="mlHeading">Selection</h3><div id="mlProps"></div>
+          <details id="mlPlan">
+            <summary>Trace planner</summary>
+            <div class="plannerBody">
+              <label>Signal layer<select id="mlRouteLayer"></select></label>
+              <div class="mlPair">
+                <label>Signal<select id="mlPositive"></select></label
+                ><label>Mate<select id="mlNegative"></select></label>
+              </div>
+              <div class="mlPair">
+                <label
+                  >Width, mm<input
+                    id="mlTraceW"
+                    type="number"
+                    value="0.15"
+                    step=".01"
+                    min=".15" /></label
+                ><label
+                  >Pair gap, mm<input id="mlTraceS" type="number" value="0.20" min=".05" step=".01"
+                /></label>
+              </div>
+              <div class="mlPair">
+                <label
+                  >Plane depth, mm<input
+                    id="mlDepth"
+                    type="number"
+                    value="0.12"
+                    step=".01" /></label
+                ><label>Copper, µm<input id="mlCopper" type="number" value="35" step="1" /></label>
+              </div>
+              <div class="mlPair">
+                <label>Relative ε<input id="mlEr" type="number" value="4.2" step=".1" /></label
+                ><label
+                  >Grid, mm<select id="mlPitch">
+                    <option>0.1</option>
+                    <option selected>0.2</option>
+                    <option>0.25</option>
+                    <option>0.5</option>
+                  </select></label
+                >
+              </div>
+              <div class="mlPair">
+                <label>Target Ω<input type="number" id="mlTargetZ" value="90" step="1" /></label
+                ><button id="mlSolve">Quick width</button>
+              </div>
+              <output id="mlOhms"></output>
+              <small id="mlPlaneNote"></small>
+              <div class="mlPair">
+                <button id="mlFieldRun">Solve 2D field</button
+                ><button id="mlFieldFit">Fit target Ω</button>
+              </div>
+              <canvas
+                hidden
+                id="mlField"
+                width="460"
+                height="154"
+                style="width: 100%"
+                aria-label="Voltage cross-section, green positive, amber negative"
+              ></canvas
+              ><output id="mlFieldStatus"></output>
+              <label class="mlTick"
+                ><input type="checkbox" id="mlReplace" /> Replace selected nets’ tracks and
+                vias</label
+              >
+              <button id="mlPreview">Preview route</button
+              ><button id="mlCoupon">Load pair example</button>
+              <output id="mlReason" role="status"></output>
+            </div>
+          </details>
+          <label class="mlTick"
+            ><input id="mlAssist" type="checkbox" /> Walk around obstacles in Route</label
+          >
+          <label class="mlTick" title="Use Save PCB to choose a new output file first"
+            ><input id="mlMirror" type="checkbox" disabled /> Auto-update saved PCB copy</label
+          >
+          <label class="mlTick"><input id="mlCatalog" type="checkbox" /> Library 3D models</label>
+          <h3>Layer stack</h3>
+          <div class="mlPair">
+            <label
+              >Layers<select id="mlLayers">
+                <option>2</option>
+                <option>4</option>
+                <option>6</option>
+                <option>8</option>
+              </select></label
+            ><label
+              >Thickness (mm)<input type="number" id="mlThick" step=".1" min=".4" max="4"
+            /></label>
+          </div>
+          <div id="mlStack"></div>
+          <div class="mlLine">
+            <label><input type="checkbox" id="mlAir" checked /> Airwires</label
+            ><label><input type="checkbox" id="mlSolo" /> Solo layer</label>
+          </div>
+          <h3>Routing &amp; copper</h3>
+          <div class="mlPair">
+            <label>Active net<input id="mlNet" list="mlNets" maxlength="48" /></label
+            ><label>Gap (mm)<input id="mlGap" type="number" min=".05" max="2" step=".01" /></label>
+          </div>
+          <datalist id="mlNets"></datalist>
+          <div class="mlLine">
+            <button id="mlFill">Pour layer</button><button id="mlClear">Remove pour</button>
+          </div>
+        </div>
+        <h3 id="mlHeading">Selection</h3>
+        <div id="mlProps"></div>
       </div>
       <div id="mlStatus"><span id="mlMessage" role="status"></span><span id="mlXY"></span></div>
     </dialog>
-    <link rel="stylesheet" href="layout.css?v=61" />
-    <script src="vendor/clipper.js?v=61"></script>
-    <script src="data/layout-parts.js?v=61"></script>
-    <script src="data/controller-routes.js?v=61"></script>
-    <script src="board-data.js?v=61"></script>
-    <script src="data/package-meshes.js?v=61"></script>
-    <script src="layout.js?v=61"></script>
-    <script src="net-sheet.js?v=61"></script>
-    <script src="router.js?v=61"></script>
-    <script src="layout-desk.js?v=61"></script>
-    <link rel="stylesheet" href="documents.css?v=61" />
-    <link rel="stylesheet" href="electronics.css?v=61">
+    <link rel="stylesheet" href="layout.css?v=62" />
+    <script src="vendor/clipper.js?v=62"></script>
+    <script src="data/layout-parts.js?v=62"></script>
+    <script src="data/controller-routes.js?v=62"></script>
+    <script src="board-data.js?v=62"></script>
+    <script src="data/package-meshes.js?v=62"></script>
+    <script src="layout.js?v=62"></script>
+    <script src="net-sheet.js?v=62"></script>
+    <script src="router.js?v=62"></script>
+    <script src="layout-desk.js?v=62"></script>
+    <link rel="stylesheet" href="documents.css?v=62" />
+    <link rel="stylesheet" href="electronics.css?v=62" />
     <dialog id="docTree" aria-label="Project explorer">
       <div class="docHead"><b id="docName"></b><button id="docClose">Close</button></div>
-      <input id="docFind" type="search" placeholder="Find a document, component or net" aria-label="Search project" autofocus>
-      <p hidden id="docEmpty">No matching project items.</p><div id="docList"></div>
+      <input
+        id="docFind"
+        type="search"
+        placeholder="Find a document, component or net"
+        aria-label="Search project"
+        autofocus
+      />
+      <p hidden id="docEmpty">No matching project items.</p>
+      <div id="docList"></div>
       <div id="docFoot"></div>
     </dialog>
-    <script src="documents.js?v=61"></script>
+    <script src="documents.js?v=62"></script>
     <dialog id="moveCoach" aria-labelledby="moveTitle">
-      <div class="moveTop"><h2 id="moveTitle">Move coach</h2><button id="moveClose">Close</button></div>
-      <div class="studyTabs"><button id="historyTab" aria-pressed="true">Review</button><button id="studyTab" aria-pressed="false">Best move</button><button id="practiceTab" aria-pressed="false">Practice</button><button id="moveExport">Export review</button></div>
+      <div class="moveTop">
+        <h2 id="moveTitle">Move coach</h2>
+        <button id="moveClose">Close</button>
+      </div>
+      <div class="studyTabs">
+        <button id="historyTab" aria-pressed="true">Review</button
+        ><button id="studyTab" aria-pressed="false">Best move</button
+        ><button id="practiceTab" aria-pressed="false">Practice</button
+        ><button id="moveExport">Export review</button>
+      </div>
       <div id="moveStudyPanel" hidden>
-        <div class="studyTools"><label>Study <select id="studyKind"><option value="power">Electrical supply</option><option value="bench">Bench controller</option><option value="flight">Level cruise</option><option value="cad">CAD material</option><option value="pcb">PCB impedance</option></select></label>
-          <button id="studyRun">Simulate options</button><button id="studyUndo" disabled>Undo</button></div>
-        <p id="studyAim"></p><p id="studyStatus" role="status"></p><div id="studyResults"></div>
+        <div class="studyTools">
+          <label
+            >Study
+            <select id="studyKind">
+              <option value="power">Electrical supply</option>
+              <option value="bench">Bench controller</option>
+              <option value="flight">Level cruise</option>
+              <option value="cad">CAD material</option>
+              <option value="pcb">PCB impedance</option>
+            </select></label
+          >
+          <button id="studyRun">Simulate options</button
+          ><button id="studyUndo" disabled>Undo</button>
+        </div>
+        <p id="studyAim"></p>
+        <p id="studyStatus" role="status"></p>
+        <div id="studyResults"></div>
       </div>
-      <div id="practicePanel" hidden><h3 id="practiceTitle"></h3><p id="practiceQuestion"></p><div id="practiceOptions"></div><p id="practiceAnswer" role="status"></p><button id="practiceNext">Next exercise</button></div>
-      <div id="moveReplay"><button id="movePlay">Replay</button><input aria-label="Review history position" type="range" min="0" value="0" id="movePosition"><output id="moveStep"></output></div>
+      <div id="practicePanel" hidden>
+        <h3 id="practiceTitle"></h3>
+        <p id="practiceQuestion"></p>
+        <div id="practiceOptions"></div>
+        <p id="practiceAnswer" role="status"></p>
+        <button id="practiceNext">Next exercise</button>
+      </div>
+      <div id="moveReplay">
+        <button id="movePlay">Replay</button
+        ><input
+          aria-label="Review history position"
+          type="range"
+          min="0"
+          value="0"
+          id="movePosition"
+        /><output id="moveStep"></output>
+      </div>
       <div class="moveGrid">
-        <div class="moveHistory"><h4>Session history</h4><div id="moveList"></div></div>
-        <div class="moveRead"><div id="moveDetail"></div><button id="moveExplain">Explain with local AI</button><p id="moveAI" aria-live="polite"></p></div>
+        <div class="moveHistory">
+          <h4>Session history</h4>
+          <div id="moveList"></div>
+        </div>
+        <div class="moveRead">
+          <div id="moveDetail"></div>
+          <button id="moveExplain">Explain with local AI</button>
+          <p id="moveAI" aria-live="polite"></p>
+        </div>
       </div>
-      <div class="moveFoot"><label>CAD mass target · kg <input id="moveMass" type="number" min="0.000001" step="any" placeholder="Optional"></label><button id="moveClear">Reset review</button></div>
+      <div class="moveFoot">
+        <label
+          >CAD mass target · kg
+          <input
+            id="moveMass"
+            type="number"
+            min="0.000001"
+            step="any"
+            placeholder="Optional" /></label
+        ><button id="moveClear">Reset review</button>
+      </div>
       <small>Local checks · Last 40 results in this session · Simulation only</small>
     </dialog>
-    <link rel="stylesheet" href="coach.css?v=61">
-    <script src="coach.js?v=61"></script>
-    <script src="move-search.js?v=61"></script>
-    <script src="move-ui.js?v=61"></script>
-    <script src="session.js?v=61"></script>
-  <link rel="stylesheet" href="station.css?v=61">
-    <script src="station.js?v=61"></script>
-    <link rel="stylesheet" href="console.css?v=61">
-    <script src="console.js?v=61"></script>
-    <script src="solid-kernel.js?v=61"></script>
-    <link rel="stylesheet" href="studio-workspace.css?v=61">
-    <script src="studio-workspace.js?v=61"></script>
+    <link rel="stylesheet" href="coach.css?v=62" />
+    <script src="coach.js?v=62"></script>
+    <script src="move-search.js?v=62"></script>
+    <script src="move-ui.js?v=62"></script>
+    <script src="session.js?v=62"></script>
+    <link rel="stylesheet" href="station.css?v=62" />
+    <script src="station.js?v=62"></script>
+    <link rel="stylesheet" href="console.css?v=62" />
+    <script src="console.js?v=62"></script>
+    <script src="solid-kernel.js?v=62"></script>
+    <link rel="stylesheet" href="studio-workspace.css?v=62" />
+    <script src="studio-workspace.js?v=62"></script>
   </body>
 </html>

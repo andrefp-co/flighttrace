@@ -223,16 +223,20 @@ const Compute = (() => {
     if (!Number.isFinite(boards) || boards < 0 || boards > 8000)
       throw Error('Invalid additional board demand')
     const cut = b.cut_w ?? 0,
-      loss = b.branch_loss_w ?? 0
+      branchLoss = b.branch_loss_w ?? 0,
+      connected = boards - cut
+    // Up to eight branch demands and trips are summed independently. At the
+    // transfer limit, subtracting the trips can round below the true loss.
     if (
       !Number.isFinite(cut) ||
       cut < 0 ||
       cut > boards ||
-      !Number.isFinite(loss) ||
-      loss < 0 ||
-      loss > boards - cut
+      !Number.isFinite(branchLoss) ||
+      branchLoss < 0 ||
+      branchLoss > connected + 8 * Number.EPSILON * boards
     )
       throw Error('Invalid branch power')
+    const loss = Math.min(branchLoss, connected)
     const harness = b.harness ?? 0
     if (!Number.isFinite(harness) || harness < 0 || harness > 5000)
       throw Error('Harness resistance must be 0 to 5000 mΩ')

@@ -34,6 +34,12 @@ Use **one** deployment target for `swort.org`. The apex opens the hub and both `
 4. Configure any optional GitHub credentials below. Passkeys need the migrated database and matching HTTPS host, with no OAuth or email provider secret. To disable passkeys set `PASSKEYS_ENABLED` to the literal string `false`. Disabling a provider can lock its users out. With neither provider enabled the cloud API is disabled.
 5. Configure WAF rules and monitoring, test restoration and check [D1 limits](https://developers.cloudflare.com/d1/platform/limits/) against planned storage and request rates. Establish a schedule for removing expired data, including from backup copies in accordance with your policy.
 
+### Hosted build and caching
+
+The Pages build turns each main document into a single deferred script and stylesheet. CAD, electronics, package libraries, multilayer layout, World and FEA / flow studies load when opened, or when a saved revision needs their data. Core flight and bus calculations still run at startup. The unbundled development and desktop versions use the same source files.
+
+Before changing deployed assets, increment the release in `tools/browser-groups.json`, update the matching URL stamps and service worker fallback version, and run the tests. Never reuse a deployed release path for changed bytes. The Pages adapter keeps HTML, the offline installer and account responses out of long-lived caches. The hosted CSP permits the versioned Cloudflare performance beacon path and the automatic same-origin collection endpoint. Desktop builds do not add the beacon.
+
 ### Cloudflare Pages direct upload
 
 1. Run `node tools/stage-pages.cjs` after the clean install. Zip the **contents** of `node_modules/.cache/flighttrace-assets`, including `_worker.js`, `_routes.json`, `_headers` and server notices at the top level. The build replaces that directory and bundles the WebAuthn verifier into the server worker.
@@ -74,6 +80,7 @@ For authenticated POST and DELETE operations send the current `/api/session` val
 | GET /api/projects/:id/revisions/:revision | `{name,revision,updated,project}` |
 | DELETE /api/projects/:id | Submit `{base}` with the latest revision to remove the project and all its revisions. |
 | GET or POST /api/quotes | Read account replies or submit a consented [pricing brief](QUOTES.md). |
+| GET or POST /api/quotes?kind=pilot | Read private [pilot replies](QUOTES.md#workspace-pilots) or send a plan, goal and project count for review. |
 | GET /api/progress | `{progress:null}` or `{progress:{last,solved,misses}}` |
 | POST /api/progress | Submit `{progress:{last,solved,misses}}` up to 16 KiB. Merges solved lessons and highest recorded miss counts. |
 

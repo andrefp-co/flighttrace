@@ -13,6 +13,18 @@ window.Shell = (() => {
   const reports = new Map(),
     log = []
   const click = (id) => () => $(id).click()
+  // Menu actions can open a second dialog. Finish loading the workspace
+  // before navigating and sending the follow-up click.
+  const openIn = (id, action) => () => {
+    const perform = () => {
+      $(id).click()
+      // The CAD editor builds its first mesh in the animation frame.
+      if (action === 'solidOpen') requestAnimationFrame(() => mode === 'model' && $(action).click())
+      else $(action).click()
+    }
+    if (globalThis.StudioModules) StudioModules.command(id, perform)
+    else perform()
+  }
   const off = (id) => !$(id) || $(id).disabled || $(id).hidden
 
   // Menu bar. Items are built when a menu opens so their enabled state is current.
@@ -22,7 +34,7 @@ window.Shell = (() => {
       { label: 'Open project…', key: 'Ctrl O', run: click('open') },
       { label: 'Save project', key: 'Ctrl S', run: () => Shell.save() },
       null,
-      { label: 'Import STEP…', run: () => ($('modelTab').click(), $('stepIn').click()) },
+      { label: 'Import STEP…', run: openIn('modelTab', 'stepIn') },
       {
         label: 'Import CSV or PX4 ULog…',
         run: () => ($('codeTab').click(), $('importLog').click()),
@@ -146,17 +158,11 @@ window.Shell = (() => {
       ...commands({ 'Assembly drawing': 'drawingTab', 'CAD editor': 'modelTab' }),
       {
         label: 'Vehicle library',
-        run: () => {
-          $('modelTab').click()
-          $('fleetOpen').click()
-        },
+        run: openIn('modelTab', 'fleetOpen'),
       },
       {
         label: 'Inspect assembly in 3D',
-        run: () => {
-          $('modelTab').click()
-          requestAnimationFrame(() => $('solidOpen').click())
-        },
+        run: openIn('modelTab', 'solidOpen'),
       },
       null,
       { label: 'Open GLB reference', run: click('refOpen') },
@@ -214,10 +220,7 @@ window.Shell = (() => {
       },
       {
         label: 'Board bill of materials',
-        run: () => {
-          $('layoutTab').click()
-          $('solidBOM').click()
-        },
+        run: openIn('layoutTab', 'solidBOM'),
       },
       { label: 'Log reports', run: () => location.assign('analyzer.html') },
     ],

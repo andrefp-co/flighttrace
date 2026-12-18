@@ -3,11 +3,11 @@
 ;(() => {
   const byId = (id) => document.getElementById(id)
   const icons = {
-    treeTab:'M3 5h7l2 3h9v12H3z M7 11v5h4m3-2h4v4h-4z',
-    circuitTab:'M3 6h4v12h10v-5M7 6h5m6 0h3v7h-4m-5-10h6v6h-6z M3 4v4',
-    layoutTab:'M3 4h18v16H3zM9 9h6v6H9zM3 7h3v5h3M15 12h3v5h3M12 4v5M12 15v5',
-    monitorTab:'M6 6h12v12H6zM9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4M18 9h4m-4 6h4M10 10h4v4h-4z',
-    drawingTab:'M4 2h12l4 4v16H4zM15 2v6h5M7 12h10M7 16h6M7 19h4',
+    treeTab: 'M3 5h7l2 3h9v12H3z M7 11v5h4m3-2h4v4h-4z',
+    circuitTab: 'M3 6h4v12h10v-5M7 6h5m6 0h3v7h-4m-5-10h6v6h-6z M3 4v4',
+    layoutTab: 'M3 4h18v16H3zM9 9h6v6H9zM3 7h3v5h3M15 12h3v5h3M12 4v5M12 15v5',
+    monitorTab: 'M6 6h12v12H6zM9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4M18 9h4m-4 6h4M10 10h4v4h-4z',
+    drawingTab: 'M4 2h12l4 4v16H4zM15 2v6h5M7 12h10M7 16h6M7 19h4',
     modelTab: 'M12 2 3 7v10l9 5 9-5V7L12 2ZM3 7l9 5 9-5M12 12v10',
     powerTab: 'M2 12h4l2-6 4 12 4-12 2 6h4',
     pcOpen: 'M3 3h18v18H3zM3 9h5l3 3v5m3-14v5h3m4 7h-5v6M6 16h1M17 8h1',
