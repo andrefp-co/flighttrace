@@ -1,6 +1,6 @@
 # FlightTrace cloud projects
 
-The open-source studio works locally without an account. The optional hosted service adds GitHub sign-in, private revision history and Academy progress. The target in `wrangler.jsonc` is **flighttrace.swort.org**. The apex, email and existing GitHub Pages site stay separate. A configuration file alone does not activate DNS or sign-in.
+The open-source studio works locally without an account. The optional hosted service adds GitHub sign-in, private revision history and Academy progress. The target in `wrangler.jsonc` is **swort.org**. The root serves the full workspace. Both /flighttrace and /flighttrace/ redirect to that same workspace. The studio lives at /index.html and the GitHub Pages copy stays separate. A configuration file alone does not activate DNS or sign-in.
 
 ## What the limits cover
 
@@ -17,9 +17,9 @@ Plans apply to one GitHub user. Business (API plan `team`) currently adds capaci
 ## Operator setup
 
 1. Use a clean checkout and Node 22.13+ or 24. Run `npm test` and `npx wrangler@4 deploy --dry-run`. The build runs `node tools/stage-worker.cjs`. Review the staged site under `node_modules/.cache/flighttrace-assets`. Keep local secrets, private logs and customer files outside the checkout. Exclude local `.wrangler` and `.dev.vars*` files from version control.
-2. Confirm the correct account has the active `swort.org` zone and the proposed subdomain is unused. If a different host is needed, update the custom domain, `PUBLIC_ORIGIN` without a trailing slash and both URLs for GitHub. Use a separate domain and D1 database for staging.
+2. Confirm the correct account has the active `swort.org` zone and check existing apex DNS records, redirects and Worker routes for conflicts before enabling the custom domain. Preserve unrelated records, including mail. If a different host is needed, update the custom domain, `PUBLIC_ORIGIN` without a trailing slash and both URLs for GitHub. Use a separate domain and D1 database for staging.
 3. Use `npx wrangler@4 login` and `npx wrangler@4 whoami` to check the authorized account. Create a dedicated database with `npx wrangler@4 d1 create flighttrace-projects`. Add its UUID as `database_id` to the **existing** DB binding in `wrangler.jsonc`. Apply both SQL migrations with `npx wrangler@4 d1 migrations apply DB --remote`. Use `--local` instead for isolated schema tests.
-4. [Register a dedicated GitHub OAuth app](https://github.com/settings/applications/new) with homepage `https://flighttrace.swort.org` and callback `https://flighttrace.swort.org/api/callback`. The Worker requests no additional scopes. Keep the credentials separate from any repository automation.
+4. [Register a dedicated GitHub OAuth app](https://github.com/settings/applications/new) with homepage `https://swort.org` and callback `https://swort.org/api/callback`. The Worker requests no additional scopes. Keep the credentials separate from any repository automation.
 5. Store the client ID and secret in a private JSON file outside the repository with keys `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`. Restrict file permissions. When ready to activate the subdomain, use `npx wrangler@4 deploy --secrets-file /private/path/flighttrace-secrets.json`. Keep the original credentials in a secure vault and remove the temporary file. Rotate compromised credentials immediately.
 6. Verify `/api/session` returns `configured:true`, then complete a real GitHub login and confirm the return to `/hub.html`. Save two revisions, restore the first as a new revision, sync a lesson, then log out and check that `/api/projects` returns 401. Check isolation with a second authorized tester. Review costs and access controls before onboarding users.
 

@@ -49,6 +49,9 @@ for (const page of pages) {
   aliases.set(pretty, url)
 }
 
+// Only the hosted apex serves the Hub at /. The GitHub Pages root serves Studio.
+if (scope.href === 'https://swort.org/') aliases.set(scope.href, new URL('hub.html', scope).href)
+
 async function prepare() {
   const cache = await caches.open(cacheName)
   // addAll is atomic. A failed update cannot leave a mixture of releases.

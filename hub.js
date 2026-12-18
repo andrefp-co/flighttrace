@@ -390,7 +390,7 @@
     return result
   }
   const hosted =
-    (location.protocol === 'https:' && location.hostname === 'flighttrace.swort.org') ||
+    (location.protocol === 'https:' && location.hostname === 'swort.org') ||
     (['localhost', '127.0.0.1'].includes(location.hostname) && location.port === '8787')
   async function account() {
     if (hosted)

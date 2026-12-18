@@ -345,6 +345,17 @@ export function makeWorker(send = fetch) {
     async fetch(request, env) {
       const url = new URL(request.url)
       const path = url.pathname
+      // Keep a single origin, install scope and login session for both entry points.
+      if (path === '/flighttrace' || path === '/flighttrace/') {
+        url.pathname = '/'
+        return redirect(url.href)
+      }
+      if (path === '/' && (request.method === 'GET' || request.method === 'HEAD')) {
+        // Explicit studio links still need to open the requested tools.
+        const studio = ['desk', 'coach', 'study'].some((name) => url.searchParams.has(name))
+        url.pathname = studio ? '/index.html' : '/hub.html'
+        return env.ASSETS.fetch(new Request(url.href, request))
+      }
       if (!path.startsWith('/api/')) return env.ASSETS.fetch(request)
       const configured = !!(
         env.DB &&

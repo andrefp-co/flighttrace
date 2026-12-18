@@ -9,8 +9,8 @@
  "theme_color":"#101113",
  "icons":[{"src":"brand/studio.svg","type":"image/svg+xml","sizes":"any","purpose":"any"}],
  "shortcuts":[
-  {"name":"CAD assembly","url":"./#cad"},
-  {"name":"PCB layout","url":"./#layout"},
-  {"name":"World replay","url":"./#world"}
+  {"name":"CAD assembly","url":"index.html#cad"},
+  {"name":"PCB layout","url":"index.html#layout"},
+  {"name":"World replay","url":"index.html#world"}
  ]
 }

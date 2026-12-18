@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const { readFileSync } = require('node:fs')
 const { DatabaseSync } = require('node:sqlite')
 const { createHash } = require('node:crypto')
-const ORIGIN = 'https://flighttrace.swort.org'
+const ORIGIN = 'https://swort.org'
 const example = require('../teton-project.json')
 const revision = { base: 0, name: 'Teton', project: example }
 const path = '/api/projects/alpha/revisions'
@@ -260,4 +260,24 @@ test('Academy sync merges simultaneous lessons for one owner and caps progress u
   assert.equal((await call(path, 'POST', { progress: { padding: 'x'.repeat(16384) } })).status, 413)
   const peer = await login(30)
   assert.deepEqual(await (await peer.call(path)).json(), { progress: null })
+})
+
+test('swort.org opens the Hub and keeps Studio, its deep links and the API distinct', async (t) => {
+  const { request, env } = await setup(t)
+  env.ASSETS = { fetch: (req) => new Response(new URL(req.url).pathname) }
+  for (const [path, asset] of [
+    ['/', '/hub.html'],
+    ['/?v=59', '/hub.html'],
+    ['/index.html', '/index.html'],
+    ['/?desk=freecad', '/index.html'],
+    ['/?coach=best&study=joint', '/index.html'],
+    ['/deck.html', '/deck.html'],
+    ['/learn.html', '/learn.html'],
+  ]) assert.equal(await (await request(path)).text(), asset)
+  for (const path of ['/flighttrace', '/flighttrace/']) {
+    const response = await request(path + '?v=59')
+    assert.equal(response.status, 303)
+    assert.equal(response.headers.get('location'), 'https://swort.org/?v=59')
+  }
+  assert.equal((await (await request('/api/session')).json()).configured, true)
 })

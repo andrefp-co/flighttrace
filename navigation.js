@@ -2,14 +2,14 @@
 ;(() => {
   const nav = document.querySelector('nav.suite')
   const tabs = [
-    ['CAD', './#cad'],
-    ['World', './#world'],
+    ['CAD', 'index.html#cad'],
+    ['World', 'index.html#world'],
     ['Flight deck', 'deck.html'],
-    ['Flight', './#flight'],
-    ['Electrical', './#electrical'],
-    ['PCB', './#pcb'],
-    ['Bench', './#bench'],
-    ['Code', './#code'],
+    ['Flight', 'index.html#flight'],
+    ['Electrical', 'index.html#electrical'],
+    ['PCB', 'index.html#pcb'],
+    ['Bench', 'index.html#bench'],
+    ['Code', 'index.html#code'],
     ['Log analysis', 'analyzer.html'],
     ['Research', 'research.html'],
   ]

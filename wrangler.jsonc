@@ -4,13 +4,14 @@
   "compatibility_date": "2026-06-01",
   "workers_dev": false,
   "preview_urls": false,
-  "routes": [{ "pattern": "flighttrace.swort.org", "custom_domain": true }],
-  "vars": { "PUBLIC_ORIGIN": "https://flighttrace.swort.org" },
+  "routes": [{ "pattern": "swort.org", "custom_domain": true }],
+  "vars": { "PUBLIC_ORIGIN": "https://swort.org" },
   "build": { "command": "node tools/stage-worker.cjs" },
   "assets": {
     "directory": "./node_modules/.cache/flighttrace-assets",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*"],
+    "html_handling": "none",
+    "run_worker_first": ["/", "/flighttrace", "/flighttrace/", "/api/*"],
   },
   "d1_databases": [
     {
