@@ -124,8 +124,9 @@
       <button type="button" id="ftReturn" aria-label="Close workflow" autofocus>×</button>
     </div>
     <div class="ftPrompt"><p id="ftNext"></p><button type="button" id="ftContinue"></button></div>
-    <div class="ftSearch"><input id="ftFind" type="search" aria-label="Find a tool" autocomplete="off" placeholder="Find a tool or task" /><output id="ftCount" role="status"></output></div>
-    <div class="ftFlowList"></div>
+    <div class="ftSearch"><input id="ftFind" type="search" aria-label="Find a tool" autocomplete="off" enterkeyhint="go" placeholder="Find a tool or task" aria-controls="ftResults" /><output id="ftCount" role="status"></output></div>
+    <div id="ftResults" class="ftFlowList"></div>
+    <div id="ftEmpty" hidden><strong>No tools found</strong><p>Try a task like “sketch”, “route” or “test flight”.</p><button type="button">Show all tools</button></div>
     <div class="ftFlowFoot">
       <output id="ftPersistence" aria-live="polite"></output>
       <button type="button" id="ftBackup" hidden>Export JSON</button>
@@ -135,7 +136,13 @@
   document.body.append(workflow)
   const list = workflow.querySelector('.ftFlowList')
   get('ftReturn').onclick = () => workflow.close()
-  workflow.addEventListener('keydown', (e) => e.stopPropagation())
+  workflow.addEventListener('keydown', (e) => {
+    e.stopPropagation()
+    if (e.key === 'Escape' && !e.isComposing) {
+      e.preventDefault()
+      workflow.close()
+    }
+  })
   workflow.addEventListener('click', (e) => {
     if (e.target !== workflow) return
     const bounds = workflow.getBoundingClientRect()
@@ -164,14 +171,42 @@
   get('ftBackup').onclick = () => get('export').click()
 
   const query = get('ftFind')
+  // The finder indexes the work an editor can do as well as its display name.
+  // No project data is sent to a search service.
+  const tasks = {
+    treeTab: 'project tree documents',
+    'hub.html#projects': 'save restore versions history',
+    partsIndex: 'component parts library datasheet',
+    modelTab: 'mechanical 3d model sketch extrude revolve assembly step',
+    drawingTab: 'dimensions print drawing parts list',
+    circuitTab: 'electronics schematic wiring symbols pins',
+    layoutTab: 'electronics route routing multilayer copper gerber board',
+    mainBoard: 'link board pcb cad',
+    powerTab: 'electrical battery power bus voltage load',
+    monitorTab: 'controller monitor code',
+    codeTab: 'math calculations code',
+    labTab: 'electrical spice simulation',
+    flyTab: 'test flight simulation replay run',
+    worldOpen: 'terrain environment simulator',
+    'validate.html': 'simulation compare measured validation',
+    'analyzer.html': 'telemetry logs csv ulog events',
+    'hub.html#review': 'design review limits',
+    'hub.html#fabricate': 'fabrication board order price',
+  }
+  const empty = get('ftEmpty')
+  empty.querySelector('button').onclick = () => {
+    query.value = ''
+    filterCommands()
+    query.focus()
+  }
   function filterCommands() {
     const text = query.value.toLowerCase().trim()
+    const terms = text.split(/\s+/)
     let n = 0
     for (const section of list.children) {
-      const all = !text || section.querySelector('h3').textContent.toLowerCase().includes(text)
       let show = false
       for (const action of section.querySelector('.ftActions').children) {
-        action.hidden = !all && !action.textContent.toLowerCase().includes(text)
+        action.hidden = !terms.every((term) => action.dataset.search.includes(term))
         if (!action.hidden) {
           show = true
           n++
@@ -179,6 +214,8 @@
       }
       section.hidden = !show
     }
+    empty.hidden = n !== 0
+    list.hidden = !n
     list.scrollTop = 0
     get('ftCount').textContent = !text
       ? ''
@@ -189,13 +226,31 @@
           : n + ' matches'
   }
   query.oninput = filterCommands
+  const results = () => Array.from(list.querySelectorAll('.ftActions > :not([hidden])'))
   query.onkeydown = (e) => {
-    if (e.key !== 'Enter' && e.key !== 'ArrowDown') return
+    if (e.isComposing || !['Enter', 'ArrowDown', 'ArrowUp'].includes(e.key)) return
     e.preventDefault()
-    const first = list.querySelector('.ftActions > :not([hidden])')
-    if (e.key === 'Enter') first?.click()
-    else first?.focus()
+    const visible = results()
+    if (e.key === 'Enter') {
+      const exact = visible.find(
+        (a) => a.textContent.toLowerCase() === query.value.trim().toLowerCase()
+      )
+      ;(exact || visible[0])?.click()
+    } else (e.key === 'ArrowDown' ? visible[0] : visible.at(-1))?.focus()
   }
+  list.addEventListener('keydown', (e) => {
+    if (
+      e.altKey ||
+      e.metaKey ||
+      e.ctrlKey ||
+      !['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(e.key)
+    )
+      return
+    e.preventDefault()
+    const visible = results()
+    const next = visible.indexOf(e.target) + (['ArrowDown', 'ArrowRight'].includes(e.key) ? 1 : -1)
+    ;(visible[next] || query).focus()
+  })
   function showWorkflow(rail) {
     const command = (id) => rail.querySelector('[data-doc="' + id + '"]') || get(id)
     const board = globalThis.LayoutDesk?.save()
@@ -229,7 +284,7 @@
         [
           ['Explorer', 'treeTab'],
           ['Revisions', 'hub.html#projects'],
-          ['Explore', 'hub.html#explore'],
+          ['Explore projects', 'hub.html#explore'],
           ['Libraries', 'partsIndex'],
         ],
       ],
@@ -300,6 +355,9 @@
         const link = id.includes('.html')
         const action = document.createElement(link ? 'a' : 'button')
         action.textContent = label
+        action.dataset.search = [title, label, tasks[id]].join(' ').toLowerCase()
+        const icon = get(id)?.querySelector('.frameIcon')
+        if (icon) action.prepend(icon.cloneNode(true))
         if (link) action.href = id
         else {
           action.type = 'button'
@@ -349,8 +407,10 @@
     button.type = 'button'
     button.className = 'ftSteps'
     if (rail === primary) button.id = 'ftSteps'
+    button.title = 'Find tools and view project workflow'
+    button.setAttribute('aria-label', button.title)
     button.innerHTML =
-      '<svg class="frameIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5v5H4zM15 15h5v5h-5zM9 6.5h7a3 3 0 0 1 0 6H8a2.5 2.5 0 0 0 0 5h7"/></svg>Workflow'
+      '<svg class="frameIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.75"/><path d="m15 15 6 6"/></svg><span>Tools</span>'
     button.setAttribute('aria-haspopup', 'dialog')
     button.setAttribute('aria-controls', 'ftWorkflow')
     button.onclick = () => showWorkflow(rail)
@@ -367,39 +427,71 @@
         if (labels[id]) {
           item.title = labels[id]
           item.dataset.label = labels[id]
+          // Keep compact labels in sync with the full desktop names.
+          const short = {
+            layoutTab: 'PCB layout',
+            powerTab: 'Power',
+            codeTab: 'Worksheet',
+            mainBoard: 'Board link',
+          }[id]
+          if (short && item.lastChild.nodeType === Node.TEXT_NODE)
+            item.lastChild.textContent = short
           item.setAttribute('aria-label', labels[id])
         }
         rail.insertBefore(item, tail)
       }
     }
-    // Scroll only the document strip. scrollIntoView also moves the entire
-    // studio on phones when switching from a canvas further down the page.
-    function reveal() {
-      if (!rail.clientWidth || rail.scrollWidth <= rail.clientWidth) return
-      const current = rail.querySelector('[aria-pressed="true"]')
-      if (!current) return
-      const r = rail.getBoundingClientRect(),
-        c = current.getBoundingClientRect()
-      if (c.left < r.left + button.offsetWidth || c.right > r.right) {
-        const previous = current.previousElementSibling
-        const leading =
-          previous &&
-          previous !== button &&
-          previous.offsetWidth + c.width + button.offsetWidth < rail.clientWidth
-            ? previous.offsetWidth
-            : 0
-        rail.scrollLeft += c.left - r.left - button.offsetWidth - leading
+    // Scroll just the rail, never the surrounding CAD canvas. Keep complete
+    // tabs in view after a rotation, including the sticky tool finder.
+    const compact = matchMedia('(max-width: 1000px)')
+    function reveal(current = rail.querySelector(':scope > [aria-pressed="true"]')) {
+      if (!current || !rail.clientWidth) return
+      const r = rail.getBoundingClientRect()
+      const c = current.getBoundingClientRect()
+      if (compact.matches) {
+        const start = r.left + button.offsetWidth
+        if (current !== button && (c.left < start - 1 || c.right > r.right + 1)) {
+          const before = Math.floor((rail.clientWidth - button.offsetWidth) / (2 * c.width))
+          rail.scrollLeft += c.left - start - before * c.width
+        }
+      } else if (c.top < r.top || c.bottom > r.bottom) {
+        rail.scrollTop += c.top - r.top - (r.height - c.height) / 2
       }
     }
-    const observer = new MutationObserver(reveal)
-    rail.addEventListener('focusin', (e) => {
-      if (e.target !== button && rail.scrollWidth > rail.clientWidth) {
-        const delta = e.target.getBoundingClientRect().left - button.getBoundingClientRect().right
-        if (delta < 0) rail.scrollLeft += delta
-      }
+    workflow.addEventListener('close', () => {
+      if (document.activeElement === button) reveal()
     })
+    rail.addEventListener('focusin', (e) => {
+      if (e.target.parentElement === rail) reveal(e.target)
+    })
+    rail.addEventListener('keydown', (e) => {
+      if (e.target.parentElement !== rail || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey)
+        return
+      const items = [...rail.querySelectorAll(':scope > button:enabled')]
+      const at = items.indexOf(e.target)
+      const move = {
+        Home: items[0],
+        End: items.at(-1),
+        ArrowLeft: items[at - 1],
+        ArrowRight: items[at + 1],
+        ArrowUp: items[at - 1],
+        ArrowDown: items[at + 1],
+      }
+      if (!Object.hasOwn(move, e.key)) return
+      e.preventDefault()
+      e.stopPropagation()
+      move[e.key]?.focus({ preventScroll: true })
+    })
+    const observer = new MutationObserver(() => reveal())
     observer.observe(rail, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] })
-    new ResizeObserver(reveal).observe(rail)
+    new ResizeObserver(() => {
+      if (!rail.clientWidth) return
+      if (compact.matches) {
+        const count = Math.max(1, Math.floor((rail.clientWidth - button.offsetWidth) / 76))
+        rail.style.setProperty('--ft-count', count)
+      }
+      reveal()
+    }).observe(rail)
   }
 })()
 

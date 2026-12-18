@@ -1,18 +1,162 @@
 /* One navigation language across the studio and the full-window board editors. */
 body.ftStudio {
-  --ft-accent: #bbd7c7;
-  --ft-selection: #25352f;
-  --ft-rail: #121517;
+  --ft-accent: #efbb68;
+  --ft-selection: #2d2d2c;
+  --ft-rail: #161719;
+  --valid: #88c8aa;
+  --ink: #f1f1eb;
+  --line: #35373a;
+  --surface: #191b1d;
+  --station-raised: #202225;
 }
 body.ftStudio > header {
-  border-color: #32363a;
+  border-color: #36383b;
+}
+body.ftStudio > header :is(button, input, a):focus-visible,
+body.ftStudio .ftOverflow :is(button, select, input):focus-visible {
+  outline: 2px solid var(--ft-accent);
+  outline-offset: -2px;
+}
+body.ftStudio > header #menubar button[aria-expanded='true'] {
+  color: #f1f1eb;
+  box-shadow: inset 0 -2px var(--ft-accent);
+}
+body.ftStudio > header #export {
+  background: #f1f1eb;
+  border-color: #f1f1eb;
+}
+body.ftStudio > header #export:hover {
+  background: #fff;
+  color: #101113;
+}
+body.ftStudio > header #help {
+  font-size: 15px;
+}
+body.ftStudio > header #saved:disabled {
+  color: #b8babc;
+  opacity: 1;
 }
 body.ftStudio > header #projectName:focus {
-  background: #20252a;
+  background: #222427;
   outline: 1px solid var(--ft-accent);
 }
 body.ftStudio > header #saved:not(:disabled):not([title='Autosave settings']) {
   color: #e3b871;
+}
+/* Reserve room for every top-level menu on small laptops. */
+@media (min-width: 1001px) and (max-width: 1320px) {
+  body.ftStudio > header #menubar {
+    max-width: none;
+    flex-shrink: 0;
+  }
+  body.ftStudio > header #menubar button {
+    padding-inline: 5px !important;
+  }
+}
+@media (min-width: 1001px) and (max-width: 1120px) {
+  body.ftStudio > header .right button:not(#menubar button) {
+    padding-inline: 6px;
+  }
+  body.ftStudio > header .project #projectName {
+    padding-left: 8px;
+  }
+}
+
+/* Fit the canvas between the actual ribbon and measurements. The ribbon
+   takes two rows on smaller laptops, so a fixed canvas offset clips data. */
+@media (min-width: 1001px) {
+  body.ftStudio #designer:not([hidden]) {
+    display: grid;
+    height: calc(100dvh - 76px);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(310px, 1fr) auto auto;
+  }
+  body.ftStudio.panelOpen #designer:not([hidden]) {
+    height: calc(100dvh - 276px);
+  }
+  body.ftStudio #designer > .board {
+    min-height: 0;
+    height: auto;
+  }
+}
+@media (min-width: 951px) {
+  body.ftStudio #designer #camera {
+    width: max-content;
+    max-width: calc(100% - 24px);
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  body.ftStudio #designer #camera > button {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
+/* Give CAD and board editor toolbars the same selection cue as the rail. */
+body.ftStudio
+  :is(#designer #ribbon, #mlDesk .mlTools, #drawingDesk .drTools)
+  button[aria-pressed='true']:not(:disabled) {
+  background: var(--ft-selection) !important;
+  color: var(--ink) !important;
+  box-shadow: inset 0 -2px var(--ft-accent) !important;
+}
+body.ftStudio
+  :is(#designer #ribbon, #mlDesk .mlTools, #drawingDesk .drTools, #designer .cadrail)
+  :is(button, input, select):focus-visible {
+  outline: 2px solid var(--ft-accent);
+  outline-offset: -2px;
+}
+body.ftStudio #designer .cadhead {
+  flex-wrap: wrap;
+  gap: 3px 8px;
+}
+body.ftStudio #designer .cadhead #count {
+  color: #b9bbbe;
+  font:
+    11px/1.35 PlexMono,
+    monospace;
+}
+body.ftStudio #designer #nodes {
+  border-color: var(--line);
+}
+body.ftStudio #designer #nodes button {
+  font-size: 12px;
+  gap: 7px;
+}
+body.ftStudio #designer #nodes button:first-child[aria-pressed='true'] {
+  box-shadow: inset 2px 0 var(--ft-accent) !important;
+  background: var(--ft-selection) !important;
+}
+body.ftStudio #designer #nodes button:first-child[aria-pressed='true'] span {
+  color: #f1f1eb !important;
+}
+body.ftStudio #designer .cadrail > :is(#solidOpen, #refOpen, #worldCAD, #linkLab, #toLab) {
+  width: 100%;
+  text-align: start;
+  margin: 2px 0;
+  height: auto;
+  min-height: 32px;
+  white-space: normal;
+}
+@media (max-width: 690px) {
+  body.ftStudio #designer #nodes button {
+    min-height: 36px;
+    padding-inline: 4px;
+    gap: 4px;
+  }
+  body.ftStudio #designer #nodes button:last-child {
+    min-width: 26px;
+    justify-content: center;
+  }
+  body.ftStudio #designer #nodes button:first-child::before {
+    display: none;
+  }
+  body.ftStudio #designer #nodes button:first-child small {
+    display: none;
+  }
+  body.ftStudio #designer #library {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 body.ftStudio :is(nav.suite, #mlDesk nav.docRail, #pcb nav.docRail, #sheetDesk nav.docRail) {
   background: var(--ft-rail) !important;
@@ -30,21 +174,35 @@ body.ftStudio
 body.ftStudio
   :is(nav.suite, #mlDesk nav.docRail, #pcb nav.docRail, #sheetDesk nav.docRail)
   > button[aria-pressed='true'] {
-  color: #f4faf6 !important;
+  color: #f1f1eb !important;
   background: var(--ft-selection) !important;
   box-shadow: inset 3px 0 var(--ft-accent) !important;
 }
 body.ftStudio
   :is(nav.suite, #mlDesk nav.docRail, #pcb nav.docRail, #sheetDesk nav.docRail)
-  > button:is(.ftSteps, [aria-pressed='true'])
+  > button[aria-pressed='true']
   .frameIcon {
   color: var(--ft-accent);
 }
 body.ftStudio
   :is(nav.suite, #mlDesk nav.docRail, #pcb nav.docRail, #sheetDesk nav.docRail)
   > button.ftSteps {
-  color: #d9ede2 !important;
-  border-bottom: 1px solid #313639 !important;
+  color: #f1f1eb !important;
+  border-bottom: 1px solid #35373a !important;
+}
+body.ftStudio
+  :is(nav.suite, #mlDesk nav.docRail, #pcb nav.docRail, #sheetDesk nav.docRail)
+  > button.ftSteps:hover {
+  background: #313337 !important;
+}
+@media (min-width: 1350px) {
+  body.ftStudio :is(nav.suite, nav.docRail) > .ftSteps span {
+    text-transform: lowercase;
+  }
+  body.ftStudio :is(nav.suite, nav.docRail) > .ftSteps span::before {
+    text-transform: none;
+    content: 'Find ';
+  }
 }
 body.ftStudio :is(nav.suite, nav.docRail) .ftGroup {
   display: none;
@@ -79,7 +237,7 @@ body.ftStudio :is(nav.suite, nav.docRail) > button:focus-visible,
     width: 100%;
     gap: 10px;
     padding: 0 14px !important;
-    font-size: 13px;
+    font-size: 13.5px;
     height: clamp(31px, calc((100dvh - 285px) / 15), 40px);
   }
   body.ftStudio
@@ -97,7 +255,7 @@ body.ftStudio :is(nav.suite, nav.docRail) > button:focus-visible,
   }
   body.ftStudio :is(nav.suite, nav.docRail) > button[data-label]::after {
     content: attr(data-label);
-    font: 500 13px/1.2 var(--ui-font);
+    font: 500 13.5px/1.2 var(--ui-font);
     margin-left: 10px;
   }
   body.ftStudio :is(nav.suite, nav.docRail) .ftGroup {
@@ -107,10 +265,10 @@ body.ftStudio :is(nav.suite, nav.docRail) > button:focus-visible,
     font:
       10px/1 PlexMono,
       monospace;
-    letter-spacing: 0.11em;
-    color: #99a5a8;
+    letter-spacing: 0.09em;
+    color: #a1a3a6;
     text-transform: uppercase;
-    height: clamp(28px, 4vh, 39px);
+    height: clamp(26px, 3.8vh, 38px);
     padding: 0 14px 7px;
     user-select: none;
   }
@@ -149,7 +307,11 @@ body.ftStudio :is(nav.suite, nav.docRail) > button:focus-visible,
     box-shadow: inset 0 -2px var(--ft-accent);
   }
   body.ftStudio :is(nav.suite, #mlDesk nav.docRail, #pcb nav.docRail, #sheetDesk nav.docRail) {
-    scroll-padding-left: 94px;
+    --ft-finder: 72px;
+    scroll-padding-left: var(--ft-finder);
+    scroll-snap-type: x proximity;
+    overflow-x: auto;
+    overflow-y: hidden;
     scrollbar-width: none;
     height: 43px;
     padding: 0;
@@ -163,73 +325,89 @@ body.ftStudio :is(nav.suite, nav.docRail) > button:focus-visible,
     > button:is(button, .divider) {
     height: 42px;
     font-size: 13px;
-    padding-inline: 12px !important;
+    box-sizing: border-box;
+    flex: 0 0 calc((100% - var(--ft-finder)) / var(--ft-count, 3));
+    padding-inline: 2px !important;
+    scroll-snap-align: start;
     white-space: nowrap;
   }
   body.ftStudio
     :is(nav.suite, #mlDesk nav.docRail, #pcb nav.docRail, #sheetDesk nav.docRail)
     > button.ftSteps {
+    flex: 0 0 var(--ft-finder) !important;
+    scroll-snap-align: none !important;
+    flex-direction: row;
+    gap: 5px;
     position: sticky;
     left: 0;
     z-index: 2;
-    background: #1b2221 !important;
+    background: #212325 !important;
     border: 0 !important;
-    box-shadow: 1px 0 #3d4844;
+    box-shadow: 1px 0 #3d3f42;
   }
   body.ftStudio
     :is(nav.suite, #mlDesk nav.docRail, #pcb nav.docRail, #sheetDesk nav.docRail)
     > button[aria-pressed='true'] {
     box-shadow: inset 0 -2px var(--ft-accent) !important;
   }
+  body.ftStudio :is(nav.suite, #mlDesk nav.docRail, #pcb nav.docRail) > .ftSteps svg.frameIcon,
+  body.ftStudio #sheetDesk nav.docRail > .ftSteps svg.frameIcon {
+    display: block !important;
+    width: 16px;
+    height: 16px;
+  }
   body.ftStudio > header .right :is(#help, #open, #versions, #assistant) {
     min-width: 32px;
-    min-height: 35px;
+    min-height: 38px;
   }
 }
+/* The workflow is also the tool finder on smaller screens. */
 #ftWorkflow {
   position: fixed;
   inset: 0 auto 0 0;
+  box-sizing: border-box;
   margin: 0;
-  width: min(690px, 100vw);
+  padding: 0;
+  width: min(752px, 100vw);
   max-width: 100vw;
   height: 100dvh;
   max-height: 100dvh;
-  padding: 0;
-  background: #171a1d;
-  color: #ecedef;
+  background: #191b1d;
+  color: #f1f1eb;
   border: 0;
-  border-right: 1px solid #41464a;
+  border-right: 1px solid #404246;
   border-radius: 0;
-  box-shadow: 10px 0 40px #0004;
-  font:
-    13px/1.4 Plex,
-    system-ui,
-    sans-serif;
+  box-shadow: 10px 0 36px #0004;
+  font: 13px/1.4 var(--ui-font);
   color-scheme: dark;
   overflow: hidden;
+  --gutter: clamp(14px, 3vw, 24px);
 }
 #ftWorkflow[open] {
   display: flex;
   flex-direction: column;
 }
 #ftWorkflow::backdrop {
-  background: #07090bbb;
+  background: #07090bb3;
 }
-#ftWorkflow .ftFlowHead,
-#ftWorkflow .ftFlowFoot {
+#ftWorkflow [hidden] {
+  display: none !important;
+}
+#ftWorkflow :is(.ftFlowHead, .ftPrompt, .ftSearch, .ftFlowFoot) {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 12px;
-  padding: 18px 22px;
-  background: #101315;
-  border-bottom: 1px solid #363b3f;
+  padding: 13px var(--gutter);
+  background: #101113;
+  border-bottom: 1px solid #35373a;
 }
 #ftWorkflow .ftFlowHead > div {
   min-width: 0;
   flex: 1;
 }
 #ftWorkflow small {
-  color: var(--ft-accent);
+  color: #b6b7ba;
   font:
     11px/1.4 PlexMono,
     monospace;
@@ -241,163 +419,234 @@ body.ftStudio :is(nav.suite, nav.docRail) > button:focus-visible,
   margin: 0;
   padding: 0;
   border: 0;
-  letter-spacing: 0;
+  letter-spacing: -0.012em;
   text-transform: none;
-  font: 500 15px/1.35 var(--ui-font);
+  font: 500 17px/1.35 var(--ui-font);
+}
+#ftWorkflow .ftFlowList h3 {
+  font-size: 17px;
+  font-weight: 500;
 }
 #ftWorkflow h2 {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  margin-top: 4px;
-  font-size: 20px;
+  margin-top: 2px;
+  font-size: 21px;
 }
 #ftWorkflow p {
-  color: #b5bbc0;
+  color: #b9bbbe;
   font: 13px/1.45 var(--ui-font);
-  margin: 3px 0 9px;
+  letter-spacing: normal;
+  margin: 4px 0 0;
+  text-wrap: pretty;
 }
-#ftWorkflow .ftFlowList {
-  position: relative;
-  overflow: auto;
-  overscroll-behavior: contain;
-  flex: 1;
-  scrollbar-width: thin;
-}
-#ftWorkflow section {
-  display: grid;
-  grid-template-columns: 32px 1fr;
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  margin: 0;
-  padding: 15px 22px;
-  border-bottom: 1px solid #33383c;
-}
-#ftWorkflow section small {
-  padding-top: 3px;
-  color: #939fa6;
-}
-#ftWorkflow .ftCurrent {
-  box-shadow: inset 3px 0 var(--ft-accent);
-  background: #1f2926;
-}
-#ftWorkflow .ftActions {
-  grid-column: 2;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-#ftWorkflow :is(button:not([hidden]), a) {
+#ftWorkflow :is(button, a) {
   display: inline-flex;
   justify-content: center;
   align-items: center;
-  border: 1px solid #42474d;
+  gap: 8px;
+  min-height: 36px;
+  border: 1px solid #424448;
   border-radius: 3px;
-  background: #23282d;
-  color: #eceef0;
-  font: 500 13px/1.2 var(--ui-font);
+  background: #222427;
+  color: #ecece8;
+  font: 500 13px/1.25 var(--ui-font);
   padding: 7px 11px;
   cursor: pointer;
   text-decoration: none;
   text-transform: none;
   letter-spacing: 0;
+  touch-action: manipulation;
 }
 #ftWorkflow #ftReturn {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   font: 22px/1 var(--ui-font);
   padding: 0;
 }
-#ftWorkflow button[aria-current] {
-  border-color: #89ae9b;
-  color: #dbf3e6;
-  background: #273b33;
+#ftWorkflow .ftPrompt {
+  background: #222427;
 }
-#ftWorkflow a[href$='#fabricate'] {
-  color: #14211b;
-  background: var(--ft-accent);
+#ftWorkflow .ftPrompt p {
+  color: #e6e6e3;
+  margin: 0;
+  flex: 1;
+}
+#ftWorkflow #ftContinue {
+  background: #eeeee9;
+  color: #17181a;
+  max-width: 45%;
+  border-color: #eeeee9;
+}
+#ftWorkflow #ftContinue:hover {
+  background: #fff;
+}
+#ftWorkflow .ftSearch {
+  background: #191b1d;
+}
+#ftWorkflow .ftSearch input {
+  flex: 1;
+  min-width: 0;
+  background: #101113;
+  border: 1px solid #525459;
+  padding: 9px 11px;
+  border-radius: 3px;
+  font: 14px/1.4 var(--ui-font);
+  color: #f1f1eb;
+  height: auto;
+}
+#ftWorkflow .ftSearch input::placeholder {
+  color: #adafb3;
+}
+#ftWorkflow .ftSearch input:focus-visible {
+  outline: 2px solid var(--ft-accent);
+  outline-offset: 1px;
+}
+#ftCount:empty {
+  display: none;
+}
+#ftEmpty,
+#ftWorkflow .ftFlowList {
+  flex: 1;
+  position: relative;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scroll-padding: 10px;
+}
+#ftEmpty {
+  padding: 24px var(--gutter);
+}
+#ftEmpty strong {
+  font-size: 16px;
+}
+#ftEmpty button {
+  margin-top: 16px;
+}
+#ftWorkflow section {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) minmax(320px, 55%);
+  align-items: start;
+  column-gap: 2px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+  padding: 11px var(--gutter);
+  border-bottom: 1px solid #343639;
+}
+#ftWorkflow section small {
+  padding-top: 4px;
+}
+#ftWorkflow section p {
+  max-width: 31ch;
+}
+#ftWorkflow .ftCurrent small {
+  color: var(--ft-accent);
+}
+#ftWorkflow .ftActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 6px;
+}
+#ftWorkflow .ftActions :is(button, a) {
+  justify-content: start;
+  text-align: left;
+  padding: 8px 9px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+#ftWorkflow .ftActions :is(button, a):only-child {
+  grid-column: 1/-1;
+}
+#ftWorkflow .ftActions svg {
+  color: #bcbfc2;
+}
+#ftWorkflow .ftActions a::after {
+  content: '';
+  margin-left: auto;
+  width: 6px;
+  height: 6px;
+  border: solid #a4a7aa;
+  border-width: 1px 1px 0 0;
+  transform: rotate(45deg);
+}
+#ftWorkflow .ftActions [aria-current] {
+  background: var(--ft-selection);
+  box-shadow: inset 2px 0 var(--ft-accent);
+}
+#ftWorkflow .ftActions [aria-current] svg {
+  color: var(--ft-accent);
 }
 #ftWorkflow :is(button, a):hover {
-  background: #3b4348;
+  background: #313337;
   color: white;
 }
 #ftWorkflow .ftFlowFoot {
   flex-wrap: wrap;
-  padding: 12px 20px max(12px, env(safe-area-inset-bottom));
-  border-top: 1px solid #34393e;
+  padding-block: 12px max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid #35373a;
   border-bottom: 0;
   gap: 8px;
 }
 #ftWorkflow output {
   margin-right: auto;
   font: 12px var(--ui-font);
-  color: #b3bdb9;
+  color: #bec0c2;
 }
-@media (max-width: 600px) {
+@media (max-width: 689px) {
   #ftWorkflow section {
-    padding: 15px 14px;
-    grid-template-columns: 26px 1fr;
+    grid-template-columns: 25px minmax(0, 1fr);
+    padding-block: 12px;
   }
-  #ftWorkflow :is(.ftFlowHead, .ftFlowFoot) {
-    padding-inline: 14px;
+  #ftWorkflow section p {
+    max-width: none;
   }
-  #ftWorkflow :is(button:not([hidden]), a) {
-    min-height: 40px;
-    padding: 7px 10px;
+  #ftWorkflow .ftActions {
+    grid-column: 1/-1;
+    margin-top: 7px;
+  }
+  #ftWorkflow .ftActions :is(button, a) {
+    padding-inline: 7px;
+  }
+  #ftWorkflow :is(.ftFlowHead, .ftPrompt, .ftSearch) {
+    padding-block: 10px;
+  }
+  #ftWorkflow .ftSearch input {
+    font-size: 16px;
+  }
+  #ftWorkflow :is(button, a) {
+    padding-inline: 8px;
+    min-height: 44px;
+  }
+  #ftWorkflow #ftReturn {
+    width: 44px;
+  }
+}
+@media (max-height: 500px) {
+  #ftWorkflow[open] {
+    overflow-y: auto;
+  }
+  #ftWorkflow .ftFlowList,
+  #ftEmpty {
+    flex: none;
+    overflow: visible;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   #ftWorkflow[open] {
-    animation: ftEnter 0.16s ease-out;
+    animation: ftEnter 0.14s ease-out;
   }
   @keyframes ftEnter {
     from {
-      transform: translateX(-16px);
-      opacity: 0.25;
+      transform: translateX(-14px);
+      opacity: 0.4;
     }
   }
 }
 
-body.ftStudio :is(#mlDesk, #pcb, #sheetDesk) nav.docRail > button.ftSteps:hover {
-  background: #263933 !important;
-}
-#ftWorkflow .ftPrompt {
-  padding: 12px 20px;
-  background: #1f2825;
-  border-bottom: 1px solid #37443f;
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-#ftWorkflow .ftPrompt p {
-  color: #d3e3d9;
-  margin: 0;
-  flex: 1;
-}
-#ftWorkflow #ftContinue {
-  background: #c6dfd1;
-  color: #17221f;
-  max-width: 45%;
-}
-#ftWorkflow #ftContinue:hover {
-  background: #f4fcf7;
-}
-@media (min-width: 690px) {
-  #ftWorkflow section {
-    grid-template-columns: 32px 1fr auto;
-    align-items: center;
-    padding: 18px 22px;
-  }
-  #ftWorkflow .ftActions {
-    grid-column: 3;
-    margin-left: 12px;
-    justify-content: flex-end;
-  }
-  #ftWorkflow p {
-    margin: 2px 0 0;
-  }
-}
 @media (max-width: 490px) {
   body.ftStudio #mlDesk .mlBar img:nth-child(2) {
     display: none;
@@ -411,9 +660,6 @@ body.ftStudio :is(#mlDesk, #pcb, #sheetDesk) nav.docRail > button.ftSteps:hover 
   body.ftStudio #mlDesk .mlBar button {
     padding-inline: 7px;
   }
-  #ftWorkflow .ftPrompt {
-    padding: 12px 14px;
-  }
 }
 @media (max-width: 380px) {
   body.ftStudio #mlDesk .mlBar {
@@ -423,16 +669,6 @@ body.ftStudio :is(#mlDesk, #pcb, #sheetDesk) nav.docRail > button.ftSteps:hover 
     padding-inline: 5px;
   }
 }
-@media (max-height: 500px) {
-  #ftWorkflow[open] {
-    overflow-y: auto;
-  }
-  #ftWorkflow .ftFlowList {
-    flex: none;
-    overflow: visible;
-  }
-}
-
 /* Keep the current board and export actions visible on smaller laptops.
    Only the file commands scroll when the window is too narrow. */
 @media (min-width: 951px) and (max-width: 1439px) {
@@ -473,77 +709,6 @@ body.ftStudio :is(#mlDesk, #pcb, #sheetDesk) nav.docRail > button.ftSteps:hover 
   }
 }
 
-/* The same task sequence as the project overview, with direct commands for
-   frequent users. A text filter also works on touch and narrow screens. */
-#ftWorkflow {
-  width: min(760px, 100vw);
-  background: #151919;
-}
-#ftWorkflow .ftSearch {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 22px;
-  border-bottom: 1px solid #323837;
-}
-#ftWorkflow .ftSearch input {
-  flex: 1;
-  min-width: 0;
-  background: #101213;
-  border: 1px solid #434d4a;
-  padding: 8px 11px;
-  border-radius: 3px;
-  font: 14px/1.4 var(--ui-font);
-  color: #f3f6f4;
-  height: auto;
-}
-#ftWorkflow .ftSearch input:focus-visible {
-  outline: 2px solid var(--ft-accent);
-  outline-offset: 1px;
-}
-#ftCount:empty {
-  display: none;
-}
-#ftWorkflow .ftFlowList section[hidden],
-#ftWorkflow .ftActions [hidden] {
-  display: none;
-}
-#ftWorkflow .ftFlowList {
-  scroll-padding: 10px;
-}
-#ftWorkflow .ftFlowList h3 {
-  font-size: 17px;
-  letter-spacing: -0.012em;
-}
-#ftWorkflow .ftFlowList section {
-  border-bottom-color: #343b39;
-}
-#ftWorkflow .ftActions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-#ftWorkflow .ftActions :is(button, a) {
-  padding: 9px 7px;
-  text-align: center;
-  border-color: #404947;
-  background: #202625;
-}
-#ftWorkflow .ftActions :is(button, a):hover {
-  background: #39433f;
-}
-#ftWorkflow .ftActions [aria-current] {
-  background: #2a3b34;
-  border-color: var(--ft-accent);
-}
-#ftWorkflow .ftActions a[href$='#fabricate'] {
-  color: #e0f3e8;
-  background: #28352f;
-  border-color: #6f9080;
-}
-#ftWorkflow .ftActions a[href$='#fabricate']:hover {
-  background: #3b5549;
-}
 body.ftStudio > header #toolPanel {
   max-height: min(530px, calc(100dvh - 116px));
   overflow-y: auto;
@@ -553,52 +718,6 @@ body.ftStudio > header #toolPanel {
 body.ftStudio > header :is(#toolPanel, #menubar) :is(a, button):focus-visible {
   outline: 2px solid var(--ft-accent);
   outline-offset: -2px;
-}
-@media (min-width: 690px) {
-  #ftWorkflow section {
-    grid-template-columns: 32px minmax(0, 1fr) minmax(290px, 52%);
-    align-items: start;
-    padding-block: 16px;
-  }
-  #ftWorkflow section p {
-    max-width: 31ch;
-    margin-top: 6px;
-    line-height: 1.5;
-  }
-  #ftWorkflow .ftActions > :only-child {
-    grid-column: 1 / -1;
-  }
-}
-@media (max-width: 689px) {
-  #ftWorkflow .ftSearch {
-    padding: 10px 14px;
-  }
-  #ftWorkflow .ftSearch input {
-    font-size: 16px;
-  }
-  #ftWorkflow section {
-    grid-template-columns: 25px minmax(0, 1fr);
-    padding: 15px 14px;
-  }
-  #ftWorkflow .ftActions {
-    grid-column: 1 / -1;
-    margin-top: 3px;
-  }
-  #ftWorkflow .ftActions :is(button, a),
-  #ftWorkflow #ftContinue {
-    min-height: 44px;
-    font-size: 13px;
-  }
-  #ftWorkflow .ftFlowHead {
-    padding-block: 12px;
-  }
-  #ftWorkflow .ftFlowFoot {
-    padding-inline: 12px;
-  }
-  #ftWorkflow #ftReturn {
-    width: 42px;
-    height: 42px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   body.ftStudio

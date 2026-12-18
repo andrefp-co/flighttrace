@@ -292,12 +292,12 @@ aside select {
 
 @font-face {
   font-family: 'IBM Plex Sans';
-  src: url(../brand/plex-sans.woff2?v=62);
+  src: url(../brand/plex-sans.woff2?v=63);
   font-display: swap;
 }
 @font-face {
   font-family: 'IBM Plex Mono';
-  src: url(../brand/plex-mono.woff2?v=62);
+  src: url(../brand/plex-mono.woff2?v=63);
   font-display: swap;
 }
 button,

@@ -65,8 +65,12 @@ async function visit(route, { viewport = desktop, context, init } = {}) {
 const project = (page) => page.evaluate(() => saveProject())
 require('./accessibility.cjs')({ test, visit, desktop, phone })
 require('./pilot.cjs')({ test, visit, phone })
+require('./academy63.cjs')({ test, visit, phone })
+require('./access63.cjs')({ test, visit })
+require('./launch.cjs')({ test, visit, phone })
 require('./mobile-tools.cjs')({ test, visit, phone })
 require('./menu-loading.cjs')({ test, visit })
+require('./studio-startup.cjs')({ test, visit })
 require('./world-loading.cjs')({ test, visit, phone })
 require('./project-integrity.cjs')({ test, visit })
 test('a filtered package pad corresponds to the PCB part placed on mobile',async()=>{

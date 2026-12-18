@@ -1,5 +1,5 @@
-import { rig, aircraftPrimitive } from './cinema.mjs?v=62'
-import { runway } from './flight.mjs?v=62'
+import { rig, aircraftPrimitive } from './cinema.mjs?v=63'
+import { runway } from './flight.mjs?v=63'
 import {
   aerialPerspective,
   detail,
@@ -8,7 +8,7 @@ import {
   lighting,
   pavement,
   solarHour,
-} from './daylight.mjs?v=62'
+} from './daylight.mjs?v=63'
 export function scenery(C, buildings) {
   const view = new C.Viewer('globe', {
     baseLayer: false,

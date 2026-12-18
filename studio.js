@@ -658,11 +658,19 @@ function loop(now) {
 function pack(run) {
   return {
     p: run.p,
-    rows: run.rows.map((r) =>
-      Object.fromEntries(
-        ['x', 'y', 'h', 'v', 'gamma', 'psi', 'alpha', 'bank', 'throttle', 't'].map((k) => [k, r[k]])
-      )
-    ),
+    // Preserve the file format while avoiding ten temporary [key, value] pairs per sample.
+    rows: run.rows.map(({ x, y, h, v, gamma, psi, alpha, bank, throttle, t }) => ({
+      x,
+      y,
+      h,
+      v,
+      gamma,
+      psi,
+      alpha,
+      bank,
+      throttle,
+      t,
+    })),
   }
 }
 function unpack(run) {
@@ -748,6 +756,9 @@ function restoreRun(data, internal = false) {
     state: JSON.parse(JSON.stringify(projectState())),
   }
   try {
+    // setView(0) temporarily selects Flight. Resolve any closing editor
+    // against the original workspace before the restore changes that view.
+    if (activeStudio) Documents.syncClosed()
     launch(run.p, run.rows)
     pin = base
     $('preset').selectedIndex = 3

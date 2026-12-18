@@ -54,7 +54,7 @@ const Academy = (() => {
       deskName: 'Flight',
       lessons: [
         {
-          title: 'Meet a target',
+          title: 'Find the time to a waypoint',
           context:
             'A trainer moves at a steady 36 m/s over the ground. Drag the time slider or tap the chart to see how far it travels. The amber line marks the target.',
           prompt: 'How many seconds will it take to travel 360 m?',
@@ -521,6 +521,252 @@ function startAcademy() {
     }
   }
 
+  // The two worked examples use different inputs from the graded exercises.
+  const guide = {
+    foundations: {
+      title: 'Read a flight test',
+      level: 'Beginner',
+      outcome:
+        'Track a trainer at 36 m/s, convert the speed on its instruments and find out why a warning disappeared during replay.',
+      icon: 'M2 13h6l4-10 3 17 3-7h4',
+      examples: [
+        'At 12 m/s, a vehicle travels 12 metres each second. To cover 60 m it needs 60 ÷ 12 = 5 seconds.',
+        'At 10 m/s you cover 36,000 metres in one hour (3,600 seconds). Dividing by 1,000 gives 36 km/h.',
+      ],
+    },
+    aerospace: {
+      title: 'Size a wing for flight',
+      level: 'Intermediate',
+      outcome:
+        'Adjust the span of a tapered wing. Then predict how much lift changes when you double the airspeed.',
+      icon: 'M2 11 12 5l10 6v4l-10-3-10 3zM12 5v14m-4 0 4-2 4 2',
+      examples: [
+        'For a wing with an 8 m span and 1.5 m mean chord, the area is 8 × 1.5 = 12 m². Its aspect ratio is 8² ÷ 12 ≈ 5.33.',
+        'With air density 1.1 kg/m³ and speed 10 m/s, dynamic pressure is ½ × 1.1 × 10² = 55 Pa.',
+      ],
+    },
+    cad: {
+      title: 'Design a lightweight plate',
+      level: 'Beginner',
+      outcome:
+        'Extrude an aluminum plate to hit a mass target. Work out what a cut removes and spot a missing slot in a model.',
+      icon: 'M12 2 2 7v10l10 5 10-5V7zM2 7l10 5 10-5M12 12v10M7 5l10 5',
+      examples: [
+        'A 1,000 mm² profile extruded 3 mm gives 3,000 mm³ or 3 cm³. At 2.7 g/cm³ the plate weighs 8.1 g.',
+        'Removing a 20 × 10 × 2 mm block removes 400 mm³ or 0.4 cm³. In aluminum that saves 0.4 × 2.7 = 1.08 g.',
+      ],
+    },
+    electrical: {
+      title: 'Budget onboard power',
+      level: 'Intermediate',
+      outcome:
+        'Fit a computer into a 24 V power budget, estimate heat lost in the wiring and check the voltage at the load.',
+      icon: 'M6 6h12v12H6zM9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4M10 10h4v4h-4z',
+      examples: [
+        'A 12 V source supplying 3 A delivers 36 W. A converter at 90% efficiency passes on 32.4 W. A 10 W radio leaves 22.4 W for other loads.',
+        'A cable carrying 3 A with 0.2 Ω resistance dissipates 3² × 0.2 = 1.8 W as heat.',
+      ],
+    },
+    chemistry: {
+      title: 'Balance a water bath',
+      level: 'Beginner',
+      outcome:
+        'Mix two water samples at different temperatures, estimate the energy needed to heat them and explain a low reading.',
+      icon: 'M9 3v7L3 20q0 1 1 1h16q1 0 1-1l-6-10V3M7 3h10M7 14h10',
+      examples: [
+        'Mixing 100 g of water at 30 °C with 200 g at 60 °C gives (100 × 30 + 200 × 60) ÷ 300 = 50 °C if no heat escapes.',
+        'Warming 2 kg of water by 5 °C takes 2 × 4.18 × 5 = 41.8 kJ, ignoring losses.',
+      ],
+    },
+    validation: {
+      title: 'Calibrate an altitude model',
+      level: 'Intermediate',
+      outcome:
+        'Correct a bias in three altitude predictions. Combine measurement uncertainties and choose a fair test for the correction.',
+      icon: 'M3 3v17h18M6 16 19 5M7 8h1m6 5h1m4-2h1',
+      examples: [
+        'If a model reads 4 m and 6 m too low, add their average, 5 m. Errors of −1 m and +1 m remain, giving a root mean square error of 1 m.',
+        'With independent standard uncertainties of 5 m and 12 m, the uncertainty of a difference is √(5² + 12²) = 13 m.',
+      ],
+    },
+  }
+
+  // These schematic views only interpolate numbers from the course models.
+  // The readouts alongside each figure are its accessible text equivalent.
+  function illustrate(node, id, x, y) {
+    const text = (a, b, label, cls = '') => `<text x="${a}" y="${b}" class="${cls}">${label}</text>`
+    const line = (d, cls = '') => `<path d="${d}" class="${cls}"/>`
+    const repeat = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('')
+    let art
+    if (id === 'foundations') {
+      const pos = (d) => 112 + (338 * d) / 540
+      const at = pos(y)
+      const goal = pos(360)
+      art =
+        line('M112 127 H450 M112 48 V132 M450 119 V132', 'guide') +
+        repeat(16, (i) => line(`M${pos(36 * i)} 127v${i % 5 ? 4 : 9}`, 'guide')) +
+        text(112, 155, '0 m') +
+        text(450, 155, '540 m') +
+        line(`M${goal} 28V136`, 'target') +
+        text(goal, 155, '360 m', 'gold') +
+        line(`M${goal} 28h22l-5 6 5 6h-22z`, 'flag') +
+        line(`M112 127H${at}V89`, 'trace') +
+        `<g transform="translate(${at},76)">
+          <ellipse cx="98" cy="0" rx="2.5" ry="30" class="prop"/>
+          <path class="shellFill" d="M-93 -6l-11-31 9 1q4 0 8 4l22 24 42 2 14-16q3-4 9-4l30 1q10 0 23 15l30 3q12 1 12 8l-5 7-42 8-57 1-66-14-16-1z"/>
+          <path class="shade" d="M-90 0l137 4 46-1-3 4-42 8-57 1-66-14z"/>
+          <path class="glass" d="M-20-7l14-14 10-1 2 16zM8-22l17 1 4 15H10zM29-21q9 1 20 13H33z"/>
+          <path class="ink" d="M7-5l3 17H31l-1-17M70-8l-1 17M91-4l-7 1v3h8M-90-6l-9-29M-82-14l-4 4M14-2h4"/>
+          <path class="shellFill" d="M-36-26q-4-4 9-5h68q6 1 6 5zM-100-8h30l8 3h-44zM95-2q9-1 11 3l-11 2z"/>
+          <path class="steel" d="M1 15l-13-40M-10 15l-5 9M74 10l3 12"/>
+          <path class="flag" d="M-83-4L5 1l57 1-57 3z"/>
+          <g class="glass"><ellipse cx="-15" cy="25" rx="8" ry="5"/><ellipse cx="78" cy="24" rx="6" ry="4"/></g>
+          <path class="guide" d="M0-50h48l-8-5m8 5-8 5"/>
+        </g>` +
+        text(at - 37, 30, '36 m/s')
+    } else if (id === 'aerospace') {
+      const h = 15 * x
+      art =
+        line(`M${280 - h} 89L280 57l${h} 32v30H${280 - h}Z`, 'shellFill') +
+        line(`M${280 - h} 110L280 102l${h} 8v9H${280 - h}Z`, 'shade') +
+        repeat(19, (i) =>
+          line(`M${280 + (h * (i - 9)) / 10} ${57 + 3.2 * Math.abs(i - 9)}V119`, 'ink')
+        ) +
+        line(`M${280 - h} 80V25m0 7h${h * 2}m0-7v55M280 50V130`, 'target') +
+        text(280, 23, fmt(x) + ' m', 'gold') +
+        text(280, 150, 'Root 2 m') +
+        text(280 + h, 150, 'Tip 1 m')
+    } else if (id === 'cad') {
+      const t = x * 3
+      art =
+        `<g transform="translate(0 ${-t / 2})">` +
+        line(`M146 75l165 50 104-55v${t}L311 ${125 + t} 146 ${75 + t}z`, 'shade') +
+        line(`M311 125v${t}`, 'ink') +
+        line('M146 75l165 50 104-55-165-50Z M240 70l26-14 55 17-26 14Z', 'shellFill') +
+        line(
+          `M240 70l26-14 55 17 -${Math.min(t * 1.16, 26)} ${(Math.min(t * 1.16, 26) * 14) / 26}L${266 - Math.min(26, t * 1.16)} ${56 + (Math.min(26, t * 1.16) * 14) / 26}Z`,
+          'shade'
+        ) +
+        line(`M421 70h18m-9 0v${t}m-9 0h18M151 ${85 + t}l150 46M134 69l104-55`, 'target') +
+        text(475, 75 + t / 2, fmt(x) + ' mm', 'gold') +
+        text(211, 133 + t, '60 mm') +
+        text(151, 32, '40 mm') +
+        '</g>'
+    } else if (id === 'electrical') {
+      art =
+        line('M95 87H154 M254 87H310V40H376M310 87V135H376', 'guide') +
+        line('M27 65h68v44H27zM154 65h100v44H154zM376 18h156v44H376z', 'device') +
+        line('M376 113h156v44H376Z', 'target') +
+        line(`M376 157h${(156 * x) / 36}`, 'trace') +
+        text(61, 92, '24 V') +
+        text(125, 55, fmt(y) + ' A', 'mint') +
+        text(204, 92, '90%') +
+        text(454, 45, 'Fixed 18 W') +
+        text(454, 140, 'Computer ' + fmt(x) + ' W', 'gold')
+    } else if (id === 'chemistry') {
+      const vessel = (a, m, temp, cls) =>
+        `<g transform="translate(${a},0)">` +
+        line(`M-43 122v-${m / 8}h86V122Z`, cls) +
+        line('M-49 22h6v100h86V22h6M-43 57h15m-15 22h9m-9 21h15', 'guide') +
+        text(0, 18, fmt(temp) + ' °C') +
+        text(0, 148, m + ' g') +
+        '</g>'
+      art =
+        vessel(91, 250, 20, 'water') +
+        text(185, 89, '+') +
+        vessel(279, x, 60, 'warm') +
+        text(373, 89, '=') +
+        vessel(467, 250 + x, y, 'mixed')
+    } else {
+      art =
+        line('M280 26V156', 'guide') +
+        text(280, 18, '0 m') +
+        repeat(3, (i) => {
+          const residual = 3 - i - x
+          const len = residual * 32
+          const b = 51 + i * 43
+          return (
+            text(50, b + 5, '#' + (i + 1)) +
+            line(`M280 ${b}h${len}`, residual < 0 ? 'negative' : 'positive') +
+            text(280 + len + (residual < 0 ? -34 : 34), b + 5, fmt(residual) + ' m')
+          )
+        })
+    }
+    node.innerHTML = `<svg viewBox="0 0 560 172" aria-hidden="true" focusable="false">${art}</svg>`
+  }
+  function selectedLesson(course) {
+    const keys = course.lessons.map((_, i) => course.id + '/' + (i + 1))
+    if (keys.includes(state.last) && !state.solved[state.last]) return state.last
+    return keys.find((key) => !state.solved[key]) || keys[0]
+  }
+  const resume = () => (state.solved[state.last] ? next(state, state.last) : state.last)
+  // Only evaluate each position once. CAD samples build real extruded meshes.
+  const sampled = new Map()
+  function sampleAt(lab, x) {
+    if (!sampled.has(lab)) sampled.set(lab, new Map())
+    const cache = sampled.get(lab)
+    const index = Math.round((x - lab.min) / lab.step)
+    if (!cache.has(index)) cache.set(index, lab.model(x))
+    return cache.get(index)
+  }
+  function contents(course) {
+    const { id, lessons } = course
+    const info = guide[id]
+    const lab = lessons[0]
+    document.title = info.title + ' | SWORT Academy'
+    el('name').textContent = info.title
+    el('outcome').textContent = info.outcome
+    el('subject').textContent = 'Course ' + numbered(courses.indexOf(course)) + ' / ' + course.name
+    el('level').textContent = info.level
+    const control = el('sampleInput')
+    const original =
+      control.dataset.course === id && onStep(control.valueAsNumber, lab)
+        ? control.value
+        : lab.start
+    control.min = lab.min
+    control.max = lab.max
+    control.step = lab.step
+    control.value = original
+    control.dataset.course = id
+    el('sampleLabel').textContent = lab.x
+    function sample() {
+      const n = control.valueAsNumber
+      const y = sampleAt(lab, n)
+      control.setAttribute('aria-valuetext', fmt(n) + ' ' + lab.unit)
+      el('sampleReading').textContent =
+        fmt(n) + ' ' + lab.unit + '   →   ' + lab.y + ' ' + fmt(y) + ' ' + lab.dimension
+      illustrate(el('sample'), id, n, y)
+    }
+    control.oninput = sample
+    sample()
+    const coursePath = selectedLesson(course)
+    const started = lessons.some((_, i) => {
+      const key = id + '/' + (i + 1)
+      return state.solved[key] || state.misses[key]
+    })
+    el('begin').textContent = state.solved[coursePath]
+      ? 'Review course'
+      : started || paths.get(coursePath).i
+        ? 'Resume course'
+        : 'Start course'
+    el('begin').href = '#' + coursePath
+    const list = el('syllabus')
+    list.replaceChildren()
+    lessons.forEach((lesson, i) => {
+      const key = id + '/' + (i + 1)
+      const link = make('a', undefined, state.solved[key] ? 'complete' : '')
+      link.href = '#' + key
+      link.append(
+        make('small', numbered(i)),
+        make('span', lesson.title),
+        make('small', steps[i]),
+        make('span', state.solved[key] ? '' : '→', 'indicator')
+      )
+      if (state.solved[key])
+        link.setAttribute('aria-label', lesson.title + ', complete. Review ' + steps[i])
+      list.append(link)
+    })
+  }
   let active, input, slider, refreshPlot
   const steps = ['Lab', 'Calculate', 'Decide']
   const done = () => Object.keys(state.solved).length
@@ -537,8 +783,10 @@ function startAcademy() {
       const solved = c.lessons.filter((_, j) => state.solved[c.id + '/' + (j + 1)]).length
       const count = solved + '/' + total
       const link = make('a', undefined, solved === total ? 'complete' : '')
-      link.href = '#' + c.id
-      link.append(make('small', numbered(i)), c.name, make('small', count))
+      link.href = '#courses/' + c.id
+      const icon = make('span', undefined, 'courseIcon')
+      icon.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${guide[c.id].icon}"/></svg>`
+      link.append(icon, c.name, make('small', count))
       const option = make('option', numbered(i) + '   ' + c.name + '   ·   ' + count)
       option.value = c.id
       if (c === course) {
@@ -548,7 +796,17 @@ function startAcademy() {
       el('tracks').append(link)
       el('course').append(option)
     })
-    el('unit').textContent = course.name
+    const dest = resume()
+    const remain = el('resumeLesson')
+    remain.hidden =
+      !el('summary').hidden ||
+      (dest !== 'complete' &&
+        (paths.get(dest).course === course || (!done() && !Object.keys(state.misses).length)))
+    remain.href = '#' + dest
+    remain.textContent =
+      dest === 'complete' ? 'View results' : 'Resume ' + paths.get(dest).course.name + ' →'
+    el('unit').textContent = '← ' + course.name
+    el('unit').href = '#courses/' + course.id
     el('steps').replaceChildren()
     course.lessons.forEach((_, i) => {
       const key = course.id + '/' + (i + 1)
@@ -628,7 +886,7 @@ function startAcademy() {
       const box = make('div'),
         output = make('output')
       output.setAttribute('aria-label', label)
-      box.append(make('label', label), output)
+      box.append(make('span', label, 'axis'), output)
       readings.append(box)
       return output
     })
@@ -639,9 +897,14 @@ function startAcademy() {
       'aria-label',
       lab.y + ' as a function of ' + lab.x + '. Use the slider to inspect values.'
     )
-    el('work').append(readings, canvas)
+    const model = make('div', undefined, 'model')
+    const figure = make('div', undefined, 'figure')
+    model.append(figure, canvas)
+    el('work').append(model, readings)
     const count = Math.round((lab.max - lab.min) / lab.step)
-    const samples = Array.from({ length: count + 1 }, (_, i) => lab.model(lab.min + i * lab.step))
+    const samples = Array.from({ length: count + 1 }, (_, i) =>
+      sampleAt(lab, lab.min + i * lab.step)
+    )
     const ceiling = Math.max(...samples)
     const magnitude = 10 ** Math.floor(Math.log10(ceiling / 4))
     const interval =
@@ -656,8 +919,9 @@ function startAcademy() {
     const scrub = (e) => {
       const width = canvas.clientWidth - left - right
       const ratio = Math.min(1, Math.max(0, (e.offsetX - left) / width))
+      const before = slider.value
       slider.value = lab.min + Math.round(ratio * count) * lab.step
-      slider.oninput()
+      if (slider.value !== before || input.valueAsNumber !== slider.valueAsNumber) slider.oninput()
     }
     canvas.onclick = scrub
     canvas.onpointerdown = (e) => {
@@ -666,20 +930,28 @@ function startAcademy() {
     canvas.onpointermove = (e) => {
       if (e.isPrimary && canvas.hasPointerCapture(e.pointerId)) scrub(e)
     }
+    let last
     return () => {
       const n = input.valueAsNumber,
         valid = onStep(n, lab),
-        y = valid ? lab.model(n) : 0
+        y = valid ? samples[Math.round((n - lab.min) / lab.step)] : 0
+      if (valid) {
+        if (last !== n) illustrate(figure, active.course.id, n, y)
+        slider.setAttribute('aria-valuetext', fmt(n) + ' ' + lab.unit)
+      } else figure.replaceChildren()
+      last = n
       outputs[0].textContent = valid ? fmt(n) + ' ' + lab.unit : '...'
       outputs[1].textContent = valid ? show(y) : '...'
       const w = canvas.clientWidth,
         h = canvas.clientHeight
       const scale = Math.min(devicePixelRatio || 1, 3)
-      canvas.width = Math.round(w * scale)
-      canvas.height = Math.round(h * scale)
+      if (canvas.width !== Math.round(w * scale)) canvas.width = Math.round(w * scale)
+      if (canvas.height !== Math.round(h * scale)) canvas.height = Math.round(h * scale)
       const ctx = canvas.getContext('2d')
       if (!ctx) return
-      ctx.scale(scale, scale)
+      ctx.setTransform(scale, 0, 0, scale, 0, 0)
+      ctx.clearRect(0, 0, w, h)
+      ctx.lineWidth = 1
       const X = (t) => left + (w - left - right) * t,
         Y = (value) => h - bottom - ((h - top - bottom) * value) / max
       function line(x0, y0, x1, y1, color) {
@@ -707,7 +979,7 @@ function startAcademy() {
         ctx.fillText(fmt(value), left - 8, y + 4)
       }
       ctx.setLineDash([5, 4])
-      line(left, Y(lab.goal), X(1), Y(lab.goal), '#edbd72')
+      line(left, Y(lab.goal), X(1), Y(lab.goal), '#efbb68')
       ctx.setLineDash([])
       ctx.beginPath()
       samples.forEach((sample, i) => ctx.lineTo(X(i / count), Y(sample)))
@@ -716,10 +988,10 @@ function startAcademy() {
       ctx.stroke()
       if (valid) {
         const x = X((n - lab.min) / (lab.max - lab.min))
-        line(x, Y(y), x, Y(0), '#85d8b6')
+        line(x, Y(y), x, Y(0), '#88c8aa')
         ctx.beginPath()
         ctx.arc(x, Y(y), 5, 0, 2 * Math.PI)
-        ctx.fillStyle = '#85d8b6'
+        ctx.fillStyle = '#88c8aa'
         ctx.fill()
       }
     }
@@ -729,22 +1001,29 @@ function startAcademy() {
     const finished = done() === paths.size
     const summary = route === 'complete' && finished
     const section = courses.find((c) => route === c.id)
-    if (section) {
-      const keys = section.lessons.map((_, i) => section.id + '/' + (i + 1))
-      route = keys.find((key) => !state.solved[key]) || keys[0]
+    if (section) route = selectedLesson(section)
+    const catalog = !summary && !paths.has(route)
+    const preview = courses.find((c) => route === 'courses/' + c.id)
+    const previous = paths.get(resume()) || paths.get(state.last)
+    const wasCatalog = !el('catalog').hidden
+    active = paths.get(route) || paths.get(selectedLesson(preview || previous.course))
+    if (!catalog && !summary) {
+      state.last = active.path
+      save()
+      if (location.hash !== '#' + active.path) history.replaceState(null, '', '#' + active.path)
     }
-    active = paths.get(route) || paths.get(state.last)
-    state.last = active.path
-    save()
-    navigation()
-    // Keep browser back and forward tied to a specific lesson after a course is completed.
-    const canonical = '#' + (summary ? 'complete' : active.path)
-    if (location.hash !== canonical) history.replaceState(null, '', canonical)
-
     const article = document.querySelector('article')
-    article.hidden = document.querySelector('.stepbar').hidden = summary
+    article.hidden = document.querySelector('.stepbar').hidden = summary || catalog
+    el('catalog').hidden = !catalog
     el('summary').hidden = !summary
     refreshPlot = input = slider = null
+    navigation()
+    if (moveFocus) window.scrollTo(0, 0)
+    if (catalog) {
+      contents(active.course)
+      if (moveFocus) el('name').focus({ preventScroll: true })
+      return
+    }
     if (summary) {
       const missed = Object.keys(state.misses).length
       el('result').textContent =
@@ -756,6 +1035,17 @@ function startAcademy() {
         (missed
           ? 'Review the lesson that took the most tries.'
           : 'Revisit the first lab or explore your own project.')
+      document.title = 'Results | SWORT Academy'
+      const review = el('reviewLessons')
+      review.replaceChildren()
+      const misses = Object.keys(state.misses).sort((a, b) => state.misses[b] - state.misses[a])
+      if (misses.length) review.append(make('h3', 'Exercises to revisit'))
+      for (const key of misses) {
+        const link = make('a', paths.get(key).lesson.title)
+        link.href = '#' + key
+        link.append(make('small', state.misses[key] + ' incorrect'))
+        review.append(link)
+      }
       if (moveFocus) el('summary').querySelector('h2').focus()
       return
     }
@@ -766,6 +1056,10 @@ function startAcademy() {
     el('context').textContent = lesson.context
     el('prompt').textContent = lesson.prompt
     el('hint').open = false
+    el('worked').open = false
+    el('worked').hidden = !!lesson.options
+    el('worked').querySelector('p').textContent = guide[active.course.id].examples[active.i] || ''
+    el('check').textContent = state.solved[active.path] ? 'Check again' : 'Check answer'
     el('hint').querySelector('p').textContent = lesson.hint
     el('work').replaceChildren()
     el('control').replaceChildren()
@@ -787,11 +1081,13 @@ function startAcademy() {
     } else {
       el('prompt').htmlFor = 'answer'
       numeric(lesson)
+      const previewInput = el('sampleInput')
+      if (wasCatalog && slider && previewInput.dataset.course === active.course.id) {
+        slider.value = previewInput.value
+        slider.oninput()
+      }
     }
-    if (moveFocus) {
-      el('title').focus({ preventScroll: true })
-      window.scrollTo(0, 0)
-    }
+    if (moveFocus) el('title').focus({ preventScroll: true })
   }
 
   el('attempt').noValidate = true
@@ -805,15 +1101,22 @@ function startAcademy() {
     save()
     el('feedback').classList.toggle('pass', !!verdict.passed)
     el('feedback').textContent = verdict.message
+    if (verdict.passed === false) el('check').textContent = 'Try again'
     if (verdict.passed) {
       navigation()
       const following = next(state, path)
-      el('next').textContent = following === 'complete' ? 'View results' : 'Continue'
+      el('next').textContent =
+        following === 'complete'
+          ? 'View results'
+          : paths.get(following).course === active.course
+            ? 'Continue'
+            : 'Next · ' + paths.get(following).course.name
       el('check').hidden = true
       el('next').hidden = false
       el('next').focus({ preventScroll: true })
     }
-    document.querySelector('.actions').scrollIntoView({ block: 'nearest' })
+    if (verdict.passed) el('next').scrollIntoView({ block: 'nearest' })
+    else el('feedback').scrollIntoView({ block: 'nearest' })
   }
   el('next').onclick = () => {
     location.hash = next(state, active.path)
@@ -825,7 +1128,7 @@ function startAcademy() {
     location.hash = keys[0]
   }
   el('course').onchange = (e) => {
-    location.hash = e.target.value
+    location.hash = 'courses/' + e.target.value
   }
   window.addEventListener('hashchange', () => render(location.hash.slice(1)))
   window.addEventListener('resize', () => refreshPlot?.())
@@ -834,6 +1137,7 @@ function startAcademy() {
     try {
       merge(state, restore(DeviceProfile.storage().getItem(storageKey)))
       navigation()
+      if (!el('catalog').hidden) contents(active.course)
     } catch {
       unavailable()
     }
@@ -844,7 +1148,6 @@ function startAcademy() {
   window.addEventListener('pageshow', (e) => {
     if (e.persisted) updateProgress()
   })
-  const resume = state.solved[state.last] ? next(state, state.last) : state.last
-  render(location.hash.slice(1) || resume, false)
+  render(location.hash.slice(1), false)
   document.fonts.ready.then(() => refreshPlot?.())
 }

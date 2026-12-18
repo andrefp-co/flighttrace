@@ -1,11 +1,11 @@
 @font-face {
   font-family: Plex;
-  src: url(brand/plex-sans.woff2?v=62) format('woff2');
+  src: url(brand/plex-sans.woff2?v=63) format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: Mono;
-  src: url(brand/plex-mono.woff2?v=62) format('woff2');
+  src: url(brand/plex-mono.woff2?v=63) format('woff2');
   font-display: swap;
 }
 :root {
@@ -713,26 +713,5 @@ dt {
   }
   #pilotForm .buttons > * {
     min-height: 44px;
-  }
-}
-
-/* Keep the example finding beside the launcher on shorter phones. */
-@media (max-width: 800px) and (max-height: 770px) {
-  #start .portWrap {
-    padding-top: 18px;
-    gap: 12px;
-  }
-  #start .startHub {
-    order: 4;
-    margin: 0;
-    padding: 0 2px;
-  }
-  #start .launchChoices {
-    order: 5;
-    margin-top: 0;
-  }
-  #start #aircraft {
-    min-height: 125px;
-    height: 24svh;
   }
 }

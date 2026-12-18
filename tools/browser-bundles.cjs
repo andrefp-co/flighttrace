@@ -5,7 +5,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { transformSync } = require('esbuild')
 const { isPublic } = require('./public-assets.cjs')
-const { version, pages, groups } = require('./browser-groups.json')
+const { version, pages, groups, hubGroups } = require('./browser-groups.json')
 
 module.exports = function browserBundles(dir) {
   const release = 'static/v' + version + '/'
@@ -27,7 +27,7 @@ module.exports = function browserBundles(dir) {
       legalComments: 'inline',
       minifyWhitespace: true,
       minifySyntax: true,
-      minifyIdentifiers: false,
+      minifyIdentifiers: true,
       sourcemap: false,
     })
     fs.writeFileSync(path.join(dir, file), code, { flag: 'wx' })
@@ -37,6 +37,8 @@ module.exports = function browserBundles(dir) {
   for (const [name, list] of Object.entries(groups)) {
     modules[name] = emit(name + '.js', scripts(list))
   }
+  const project = new Set(hubGroups.project)
+  const extra = []
   for (const name of pages) {
     const page = path.join(dir, name + '.html')
     let html = fs.readFileSync(page, 'utf8')
@@ -67,7 +69,18 @@ module.exports = function browserBundles(dir) {
     const order = js
       .filter((j) => j !== 'suite-detail.js')
       .concat(js.filter((j) => j === 'suite-detail.js'))
-    let program = scripts(order)
+    let program
+    if (name === 'hub') {
+      const studies = order.filter((file) => project.has(file))
+      if (studies.length !== project.size) throw Error('Check project module dependencies')
+      const url = emit('project.js', scripts(studies))
+      extra.push(url)
+      program =
+        "'use strict';\nglobalThis.FTProjectBundle=" +
+        JSON.stringify(url) +
+        ';\n' +
+        scripts(order.filter((file) => !project.has(file)))
+    } else program = scripts(order)
     if (name === 'studio') {
       const loader = fs.readFileSync(path.join(__dirname, 'studio-modules.js'), 'utf8')
       program =
@@ -94,5 +107,5 @@ module.exports = function browserBundles(dir) {
     )
     fs.writeFileSync(page, html.replace(/\n(\s*\n)+/g, '\n'))
   }
-  return Object.values(modules)
+  return Object.values(modules).concat(extra)
 }

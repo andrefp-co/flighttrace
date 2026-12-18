@@ -2,6 +2,25 @@
 const assert = require('node:assert/strict')
 
 module.exports = ({ test, visit }) => {
+  test('closing the PCB and restoring in the same turn keeps the underlying workspace', async () => {
+    const page = await visit('index.html#cad')
+    await page.waitForSelector('#nodes button')
+    await page.click('#pcOpen')
+    await page.waitForSelector('#pcb[open]')
+    await page.evaluate(() => {
+      const saved = JSON.parse(saveProject())
+      document.getElementById('pcClose').click()
+      restoreRun(saved)
+    })
+    await page.evaluate(
+      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+    )
+    assert.equal(new URL(page.url()).hash, '#cad')
+    assert.equal(await page.locator('#pcb').isVisible(), false)
+    await page.click('#pcOpen')
+    await page.waitForSelector('#pcb[open]')
+    assert.deepEqual(page.problems, [])
+  })
   test('adding boards after B999999 reuses free IDs and survives a save and restore', async () => {
     const page = await visit('index.html#cad')
     await page.waitForSelector('#nodes button')

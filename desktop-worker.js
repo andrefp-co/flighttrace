@@ -1,7 +1,7 @@
 // Only explicitly saved, public application files belong to this cache.
 // URLs are defined by the release, never by messages or user-supplied documents.
 const scope = new URL(self.registration.scope)
-const version = new URL(self.location.href).searchParams.get('v') || '62'
+const version = new URL(self.location.href).searchParams.get('v') || '63'
 const prefix = 'swort-public:' + encodeURIComponent(scope.pathname) + ':installed:'
 const cacheName = prefix + version
 const absolute = (name) => new URL(name, scope).href
@@ -16,7 +16,7 @@ const stamped = (names) =>
 const sourceFiles = `
   airframe.js analysis.js app.js assembly-review.css assembly-review.js assembly.js assistant.js
   atlas.js atmosphere.js bench.css board-checks.js board-data.js board-link.js board-review.js
-  brand.css brand/deck.jpg brand/emblem-paper.png brand/emblem.webp brand/favicon-32x32.png
+  brand.css brand/deck.jpg brand/emblem-paper.png brand/emblem-sheet.webp brand/emblem.webp brand/emblem-small.webp brand/favicon-32x32.png
   brand/wordmark-light-72h.png brand/wordmark.png bundle.js charts.js circuit.js coach.css
   coach.js commands.js components.js compute.js console.css console.js dashboard.js
   data/alfa-results.js data/controller-routes.js data/fixture.js data/layout-parts.js
@@ -28,7 +28,7 @@ const sourceFiles = `
   fleet.js foam.js forest.js frame.css frame.js hardware.js hub.css hub.js identity.js inspect.js
   instruments.js lab.js layout-desk.js layout.css layout.js learn.css learn.js live.css live.js
   move-search.js move-ui.js native.js navigation.js net-sheet.js orbit.js packaging.js
-  passkeys.js pcb.css pcb.js portal.css predict.js process-lab.js profiles.js quote.css quote.js
+  passkeys.js pcb.css pcb.js login.css portal.css predict.js process-lab.js profiles.js quote.css quote.js
   render.js replay.js research.css review-board.css review-board.js review-evidence.js
   review-ui.js review.css review.js revisions.js router.js scenery.js schematic-core.js scope.js
   session.js sheet-editor.css sheet-editor.js shell.css shell.js solid-kernel.js station.css

@@ -11,11 +11,23 @@
     solvers: 'Engineering studies',
   }
   let seed
+  // Drawing stores the example aircraft on the first visit. Recreate only that
+  // exact geometry here. Any edits, imported shapes or sketches go through CAD.
+  function isExample(state) {
+    if (state?.selected !== -1 || state.drawing || !Array.isArray(state.parts)) return false
+    const original = initialDesign(Aero.defaults)
+    if (state.parts.length !== original.parts.length || state.parts.some((part) => part?.shape))
+      return false
+    return JSON.stringify(state) === JSON.stringify(original)
+  }
   const draft = {
     save: () => (seed ? structuredClone(seed) : null),
+    validate(state) {
+      if (!isExample(state)) throw Error('Load the CAD editor before restoring a design.')
+    },
     restore(state) {
-      if (state) throw Error('Load the CAD editor before restoring a design.')
-      seed = null
+      if (state) draft.validate(state)
+      seed = state ? initialDesign(Aero.defaults) : null
     },
     linkedPCB: () => undefined,
     flightStatus() {},
@@ -101,7 +113,7 @@
     const ws = data?.workspace
     const names = new Set()
     if (ws?.boards) names.add('pcb')
-    if (ws?.design) names.add('cad')
+    if (ws?.design && !loaded.has('cad') && (ws.boards || !isExample(ws.design))) names.add('cad')
     if (ws?.multilayer || ws?.boards?.items?.some((item) => item.sheet))
       for (const k of layout) names.add(k)
     if (ws?.design?.parts?.some((part) => part.linkedPCB)) for (const k of models) names.add(k)

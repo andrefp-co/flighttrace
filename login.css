@@ -1,0 +1,259 @@
+/* Account access remains independent of the workspace layout and theme. */
+#access {
+  --paper: #f2f1e9;
+  --ink: #101113;
+  --quiet: #bfc1bf;
+  --accent: #efbb68;
+  --line: #383b3e;
+  --pad: clamp(18px, 6vw, 32px);
+  margin: auto;
+  padding: 0;
+  width: min(440px, 100vw - 24px);
+  max-width: none;
+  max-height: calc(100dvh - 24px);
+  border: 1px solid #484b4e;
+  border-radius: 4px;
+  background: #191b1d;
+  color: var(--paper);
+  font:
+    15px/1.45 Plex,
+    sans-serif;
+  box-shadow: 0 18px 72px #0009;
+}
+#access::backdrop {
+  background: rgb(5 6 7 / 78%);
+}
+#access .accessBrand,
+#access .accessFooter {
+  display: flex;
+  align-items: center;
+  padding: 5px calc(var(--pad) - 8px);
+  gap: 9px;
+  background: #141517;
+}
+#access .accessBrand {
+  padding-left: var(--pad);
+  border-bottom: 1px solid var(--line);
+  color: var(--quiet);
+  font:
+    12px/1.35 Mono,
+    monospace;
+}
+#access .accessBrand img {
+  object-fit: contain;
+}
+#access .accessBrand span {
+  white-space: nowrap;
+  padding-left: 12px;
+  margin-left: 4px;
+  border-left: 1px solid #5c5e60;
+}
+#access button {
+  min-height: 44px;
+  border-radius: 3px;
+}
+#access button svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#access #closeAccess {
+  margin-left: auto;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0;
+  border: none;
+}
+#access #closeAccess:hover {
+  background: #303234;
+}
+#access .accessBody {
+  padding: 24px var(--pad);
+}
+#access #accessTitle {
+  margin-bottom: 7px;
+  font-size: clamp(23px, 6vw, 28px);
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  font-weight: 500;
+  outline: none;
+}
+#access #accessAbout {
+  color: var(--quiet);
+  margin-bottom: 21px;
+}
+#access #cloudSign {
+  border: 0;
+  margin: 0;
+}
+#access .primary,
+#access #newKey,
+#access #cloudKeys button {
+  width: 100%;
+  min-height: 48px;
+  font-size: 16px;
+  background: var(--paper);
+  border-color: var(--paper);
+  color: var(--ink);
+  gap: 10px;
+  font-weight: 600;
+}
+#access #githubSign,
+#access #exitLocal {
+  background: #25272a;
+  color: var(--paper);
+  border-color: #55585c;
+}
+#access .primary:hover,
+#access #newKey:hover {
+  background: #fff;
+  color: #101113;
+}
+#access #exitLocal:hover,
+#access #githubSign:hover {
+  background: #35383b;
+}
+#access #cloudSign p,
+#access #localFields p {
+  font-size: 13px;
+  color: var(--quiet);
+  margin: 6px 0 0;
+}
+#access #cloudSign :is(.keyGuide, #providerInfo) {
+  text-align: center;
+  margin: 10px 0;
+}
+#access .keyNotice,
+#access #retryCloud {
+  padding-left: 14px;
+  border-left: 2px solid var(--accent);
+  margin-bottom: 22px;
+}
+#access #cloudSign .keyNotice p {
+  font-size: 14px;
+}
+#access #cloudSign #keyStatus:not(:empty),
+#access #accessError:not(:empty) {
+  display: block;
+  font-size: 14px;
+  margin: 14px 0;
+  color: #88c8aa;
+  padding-left: 0;
+  border: 0;
+}
+#access #cloudSign #keyStatus[data-error],
+#access #accessError:not(:empty) {
+  color: var(--accent);
+}
+#access .keySwitch {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  font-size: 14px;
+  margin: 16px 0 -8px;
+}
+#access #keyMode,
+#access #switchMode,
+#access #checkCloud {
+  background: none;
+  border: none;
+  color: var(--accent);
+  padding: 5px 0;
+  font-size: 14px;
+}
+#access #localFields input {
+  margin-top: 6px;
+  background: var(--ink);
+  border: 1px solid #56595d;
+  color: var(--paper);
+}
+#access .passEntry {
+  position: relative;
+}
+#access #pass {
+  padding-right: 78px;
+}
+#access #revealPass {
+  position: absolute;
+  inset: 0 1px 0 auto;
+  padding: 0 14px;
+  background: transparent;
+  border: none;
+  color: var(--quiet);
+}
+#access #enterLocal {
+  margin-top: 20px;
+}
+#access #accessNote {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+#access .accessFooter {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0;
+  border-top: 1px solid var(--line);
+}
+#access .accessFooter:not(:has(button:not([hidden]))) {
+  display: none;
+}
+#access .accessFooter button,
+#access #localChoice {
+  padding: 5px 8px;
+  color: var(--quiet);
+  background: transparent;
+  font-size: 14px;
+  line-height: 1.25;
+  border: none;
+}
+#access #guestChoice {
+  color: var(--paper);
+  margin-left: auto;
+}
+#access :is(#keyMode, #checkCloud, #revealPass, .accessFooter button):hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#access :focus-visible {
+  outline-color: var(--accent);
+}
+@media (max-width: 350px) {
+  #access .accessBrand {
+    gap: 6px;
+  }
+  #access .accessBrand span {
+    padding-left: 8px;
+    margin-left: 0;
+  }
+}
+@media (max-width: 380px) {
+  #access .accessFooter button,
+  #access #localChoice {
+    font-size: 13px;
+    padding-inline: 5px;
+  }
+  #access .accessBody {
+    padding-block: 18px;
+  }
+  #access .keySwitch {
+    row-gap: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #access[open] {
+    animation: accessIn 140ms ease-out;
+  }
+  @keyframes accessIn {
+    from {
+      opacity: 0;
+      transform: translateY(5px);
+    }
+  }
+}

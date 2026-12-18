@@ -18,7 +18,7 @@
     logo.className = 'suiteLogo'
     logo.href = './'
     logo.innerHTML =
-      '<img class="swEmblem" src="brand/emblem.webp?v=62" alt=""><img class="swWord" src="brand/wordmark.png?v=62" srcset="brand/wordmark-light-72h.png?v=62 3x" alt="SWORT">'
+      '<img class="swEmblem" src="brand/emblem-small.webp?v=63" alt=""><img class="swWord" src="brand/wordmark.png?v=63" srcset="brand/wordmark-light-72h.png?v=63 3x" alt="SWORT">'
     nav.append(logo)
     for (const [label, url] of tabs) {
       const a = document.createElement('a')
@@ -46,33 +46,7 @@
         history[method](null, '', hash)
       })
     }
-    for (const [id, hash] of [
-      ['pcb', '#pcb'],
-      ['worldLab', '#world'],
-    ]) {
-      // The dialogs occur after this script in the document.
-      document.addEventListener(
-        'close',
-        (e) => {
-          if (
-            e.target.id !== id ||
-            location.hash !== hash ||
-            e.target.open ||
-            location.protocol === 'file:'
-          )
-            return
-          const dest = {
-            drawing: '#drawing',
-            model: '#cad',
-            power: '#electrical',
-            lab: '#bench',
-            code: '#code',
-            fly: '#flight',
-          }[mode]
-          if (dest) history.replaceState(null, '', dest)
-        },
-        true
-      )
-    }
+    // Modal document routes are synchronized by Documents after all dialog
+    // elements have been parsed, in both source and bundled builds.
   }
 })()

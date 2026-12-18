@@ -9,11 +9,11 @@ const Drawing = (() => {
     unit = 1000
   const canvas = $('drDrawing'),
     sheet = document.createElement('canvas'),
-    ctx = sheet.getContext('2d'),
     page = $('drPaper')
-  sheet.width = 2400
-  sheet.height = 1700
-  let origin = null,
+  sheet.width = canvas.width
+  sheet.height = canvas.height
+  let ctx,
+    origin = null,
     end = null,
     meter = false,
     scaleFactor = 1
@@ -23,8 +23,10 @@ const Drawing = (() => {
     ['FRONT', Math.PI, 0, 0, 2],
     ['LEFT', Math.PI / 2, 0, 1, 2],
   ]
-  const number = (n) =>
-    n.toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 2 })
+  const number = new Intl.NumberFormat('en-US', {
+    maximumFractionDigits: 2,
+    minimumFractionDigits: 2,
+  }).format
   const mm = (n) => number(unit * n)
   const parts = () => model.built.components
   const name = () => $('projectName').value || 'Untitled'
@@ -110,6 +112,7 @@ const Drawing = (() => {
     Airframe.draw(ctx, faces, cx, cy, scale, yaw, tilt, 0, 0, {
       cad: true,
       drafting: !iso,
+      viewport: { x, y, w, h },
       ortho: true,
       center: box.center,
       selected: -1,
@@ -124,6 +127,8 @@ const Drawing = (() => {
   }
   function draw() {
     if (!model) return
+    // Only measurement marks need an unmarked backing copy of the sheet.
+    ctx = (meter ? sheet : canvas).getContext('2d')
     const faces = selected < 0 ? model.built.faces : parts()[selected].mesh
     ctx.fillStyle = 'white'
     ctx.fillRect(0, 0, 2400, 1700)
@@ -172,7 +177,7 @@ const Drawing = (() => {
       text(x, 1530, h, 20)
       text(x, 1601, val, 32, 'left', true)
     }
-    overlay()
+    if (meter) overlay()
   }
   function overlay() {
     const c = canvas.getContext('2d')

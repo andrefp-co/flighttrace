@@ -217,8 +217,9 @@ const Airframe = (() => {
   // Subpixel sampling and per-pixel depth keep intersecting surfaces correctly occluded.
   let buffer, pixels, depth, raw, ids, used
   function draw(ctx, faces, cx, cy, scale, az, el, bank = 0, pitch = 0, options = {}) {
-    const w = ctx.canvas.clientWidth || ctx.canvas.width,
-      h = ctx.canvas.clientHeight || ctx.canvas.height
+    const view = options.viewport,
+      w = view ? ctx.canvas.width : ctx.canvas.clientWidth || ctx.canvas.width,
+      h = view ? ctx.canvas.height : ctx.canvas.clientHeight || ctx.canvas.height
     if (!w || !h || !faces) return
     const factor =
       w === 3840
@@ -228,8 +229,16 @@ const Airframe = (() => {
             (options.cad ? 2560 : 1920) / w,
             (options.cad ? 1800 : 1440) / h
           )
-    const W = Math.ceil(w * factor),
-      H = Math.ceil(h * factor)
+    // A drawing may contain four views on a large sheet. Reuse a buffer the size
+    // of one view, retaining the sheet's pixel grid and two spare pixels per edge.
+    const fullW = Math.ceil(w * factor),
+      fullH = Math.ceil(h * factor),
+      kx = w / fullW,
+      ky = h / fullH,
+      offsetX = view ? Math.floor(view.x / kx) - 2 : 0,
+      offsetY = view ? Math.floor(view.y / ky) - 2 : 0,
+      W = view ? Math.ceil(view.w / kx) + 5 : fullW,
+      H = view ? Math.ceil(view.h / ky) + 5 : fullH
     if (!buffer) buffer = document.createElement('canvas')
     const b = buffer.getContext('2d')
     if (buffer.width !== W || buffer.height !== H || !pixels) {
@@ -391,7 +400,7 @@ const Airframe = (() => {
           const k =
             (scale * factor) /
             (options.ortho ? 1 : Math.max(0.35, 1 + z * (options.perspective ?? 0.027)))
-          point = [cx * factor + x * k, cy * factor - y * k, z]
+          point = [cx * factor + x * k - offsetX, cy * factor - y * k - offsetY, z]
           projected.set(v, point)
         }
         if (!light) {
@@ -475,9 +484,17 @@ const Airframe = (() => {
       ctx.shadowBlur = 24
       ctx.shadowOffsetY = 26
     }
-    const kx = w / W,
-      ky = h / H
-    ctx.drawImage(buffer, x0, y0, bw, bh, x0 * kx, y0 * ky, bw * kx, bh * ky)
+    ctx.drawImage(
+      buffer,
+      x0,
+      y0,
+      bw,
+      bh,
+      (x0 + offsetX) * kx,
+      (y0 + offsetY) * ky,
+      bw * kx,
+      bh * ky
+    )
     ctx.restore()
   }
   function obj(faces) {

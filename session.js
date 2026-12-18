@@ -19,13 +19,14 @@
     warning = false,
     conflict = false
   const status = $('saved')
-  function persist() {
+  function persist(reopening = false) {
     if (!active || DeviceProfile.locked) return true
     try {
       const value = saveProject(true)
       if (conflict) throw Error('Newer project in another tab')
       // A restored project that nobody edited is not written back. Opening a second
       // tab would otherwise replace the stored copy and block saving in the first.
+      if (reopening === true) baseline = value
       if (value !== previous && value !== baseline) {
         baseline = null
         if (DeviceProfile.storage().getItem(key) !== previous) {
@@ -107,7 +108,7 @@
         DeviceProfile.scope('swort.flighttrace.validation'),
         JSON.stringify({ name: $('projectName').value, csv: telemetryText() })
       )
-      if (persist()) location.assign('validate.html?v=62#run')
+      if (persist()) location.assign('validate.html?v=63#run')
     } catch {
       alert('No room for this run. Export Telemetry CSV and open it in Validation.')
     }
@@ -312,8 +313,7 @@
     window.MoveCoach?.flight()
     active = true
     activeStudio = true
-    if (restored && !openedRevision) baseline = saveProject(true)
-    persist()
+    persist(restored && !openedRevision)
     window.addEventListener('hashchange', () =>
       globalThis.StudioModules ? StudioModules.navigate(navigate) : navigate()
     )

@@ -21,7 +21,7 @@ window.BrowserDesk = (() => {
     async function saveInstalledStudio() {
       try {
         const workers = navigator.serviceWorker
-        const url = new URL('desktop-worker.js?v=62', location.href).href
+        const url = new URL('desktop-worker.js?v=63', location.href).href
         const registration = await workers.register(url)
         await workers.ready
         if (registration.active?.scriptURL === url) {
@@ -167,7 +167,7 @@ window.BrowserDesk = (() => {
       if (target !== id) return
       if (data) await ask('open', { data, name: 'FlightTrace' })
       else if (source) {
-        const r = await fetch('data/feature.xml?v=62')
+        const r = await fetch('data/feature.xml?v=63')
         if (!r.ok) throw Error('Missing profile template')
         const text = await r.text()
         if (target !== id) return
@@ -225,7 +225,7 @@ window.BrowserDesk = (() => {
     try {
       if (!window.flushWorkspace())
         throw Error('Save this project first. Browser storage is unavailable or has changed.')
-      const reg = await navigator.serviceWorker.register('./desktop-worker.js?v=62')
+      const reg = await navigator.serviceWorker.register('./desktop-worker.js?v=63')
       await navigator.serviceWorker.ready
       if (!navigator.serviceWorker.controller)
         await new Promise((resolve, reject) => {
@@ -1035,7 +1035,7 @@ window.BrowserDesk = (() => {
       if (!libraries[type]) {
         list.replaceChildren()
         details.replaceChildren()
-        const r = await fetch('data/' + type + '.gz?v=62')
+        const r = await fetch('data/' + type + '.gz?v=63')
         if (!r.ok) throw Error('Cannot load library')
         const data = await r.arrayBuffer()
         const json =

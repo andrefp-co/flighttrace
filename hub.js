@@ -385,15 +385,32 @@
           : 'Start with the fundamentals'
     $('courseStats').textContent = solved + ' / 18 exercises · 6 courses'
     $('progress').value = solved
-    if (solved) $('startLearn').textContent = solved + ' / 18 exercises completed'
+    $('learnLabel').textContent =
+      solved === 18 ? 'Review courses' : solved ? 'Continue learning' : 'Take a course'
+    $('startLearn').textContent = solved
+      ? solved + ' / 18 exercises completed'
+      : '6 courses · 18 hands-on exercises'
   }
   function overview() {
     const p = project(),
       ws = p?.workspace
     if (current) {
-      $('startDetail').textContent = 'Resume ' + title()
-      // Keep the example's simulation result separate from a saved design.
-      $('startResult').textContent = 'Inspect current project results'
+      $('startDetail').textContent = title()
+      $('launchStudio').querySelector('span').textContent = 'Resume project'
+      $('welcome').textContent = 'Open your saved design or inspect the last recorded run.'
+      // Never attach the demonstration trace to the user's own design.
+      $('runPreview').hidden = true
+      const results = $('startResult')
+      results.replaceChildren()
+      el(results, 'strong', 'Inspect recorded run')
+      const duration = p.rows.at(-1)?.t - p.rows[0]?.t
+      el(
+        results,
+        'small',
+        p.rows.length +
+          ' samples' +
+          (Number.isFinite(duration) && duration >= 0 ? ' · ' + fmt(duration, 1) + ' s' : '')
+      )
     }
     $('reviewTitle').textContent =
       title() + (current ? ' · Saved working copy' : ' · Example project')
@@ -518,6 +535,7 @@
       const dest = $('advice')
       dest.hidden = false
       dest.textContent = 'Checking project…'
+      await loadProject()
       const result = await EngineeringGuide.plan(
         $('request').value,
         project(),
@@ -760,7 +778,9 @@
     const name = user ? '@' + user.login : local?.name
     $('account').textContent = name || 'Sign in'
     $('account').toggleAttribute('data-signed', !!name)
-    $('launchFlag').textContent = name ? 'WELCOME  /  ' + name : 'SWORT   /   ENGINEERING SYSTEMS'
+    $('launchFlag').textContent = [name, current ? 'Working copy' : 'Example project']
+      .filter(Boolean)
+      .join(' · ')
     $('profileBtn').textContent = local ? 'Device profile' : 'Sign in'
     $('profileBtn').hidden = !!user && !local
     $('cloudSign').hidden = !!user || !session?.configured
@@ -774,6 +794,7 @@
         : session?.passkeys && session?.github
           ? 'Passkeys and GitHub create separate accounts.'
           : ''
+    if (access.open) renderAccess(access.dataset.view)
     for (const id of ['logout', 'upload', 'sync']) $(id).hidden = !user
     $('status').textContent = !session?.configured
       ? (local ? 'Local profile · ' + local.name + '. ' : 'Guest workspace. ') +
@@ -1063,7 +1084,7 @@
   }
   function panels() {
     if (location.hash === '#plans') showPlans()
-    if (!project()) return
+    if (!project() || !globalThis.ProjectReview) return
     const route = location.hash.slice(1)
     if (route === 'review' || route === 'home') checkProject()
     if (route === 'explore' && rendered.explore !== project()) {
@@ -1081,59 +1102,167 @@
       rendered.quote = { project: project(), session }
     }
   }
+  const access = $('access')
+  const localProfile = DeviceProfile.current
+  let keyRequest,
+    verifying = false
+  function resetSecret() {
+    $('pass').value = ''
+    $('pass').type = 'password'
+    $('revealPass').textContent = 'Show'
+    $('revealPass').setAttribute('aria-label', 'Show passphrase')
+    $('accessError').textContent = ''
+  }
   function mode(create) {
     creating = create
-    $('accessTitle').textContent = create ? 'Create a profile' : 'Sign in'
+    resetSecret()
+    $('accessTitle').textContent = create ? 'Create a local profile' : 'Sign in locally'
     $('accessAbout').textContent = create
-      ? 'Save projects and course progress in this browser.'
-      : 'Use a profile created in this browser.'
+      ? 'Keep projects and course progress separate on this browser.'
+      : 'Enter a profile you created in this browser. Cloud projects stay separate.'
     $('enterLocal').textContent = create ? 'Create local profile' : 'Sign in locally'
     $('switchMode').textContent = create
-      ? 'Already have a profile? Sign in'
+      ? 'Already have a local profile? Sign in'
       : 'Create a local profile'
     $('pass').autocomplete = create ? 'new-password' : 'current-password'
-    $('accessError').textContent = ''
+    $('aliasRule').hidden = $('passRule').hidden = !create
   }
   function reloadStart() {
     window.history.replaceState(null, '', '#start')
     location.reload()
+  }
+  function focusAccess(id) {
+    access.scrollTop = 0
+    // Opening a virtual keyboard immediately obscures the local profile information.
+    if (
+      (id === 'alias' && matchMedia('(pointer: coarse)').matches) ||
+      access.scrollHeight > access.clientHeight
+    )
+      id = 'accessTitle'
+    $(id).focus({ preventScroll: true })
+  }
+  function renderAccess(view = 'signin') {
+    if (!access.open || keyRequest || DeviceProfile.locked) return
+    access.dataset.view = view
+    if (session?.user) {
+      access.close()
+      location.hash = 'projects'
+      return
+    }
+    resetSecret()
+    $('keyStatus').textContent = ''
+    const loading = DeviceProfile.hosted && !accountReady
+    const hasKey = session?.configured && !$('cloudKeys').hidden
+    const hasCloud = !!(hasKey || (session?.configured && session?.github))
+    const local = !loading && (view === 'local' || !DeviceProfile.hosted)
+    const unavailable = !loading && !local && !hasCloud
+    const newAccount = !!hasKey && !local && view === 'create'
+    $('cloudSign').hidden = loading || local || unavailable
+    $('keyLogin').hidden = newAccount
+    $('keyCreate').hidden = !newAccount
+    $('githubSign').hidden = !session?.github || newAccount
+    $('keySwitch').hidden = !hasKey
+    $('keySwitchIntro').textContent = newAccount
+      ? 'Already have an account?'
+      : 'New to FlightTrace?'
+    $('keyMode').textContent = newAccount ? 'Sign in' : 'Create account'
+    $('localChoice').hidden = local || loading || newAccount
+    $('localChoice').textContent = localProfile ? 'Local profile' : 'Use a local profile'
+    $('backToKeys').hidden = !local || !DeviceProfile.hosted
+    $('backToKeys').textContent = localProfile ? 'Cloud sign-in' : 'Back to sign in'
+    $('guestChoice').hidden = !!localProfile || newAccount
+    $('activeProfile').hidden = !local || !localProfile
+    $('localFields').hidden = !local || !!localProfile
+    $('retryCloud').hidden = !unavailable
+    $('checkCloud').hidden = !!session?.configured
+    $('cloudReason').textContent = session?.configured
+      ? 'Open this site in a browser that supports passkeys to sign in online.'
+      : navigator.onLine
+        ? 'Check your connection and try again.'
+        : 'You’re offline.'
+    if (loading) {
+      $('accessTitle').textContent = 'Sign in'
+      $('accessAbout').textContent = 'Checking sign-in options…'
+      focusAccess('accessTitle')
+    } else if (unavailable) {
+      $('accessTitle').textContent = 'Cloud sign-in unavailable'
+      $('accessAbout').textContent =
+        'Work in this browser as a guest or use a local profile. Cloud projects need a connection.'
+      focusAccess($('checkCloud').hidden ? 'accessTitle' : 'checkCloud')
+    } else if (local && localProfile) {
+      $('accessTitle').textContent = localProfile.name
+      $('accessAbout').textContent =
+        'Local profile on this browser. Signing out closes this profile across open tabs and keeps your projects here.'
+      focusAccess('manageProfile')
+    } else if (local) {
+      let first = false
+      try {
+        first = !Object.keys(localStorage).some((k) => k.startsWith('swort.profile.v1.'))
+      } catch {}
+      mode(first)
+      focusAccess('alias')
+    } else {
+      $('accessTitle').textContent = newAccount ? 'Create an account' : 'Sign in to FlightTrace'
+      $('accessAbout').textContent = newAccount
+        ? 'Create a new workspace. Sign in instead to keep using projects from an existing account.'
+        : 'Sync course progress, save revisions and track quote requests.'
+      focusAccess(newAccount ? 'accessTitle' : hasKey ? 'useKey' : 'githubSign')
+    }
   }
   $('account').onclick = $('profileBtn').onclick = (e) => {
     if (session?.user && e.currentTarget === $('account')) {
       location.hash = 'projects'
       return
     }
-    const local = DeviceProfile.current
-    $('activeProfile').hidden = !local
-    $('localFields').hidden = !!local
-    if (local) {
-      $('accessTitle').textContent = local.name
-      $('deviceInfo').textContent =
-        'Signing out ends this profile’s session across open tabs and keeps local data.'
-    } else {
-      let first = false
-      try {
-        first = !Object.keys(localStorage).some((k) => k.startsWith('swort.profile.v1.'))
-      } catch {}
-      mode(first && !session?.configured)
-    }
-    const cloudChoice =
-      !$('cloudSign').hidden && (!$('cloudKeys').hidden || !$('githubSign').hidden)
-    $('localChoice').hidden = !cloudChoice
-    $('localFields').open = !cloudChoice
-    $('access').showModal()
-    $('access').scrollTop = 0
-    if (!$('cloudSign').hidden && !$('cloudKeys').hidden) $('useKey').focus()
-    else if (cloudChoice) $('githubSign').focus()
-    else if (!local) $('alias').focus()
+    access.showModal()
+    const pilotSignIn =
+      location.hash === '#plans' && !pilotForm.hidden && e.currentTarget === $('account')
+    renderAccess(localProfile && !pilotSignIn ? 'local' : 'signin')
   }
+  $('checkCloud').onclick = task(async () => {
+    accountReady = false
+    renderAccess()
+    await account()
+  })
+  $('localChoice').onclick = () => renderAccess('local')
+  $('backToKeys').onclick = () => renderAccess()
+  $('keyMode').onclick = () => renderAccess($('keyCreate').hidden ? 'create' : 'signin')
   async function usePasskey(create) {
+    if (
+      keyRequest ||
+      !access.open ||
+      $('cloudSign').hidden ||
+      $('cloudKeys').hidden ||
+      create === $('keyCreate').hidden
+    )
+      return
     const status = $('keyStatus')
-    $('newKey').disabled = $('useKey').disabled = true
-    status.textContent = 'Follow the prompts on your device.'
+    const controller = new AbortController()
+    keyRequest = controller
+    let redirecting = false
+    function busy(pending) {
+      for (const id of ['newKey', 'useKey', 'keyMode', 'localChoice', 'guestChoice'])
+        $(id).disabled = pending
+      $('githubSign').inert = pending
+      $('cloudKeys').setAttribute('aria-busy', String(pending))
+    }
+    busy(true)
+    status.removeAttribute('data-error')
+    status.textContent = 'Follow the prompt on your device.'
+    const options = {
+      signal: controller.signal,
+      verifying() {
+        verifying = true
+        $('closeAccess').disabled = true
+        status.textContent = 'Verifying your passkey…'
+      },
+    }
     try {
-      const result = create ? await FlightPasskeys.register() : await FlightPasskeys.login()
+      const result = create
+        ? await FlightPasskeys.register(options)
+        : await FlightPasskeys.login(options)
       if (!result?.ok) throw Error('Could not verify the passkey.')
+      if (controller.signal.aborted || DeviceProfile.locked) return
       status.textContent = 'Signed in. Opening your workspace…'
       if (location.hash === '#plans' && !pilotForm.hidden) {
         // Restore only the three request fields once. Consent never survives sign-in.
@@ -1145,62 +1274,88 @@
         window.history.replaceState({ pilot }, '', '#plans')
         location.reload()
       } else reloadStart()
+      redirecting = true
     } catch (error) {
-      status.textContent =
-        error.name === 'NotAllowedError'
-          ? 'Passkey request cancelled or timed out. You can try again.'
-          : error.message || 'Sign-in failed. Please try again.'
+      if (!access.open || controller.signal.aborted) return
+      status.dataset.error = ''
+      status.textContent = error.message || 'Sign-in failed. Please try again.'
+      // A response can be lost after registration. Prefer a sign-in retry so
+      // the user doesn't create a second, empty account.
+      if (create && verifying) {
+        const note = status.textContent
+        keyRequest = null
+        renderAccess()
+        status.textContent = note + ' Try signing in with the passkey you just saved.'
+      }
     } finally {
-      $('newKey').disabled = $('useKey').disabled = false
+      if (!redirecting) {
+        verifying = false
+        keyRequest = null
+        $('closeAccess').disabled = false
+        busy(false)
+        if (access.open) ($('keyCreate').hidden ? $('useKey') : $('newKey')).focus()
+      }
     }
   }
   $('newKey').onclick = () => usePasskey(true)
   $('useKey').onclick = () => usePasskey(false)
-  $('access').onclose = () => {
+  access.onclose = () => {
+    if (!verifying) keyRequest?.abort()
     $('keyStatus').textContent = ''
-    $('pass').value = ''
+    $('alias').value = ''
+    resetSecret()
   }
-  $('switchMode').onclick = () => mode(!creating)
-  $('closeAccess').onclick = $('manageProfile').onclick = () => $('access').close()
+  addEventListener('pagehide', () => {
+    if (access.open) resetSecret()
+  })
+  $('switchMode').onclick = () => {
+    mode(!creating)
+    focusAccess('alias')
+  }
+  $('closeAccess').onclick =
+    $('manageProfile').onclick =
+    $('guestChoice').onclick =
+      () => access.close()
   $('exitLocal').onclick = () => {
     DeviceProfile.leave()
     reloadStart()
   }
-  $('profileForm').onsubmit = async (e) => {
+  $('revealPass').onclick = () => {
+    const reveal = $('pass').type === 'password'
+    $('pass').type = reveal ? 'text' : 'password'
+    $('revealPass').textContent = reveal ? 'Hide' : 'Show'
+    $('revealPass').setAttribute('aria-label', (reveal ? 'Hide' : 'Show') + ' passphrase')
+  }
+  $('localFields').onsubmit = async (e) => {
     e.preventDefault()
-    if (DeviceProfile.current || $('enterLocal').disabled) return
-    for (const id of ['enterLocal', 'switchMode', 'closeAccess']) $(id).disabled = true
+    if (!access.open || $('localFields').hidden || localProfile || $('enterLocal').disabled) return
+    const controls = [
+      'enterLocal',
+      'switchMode',
+      'closeAccess',
+      'guestChoice',
+      'backToKeys',
+      'checkCloud',
+    ]
+    for (const id of controls) $(id).disabled = true
     $('accessError').textContent = 'Checking local profile…'
     try {
       await DeviceProfile.enter($('alias').value, $('pass').value, creating)
+      resetSecret()
       reloadStart()
     } catch (err) {
-      $('accessError').textContent = err.message
-      $('pass').value = ''
-      $('pass').focus()
-    } finally {
-      for (const id of ['enterLocal', 'switchMode', 'closeAccess']) $(id).disabled = false
+      resetSecret()
+      $('accessError').textContent =
+        err.name === 'SecurityError' || err.name === 'QuotaExceededError'
+          ? 'Enable site storage and check available space to use a local profile.'
+          : err.message
+      for (const id of controls) $(id).disabled = false
+      $(/letters|already exists/.test(err.message) ? 'alias' : 'pass').focus()
     }
   }
-  $('access').oncancel = (e) => {
-    if ($('enterLocal').disabled) e.preventDefault()
+  access.oncancel = (e) => {
+    if (verifying || $('enterLocal').disabled) e.preventDefault()
   }
-  for (const a of [$('launchStudio'), $('launchLearn')])
-    a.onclick = (e) => {
-      if (
-        e.button ||
-        e.ctrlKey ||
-        e.metaKey ||
-        e.shiftKey ||
-        e.altKey ||
-        matchMedia('(prefers-reduced-motion: reduce)').matches
-      )
-        return
-      e.preventDefault()
-      if (document.body.classList.contains('depart')) return
-      document.body.classList.add('depart')
-      setTimeout(() => location.assign(a.href), 240)
-    }
   // Open the same run the user inspected. The editor always gives existing saves priority.
   document.addEventListener(
     'click',
@@ -1415,7 +1570,19 @@
     if (id !== 'plans') pilotSession = undefined
     if (id === 'projects') task(history)()
     if (id === 'home') chart()
-    panels()
+    if (['home', 'projects', 'review', 'explore', 'fabricate', 'process'].includes(id)) {
+      const view = $(id)
+      view.inert = true
+      view.setAttribute('aria-busy', 'true')
+      task(async () => {
+        try {
+          await loadProject()
+          view.inert = false
+        } finally {
+          view.removeAttribute('aria-busy')
+        }
+      })()
+    } else panels()
   }
   addEventListener('hashchange', () => {
     notify('')
@@ -1444,7 +1611,7 @@
   const offlineStatus = $('offlineStatus')
   if ('serviceWorker' in navigator && window.isSecureContext) {
     const workers = navigator.serviceWorker
-    const workerURL = new URL('desktop-worker.js?v=62', location.href).href
+    const workerURL = new URL('desktop-worker.js?v=63', location.href).href
     const registration = workers.register(workerURL).catch(() => workers.getRegistration())
     let saving = false
     async function offline(save) {
@@ -1505,21 +1672,62 @@
     offlineStatus.textContent = 'Offline installation requires HTTPS and service worker support.'
   }
   new ResizeObserver(chart).observe($('trace'))
-  DeviceProfile.ready.then(() => {
+  // Load analysis and example data only for views that consume them. Keep
+  // Studio, sign-in, courses and install usable even when a request fails.
+  let loading, toolsReady
+  async function loadProject() {
     if (DeviceProfile.locked) return
+    if (!loading) {
+      loading = Promise.all([
+        globalThis.FTProjectBundle && !globalThis.ProjectReview
+          ? (toolsReady ||= new Promise((resolve, reject) => {
+              const script = document.createElement('script')
+              script.src = globalThis.FTProjectBundle
+              script.onload = () => resolve()
+              script.onerror = () => {
+                toolsReady = undefined
+                script.remove()
+                reject(Error('Could not load project tools. Reopen this view to retry.'))
+              }
+              document.head.append(script)
+            }))
+          : undefined,
+        project()
+          ? undefined
+          : fetch('teton-project.json').then(async (res) => {
+              if (!res.ok) throw Error('Could not load Teton. Reopen this view to retry.')
+              example = check(await res.json())
+            }),
+      ])
+        .then(() => {
+          if (!current) overview()
+          document.fonts.ready.then(chart)
+        })
+        .catch((err) => {
+          loading = undefined
+          throw err
+        })
+    }
+    await loading
+    panels()
+  }
+  // Guest and device projects are available immediately. A bound private tab
+  // must wait for server verification before any of its storage is read.
+  function start() {
+    if (DeviceProfile.locked) return
+    try {
+      raw = DeviceProfile.storage().getItem(Revisions.key)
+      if (raw) current = DeviceProfile.portable(check(JSON.parse(raw)))
+    } catch {
+      notify('Could not read the saved project. Check site storage before editing.', true)
+    }
+    if (current) {
+      $('launchFlag').textContent = 'Working copy'
+      overview()
+    } else courses()
     navigate()
     task(() => account(true))()
-    task(async () => {
-      try {
-        raw = DeviceProfile.storage().getItem(Revisions.key)
-      } catch {
-        notify('Storage unavailable. Open the example or enable site storage to save.')
-      }
-      if (raw) current = DeviceProfile.portable(check(JSON.parse(raw)))
-      else example = check(await (await fetch('teton-project.json')).json())
-      overview()
-      panels()
-      document.fonts.ready.then(chart)
-    })()
-  })
+  }
+  if (DeviceProfile.cloud) DeviceProfile.ready.then(start)
+  else start()
 })()

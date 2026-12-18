@@ -104,7 +104,7 @@
     }
   }
   async function load(file) {
-    const response = await fetch(file + '?v=62', {
+    const response = await fetch(file + '?v=63', {
       credentials: 'omit',
       mode: 'same-origin',
       redirect: 'error',

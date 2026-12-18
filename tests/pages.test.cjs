@@ -47,7 +47,7 @@ test('Direct Upload keeps the workspace, Studio and session routes distinct', as
     'tools',
   ])
     assert.equal(fs.existsSync(path.join(dir, key)), false)
-  const { version, pages, groups } = require('../tools/browser-groups.json')
+  const { version, pages, groups, hubGroups } = require('../tools/browser-groups.json')
   const folder = 'static/v' + version + '/'
   assert.equal(read('index.html'), read('hub.html'))
   for (const page of pages) {
@@ -58,7 +58,10 @@ test('Direct Upload keeps the workspace, Studio and session routes distinct', as
     assert.equal((html.match(/rel="stylesheet"/g) || []).length, 1)
     assert.ok(read('desktop-worker.js').includes(folder + page + '.js'))
   }
-  for (const group of Object.keys(groups)) {
+  assert.ok(!read(folder + 'hub.js').includes('globalThis.SwortQuotes='))
+  assert.ok(read(folder + 'project.js').includes('globalThis.SwortQuotes='))
+  assert.ok(read(folder + 'hub.js').includes(folder + 'project.js'))
+  for (const group of Object.keys({ ...groups, ...hubGroups })) {
     assert.ok(read(folder + group + '.js').length > 100)
     assert.ok(read('desktop-worker.js').includes(folder + group + '.js'))
     assert.ok(!read('studio.html').includes(folder + group + '.js'))

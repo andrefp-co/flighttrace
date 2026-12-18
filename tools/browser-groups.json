@@ -1,6 +1,9 @@
 {
-  "version": 62,
+  "version": 63,
   "pages": ["studio", "hub", "learn", "validate", "research", "analyzer"],
+  "hubGroups": {
+    "project": ["compute.js", "engineering-guide.js", "review-evidence.js", "review-board.js", "quote.js", "explore.js"]
+  },
   "groups": {
     "cad": ["data/sections.js", "designer.js", "solid-kernel.js"],
     "pcb": ["schematic-core.js", "board-checks.js", "pcb.js", "sheet-editor.js", "assembly-review.js"],

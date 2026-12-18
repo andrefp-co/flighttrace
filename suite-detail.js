@@ -41,10 +41,12 @@
   ])
   group('Studio', [
     ['CAD assembly', 'index.html#cad'],
+    ['Drawing', 'index.html#drawing'],
     ['Schematic', 'index.html#circuit'],
     ['Power system', 'index.html#electrical'],
     ['PCB layout', 'index.html#layout'],
-    ['Code', 'index.html#code'],
+    ['Firmware', 'index.html#firmware'],
+    ['Worksheet', 'index.html#code'],
     ['Circuit bench', 'index.html#bench'],
     ['Flight', 'index.html#flight'],
     ['World', 'index.html#world'],
@@ -67,26 +69,57 @@
     })
   })
 
+  // Preserve ordinary link and Tab behaviour. The columns can also be
+  // navigated with the arrow keys, without triggering analyzer shortcuts.
+  const trigger = menu.querySelector('summary')
+  menu.addEventListener('keydown', (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+    const key = event.key
+    if (key === 'Escape' && menu.open) {
+      event.preventDefault()
+      event.stopPropagation()
+      menu.open = false
+      trigger.focus()
+      return
+    }
+    if (event.target === trigger && key !== 'ArrowDown' && key !== 'ArrowUp') return
+    if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) return
+    event.preventDefault()
+    event.stopPropagation()
+    menu.open = true
+    const column = event.target.closest('[role="group"]') || tools.firstElementChild
+    const links = Array.from(column.querySelectorAll('a'))
+    const row = links.indexOf(event.target)
+    const peer = key === 'ArrowRight' ? column.nextElementSibling : column.previousElementSibling
+    const adjacent = peer ? [...peer.querySelectorAll('a')] : []
+    const target = {
+      Home: links[0],
+      End: links.at(-1),
+      ArrowDown: links[row + 1] || links[0],
+      ArrowUp: links[row - 1] || links.at(-1),
+      ArrowRight: adjacent[row] || adjacent.at(-1),
+      ArrowLeft: adjacent[row] || adjacent.at(-1),
+    }
+    target[key]?.focus()
+  })
+
   document.addEventListener('click', (e) => {
     if (menu.open && (!menu.contains(e.target) || e.target.closest('a'))) menu.open = false
   })
   document.addEventListener('focusin', (e) => {
     if (!menu.contains(e.target)) menu.open = false
   })
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && menu.open) {
-      menu.open = false
-      menu.querySelector('summary').focus()
-    }
-  })
-
   const resume = document.getElementById('suiteResume')
   const project = resume.querySelector('.suiteProject')
   const projectKey = globalThis.DeviceProfile?.scope('swort.flighttrace.autosave.1')
+  // Narrow headers only show "Studio". Reading a potentially large saved
+  // assembly just for the hidden project name would block the phone UI.
+  const showName = matchMedia('(min-width: 976px)')
   function showProject() {
     let name = ''
     try {
-      const value = projectKey && JSON.parse(DeviceProfile.storage().getItem(projectKey))
+      const value =
+        showName.matches && projectKey && JSON.parse(DeviceProfile.storage().getItem(projectKey))
       if (value?.version === 'SWORT-1' && typeof value.workspace?.name === 'string')
         name = value.workspace.name.trim().slice(0, 60)
     } catch {}
@@ -95,6 +128,7 @@
     resume.setAttribute('aria-label', resume.title)
   }
   globalThis.DeviceProfile?.ready.then(showProject)
+  showName.addEventListener('change', showProject)
   addEventListener('pageshow', (e) => {
     if (e.persisted) showProject()
   })

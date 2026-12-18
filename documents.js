@@ -113,17 +113,29 @@ globalThis.Documents = (() => {
       nav.append(a)
     }
     host.append(nav)
-    host.addEventListener('close', () => {
-      if (
-        host.open ||
-        key === 'pcb' ||
-        (location.hash !== dest[own[key]] && !(key === 'mlDesk' && location.hash === '#circuit'))
-      )
-        return
-      const top = panels.find((k) => $(k).open)
-      url(top ? dest[own[top]] : viewHash(), true)
-    })
   }
+  // A dialog's native close event is queued for a later frame. A project
+  // restore in between would follow the stale hash and reopen the editor.
+  // Track the actual open attribute and also flush just before a restore.
+  const overlayRoutes = new Map([
+    ['#pcb', 'pcb'],
+    ['#world', 'worldLab'],
+    ['#layout', 'mlDesk'],
+    ['#circuit', 'mlDesk'],
+    ['#wiring', 'sheetDesk'],
+  ])
+  function syncClosed() {
+    const id = overlayRoutes.get(location.hash)
+    if (!id || $(id).open || window.followingRoute) return
+    const top = panels.find((key) => $(key).open)
+    url(top ? dest[own[top]] : viewHash(), true)
+  }
+  const closing = new MutationObserver((records) => {
+    const id = overlayRoutes.get(location.hash)
+    if (records.some((r) => r.target.id === id && !r.target.open)) syncClosed()
+  })
+  for (const id of new Set(overlayRoutes.values()))
+    closing.observe($(id), { attributes: true, attributeFilter: ['open'] })
   function element(parent, tag, label) {
     const node = document.createElement(tag)
     node.textContent = label
@@ -281,5 +293,5 @@ globalThis.Documents = (() => {
   $('docClose').onclick = () => tree.close()
   tree.addEventListener('keydown', (e) => e.stopPropagation())
   sync()
-  return { monitor }
+  return { monitor, syncClosed }
 })()

@@ -6,11 +6,9 @@ const Scenery = (() => {
     lon = -110.7421875
   const cos = Math.cos((lat * Math.PI) / 180),
     m = (40075016.686 * cos) / 524288
-  const dem = new Float32Array(size * size),
-    shade = new Uint8ClampedArray(dem.length)
+  let dem, shade, preview
   const map = document.createElement('canvas'),
     screen = document.createElement('canvas')
-  map.width = map.height = size
   const ctx = map.getContext('2d', { willReadFrequently: true }),
     c = screen.getContext('2d')
   let pixels,
@@ -23,7 +21,7 @@ const Scenery = (() => {
     const tiles = await Promise.all(
       [0, 1, 2, 3].map(async (i) => {
         const tile = new Image()
-        tile.src = 'data/ortho' + i + '.webp?v=62'
+        tile.src = 'data/ortho' + i + '.webp?v=63'
         await tile.decode()
         return tile
       })
@@ -48,7 +46,7 @@ const Scenery = (() => {
       pending = new Promise((resolve, reject) => {
         if (typeof reliefPNG !== 'undefined') return resolve()
         const script = document.createElement('script')
-        script.src = 'data/tetons.js?v=62'
+        script.src = 'data/tetons.js?v=63'
         script.onload = resolve
         script.onerror = () => {
           script.remove()
@@ -72,6 +70,26 @@ const Scenery = (() => {
     const img = new Image()
     img.src = full ? reliefPNG : overviewPNG
     await img.decode()
+    if (!full) {
+      // Drawing only queries the flight corridor. Decode its exact elevations
+      // now and defer the million-pixel relief map until a view needs it.
+      map.width = map.height = 192
+      ctx.drawImage(img, 0, 128, 192, 192, 0, 0, 192, 192)
+      const heights = new Uint16Array(192 * 192)
+      const rgba = ctx.getImageData(0, 0, 192, 192).data
+      for (let i = 0; i < heights.length; i++) heights[i] = 256 * rgba[4 * i] + rgba[4 * i + 1]
+      preview = { img, heights }
+      return
+    }
+    relief(img, true)
+  }
+  function expandPreview() {
+    if (preview) relief(preview.img, false)
+  }
+  function relief(img, full) {
+    dem ??= new Float32Array(size * size)
+    shade ??= new Uint8ClampedArray(dem.length)
+    if (map.width !== size) map.width = map.height = size
     if (full) ctx.drawImage(img, 0, 0)
     else {
       ctx.imageSmoothingEnabled = false
@@ -117,17 +135,22 @@ const Scenery = (() => {
       }
     }
     ctx.putImageData(frame, 0, 0)
+    preview = null
     demVersion++
   }
   const geo = (s) => [lon + s.x / (111319.4908 * cos), lat + s.y / 111319.4908, s.h]
   function sample(x, y) {
     if (x < 0 || y < 0 || x >= 1023 || y >= 1023) return NaN
-    const i = (y | 0) * size + (x | 0),
+    // Use the inset only when all four interpolation samples lie inside it.
+    if (preview && (x < 464 || x >= 655 || y < 496 || y >= 687)) expandPreview()
+    const grid = preview ? preview.heights : dem,
+      stride = preview ? 192 : size,
+      i = preview ? ((y | 0) - 496) * stride + (x | 0) - 464 : (y | 0) * stride + (x | 0),
       a = x % 1,
       b = y % 1
     return (
-      (dem[i] * (1 - a) + dem[i + 1] * a) * (1 - b) +
-      (dem[i + size] * (1 - a) + dem[i + size + 1] * a) * b
+      (grid[i] * (1 - a) + grid[i + 1] * a) * (1 - b) +
+      (grid[i + stride] * (1 - a) + grid[i + stride + 1] * a) * b
     )
   }
   function outside(s) {
@@ -404,6 +427,7 @@ const Scenery = (() => {
         w === 3840
       )
     }
+    expandPreview()
     if (glState === 'untried') startGPU(false)
     if (glState === 'ready')
       try {
@@ -538,6 +562,7 @@ const Scenery = (() => {
       ctx.fill()
       return
     }
+    expandPreview()
     const k = (Math.max(w, h) * scale) / 1024
     const x = w / 2 - (mid + s.x / m) * k,
       y = h / 2 - (mid - s.y / m) * k

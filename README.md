@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://swort.org/"><img src="docs/images/start60.png" alt="SWORT FlightTrace launch screen with an interactive reference airframe." width="100%" /></a>
+  <a href="https://swort.org/"><img src="docs/images/start63.jpg" alt="FlightTrace showing the Teton current trace and a rotatable SWORT reference aircraft." width="100%" /></a>
 </p>
 
 <p align="center">
@@ -24,7 +24,7 @@
 
 # SWORT FlightTrace
 
-Start with [a project](https://swort.org/) or [a guided exercise](https://andrefp-co.github.io/flighttrace/learn.html). The studio runs in your browser. Sign in locally to separate projects and course progress on one device. Guest mode remains available.
+Open [FlightTrace](https://swort.org/) and select the Teton current trace to inspect the first limit crossing at 13.2 seconds. Or [choose a course](https://swort.org/learn), move the slider and try a lab. All six courses work as a guest. Use a passkey on swort.org for a cloud account or a local profile to keep progress separate on one browser. [Interface guide and design research](docs/INTERFACE.md).
 
 - [Engineering checks](https://andrefp-co.github.io/flighttrace/hub.html#review) replay loads, inspect missing evidence and save proposed changes as separate revisions. [Read the assumptions](docs/PROJECT-REVIEW.md).
 - [Explore](docs/EXPLORER.md) sample studies and public projects, compare a snapshot or prepare a [PCB quote request](docs/QUOTES.md).
