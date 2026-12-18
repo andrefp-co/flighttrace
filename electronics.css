@@ -1,0 +1,461 @@
+#mlDesk [hidden] {
+  display: none !important;
+}
+#mlDesk #mlPaper {
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  position: relative;
+  background: #fff;
+  scrollbar-width: thin;
+}
+#mlDesk[data-view='sheet'] #mlPaper {
+  background: radial-gradient(#cdd5d7 0.7px, transparent 0.8px) 0 0/14px 14px;
+}
+#mlPaper svg {
+  display: block;
+  max-width: none;
+  user-select: none;
+}
+#mlPaper svg text {
+  font:
+    13px Consolas,
+    monospace;
+  fill: #30383e;
+}
+#mlPaper .handle {
+  cursor: grab;
+  touch-action: none;
+}
+#mlPaper .handle rect {
+  fill: #eef1f2;
+  stroke: #d2dcde;
+}
+#mlPaper .active .handle rect {
+  fill: #d7ece4;
+  stroke: #29705d;
+}
+#mlPaper .handle .ref {
+  font-weight: bold;
+}
+#mlPaper .package {
+  fill: #fff;
+  stroke: #2f3a40;
+  stroke-width: 1.5;
+}
+#mlPaper .port {
+  cursor: crosshair;
+}
+#mlPaper .port path,
+#mlPaper .device {
+  fill: none;
+  stroke: #31594d;
+  stroke-width: 1.6;
+}
+#mlPaper .device {
+  stroke: #181c1f;
+  stroke-width: 2;
+}
+#mlPaper .port circle {
+  fill: white;
+  stroke: #376857;
+  stroke-width: 1.6;
+}
+#mlPaper .port .number {
+  font-size: 10px;
+  fill: #707878;
+}
+#mlPaper .port .net {
+  font:
+    bold 12px Consolas,
+    monospace;
+  fill: #1e6755;
+}
+#mlPaper .connection {
+  stroke: #af640d;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+  fill: none;
+  opacity: 0.6;
+  pointer-events: none;
+}
+#mlPaper .port:is(.hot, .start, :hover) .net {
+  fill: #964700;
+}
+#mlPaper .port:is(.hot, .start, :hover) circle {
+  fill: #ecae47;
+  stroke: #894400;
+}
+#mlPaper .port:hover rect,
+#mlPaper .port.start rect {
+  fill: #eaad4526;
+}
+#mlDesk[data-view='pcb'] :is(#mlWire, #mlArrange, #mlAnalog),
+#mlDesk:not([data-view='pcb'])
+  :is(#mlBoardOptions, .mlTools label, .mlTools i, .mlTools [data-mode], #mlRotate),
+#mlDesk[data-view='netlist'] :is(#mlWire, #mlArrange),
+#mlDesk[data-view='delta'] :is(#mlWire, #mlArrange) {
+  display: none;
+}
+#mlDesk .mlTools :is(#mlSchematic, #mlBoardView, #mlNetlist, #mlDelta) {
+  font-weight: 600;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+}
+#mlDesk .mlTools :is(#mlSchematic, #mlBoardView, #mlNetlist, #mlDelta)[aria-pressed='true'] {
+  color: #14191c;
+  background: #edf0f1;
+  border-bottom-color: #1f292c;
+}
+#mlDesk .mlTools #mlAnalog {
+  margin-left: auto;
+}
+#mlDesk .mlTools label {
+  font-size: 11px;
+}
+#mlDesk #mlProbe {
+  flex: 1;
+  min-width: 0;
+}
+#mlDesk #mlEnds {
+  max-height: 119px;
+  overflow: auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+#mlDesk #mlEnds button {
+  font: 11px monospace;
+  border: 0;
+  border-bottom: 1px solid #ddd;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#mlDesk #mlProps .pinFocus {
+  outline: 2px solid #a8680f;
+  background: #fffae8;
+}
+#mlPaper table {
+  border-collapse: collapse;
+  width: 100%;
+  font:
+    12px/1.5 Consolas,
+    monospace;
+  text-align: left;
+}
+#mlPaper :is(th, td) {
+  padding: 7px 10px;
+  border: 1px solid #d6dcdf;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 300px;
+  background: white;
+  color: #25292d;
+}
+#mlPaper tr:hover td {
+  background: #e9f1ee;
+  cursor: pointer;
+}
+#mlPaper th {
+  background: #e7ebed;
+  font: 600 12px system-ui;
+}
+#mlPaper .dataTools {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 10px;
+  background: #f5f7f8;
+  border-bottom: 1px solid #cdd2d4;
+}
+#mlPaper .dataTools b {
+  margin-right: auto;
+}
+#cadBoardParts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  padding: 8px;
+  background: #eef1f2;
+  margin-bottom: 8px;
+  color: #25292d;
+}
+#designer #cadBoardParts :is(select, strong, p, label) {
+  grid-column: 1/-1;
+  width: 100%;
+  display: block;
+  margin: 0;
+  color: inherit;
+  font-size: 12px;
+}
+#designer #cadBoardParts label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#designer #cadBoardParts input {
+  width: 45%;
+}
+#designer #cadBoardParts button {
+  padding: 5px 2px;
+  min-width: 0;
+  font-size: 12px;
+  background: #fff;
+  color: #222;
+  border: 1px solid #c7caca;
+}
+@media (max-width: 1500px) {
+  #mlDesk .mlTools [data-mode] span {
+    display: none;
+  }
+}
+#mlDesk .mlViews,
+#mlDesk .mlCommands {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+#mlDesk .mlViews {
+  flex: none;
+}
+#mlDesk .mlCommands {
+  flex: 1;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#mlDesk .mlTools {
+  padding: 0;
+  gap: 0;
+}
+#mlDesk .mlCommands {
+  padding: 5px 8px;
+}
+#mlDesk .mlViews button:is(#mlSchematic, #mlBoardView, #mlNetlist, #mlDelta) {
+  height: 41px;
+  padding-inline: 12px;
+}
+#mlDesk .mlViews {
+  border-right: 1px solid #ccd0d2;
+}
+#mlDesk .mlLeft h3,
+#mlDesk .mlRight h3 {
+  background: #e9ecee;
+  letter-spacing: 0.01em;
+  font-size: 12px;
+}
+#mlDesk :is(input, select, button) {
+  font-variant-numeric: tabular-nums;
+}
+#mlDesk #mlTabs button {
+  font-variant-numeric: tabular-nums;
+}
+#mlDesk #mlTabs button.warning {
+  color: #913e00;
+}
+#mlDesk .mlBar .mlFiles {
+  gap: 4px;
+}
+@media (max-width: 950px) {
+  #mlDesk .mlTools {
+    display: block;
+    overflow: hidden;
+  }
+  #mlDesk .mlViews {
+    display: grid;
+    grid-template-columns: 1.25fr 0.75fr 1fr 1fr;
+    border: 0;
+    gap: 0;
+    border-bottom: 1px solid #ccd0d2;
+  }
+  #mlDesk .mlViews button:is(#mlSchematic, #mlBoardView, #mlNetlist, #mlDelta) {
+    height: 38px;
+    padding: 0;
+    font-size: 13px;
+  }
+  #mlDesk .mlCommands {
+    scrollbar-width: none;
+    background: #f3f5f5;
+    padding: 3px 6px;
+    gap: 5px;
+  }
+  #mlDesk .mlCommands button {
+    min-width: 38px;
+    height: 38px;
+    flex: none;
+  }
+  #mlDesk .mlCommands #mlAnalog {
+    margin: 0;
+    order: 2;
+  }
+  #mlDesk .mlCommands :is(#mlIn, #mlOut, #mlFit) {
+    order: -1;
+    font-size: 18px;
+  }
+  #mlDesk .mlCommands :is(#mlWire, #mlArrange) {
+    order: -2;
+  }
+  #mlDesk:is([data-view='delta'], [data-view='netlist']) .mlCommands {
+    display: none;
+  }
+  #mlDesk .mlMobile button {
+    min-height: 37px;
+    color: #41494c;
+  }
+  #mlDesk .mlMobile button[aria-pressed='true'] {
+    background: #e3e7e9;
+    font-weight: 600;
+    box-shadow: none;
+  }
+  #mlDesk .mlMobile button + button {
+    border-left: 1px solid #e0e3e4;
+  }
+  #mlDesk #mlTabs {
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    gap: 0;
+    padding: 0;
+  }
+  #mlDesk #mlTabs button {
+    font-size: 11px;
+    min-height: 38px;
+    white-space: normal;
+    padding: 2px;
+  }
+  #mlDesk #mlSummary {
+    display: none;
+  }
+  #mlDesk .mlFoot #mlHint {
+    font-size: 12px;
+  }
+  #mlDesk #mlStatus {
+    font-size: 11px;
+  }
+  #mlDesk[data-panel='File'] .mlFiles {
+    top: 117px;
+    overflow: auto;
+  }
+  #mlDesk #mlPaper .dataTools {
+    flex-wrap: wrap;
+  }
+  #mlDesk #mlPaper .dataTools button {
+    min-height: 38px;
+  }
+}
+@media (max-width: 950px) and (max-height: 540px) {
+  #mlDesk .mlFoot #mlHint,
+  #mlDesk .mlFoot #mlSize,
+  #mlDesk #mlStatus {
+    display: none;
+  }
+  #mlDesk .mlTools {
+    display: flex;
+  }
+  #mlDesk .mlViews {
+    display: flex;
+    gap: 6px;
+    padding-inline: 5px;
+  }
+}
+#mlDesk:not([data-view='pcb']) #mlPlanner {
+  display: none;
+}
+#mlDesk #mlCenter {
+  position: relative;
+}
+#mlDesk #mlCandidate {
+  position: absolute;
+  inset: auto 10px 90px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #f8faf9;
+  border: 1px solid #aeb7b3;
+  box-shadow: 0 2px 9px #0004;
+  padding: 6px 9px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+#mlDesk #mlLengths {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+#mlDesk #mlPlan summary {
+  padding: 8px 10px;
+  cursor: pointer;
+  font-weight: 600;
+  background: #e9ecee;
+}
+#mlDesk #mlPlan .plannerBody {
+  padding: 8px;
+  display: grid;
+  gap: 6px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#mlDesk #mlPlan .mlPair {
+  padding: 0;
+  border: none;
+}
+#mlDesk #mlPlan output {
+  display: block;
+  line-height: 1.5;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+#mlDesk #mlPlan small {
+  color: #515858;
+  font-size: 12px;
+}
+#mlDesk #mlOhms {
+  background: #e8f0ec;
+  color: #203c32;
+  padding: 7px;
+  font-variant-numeric: tabular-nums;
+}
+#mlDesk #mlPlan #mlPreview,
+#mlDesk #mlCandidate #mlAccept {
+  background: #252a2b;
+  color: white;
+}
+#mlDesk .mlRight label.mlTick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+#mlDesk .mlRight label.mlTick input {
+  flex: none;
+  width: 15px;
+  height: 15px;
+}
+#mlDesk .mlLinks {
+  display: flex;
+  gap: 10px;
+  margin: 6px 0;
+  flex-wrap: wrap;
+}
+#mlDesk .mlLinks a {
+  font-size: 12px;
+  color: #2d4740;
+  text-decoration: underline;
+}
+@media (max-width: 950px) {
+  #mlDesk .mlCommands #mlPlanner {
+    order: -1;
+  }
+  #mlDesk #mlCandidate button {
+    min-height: 38px;
+  }
+  #mlDesk #mlCandidate {
+    inset: auto 5px 98px;
+  }
+  #mlDesk #mlPlan output,
+  #mlDesk .mlRight label.mlTick {
+    font-size: 14px;
+  }
+}

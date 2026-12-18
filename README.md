@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://andrefp-co.github.io/flighttrace/"><img src="docs/images/banner.jpg" alt="SWORT FlightTrace. Aircraft, circuits, boards and flight logs in one browser project." width="100%" /></a>
+  <a href="https://andrefp-co.github.io/flighttrace/hub.html?v=61"><img src="docs/images/start60.png" alt="SWORT FlightTrace launch screen with an interactive reference airframe." width="100%" /></a>
 </p>
 
 <p align="center">
@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="https://andrefp-co.github.io/flighttrace/"><b>Open the app</b></a> ·
+  <a href="https://andrefp-co.github.io/flighttrace/hub.html?v=61"><b>Open the app</b></a> ·
   <a href="https://andrefp-co.github.io/flighttrace/deck.html">JSBSim flight deck</a> · <a href="docs/FLIGHT-DECK.md">Cesium and Unreal replay</a> ·
   <a href="https://andrefp-co.github.io/flighttrace/#cad">CAD</a> ·
   <a href="https://andrefp-co.github.io/flighttrace/#bench">Bench</a> ·
@@ -24,13 +24,84 @@
 
 # SWORT FlightTrace
 
-**Build a mechanism, simulate the circuit that drives it and analyze the results in one browser project.** FlightTrace also includes a flight simulator, aircraft editor, electrical bus model and log analysis tools. There is nothing to install and no account.
+Start with [a project](https://andrefp-co.github.io/flighttrace/hub.html?v=61) or [a guided exercise](https://andrefp-co.github.io/flighttrace/learn.html). The studio runs in your browser. Sign in locally to separate projects and course progress on one device. Guest mode remains available.
+
+- [Engineering checks](https://andrefp-co.github.io/flighttrace/hub.html#review) replay loads, inspect missing evidence and save proposed changes as separate revisions. [Read the assumptions](docs/PROJECT-REVIEW.md).
+- [Explore](docs/EXPLORER.md) sample studies and public projects, compare a snapshot or prepare a [PCB quote request](docs/QUOTES.md).
+- [Fly a scenario](docs/CINEMA.md), scrub recordings, inspect the same instant from another camera and capture a clip.
+- [Interface review and test paths](docs/UI-AUDIT.md)
+
+[Workspace](https://andrefp-co.github.io/flighttrace/hub.html#home) · [Courses](https://andrefp-co.github.io/flighttrace/learn.html) · [Validation](https://andrefp-co.github.io/flighttrace/validate.html#px4) · [Process lab](https://andrefp-co.github.io/flighttrace/hub.html#process) · [Solid CAD](docs/SOLIDS.md) · [Cloud setup](docs/CLOUD.md)
+
+[Start a joint study](https://andrefp-co.github.io/flighttrace/index.html?coach=best&study=joint#bench) to compare 95 electrical, mechanical and controller alternatives for the motorized slide. [Inspect the results and tradeoffs](docs/JOINT.md). The [workspace guide](docs/HUB.md) covers the engineering assistant, revision restore, manufacturing handoff and offline use.
+
+[Open the flight computer](https://andrefp-co.github.io/flighttrace/?v=61#console) · [Desktop launcher and commands](docs/CONSOLE.md)
+
+Run the example, detach the console and compare simulated readings to their targets. Save the simulation timeline or export a CSV for the log analyzer. This is a virtual control loop without hardware outputs.
+
+![Flight computer example](docs/images/computer55.png)
+
+[Compare three alternatives](https://andrefp-co.github.io/flighttrace/?v=61&coach=best#electrical) in **Best move**. The study evaluates the current project before ranking eligible changes. Preview the numbers, apply a change and undo it in the same session. [Study assumptions, checks and limitations](docs/BEST-MOVE.md)
+
+[Move coach](docs/COACH.md) compares recent changes across workspaces. Open [Electrical](https://andrefp-co.github.io/flighttrace/?v=61#electrical), change a load, then click **Coach** in the bottom bar to see which measurements improved or regressed. Results are local to this tab.
+
+[Draw and revolve a profile](docs/PROFILES.md) in the [browser CAD editor](https://andrefp-co.github.io/flighttrace/?v=61#cad). Sketch with two clicks, edit individual vertices, and preview a revolve, taper, twist or oblique extrusion before committing.
+
+CAD bounds mates now follow resizes and rotations. New mates retain their signed gap, with a gap editor in Properties. Existing fixed-offset links retain their original behavior. The 3D inspector has optional four-frame sampling for stationary views. Flight deck supports a selectable Cesium ion 3D Tiles asset and ambient occlusion on compatible devices.
+
+[Inspect a CAD assembly](https://andrefp-co.github.io/flighttrace/?v=61#cad) with **Inspect 3D** or open **3D Board** in [Electronics](https://andrefp-co.github.io/flighttrace/?v=61#layout). Select a part, cut a section and return to its editor. [Viewer, signal scope and performance notes](docs/STATION.md)
+
+[Open the assembly drawing](https://andrefp-co.github.io/flighttrace/?v=61#drawing) to inspect the current project. Select a part in the model tree to see its dimensions and mass, then choose **Edit component** to work on it in CAD. Return to **Drawing** to review the updated geometry. Flight simulation is under **Flight**.
+
+The sheet shows world-axis bounds, including hidden geometry. **Measure** reads the projected distance between two clicks in a single orthographic view. It does not snap to edges. Export the parts list as CSV or print an [A3 reference sheet](docs/assembly-reference.pdf). Views use independent scales. Recorded run checks describe the loaded telemetry and can predate your edits.
+
+**Open in your browser** · [FreeCAD](https://andrefp-co.github.io/flighttrace/?desk=freecad#cad) · [KiCad](https://andrefp-co.github.io/flighttrace/?desk=kicad#pcb) · [Screenshots, library credits and sync limits](docs/BROWSER.md)
+
+[Board Link](https://andrefp-co.github.io/flighttrace/?desk=board#cad) follows a built project PCB or public GitHub KiCad file without manual transfers. Select a package, rotate the 3D assembly, check connector offsets and estimate temperatures. [Review assumptions, model sources and sync limits](docs/BROWSER.md#board-link).
+
+Use current Chrome or Edge on Windows. FreeCAD autosaves one document locally and updates a linked mesh. KiCad runs in a temporary PCBJam session. Download the project ZIP before reloading or leaving.
+
+**[Optional local engineering workspace](docs/LIVE.md)** · Run `npm run studio` for local FreeCAD geometry, KiCad plots and rule checks, and ngspice waveform comparison. In PCB, select **KiCad + SPICE**. In CAD, select **Engines**.
+
+[FreeCAD and KiCad workflows](docs/NATIVE.md) · [Editable FreeCAD plate](docs/native/plate.FCStd) · [KiCad RLC project](docs/native/rlc-kicad.zip)
+
+## Project explorer
+
+Choose **Explorer** on the workspace rail. Search for a document, CAD part, circuit reference or assigned multilayer net. Press Enter to open the first result. The Review section links to available diagnostics. On phones, swipe the document bar horizontally.
+
+[Firmware](https://andrefp-co.github.io/flighttrace/?v=61#firmware) edits the simulated power monitor. Code opens telemetry worksheets.
+
+## Linked schematic, PCB and CAD
+
+[Open Schematic](https://andrefp-co.github.io/flighttrace/?v=61#circuit) · [Open PCB](https://andrefp-co.github.io/flighttrace/?v=61#layout) · [Editing and verification](docs/MULTILAYER.md)
+
+Try [Plan traces](https://andrefp-co.github.io/flighttrace/?v=61#layout) on a spare project. **Load pair example** replaces the current board after confirmation. Choose a signal layer, **Fit target Ω**, **Preview route**, then **Apply** to route a differential pair around a mounting hole. [Routing assumptions](docs/MULTILAYER.md#plan-traces) · [19 bundled package meshes and credits](docs/PACKAGES.md)
+
+Select pin 5 on U2 in the controller example. Follow `IMU_CS` to U1 pin 20 in **Netlist**, switch to **PCB** to inspect the copper, then open **CAD** to inspect the packages. **Changes** compares the working board with one saved baseline.
+
+![Cross-probing the IMU chip select](docs/images/net-sheet.png)
+
+Start with an empty board or inspect a 34-part STM32 example. Edit pin maps, move packages, reshape the outline, route on 2, 4, 6 or 8 layers and add full-board copper pours. **CAD** isolates the linked assembly part. The example is a layout study with simplified footprints and 30 intentionally open pins. Use **Watch KiCad** to follow a matching PCB file in supported browsers, or **Attach STEP** in CAD to replace a package estimate. [Phone layout](docs/images/mobile-board.png). It has no hardware validation.
 
 ## From a schematic to a board
 
+[Open Board review](https://andrefp-co.github.io/flighttrace/?v=47&desk=assembly#electrical) to inspect minimum gaps, locate pads and traces, assign part numbers and track fitted components. [Read the checks and export guide](docs/BOARD-REVIEW.md).
+
+[Open Schematic](https://andrefp-co.github.io/flighttrace/?v=47&desk=schematic#electrical) and select **New board** to place parts and wire pins. The editor supports shared nets across sheets, external DC rails, three diode SPICE models and a coupled thermal estimate. Valid circuits rebuild the PCB and CAD envelope. [Walkthrough, vendor sources and limits](docs/SCHEMATIC.md).
+
 [Electrical](https://andrefp-co.github.io/flighttrace/#electrical) tracks the accessory supply and up to eight project boards. Mount a board in CAD, assign its mass and compare power demand, wiring loss and battery reserve. [Connect a subsystem](docs/HARDWARE.md#connect-a-subsystem) or [estimate wiring losses, protection trips and backup transfer](docs/HARDWARE.md#board-distribution-study).
 
+On the [DC distribution sheet](https://andrefp-co.github.io/flighttrace/?v=44#electrical), select TP1 or TP2 to plot pack or converter input voltage. Click the plot to inspect a sample. **Next flag** cycles through warning intervals. **Load analysis** integrates power using the preceding sample over each interval and exports the energy table. **Compare cable** reruns the same load history with a trial copper loop. Applying the result stores its resistance in the project. This fixed-topology accessory model does not calculate ampacity, self-heating or switching transients. **Circuit editor** opens the separate Bench netlist.
+
 [Open PCB](https://andrefp-co.github.io/flighttrace/#pcb) to inspect a wired ladder, highlight a net, edit a pulse circuit, inspect branch current, place through-hole parts and export an editable KiCad board, Gerbers, drill file, BOM, SPICE deck and Arduino sketch together. Use [CAD](https://andrefp-co.github.io/flighttrace/#cad) for editable rounded plates, four-view drawings, beam FEA and [selected-part OpenFOAM cases](docs/PROFILES.md). [Scope, checks and limitations](docs/HARDWARE.md).
+
+## Replay and inspect a vehicle sequence
+
+[Open World](https://andrefp-co.github.io/flighttrace/?v=61#world), select the inspection quadcopter, survey UAV or model rocket and press **Play**. Select a recorded stage or drag the cursor to inspect the vehicle pose and instruments. **Latest** returns to the newest sample. Save a checkpoint before switching vehicles. **Analyze** opens the log in this tab. **CSV** includes stage transitions as events.
+
+![Quadcopter inspection sequence and altitude trace](docs/images/world-telemetry.jpg)
+
+These educational sequences use prescribed motion with wind drift, 50 Hz time steps and 5 Hz recording. They do not predict vehicle performance. The example durations are 48, 58 and 43 seconds respectively. Terrain contact can end a sequence early. The rocket uses height relative to local ground. The existing force-based trainer remains a separate mode.
 
 ## Explore an aircraft at full scale
 
@@ -68,9 +139,9 @@
 
 | | |
 | --- | --- |
-| [![CAD workspace](docs/images/cad.jpg)](https://andrefp-co.github.io/flighttrace/#cad) | [![Flight workspace](docs/images/flight.jpg)](https://andrefp-co.github.io/flighttrace/#flight) |
+| [![CAD workspace](docs/images/studio-cad.jpg)](https://andrefp-co.github.io/flighttrace/#cad) | [![Flight workspace](docs/images/studio-flight.jpg)](https://andrefp-co.github.io/flighttrace/#flight) |
 | **CAD.** Assemble parts, sketch and extrude, import STEP, read mass and stall estimates as you edit. | **Flight.** Fly a point-mass model over Teton terrain, replay it and pin a run for comparison. |
-| [![Electrical workspace](docs/images/electrical.jpg)](https://andrefp-co.github.io/flighttrace/#electrical) | [![Bench workspace](docs/images/bench.jpg)](https://andrefp-co.github.io/flighttrace/#bench) |
+| [![Electrical workspace](docs/images/dc-study.png)](https://andrefp-co.github.io/flighttrace/#electrical) | [![Bench workspace](docs/images/bench.jpg)](https://andrefp-co.github.io/flighttrace/#bench) |
 | **Electrical.** Size an accessory supply against the recorded flight and test monitor logic. Limits and flagged spans are drawn on the plot. | **Bench.** Solve a netlist with a motor and load, DC or transient, with readings in engineering units. |
 | [![Code workspace](docs/images/code.jpg)](https://andrefp-co.github.io/flighttrace/#code) | [![Log analysis](docs/images/logs.jpg)](https://andrefp-co.github.io/flighttrace/analyzer.html) |
 | **Code.** Derive new signals with a small expression language. Every faulty line is listed at once. | **Log analysis.** Review PX4 ULog and CSV recordings with search, statistics and export. |
@@ -137,17 +208,17 @@ The example is a simulation with assumed accessory loads. The bank-dependent ser
 [Engineering handbook](docs/STUDIO.md) · [Sample CSV](example.csv) · [Report a problem](https://github.com/andrefp-co/flighttrace/issues)
 
 
-On first visit, **Flight** opens a 60-second turn. Choose **Replay**, hover over a chart, or select **Open run in Log analysis** to inspect the same flight with its electrical warnings. Switch the flight display between m/s and metres or knots and feet. Exported data stays in SI units.
+The default drawing includes a recorded 60-second turn under **Flight**. Choose **Replay**, hover over a chart, or select **Open run in Log analysis** to inspect the same flight with its electrical warnings. Switch the flight display between m/s and metres or knots and feet. Exported data stays in SI units.
 
 ## Run locally and test
 
-Run `python3 -m http.server 8000 --bind 127.0.0.1` and open [localhost](http://127.0.0.1:8000/). No build step is required. Run **`npm test`** with Node.js 22 or newer. CI runs the same checks on pushes and pull requests. With Chromium and Playwright installed, `npm run test:browser` runs the browser checks. Use `npm run format` to format hand-written web and Node sources using pinned Prettier.
+On Node.js 22.13+ install the locked dependencies with `npm ci --ignore-scripts`. Run `npm run studio` and open the local URL it prints. This serves the reviewed browser assets. Run **`npm test`** with Node.js 22 or newer. CI runs the same checks on pushes and pull requests. With Chromium and Playwright installed, `npm run test:browser` runs the browser checks. Use `npm run format` to format hand-written web and Node sources using pinned Prettier.
 
 [CSV and ULog reference](docs/METHODS.md#csv-format) · [Interval summary](docs/METHODS.md#how-to-read-the-interval-summary) · [Developer checks](docs/METHODS.md#development)
 
 ## Use it from code or an AI agent
 
-The same models run without the browser. Ten commands (`diagnose`, `review`, `aircraft`, `simulate`, `bus`, `worksheet`, `circuit`, `ecad`, `log`, `scan`) take JSON and return JSON through a Node library, a command line and a local HTTP server.
+The same models run without the browser. Thirteen commands (`atmosphere`, `study`, `board`, `diagnose`, `review`, `aircraft`, `simulate`, `bus`, `worksheet`, `circuit`, `ecad`, `log`, `scan`) take JSON and return JSON through a Node library, a command line and a local HTTP server.
 
 ```bash
 node api/cli.cjs
@@ -161,7 +232,7 @@ echo '{"bus":{"limit":2.2},"rows_out":false}' | node api/cli.cjs bus -
 npm run api
 ```
 
-The first lists the commands. The second reruns the bus margin study above and returns the same 199 flagged frames. The third serves the commands at `http://127.0.0.1:8787/v1`, on this computer only. An agent skill in [`skills/flighttrace`](skills/flighttrace/SKILL.md) tells an AI assistant how to call them and how to report the results.
+The first lists the commands. The second reruns the bus margin study above and returns the same 199 flagged frames. The third serves the commands at `http://127.0.0.1:8787/v1`, on this computer only. It prints the path to a private per-launch header file. Include that header on every API request and keep the file private. An agent skill in [`skills/flighttrace`](skills/flighttrace/SKILL.md) tells an AI assistant how to call them and how to report the results.
 
 [API reference and examples](docs/API.md)
 
@@ -190,8 +261,12 @@ The first lists the commands. The second reruns the bus margin study above and r
 
 ## Privacy and licensing
 
-The studio autosaves one project in browser storage on this site. Select **Saved locally** to clear it and pause saving. Export JSON before clearing site data or changing devices. Imported recordings stay in memory. Sending a simulated run to the analyzer keeps its telemetry in that tab’s session storage.
+Link GitHub requests the selected public board from raw.githubusercontent.com while the watch is active. The optional browser editors load third-party code from Virtastic and PCBJam. Opening FreeCAD can pass the selected sketch or linked document to Virtastic's embedded application. Review [browser data handling](docs/BROWSER.md) before using confidential designs.
 
-No analytics or log uploads. Flight deck downloads CesiumJS and JSBSim from jsDelivr. Optional USGS and Cesium ion requests reveal the viewed area. See [flight deck data sources](docs/FLIGHT-DECK.md). Optional Blue Marble imagery requests visible tiles from NASA GIBS, revealing your approximate viewing region and IP. Peer review shares connection details and explicitly sent board revisions with your peer. Requesting station weather sends the station identifier and your IP address to api.weather.gov. On a cache miss, STEP import tries a local kernel and may download pinned JavaScript and WebAssembly from jsDelivr or unpkg. Both files are hash-checked. STEP files stay local. Enabling Streets requests tiles from OpenStreetMap and reveals the approximate viewing area and your IP address. See [offline STEP setup](docs/STUDIO.md#step-interchange).
+Optional [native engines](docs/LIVE.md) process the current sketch or board on your computer via a loopback server. Local and hosted Studio sessions both require the one-time pairing code to run native jobs.
+
+The studio autosaves one working copy and up to ten automatic checkpoints. Named snapshots and restore backups are kept separately. Select **Saved locally** to clear it and pause saving. Export JSON before clearing site data or changing devices. Imported recordings stay in memory. Sending a simulated run to the analyzer keeps its telemetry in that tab’s session storage.
+
+No analytics. GitHub Pages keeps projects local. On a configured hosted instance, GitHub sign-in and explicit cloud saves send account details and project data including recordings to the service. Course progress sync is optional. The Solids editor fetches hash-checked Open Cascade assets from jsDelivr or unpkg on first use. Flight deck downloads CesiumJS and JSBSim from jsDelivr. Optional USGS and Cesium ion requests reveal the viewed area. See [flight deck data sources](docs/FLIGHT-DECK.md). Optional Blue Marble imagery requests visible tiles from NASA GIBS, revealing your approximate viewing region and IP. Peer review shares connection details and explicitly sent board revisions with your peer. Requesting station weather sends the station identifier and your IP address to api.weather.gov. On a cache miss, STEP import tries a local kernel and may download pinned JavaScript and WebAssembly from jsDelivr or unpkg. Both files are hash-checked. STEP files stay local. Enabling Streets requests tiles from OpenStreetMap and reveals the approximate viewing area and your IP address. See [offline STEP setup](docs/STUDIO.md#step-interchange).
 
 [MIT](LICENSE) covers original FlightTrace code. Third-party materials retain their own terms. See the [PX4 sample notice](PX4-LICENSE.md), [terrain credits](docs/STUDIO.md#teton-aerial-layer-and-4k-output) and [research data sources](docs/PAPER.md). Simulation and research use only.

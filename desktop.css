@@ -1,0 +1,629 @@
+#desktop {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  background: #151515;
+  color: #eee;
+  border: 0;
+  font: 13px/1.4 system-ui;
+}
+#desktop[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.dtHead,
+#dtStatus {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  background: #191919;
+  border-bottom: 1px solid #393939;
+  flex-wrap: wrap;
+}
+#desktop button,
+#desktop select,
+#desktop input {
+  border: 1px solid #484848;
+  color: #eee;
+  background: #222;
+  padding: 7px 11px;
+  font: 13px/1.4 system-ui;
+  border-radius: 4px;
+  height: auto;
+}
+#desktop button:hover {
+  background: #393939;
+}
+#desktop button[aria-pressed='true'],
+#desktop #dtRetry {
+  background: #f8f8f6;
+  color: #171717;
+}
+#dtTitle {
+  font: 12px monospace;
+  flex: 1;
+  color: #aaa;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
+}
+#desktop a {
+  font-size: 12px;
+  color: #ccc;
+  padding: 6px;
+}
+#dtStage {
+  position: relative;
+  min-height: 0;
+}
+#dtStage iframe {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  border: none;
+  background: #fafafa;
+}
+#desktop [hidden] {
+  display: none !important;
+}
+#dtGate {
+  max-width: 520px;
+  margin: 14vh auto;
+  padding: 30px;
+  font-size: 15px;
+  line-height: 1.65;
+}
+#dtGate h2 {
+  font-size: 25px;
+}
+#dtGate p {
+  color: #ccc;
+}
+#dtStatus {
+  font: 12px/1.45 monospace;
+  min-height: 32px;
+  border-top: 1px solid #484848;
+}
+#pcb .pcTop {
+  gap: 4px;
+}
+#pcb .pcTop button {
+  padding-inline: 7px;
+}
+@media (min-width: 1000px) {
+  body header nav.suite :is(button, a) {
+    padding-inline: 4px;
+  }
+  body header nav.suite {
+    min-width: 0;
+    overflow-x: auto;
+    gap: 3px;
+  }
+}
+#desktop .dtHead {
+  height: auto;
+  min-height: 48px;
+  justify-content: flex-start;
+}
+#dtLibrary {
+  display: grid;
+  grid-template-columns: minmax(260px, 26%) minmax(0, 1fr) minmax(200px, 21%);
+  position: absolute;
+  inset: 0;
+}
+#dtLibrary aside,
+#dtDetails {
+  overflow: auto;
+  padding: 18px;
+  background: #1d1d1d;
+}
+#dtLibrary aside:first-child {
+  display: grid;
+  grid-template-rows: auto auto auto auto minmax(0, 1fr);
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#dtList {
+  overflow: auto;
+}
+#dtLibrary h2 {
+  font-size: 18px;
+  margin: 5px 0 13px;
+  overflow-wrap: anywhere;
+}
+#dtDetails {
+  background: #101010;
+  border-inline: 1px solid #444;
+  padding: 32px;
+}
+#dtDetails small,
+#dtCount {
+  color: #bbb;
+  font: 12px monospace;
+}
+#dtDetails button {
+  margin: 0 5px 8px 0;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+#dtDetails canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #242422;
+}
+#dtDetails table {
+  width: 100%;
+  font: 13px monospace;
+  border-collapse: collapse;
+}
+#dtDetails td {
+  padding: 7px;
+  border-bottom: 1px solid #343434;
+  overflow-wrap: anywhere;
+}
+#dtDetails tr:first-child {
+  color: #aaa;
+}
+#dtList button,
+#dtFavorites button {
+  display: block;
+  width: 100%;
+  border: 0;
+  text-align: left;
+  font: 12px/1.65 monospace;
+  overflow-wrap: anywhere;
+  margin-bottom: 2px;
+}
+@media (max-width: 800px) {
+  #dtLibrary {
+    grid-template-columns: 1fr;
+    grid-template-rows: 35% 50% 15%;
+  }
+  #dtLibrary aside,
+  #dtDetails {
+    padding: 9px;
+  }
+  #dtTitle {
+    display: none;
+  }
+  #dtLibrary h2 {
+    font-size: 14px;
+    margin: 0;
+  }
+  #dtLibrary aside:first-child {
+    gap: 3px;
+  }
+}
+#blDesk {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 230px 1fr 258px;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: #111;
+  gap: 1px;
+}
+#blTools {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  flex-wrap: wrap;
+  background: #202020;
+}
+#blNotice {
+  flex: 1;
+  color: #ddd;
+  overflow-wrap: anywhere;
+}
+#desktop #blApply {
+  background: #eee;
+  color: #151515;
+}
+#blDesk aside,
+#blDesk article {
+  min-width: 0;
+  padding: 16px;
+  overflow: auto;
+  background: #1a1a1a;
+  overflow-wrap: anywhere;
+}
+#blDesk article {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background:
+    radial-gradient(#333 1px, transparent 1px) 0 0/18px 18px,
+    #131313;
+}
+#blView {
+  width: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+#blDesk h3 {
+  margin: 0 0 12px;
+}
+#blEmpty {
+  margin: auto;
+  max-width: 400px;
+  color: #ccc;
+  font-size: 15px;
+  line-height: 1.6;
+}
+#blEmpty h2 {
+  color: white;
+  font-size: 24px;
+}
+#blDesk small,
+#blDetails p {
+  color: #bbb;
+}
+#blList button,
+#blFind {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin-bottom: 5px;
+}
+#desktop #blList button,
+#blDetails div,
+#blStats {
+  font: 13px/1.55 monospace;
+}
+#blDetails div {
+  padding: 6px;
+  border-bottom: 1px solid #343434;
+}
+@media (max-width: 850px) {
+  #blDesk {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto minmax(210px, 1fr) minmax(155px, 1fr);
+    overflow: auto;
+  }
+  #blDesk article {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  #blDesk aside {
+    padding: 9px;
+  }
+}
+:root {
+  --ui-font: 'Segoe UI', Arial, sans-serif;
+}
+body,
+body :is(button, input, select, label, summary, aside, h2, h3, h4, nav, .pcTop, .project, .product),
+#pcb,
+#desktop,
+#desktop :is(button, input, select),
+#desktop #blList button,
+#blDetails div,
+#blStats {
+  font-family: var(--ui-font) !important;
+  letter-spacing: normal !important;
+}
+body header nav.suite :is(button, a) {
+  font-size: 13px;
+  padding-inline: 7px;
+}
+body header nav.suite .divider {
+  border-left: 1px solid #454545 !important;
+  padding-left: 12px !important;
+  margin-left: 4px;
+  border-radius: 0;
+}
+body > header .product {
+  font-size: 16px;
+  font-weight: 600;
+}
+body :is(aside, h3, #pcb h3) {
+  font-size: 13px;
+}
+#desktop h3,
+#pcb h3,
+body aside h3 {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-transform: none;
+}
+#pcb .pcTop {
+  display: flex;
+  align-items: center;
+  background: #131313;
+  gap: 6px;
+  padding: 7px 14px;
+}
+#pcb .pcTop b {
+  margin-right: auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 14px;
+  color: #eee;
+}
+#pcb .pcTop button {
+  font-size: 13px;
+  border: 1px solid #424242;
+  background: #212121;
+  border-radius: 4px;
+}
+#pcb .pcActions {
+  background: #1b1b1b;
+  padding-block: 4px;
+}
+#pcb .pcActions #pcTabs button {
+  background: transparent;
+  border: 0;
+  padding: 8px 12px;
+}
+#pcb .pcActions #pcTabs [aria-pressed='true'],
+#pcb .pcTop button:hover {
+  background: #353535;
+}
+#pcb .pcOutput {
+  margin-left: auto;
+}
+#desktop #blDesk {
+  grid-template-columns: 220px minmax(0, 1fr) 305px;
+  background: #383838;
+}
+#blDesk article {
+  gap: 12px;
+  padding: 18px;
+  align-items: stretch;
+}
+#blDesk #brScene,
+#blView {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  touch-action: none;
+  cursor: crosshair;
+}
+#brScene {
+  cursor: grab !important;
+}
+#desktop #blDesk aside {
+  background: #191919;
+  padding: 15px;
+}
+#desktop #blTools {
+  background: #151515;
+  gap: 6px;
+  padding: 10px 14px;
+}
+#desktop #blTools button {
+  white-space: nowrap;
+}
+#blNotice {
+  font-size: 12px;
+  min-width: 120px;
+  color: #bbb;
+}
+#blStats {
+  font-size: 12px;
+  font-weight: 500;
+  color: #d6d6d6;
+}
+.brBar,
+.brTabs,
+#brModes,
+.brField {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.brBar,
+.brField {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+#desktop #brModes button,
+#desktop .brTabs button {
+  padding: 6px 10px;
+  flex: 1;
+  white-space: nowrap;
+}
+#desktop #blList button {
+  border: 0;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: pre;
+  font-size: 13px;
+  margin-bottom: 2px;
+}
+#desktop #blFind {
+  margin-bottom: 12px;
+}
+.brTabs {
+  margin: 14px 0;
+}
+#brPanel {
+  line-height: 1.45;
+}
+#brPanel p {
+  color: #c6c6c6;
+  font-size: 12px;
+  margin: 8px 0;
+}
+#brPanel .brWarn,
+#brPanel .brSummary summary {
+  color: #ffd3a7;
+}
+.brSummary {
+  padding: 10px;
+  background: #242424;
+  border-radius: 5px;
+}
+.brSummary summary {
+  cursor: pointer;
+}
+#brPanel select {
+  width: 100%;
+  margin-bottom: 8px;
+}
+#desktop .brField input {
+  width: 98px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.brField {
+  margin: 6px 0;
+  color: #ccc;
+  font-size: 13px;
+}
+#blDetails {
+  margin-top: 18px;
+  border-top: 1px solid #383838;
+  padding-top: 14px;
+}
+#desktop #blDetails h3 {
+  margin: 0;
+  font-size: 15px;
+}
+#blDetails div {
+  font: 12px var(--ui-font);
+  color: #ddd;
+}
+#desktop .dtHead {
+  padding: 9px 14px;
+}
+#dtTitle {
+  font: 13px var(--ui-font);
+}
+#desktop #blEmpty {
+  padding: 20px;
+  background: #191919;
+  border: 1px solid #373737;
+  border-radius: 9px;
+}
+#desktop #blEmpty h2 {
+  margin: 0;
+}
+@media (max-width: 1050px) {
+  #desktop #blDesk {
+    grid-template-columns: 174px minmax(0, 1fr) 260px;
+  }
+}
+@media (max-width: 850px) {
+  #desktop #blDesk {
+    grid-template-columns: 1fr 1fr;
+  }
+  #desktop #blDesk article {
+    padding: 6px;
+  }
+  #desktop #blTools button {
+    padding: 4px 7px;
+  }
+  #blNotice {
+    flex-basis: 100%;
+  }
+  #desktop #blDesk aside {
+    padding: 8px;
+  }
+  #desktop #blDesk {
+    grid-template-rows: auto minmax(250px, 1fr) minmax(220px, 1fr);
+  }
+}
+body > header nav.suite {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  justify-content: flex-start;
+  scrollbar-width: thin;
+  flex-wrap: nowrap;
+}
+body > header nav.suite :is(button, a) {
+  flex: 0 0 auto;
+}
+#pcb #pcPack {
+  margin-left: 0;
+  background: #eee;
+  color: #111;
+}
+#desktop .brField input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  accent-color: #aaa;
+}
+@media (max-width: 960px) {
+  body > header nav.suite {
+    width: 100%;
+    height: 38px;
+    gap: 3px;
+  }
+  body > header nav.suite :is(button, a) {
+    font-size: 12px;
+    padding: 6px 8px;
+  }
+}
+#toolPanel {
+  margin: 0;
+  padding: 10px;
+  width: 220px;
+  max-height: 70vh;
+  background: #1b1b1b;
+  color: #aaa;
+  border: 1px solid #494949;
+  border-radius: 7px;
+  box-shadow: 0 12px 35px #0007;
+}
+#toolPanel strong {
+  display: block;
+  padding: 9px 10px 4px;
+  font-size: 12px;
+  font-weight: 500;
+}
+body header nav.suite #toolPanel :is(button, a) {
+  display: block;
+  width: 100%;
+  height: auto;
+  line-height: 1.4;
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 8px 10px;
+  color: #eee;
+  border-radius: 4px;
+}
+body header nav.suite #toolPanel :is(button, a):hover {
+  background: #363636;
+}
+#pcb .pcActions #pcPack {
+  margin-left: 0 !important;
+}
+#brName {
+  font-size: 19px;
+  font-weight: 600;
+  margin: 5px 0 12px;
+}
+#brName:empty {
+  display: none;
+}
+
+#blChanges {
+  margin: 6px 0 12px;
+  padding: 8px 0;
+  border-block: 1px solid #383838;
+  font: 12px/1.5 var(--mono, monospace);
+  overflow-wrap: anywhere;
+  max-height: 34vh;
+  overflow: auto;
+}
+#blChanges summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #eee;
+}

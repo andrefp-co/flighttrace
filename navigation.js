@@ -2,14 +2,14 @@
 ;(() => {
   const nav = document.querySelector('nav.suite')
   const tabs = [
-    ['CAD', './#cad'],
-    ['World', './#world'],
+    ['CAD', 'index.html#cad'],
+    ['World', 'index.html#world'],
     ['Flight deck', 'deck.html'],
-    ['Flight', './#flight'],
-    ['Electrical', './#electrical'],
-    ['PCB', './#pcb'],
-    ['Bench', './#bench'],
-    ['Code', './#code'],
+    ['Flight', 'index.html#flight'],
+    ['Electrical', 'index.html#electrical'],
+    ['PCB', 'index.html#pcb'],
+    ['Bench', 'index.html#bench'],
+    ['Code', 'index.html#code'],
     ['Log analysis', 'analyzer.html'],
     ['Research', 'research.html'],
   ]
@@ -18,7 +18,7 @@
     logo.className = 'suiteLogo'
     logo.href = './'
     logo.innerHTML =
-      '<img class="swEmblem" src="brand/emblem.webp?v=37" alt=""><img class="swWord" src="brand/wordmark.png?v=37" srcset="brand/wordmark-light-72h.png?v=37 3x" alt="SWORT">'
+      '<img class="swEmblem" src="brand/emblem.webp?v=61" alt=""><img class="swWord" src="brand/wordmark.png?v=61" srcset="brand/wordmark-light-72h.png?v=61 3x" alt="SWORT">'
     nav.append(logo)
     for (const [label, url] of tabs) {
       const a = document.createElement('a')
@@ -29,6 +29,7 @@
     }
   } else {
     const routes = {
+      drawingTab: '#drawing',
       modelTab: '#cad',
       worldOpen: '#world',
       flyTab: '#flight',
@@ -61,6 +62,7 @@
           )
             return
           const dest = {
+            drawing: '#drawing',
             model: '#cad',
             power: '#electrical',
             lab: '#bench',

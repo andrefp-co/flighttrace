@@ -61,6 +61,33 @@ const Fleet = (() => {
       speed: 1750,
       alt: 35000,
     },
+    {
+      name: 'Quadcopter drone · inspection',
+      profile: 'drone',
+      length: 0.6,
+      span: 0.608,
+      height: 0.122,
+      speed: 0,
+      alt: 2,
+    },
+    {
+      name: 'Fixed-wing UAV · survey',
+      profile: 'survey',
+      length: 1.26,
+      span: 2.2,
+      height: 0.38,
+      speed: 18,
+      alt: 120,
+    },
+    {
+      name: 'Model rocket · recovery replay',
+      profile: 'rocket',
+      length: 1.42,
+      span: 0.4,
+      height: 0.4,
+      speed: 0,
+      alt: 0,
+    },
   ]
   function make(id, gear = true) {
     const model = models[id]
@@ -110,6 +137,167 @@ const Fleet = (() => {
     }
     function strut(x, y, r, h, d) {
       skin([r, h], (z, t) => [x + d * Math.cos(t), y + d * Math.sin(t), z], 12)
+    }
+    if (model.profile === 'drone') {
+      part('Central enclosure', 204)
+      tube([
+        [0.19, 0.044, 0.021, 0.074],
+        [0.24, 0.075, 0.04, 0.078],
+        [0.36, 0.068, 0.035, 0.076],
+        [0.415, 0.036, 0.018, 0.074],
+      ])
+      part('Camera housing', 48)
+      tube([
+        [0.144, 0.027, 0.027, 0.044],
+        [0.208, 0.033, 0.032, 0.044],
+      ])
+      part('Optical glass', -1)
+      tube([
+        [0.14, 0.019, 0.019, 0.044],
+        [0.145, 0.02, 0.02, 0.044],
+      ])
+      for (const side of [-1, 1])
+        for (const row of [-1, 1]) {
+          const x = side * 0.174,
+            y = 0.3 + row * 0.17
+          part((row < 0 ? 'Front' : 'Rear') + (side < 0 ? ' left' : ' right') + ' boom', 73)
+          skin(
+            [0.18, 1],
+            (u, a) => [
+              x * u + 0.012 * Math.cos(a),
+              0.3 + row * 0.17 * u - side * row * 0.012 * Math.cos(a),
+              0.074 + 0.011 * Math.sin(a),
+            ],
+            12
+          )
+          part('Motor housing ' + parts.length, 115)
+          strut(x, y, 0.049, 0.106, 0.021)
+          strut(x, y, 0.106, 0.122, 0.009)
+          part('Rotor ' + parts.length, 47)
+          for (const sign of [-1, 1]) {
+            const angle = side * row * 0.52
+            skin(
+              [
+                [0.007, 0.006],
+                [0.042, 0.012],
+                [0.115, 0.007],
+                [0.13, 0.002],
+              ],
+              ([r, w], a) => [
+                x + sign * r * Math.cos(angle) - w * Math.sin(angle) * Math.cos(a),
+                y + sign * r * Math.sin(angle) + w * Math.cos(angle) * Math.cos(a),
+                0.115 + 0.002 * Math.sin(a),
+              ],
+              10
+            )
+          }
+          part('Foot ' + parts.length, 57)
+          strut(x, y, 0, 0.05, 0.008)
+        }
+      return parts
+    }
+    if (model.profile === 'rocket') {
+      part('Exhibit body', 221)
+      tube(
+        [
+          [0.24, 0.078, 0.078, 0],
+          [1.42, 0.078, 0.078, 0],
+        ],
+        0,
+        40
+      )
+      part('Ogive display cap', 65)
+      tube(
+        [
+          [0, 0.003, 0.003, 0],
+          [0.055, 0.034, 0.034, 0],
+          [0.14, 0.064, 0.064, 0],
+          [0.24, 0.078, 0.078, 0],
+        ],
+        0,
+        40
+      )
+      part('Identification bands', 63)
+      for (const z of [0.31, 0.39, 1.19, 1.37])
+        tube(
+          [
+            [z, 0.079, 0.079, 0],
+            [z + 0.032, 0.079, 0.079, 0],
+          ],
+          0,
+          40
+        )
+      for (let j = 0; j < 4; j++) {
+        const a = (j * Math.PI) / 2
+        part('Tail panel ' + (j + 1), j % 2 ? 65 : 178)
+        skin(
+          [
+            [0.074, 1.06, 0.34],
+            [0.2, 1.3, 0.12],
+          ],
+          ([r, y, c], t) => [
+            r * Math.cos(a) - 0.006 * Math.sin(t) * Math.sin(a),
+            y + (c * (1 - Math.cos(t))) / 2,
+            r * Math.sin(a) + 0.006 * Math.sin(t) * Math.cos(a),
+          ],
+          12
+        )
+      }
+      return parts
+    }
+    if (model.profile === 'survey') {
+      part('Survey fuselage', 211, 0)
+      tube([
+        [0, 0.008, 0.008, 0.13],
+        [0.08, 0.068, 0.055, 0.13],
+        [0.29, 0.089, 0.088, 0.13],
+        [0.58, 0.06, 0.055, 0.13],
+        [1.2, 0.018, 0.018, 0.15],
+        [1.26, 0.007, 0.01, 0.15],
+      ])
+      part('Camera window', -1)
+      tube([
+        [0.17, 0.038, 0.026, 0.06],
+        [0.32, 0.044, 0.026, 0.06],
+      ])
+      for (const side of [-1, 1]) {
+        part(side === 1 ? 'Right wing' : 'Left wing', 223, 1)
+        foil(
+          [
+            [0, 0.29, 0.34, 0.17, 0.03],
+            [0.68, 0.36, 0.26, 0.2, 0.022],
+            [1.03, 0.46, 0.15, 0.25, 0.011],
+            [1.07, 0.49, 0.1, 0.27, 0.006],
+          ],
+          side
+        )
+        part('Contrast tip ' + parts.length, 55)
+        foil(
+          [
+            [1.07, 0.49, 0.1, 0.27, 0.006],
+            [1.1, 0.52, 0.052, 0.29, 0.004],
+          ],
+          side
+        )
+        part('Tailplane ' + parts.length, 183, 2)
+        foil(
+          [
+            [0, 0.992, 0.21, 0.145, 0.014],
+            [0.32, 1.07, 0.1, 0.16, 0.006],
+          ],
+          side
+        )
+      }
+      part('Vertical tail', 69)
+      foil(
+        [
+          [0.15, 0.92, 0.31, 0, 0.013],
+          [0.38, 1.13, 0.08, 0, 0.005],
+        ],
+        1,
+        true
+      )
+      return parts
     }
     if (kind === 'transport') {
       const { intake: f, engineOffset: d, noseGear, track, wheelbase } = model

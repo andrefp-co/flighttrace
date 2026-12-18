@@ -2,10 +2,27 @@
 
 [Open CAD](https://andrefp-co.github.io/flighttrace/#cad). **New** starts a blank assembly. Skip New to add to an existing one.
 
+## Revolve a custom section
+
+1. Choose **Revolve** in CAD. In **Dimensioned shapes**, insert a 100 × 60 mm **Slot** centered at (0, 0).
+2. Keep the vertical axis. Set X to −85 mm and the angle to 230°. Choose **Fit sketch** to include the dashed axis. Review the mesh and its volume in the inspector.
+3. Press **Revolve** in the inspector. Select the part and choose **Edit sketch / depth** to change the shape or operation. **Rebuild** preserves the part identity and transform.
+
+![Revolve preview](images/sketch56.png)
+
+Leave the position empty to use the minimum edge of the profile. If only a single point touches there, the default axis sits 10% of the profile span beyond the edge. An explicit axis can follow an entire edge or sit outside the profile. Crossing the profile or touching just a vertex is rejected. Angles support either direction, from 1° through 360°. An inner loop sweeps a cavity. Partial turns include end caps.
+
+## Draw and edit
+
+- Choose **Rectangle**, **Ellipse** or **Slot** under **Draw on canvas**, then click two opposite corners. **Circle** and **Polygon** use a center and a rim point. Two clicks replace the active loop. Escape returns to Polyline.
+- Choose **Polyline** to place points or click a handle. Enter exact coordinates and **Apply**, **Delete** the vertex or **Split next edge** at its midpoint. Dragging respects the snap increment. Undo and redo cover loop edits in the current session. A saved draft restores the geometry without the undo history.
+- **Taper** scales the far end as a percentage of the original. **Oblique** translates that end along the two sketch axes. **Twist** rotates the section through the signed angle. Scaling and twisting use the center of the profile bounds.
+- These tools build editable triangle meshes. The preview reports approximate mesh volume. Angular resolution adapts to the assembly limit of 40,000 imported triangles. Check fine details before fabrication. Curves are sampled and general 3D self-intersections are not tested. The optional FreeCAD extrusion bridge and macro support straight extrusions only.
+
 ## Make a plate with a through hole
 
-1. Choose **Sketch / Extrude**. Use XY, offset 0 mm and depth 20 mm. Width 100 and height 60 give a 100 × 60 mm rectangle when you click **Rectangle**.
-2. Choose **+ Through cut**, enter 20 for diameter and click **Circle**. The two coordinates on the right set the center. Choose **Extrude**. Select the part and use **Edit sketch / depth** to change the original loops, or choose **Show all** to see surrounding parts.
+1. Choose **Sketch**. Use XY, offset 0 mm and depth 20 mm. Width 100 and height 60 give a 100 × 60 mm rectangle when you click **Rectangle**.
+2. Choose **+ Inner loop**, enter 20 for diameter and click **Circle**. The two coordinates on the right set the center. Choose **Extrude**. Select the part and use **Edit sketch / depth** to change the original loops, or choose **Show all** to see surrounding parts.
 3. To extract a new cross section, select the part, start a new sketch and set XY offset 10. Choose **Slice at plane offset**. The plate should give two loops. **Profile DXF** exports the planar coordinates in millimetres. Slice away from mesh vertices, coincident faces and open edges. Review the loops before using them.
 
 Click to place vertices, drag to adjust them and use Shift drag to pan. Backspace removes the last point, Enter builds and Escape cancels when the canvas has focus. The wheel zooms toward the pointer. The same sketch works in XY, XZ or YZ. Positive depth follows the missing axis, negative depth reverses it. Box and circle dimensions replace the active outline. Enter an offset to move the start plane. Individual outlines allow 512 points, up to 16 internal cuts and 1,500 points total. Separate islands and nested or overlapping cuts need separate operations.

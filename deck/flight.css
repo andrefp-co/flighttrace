@@ -3,10 +3,10 @@
 }
 body {
   margin: 0;
-  background: #101010;
+  background: #101113;
   color: #eee;
   font:
-    13px Arial,
+    13px 'IBM Plex Sans',
     sans-serif;
   height: 100dvh;
   display: flex;
@@ -22,13 +22,13 @@ main {
 }
 header {
   padding: 9px 14px;
-  border-bottom: 1px solid #393939;
+  border-bottom: 1px solid #34373c;
   flex-wrap: wrap;
 }
 b,
 h2 {
   font:
-    400 22px 'Bebas Neue',
+    600 15px 'IBM Plex Sans',
     sans-serif;
   letter-spacing: 0.06em;
 }
@@ -48,7 +48,7 @@ select {
   cursor: pointer;
 }
 button:hover {
-  background: #393939;
+  background: #34373c;
 }
 button:disabled {
   opacity: 0.4;
@@ -87,15 +87,21 @@ section {
   pointer-events: none;
 }
 aside {
-  background: #171717;
+  background: #17191c;
+  scrollbar-color: #4b5056 #17191c;
   overflow: auto;
   padding: 0 16px 22px;
-  width: 260px;
-  border-left: 1px solid #393939;
+  width: 296px;
+  border-left: 1px solid #34373c;
 }
 h2 {
-  font-size: 18px;
-  border-bottom: 1px solid #424242;
+  font:
+    600 11px/1.45 'IBM Plex Sans',
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.11em;
+  color: #b7bcc4;
+  border-bottom: 1px solid #34373c;
   padding-bottom: 5px;
   margin: 18px 0 10px;
 }
@@ -118,7 +124,7 @@ pre,
 footer,
 #message {
   font:
-    12px/1.6 'DM Mono',
+    12px/1.6 'IBM Plex Mono',
     monospace;
   color: #bdbdbd;
 }
@@ -168,7 +174,8 @@ footer {
 }
 @media (max-width: 850px), (pointer: coarse) {
   #touch {
-    display: block;
+    display: flex;
+    gap: 5px;
   }
 }
 @media (max-width: 850px) {
@@ -187,6 +194,7 @@ footer {
   }
   aside {
     position: absolute;
+    width: min(310px, 90vw);
     right: 0;
     max-height: 100%;
     height: 100%;
@@ -213,4 +221,265 @@ summary {
   width: 100%;
   padding: 7px;
   margin-bottom: 8px;
+}
+[hidden] {
+  display: none !important;
+}
+aside label {
+  font:
+    12px 'IBM Plex Sans',
+    sans-serif;
+  color: #b7bcc4;
+}
+aside select {
+  background: #1d2024;
+  border-color: #3c4046;
+  color: #ecedef;
+  font-size: 13px;
+  padding: 7px;
+}
+#touch button {
+  min-width: 46px;
+  min-height: 46px;
+  border-color: #ffffff52;
+  background: #141619d9;
+}
+#touch button:active {
+  background: #34373c;
+}
+#touch span {
+  display: block;
+  margin: auto;
+  width: 10px;
+  height: 10px;
+  border: solid #fff;
+  border-width: 2px 2px 0 0;
+  pointer-events: none;
+  transform: rotate(-45deg);
+}
+[data-key='ArrowLeft'] span {
+  rotate: -90deg;
+}
+[data-key='ArrowRight'] span {
+  rotate: 90deg;
+}
+[data-key='ArrowDown'] span {
+  rotate: 180deg;
+}
+@media (max-width: 850px) {
+  header button,
+  header a {
+    min-height: 36px;
+  }
+  aside select,
+  aside button {
+    min-height: 42px;
+  }
+}
+@media (max-width: 679px), (max-height: 339px) {
+  #touch {
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 150px;
+    white-space: nowrap;
+  }
+}
+@media (max-height: 520px) {
+  #touch {
+    bottom: 90px;
+  }
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans';
+  src: url(../brand/plex-sans.woff2?v=61);
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url(../brand/plex-mono.woff2?v=61);
+  font-display: swap;
+}
+button,
+select,
+input[type='number'] {
+  border-color: #3c4046;
+  background: #1d2024;
+  color: #ecedef;
+  min-width: 0;
+}
+button:disabled {
+  cursor: default;
+}
+button:hover:enabled,
+select:hover {
+  background: #31363a;
+}
+#play:enabled:hover,
+#start:enabled:hover {
+  background: #c8dcd3;
+}
+:focus-visible {
+  outline: 2px solid #b7dac8;
+  outline-offset: 1px;
+}
+p,
+#worldNote {
+  font:
+    13px/1.5 'IBM Plex Sans',
+    sans-serif;
+  color: #b9bfc5;
+}
+aside a,
+#worldNote {
+  color: #afcfbf;
+}
+.inputs,
+.share {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.inputs label {
+  margin: 0;
+}
+.inputs select,
+input[type='number'] {
+  font:
+    13px 'IBM Plex Mono',
+    monospace;
+  border: 1px solid #3c4046;
+  border-radius: 3px;
+  display: block;
+  width: 100%;
+  padding: 7px;
+  height: 35px;
+  margin: 6px 0 0;
+}
+.tabs {
+  display: flex;
+  gap: 0;
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  background: #17191c;
+  padding-top: 6px;
+}
+.tabs button {
+  margin: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 2px solid #34373c;
+  color: #b7bcc4;
+}
+.tabs button[aria-pressed='true'] {
+  border-color: #b7dac8;
+  color: #ecedef;
+}
+.timeline {
+  display: grid;
+  grid-template-columns: auto auto auto minmax(0, 1fr) auto auto auto;
+  gap: 12px;
+  padding: 11px 14px;
+  align-items: center;
+  background: #17191c;
+  border-block: 1px solid #34373c;
+}
+.timeline output,
+.hud {
+  font:
+    12px 'IBM Plex Mono',
+    monospace;
+}
+.timeline input[type='range'] {
+  accent-color: #b7dac8;
+  cursor: pointer;
+}
+.hud {
+  position: absolute;
+  bottom: 34px;
+  left: 14px;
+  background: #141619df;
+  color: #ecedef;
+  padding: 7px 11px;
+  border-left: 2px solid #b7dac8;
+  pointer-events: none;
+}
+.hud:empty {
+  display: none;
+}
+@media (max-width: 900px) {
+  header {
+    display: grid;
+    gap: 5px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  header b {
+    display: none;
+  }
+  header button,
+  header select,
+  header a,
+  .timeline select,
+  .timeline button {
+    text-align: center;
+    min-height: 36px;
+    font-size: 12px;
+    min-width: 0;
+    padding: 5px 2px;
+    white-space: nowrap;
+  }
+  header a {
+    justify-content: center;
+  }
+  header a img.swWord {
+    width: 100%;
+    height: auto;
+    max-width: 69px;
+  }
+  .timeline {
+    gap: 5px;
+    padding: 6px;
+  }
+}
+@media (max-width: 560px) {
+  .timeline {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #time,
+  #cursor,
+  #duration {
+    grid-row: 1;
+  }
+  #duration {
+    text-align: right;
+  }
+  #cursor {
+    grid-column: 2/4;
+  }
+  .hud {
+    font-size: 11px;
+    bottom: 37px;
+    left: 8px;
+    padding: 5px;
+  }
+  #touch {
+    bottom: 92px;
+  }
+}
+@media (max-height: 445px) {
+  .hud {
+    display: none;
+  }
+  #touch {
+    bottom: 32px;
+  }
+  header button,
+  header select,
+  header a,
+  .timeline select,
+  .timeline button {
+    min-height: 30px;
+  }
 }

@@ -40,6 +40,32 @@ export function panel(canvas, s, jet) {
     colors.forEach((color, i) => g.addColorStop(i / (colors.length - 1), color))
     return g
   }
+  // The wide instrument panel shrinks the markings below legibility on
+  // portrait devices. Preserve engineering units and place controls above it.
+  if (w < 680 || h < 340) {
+    const short = h < 440
+    const rows = short ? 1 : 2
+    const top = h - rows * 55 - 25
+    const readings = [
+      ['IAS · KT', Math.round(s.ias)],
+      ['ALT · FT', Math.round(s.alt / 0.3048)],
+      ['HDG · DEG', Math.round(s.heading + 360) % 360],
+      ['PITCH · DEG', s.pitch.toFixed(1)],
+      ['BANK · DEG', s.bank.toFixed(1)],
+      ['LOAD · G', s.load.toFixed(2)],
+    ]
+    box(0, top, w, h - top, '#121416')
+    box(0, top, w, 1, '#797e84')
+    for (let i = 0; i < rows * 3; i++) {
+      const col = i % 3
+      const x = ((col + 0.5) * w) / 3
+      const y = top + 55 * Math.floor(i / 3)
+      if (col) box((col * w) / 3, y + 8, 1, 40, '#34373c')
+      label(x, y + 16, readings[i][0], 11, '#b3b9bf')
+      label(x, y + 36, readings[i][1], 18)
+    }
+    return
+  }
   const scale = Math.min(w / 1040, h / 615),
     top = h - 207 * scale
   const post = jet ? 0.68 : 0.87
@@ -125,7 +151,7 @@ export function panel(canvas, s, jet) {
     [-182, 'ALT', s.alt / 0.3048, 'FT'],
   ]) {
     label(x, 44, name, 11)
-    for (let i = -4; i <= 4; i++)
+    for (let i = -3; i <= 3; i++)
       if (i) label(x, 106 + i * 14, Math.round(num - i * (name === 'IAS' ? 5 : 100)), 10, '#9ba5a5')
     box(x - 23, 96, 46, 20, '#000')
     label(x, 106, Math.round(num), 14, '#fff')

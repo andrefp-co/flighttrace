@@ -114,6 +114,7 @@
   function select(i) {
     $('scopeResult').textContent = 'Selected branch · time_s,voltage_v'
     sel = i
+    Live.select(i)
     const d = b.devices[i]
     $('pcX').value = (d.x * H.grid).toFixed(3)
     $('pcY').value = (d.y * H.grid).toFixed(3)
@@ -145,6 +146,8 @@
     ;[...$('pcParts').children].forEach((v, j) => v.setAttribute('aria-pressed', i === j))
   }
   function stale() {
+    Live.cancel()
+    $('liveBoard').hidden = true
     dirty = true
     $('draftBoard').hidden = false
     dlg.classList.add('unbuilt')
@@ -152,6 +155,7 @@
     describe()
     $('pcChange').disabled = true
     for (const id of [
+      'pcProject',
       'pcKi',
       'pcPack',
       'pcCad',
@@ -192,7 +196,7 @@
     }
     return data
   }
-  function load(data) {
+  function load(data, syncing = true) {
     data = cleanBoard(data)
     $('pcUndo').disabled = $('pcApply').disabled = true
     $('pcNote').textContent = 'Set a passive value, or use the on-device model when available.'
@@ -204,6 +208,8 @@
     p.layout ??= {}
     $('pcLayer').value = p.returnLayer
     b = result
+    if (currentBoard().reviewData)
+      currentBoard().reviewData = BoardChecks.reconcile(b, currentBoard().reviewData)
     mesh = null
     dirty = false
     $('draftBoard').hidden = true
@@ -225,6 +231,7 @@
     select(Math.min(sel, b.devices.length - 1))
     const pass = !b.errors.length
     for (const id of [
+      'pcProject',
       'pcKi',
       'pcPack',
       'pcCad',
@@ -234,7 +241,8 @@
       'pcBom',
       'pcIno',
     ])
-      $(id).disabled = !pass && ['pcKi', 'pcPack', 'pcCad', 'boardReturn', 'pcBom'].includes(id)
+      $(id).disabled =
+        !pass && ['pcProject', 'pcKi', 'pcPack', 'pcCad', 'boardReturn', 'pcBom'].includes(id)
     status(
       pass
         ? b.devices.length +
@@ -245,10 +253,63 @@
         : b.errors.join(' · '),
       !pass
     )
+    $('pcIno').disabled = result.fixed
+    for (const key of ['pcPin', 'pcOn', 'pcOff']) $(key).disabled = result.fixed
+    if (currentBoard().sheet && currentBoard().sheetNet !== data.net) {
+      const old = currentBoard().sheet
+      const fresh = SheetDesign.fromNet(data.net)
+      for (const d of fresh.parts) {
+        const prev = old.parts.find((q) => q.ref === d.ref)
+        if (prev) for (const k of ['page', 'turn', 'x', 'y', 'theta', 'capacity']) d[k] = prev[k]
+      }
+      currentBoard().sheet = { ...old, dc: fresh.dc, parts: fresh.parts }
+      currentBoard().sheetNet = data.net
+    }
     capture()
     describe()
     show(mode)
+    if (syncing) syncMount()
   }
+  function syncMount() {
+    if (!dirty && !b.errors.length)
+      window.dispatchEvent(new CustomEvent('boardbuilt', { detail: currentBoard().id }))
+    if (dirty || b.errors.length) return
+    const item = currentBoard()
+    if (!Designer.save()?.parts.some((a) => a.boardId === item.id)) return
+    try {
+      if (Designer.mount(item.id, item.name, H.models(b), stamp(b), true))
+        $('pcState').textContent += '   /   CAD synced'
+    } catch (e) {
+      status('CAD sync paused · ' + e.message, true)
+    }
+  }
+  function liveCheck() {
+    if (dlg.open && mode === 5 && !dirty)
+      Live.check(p, b, {
+        select,
+        index: () => sel,
+        move: (x, y, r) => guard(() => place(x, y, r))(),
+      })
+    else Live.cancel()
+  }
+  $('liveRetry').onclick = liveCheck
+  window.addEventListener('engineschanged', liveCheck)
+  $('boardName').addEventListener('change', syncMount)
+  window.addEventListener('sketchclosed', () => {
+    for (const item of boards) {
+      if (
+        item.draft ||
+        item.result.errors.length ||
+        !Designer.save()?.parts.some((a) => a.boardId === item.id)
+      )
+        continue
+      try {
+        Designer.mount(item.id, item.name, H.models(item.result), stamp(item.result), true)
+      } catch (e) {
+        status('CAD sync paused · ' + e.message, true)
+      }
+    }
+  })
   let wire = null,
     terminals = [],
     lastShape = ''
@@ -276,6 +337,7 @@
       'Drag to orbit  /  Component envelopes',
       'Arduino  /  Drive through a buffer',
       'Parts  /  SI units',
+      'Select a part  /  Drag a footprint  /  Probe a net',
     ][i]
     for (const [id, n] of [
       ['pcWire', 0],
@@ -288,10 +350,12 @@
     ])
       $(id).hidden = n !== i
     view.hidden = i > 2
-    $('pcText').hidden = i < 3
+    $('liveBoard').hidden = i !== 5 || dirty
+    liveCheck()
+    $('pcText').hidden = i < 3 || i === 5
     $('pcText').textContent =
       i === 3
-        ? b.sketch
+        ? (b.sketch ?? 'DC rails use external supplies. No firmware drive.')
         : b.devices
             .map((d) =>
               [
@@ -357,12 +421,17 @@
     load({ ...p, returnLayer: $('pcLayer').value })
   })
   $('pcView').onchange = () => (lastShape = '')
-  $('pcPack').onclick = current(() => {
+  function archive(files, name) {
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([H.zip(H.files(p))], { type: 'application/zip' }))
-    a.download = 'FlightTrace-board.zip'
+    a.href = URL.createObjectURL(new Blob([H.zip(files)], { type: 'application/zip' }))
+    a.download = name
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 15000)
+  }
+  $('pcPack').onclick = current(() => archive(H.files(p), 'FlightTrace-board.zip'))
+  $('pcProject').onclick = current(() => {
+    archive(NativeDesign.project(p), 'FlightTrace-KiCad.zip')
+    status('Extract the ZIP and open board.kicad_pro in KiCad. Keep both libraries beside it.')
   })
   $('boardReturn').onclick = $('pcCad').onclick = current(() => {
     const item = currentBoard()
@@ -867,7 +936,8 @@
       d = b.devices[sel]
     $('pcTime').value = 1000 * t
     $('pcReadout').textContent =
-      (1000 * row.t).toFixed(3) + ' ms  /  D' + p.pin + ' ' + (row.command ? 'HIGH' : 'LOW')
+      (1000 * row.t).toFixed(3) +
+      (b.fixed ? ' ms / DC rails' : ' ms  /  D' + p.pin + ' ' + (row.command ? 'HIGH' : 'LOW'))
     b.devices.forEach(
       (v, i) =>
         ($('pcParts').children[i].lastChild.textContent =
@@ -916,6 +986,7 @@
   $('pcOpen').onclick = () => {
     if (dlg.open) return
     dlg.showModal()
+    liveCheck()
     setRunning(false)
     describe()
     prev = performance.now()
@@ -1109,6 +1180,7 @@
     }
   })
   dlg.onclose = () => {
+    Live.cancel()
     cancelAnimationFrame(raf)
     if (peer) drop()
     if (!$('powerDesk').hidden) testPower()
@@ -1116,7 +1188,8 @@
   // A board lives in the same revision as the airframe, including unreconstructed text.
   // Keep compiled results out of JSON and derive power from the solver on every restore.
   let boards = [],
-    active = 0
+    active = 0,
+    pendingSheet = null
   const fresh = (id = 1) => ({
     id,
     name: id === 1 ? 'RC pulse · example' : 'Board ' + id,
@@ -1153,7 +1226,10 @@
     return {
       active,
       serial,
-      items: boards.map(({ id, name, built, draft, policy, watts, feed }) => ({
+      ...(pendingSheet ? { pendingSheet } : {}),
+      items: boards.map(({ id, name, built, draft, policy, watts, feed, sheet, reviewData }) => ({
+        ...(reviewData ? { reviewData } : {}),
+        ...(sheet ? { sheet } : {}),
         feed,
         id,
         name,
@@ -1175,8 +1251,11 @@
       raw.active >= raw.items.length
     )
       throw Error('Invalid project boards')
+    if (raw.pendingSheet) SheetDesign.validate(raw.pendingSheet)
     const seen = new Set()
     for (const item of raw.items) {
+      if (item.sheet) SheetDesign.validate(item.sheet)
+      if (item.reviewData) BoardChecks.valid(item.reviewData)
       const { id, name, built, draft, policy, watts } = item
       if (
         !Number.isInteger(id) ||
@@ -1189,7 +1268,7 @@
         typeof watts !== 'string' ||
         watts.length > 30 ||
         !Number.isFinite(+watts) ||
-        JSON.stringify(item).length > 45000
+        JSON.stringify(item).length > 55000
       )
         throw Error('Invalid board entry')
       if (item.feed !== undefined) Distribution.validate(item.feed)
@@ -1216,7 +1295,7 @@
     $('boardWatts').value = item.watts
     sel = 0
     fit()
-    load(item.built)
+    load(item.built, false)
     if (draft) {
       for (const k of ['Net', 'Pin', 'On', 'Off']) $('pc' + k).value = draft[k]
       stale()
@@ -1225,13 +1304,27 @@
   }
   function restoreBoards(raw) {
     const src = raw || { active: 0, items: [fresh()] }
+    pendingSheet = src.pendingSheet || null
     boards = src.items.map(
-      ({ id, name, built, draft, policy, watts, feed = Distribution.defaults }) => {
+      ({
+        id,
+        name,
+        built,
+        draft,
+        policy,
+        watts,
+        sheet,
+        reviewData,
+        feed = Distribution.defaults,
+      }) => {
         const data = cleanBoard(built)
         return {
           id,
           name,
           built: data,
+          sheet,
+          sheetNet: data.net,
+          reviewData,
           draft,
           policy,
           watts,
@@ -1325,7 +1418,7 @@
       'Included in project JSON and snapshots. ' +
       (dirty
         ? 'Draft pending rebuild.'
-        : 'Last build · ' + (pulse(b) * 1000).toPrecision(4) + ' mW pulse average.')
+        : 'Last build · ' + (pulse(b) * 1000).toPrecision(4) + ' mW interval average.')
     $('boardReturn').textContent = Designer.save()?.parts.some((a) => a.boardId === item.id)
       ? 'Update in CAD'
       : 'Mount in CAD'
@@ -1344,6 +1437,11 @@
       let branch
       if (!invalid && policy !== 'off') {
         try {
+          if (
+            result.devices.filter((d) => d.type === 'V').length > 1 &&
+            item.feed.route !== 'ideal'
+          )
+            throw Error('Use ideal aggregate for multiple rails, or model each rail separately')
           if (
             policy === 'pulse' &&
             item.feed.route !== 'ideal' &&
@@ -1468,8 +1566,9 @@
     boards.splice(active, 1)
     switchBoard(0)
   })
+  const legacyBoard = () => !DeviceProfile.cloud && !DeviceProfile.current && localStorage.getItem(key)
   $('oldBoard').onclick = guard(() => {
-    const text = localStorage.getItem(key)
+    const text = legacyBoard()
     if (!text) throw Error('No prior standalone board on this device')
     const built = cleanBoard(JSON.parse(text))
     H.compile(built)
@@ -1479,11 +1578,122 @@
     switchBoard(boards.length - 1)
   })
   try {
-    $('oldBoard').hidden = !localStorage.getItem(key)
+    $('oldBoard').hidden = !legacyBoard()
   } catch {
     $('oldBoard').hidden = true
   }
+  function inspectBuild() {
+    const item = currentBoard()
+    if (dirty) throw Error('Rebuild the PCB text draft before reviewing.')
+    if (
+      item.sheet &&
+      SheetDesign.netlist(item.sheet) !== p.net &&
+      JSON.stringify(item.sheet) !== JSON.stringify(SheetDesign.fromNet(p.net))
+    )
+      throw Error('Resolve schematic changes before reviewing.')
+    const board = b
+    const config = BoardChecks.reconcile(b, item.reviewData)
+    const check = () => {
+      if (item !== currentBoard() || b !== board || dirty)
+        throw Error('Board changed. Reopen the review.')
+    }
+    return {
+      board,
+      config,
+      title: 'B' + item.id + ' / ' + item.name,
+      save() {
+        check()
+        BoardChecks.valid(config)
+        item.reviewData = structuredClone(config)
+      },
+      pack() {
+        check()
+        const extra = BoardChecks.outputs(b, config)
+        archive({ ...H.files(p), ...extra }, 'FlightTrace-B' + item.id + '-review.zip')
+      },
+    }
+  }
+  $('pcCheckBoard').onclick = guard(() => AssemblyReview.open(inspectBuild()))
   globalThis.ProjectBoards = {
+    inspectBuild,
+    sheetState() {
+      capture()
+      const item = currentBoard()
+      return {
+        id: item.id,
+        name: item.name,
+        draft: dirty,
+        net: p.net,
+        result: b,
+        pending: structuredClone(pendingSheet),
+        sheet: structuredClone(item.sheet) || SheetDesign.fromNet(p.net),
+      }
+    },
+    // Store unfinished sheets independently of the last routable board.
+    checkSheet(sheet) {
+      const trial = H.compile({ ...p, net: SheetDesign.netlist(sheet) })
+      if (trial.errors.length) throw Error(trial.errors.join(' · '))
+    },
+    updateSheet(id, sheet, build) {
+      SheetDesign.validate(sheet)
+      if (id === null) {
+        pendingSheet = structuredClone(sheet)
+        if (boards.length >= 8)
+          throw Error('Project has eight boards. Start a separate project to add more.')
+      } else {
+        if (id !== currentBoard().id || dirty)
+          throw Error('Finish the PCB draft before editing the sheet.')
+        currentBoard().sheet = structuredClone(sheet)
+        currentBoard().sheetNet = p.net
+      }
+      if (!build) return
+      const net = SheetDesign.netlist(sheet)
+      if (id !== null && net === p.net && !b.errors.length) return { id, result: b }
+      const candidate =
+        id === null ? { ...H.initial, layout: {}, returnLayer: 'B.Cu', net } : { ...p, net }
+      const trial = H.compile(candidate)
+      if (trial.errors.length) throw Error(trial.errors.join(' · '))
+      if (id === null) {
+        capture()
+        const item = fresh(nextId())
+        item.built = candidate
+        boards.push(item)
+        pendingSheet = null
+        switchBoard(boards.length - 1)
+      } else load(candidate)
+      const item = currentBoard()
+      item.sheet = structuredClone(sheet)
+      item.sheetNet = net
+      return { id: item.id, result: b }
+    },
+    discardPending() {
+      pendingSheet = null
+    },
+    sheetMount(id) {
+      if (id !== currentBoard().id || dirty || b.errors.length) throw Error('PCB not ready')
+      const item = currentBoard()
+      const existing = Designer.save()?.parts.find((q) => q.boardId === id)
+      if (existing?.linkedPCB) return 'Board Link controls CAD'
+      Designer.mount(id, item.name, H.models(b), stamp(b), !!existing)
+      return 'CAD mounted'
+    },
+    sheetLayout() {
+      show(1)
+      $('pcOpen').click()
+    },
+    review() {
+      if (dirty || b.errors.length)
+        throw Error('Finish the PCB build and resolve routing errors first.')
+      const data = BoardLink.parse(H.files(p)['board.kicad_pcb'])
+      for (const f of data.components) {
+        const device = b.devices.find((d) => d.ref === f.ref)
+        if (device?.type === 'R' && Number.isFinite(device.part?.stress?.averageW))
+          f.loss = device.part.stress.averageW
+      }
+      data.projectId = currentBoard().id
+      data.stamp = stamp(b)
+      return data
+    },
     save: saveBoards,
     restore: restoreBoards,
     validate: validateBoards,

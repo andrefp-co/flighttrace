@@ -1,0 +1,239 @@
+#discoverPanel {
+  container: explorer / inline-size;
+  min-width: 0;
+  line-height: 1.45;
+}
+#discoverPanel [hidden] {
+  display: none !important;
+}
+#discoverPanel :where(input, select, button, textarea, a):focus-visible {
+  outline: 2px solid var(--ok, #85d4b1);
+  outline-offset: 2px;
+}
+#discoverPanel :where(input, select, textarea) {
+  background: var(--well, #17191c);
+  color: var(--paper, #ecedef);
+  min-width: 0;
+  border: 1px solid var(--rule, #34373c);
+  padding: 9px 11px;
+  border-radius: 3px;
+  font: inherit;
+  line-height: 1.4;
+  box-sizing: border-box;
+}
+#discoverPanel .xp-tabs {
+  display: flex;
+  gap: 22px;
+  align-items: end;
+  border-bottom: 1px solid var(--rule, #34373c);
+  margin: 10px 0 20px;
+}
+#discoverPanel .xp-tabs button {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 12px 1px 11px;
+  box-shadow: none;
+  color: var(--muted, #adb2ba);
+  font:
+    500 14px/1.4 Plex,
+    sans-serif;
+}
+#discoverPanel .xp-tabs button[aria-pressed='true'] {
+  box-shadow: inset 0 -2px 0 var(--ok, #85d4b1);
+  color: var(--paper, #ecedef);
+}
+#discoverPanel .xp-tabs button:hover {
+  color: white;
+}
+#discoverPanel .xp-bar,
+#discoverPanel form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+#discoverPanel .xp-bar select {
+  min-width: 164px;
+  padding-right: 19px;
+}
+#discoverPanel .xp-status {
+  font:
+    12px/1.5 Mono,
+    monospace;
+  margin: 15px 0;
+  color: var(--muted, #adb2ba);
+}
+#discoverPanel .xp-status a {
+  color: var(--ok, #85d4b1);
+}
+#discoverPanel .xp-results {
+  padding: 0;
+  list-style: none;
+  margin: 0;
+  color: inherit;
+}
+#discoverPanel .xp-results li {
+  display: grid;
+  align-items: start;
+  gap: 18px;
+  grid-template-columns: 110px minmax(0, 1fr) auto;
+  border-top: 1px solid var(--rule, #34373c);
+  padding: 17px 0;
+  line-height: 1.4;
+}
+#discoverPanel .xp-results span {
+  font:
+    12px/1.5 Mono,
+    monospace;
+  color: var(--muted, #adb2ba);
+  margin-top: 2px;
+}
+#discoverPanel strong {
+  display: block;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+}
+#discoverPanel .xp-results p {
+  font-size: 14px;
+  margin: 5px 0 0;
+  overflow-wrap: anywhere;
+  unicode-bidi: isolate;
+}
+#discoverPanel .xp-results a,
+#discoverPanel .xp-results button {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  font:
+    500 14px/1.4 Plex,
+    sans-serif;
+  text-decoration: none;
+  padding: 7px 11px;
+  border-radius: 3px;
+  border: 1px solid var(--rule, #34373c);
+  background: var(--well, #17191c);
+  color: var(--paper, #ecedef);
+}
+#discoverPanel .xp-results :is(a, button):hover {
+  background: #292d31;
+  border-color: #59636b;
+}
+#discoverPanel .xp-side-by-side {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 30px;
+}
+#discoverPanel .xp-side {
+  min-width: 0;
+}
+#discoverPanel .xp-side h3 {
+  font-size: 17px;
+  line-height: 1.2;
+  margin: 6px 0 14px;
+}
+#discoverPanel .xp-side input {
+  font-size: 13px;
+  max-width: 100%;
+  display: block;
+}
+#discoverPanel .xp-side textarea {
+  width: 100%;
+  min-height: 90px;
+  resize: vertical;
+}
+#discoverPanel .xp-side input::file-selector-button {
+  font: inherit;
+  background: var(--panel, #1d2024);
+  border: 1px solid var(--rule, #34373c);
+  color: inherit;
+  padding: 6px 10px;
+  margin-right: 9px;
+  cursor: pointer;
+}
+#discoverPanel .xp-report {
+  margin-top: 16px;
+}
+#discoverPanel .xp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@container explorer (max-width:640px) {
+  #discoverPanel .xp-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    align-items: stretch;
+    border: 0;
+  }
+  #discoverPanel .xp-tabs button {
+    background: var(--well, #17191c);
+    padding-inline: 4px;
+  }
+  #discoverPanel .xp-results li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 8px;
+    align-items: center;
+  }
+  #discoverPanel .xp-results span {
+    margin: 0;
+  }
+  #discoverPanel .xp-results :is(a, button) {
+    min-height: 44px;
+    padding-inline: 12px;
+    justify-self: end;
+    grid-column: 2;
+    grid-row: 1;
+  }
+  #discoverPanel .xp-results li > div {
+    grid-column: 1/-1;
+  }
+  #discoverPanel .xp-side-by-side {
+    grid-template-columns: 1fr;
+    gap: 19px;
+  }
+  #discoverPanel :is(button, select, input, textarea) {
+    min-height: 44px;
+  }
+  #discoverPanel :is(select, input:not([type='file']), textarea) {
+    font-size: 16px;
+  }
+}
+@container explorer (max-width:460px) {
+  #discoverPanel .xp-bar,
+  #discoverPanel form {
+    grid-template-columns: 1fr;
+  }
+}
+#discoverPanel table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.35;
+  margin: 12px 0 18px;
+  background: transparent;
+}
+#discoverPanel caption {
+  text-align: left;
+  margin-bottom: 8px;
+  color: var(--muted, #adb2ba);
+}
+#discoverPanel :is(td, th) {
+  border-bottom: 1px solid var(--rule, #34373c);
+  padding: 8px 4px;
+  text-align: right;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+#discoverPanel th {
+  font-weight: 500;
+}
+#discoverPanel th:first-child {
+  text-align: left;
+  width: 44%;
+}
+#discoverPanel td {
+  font-family: Mono, monospace;
+}

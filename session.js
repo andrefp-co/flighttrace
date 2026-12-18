@@ -1,6 +1,17 @@
 'use strict'
 ;(() => {
-  const key = 'swort.flighttrace.autosave.1'
+  const key = Revisions.key
+  let checkpoint
+  function scheduleSnapshot(json) {
+    clearTimeout(checkpoint)
+    const name = $('projectName').value
+    checkpoint = setTimeout(() => {
+      if (active && !conflict && previous === json)
+        Revisions.add('Auto · ' + name, json, true).catch(() => {
+          status.title = 'Autosaved, but revision storage is unavailable. Export a copy.'
+        })
+    }, 15000)
+  }
   let active = false,
     previous = null,
     baseline = null,
@@ -9,22 +20,23 @@
     conflict = false
   const status = $('saved')
   function persist() {
-    if (!active) return true
+    if (!active || DeviceProfile.locked) return true
     try {
-      const value = saveProject()
+      const value = saveProject(true)
       if (conflict) throw Error('Newer project in another tab')
       // A restored project that nobody edited is not written back. Opening a second
       // tab would otherwise replace the stored copy and block saving in the first.
       if (value !== previous && value !== baseline) {
         baseline = null
-        if (localStorage.getItem(key) !== previous) {
+        if (DeviceProfile.storage().getItem(key) !== previous) {
           conflict = true
           throw Error('Newer project in another tab')
         }
-        localStorage.setItem(key, value)
+        DeviceProfile.storage().setItem(key, value)
+        if (previous && !DeviceProfile.cloud) scheduleSnapshot(value)
         previous = value
       }
-      status.textContent = 'Saved locally'
+      status.textContent = DeviceProfile.cloud ? 'Saved in this tab' : 'Saved locally'
       warning = false
       return true
     } catch (e) {
@@ -34,6 +46,7 @@
       return false
     }
   }
+  window.flushWorkspace = () => active && persist()
   function queue() {
     if (!active) return
     clearTimeout(timer)
@@ -46,7 +59,7 @@
     if (document.hidden) persist()
   })
   window.addEventListener('beforeunload', (e) => {
-    if (!persist() || warning) {
+    if (!DeviceProfile.locked && (!persist() || warning)) {
       e.preventDefault()
       e.returnValue = true
     }
@@ -65,7 +78,7 @@
       )
     ) {
       try {
-        localStorage.removeItem(key)
+        DeviceProfile.storage().removeItem(key)
         active = false
         status.textContent = 'Autosave off'
         status.disabled = true
@@ -79,6 +92,25 @@
     try {
       localStorage.setItem('swort.flighttrace.units', aviation ? 'aviation' : 'metric')
     } catch {}
+  }
+  $('cloudOpen').onclick = () => {
+    if (persist()) location.assign('hub.html#projects')
+  }
+  $('mlBuy').onclick = () => {
+    if (persist()) location.assign('hub.html#fabricate')
+  }
+  $('validateRun').onclick = () => {
+    if (rows.length < 2) return alert('Record a flight before comparing.')
+    setRunning(false)
+    try {
+      sessionStorage.setItem(
+        DeviceProfile.scope('swort.flighttrace.validation'),
+        JSON.stringify({ name: $('projectName').value, csv: telemetryText() })
+      )
+      if (persist()) location.assign('validate.html?v=61#run')
+    } catch {
+      alert('No room for this run. Export Telemetry CSV and open it in Validation.')
+    }
   }
   function reviewCSV() {
     const csv = telemetryText()
@@ -104,7 +136,7 @@
     setRunning(false)
     try {
       sessionStorage.setItem(
-        'swort.flighttrace.review',
+        DeviceProfile.scope('swort.flighttrace.review'),
         JSON.stringify({ name: $('projectName').value, csv: reviewCSV() })
       )
       persist()
@@ -138,10 +170,17 @@
     window.followingRoute = true
     try {
       for (const [id, hash] of [
+        ['mlDesk', '#layout'],
+        ['sheetDesk', '#wiring'],
         ['pcb', '#pcb'],
         ['worldLab', '#world'],
       ]) {
-        if ($(id).open && location.hash !== hash) $(id).close()
+        if (
+          $(id).open &&
+          location.hash !== hash &&
+          !(id === 'mlDesk' && location.hash === '#circuit')
+        )
+          $(id).close()
       }
       route()
     } finally {
@@ -150,13 +189,21 @@
   }
   function route() {
     const dest = {
+      '#drawing': 'drawing',
       '#cad': 'model',
       '#electrical': 'power',
       '#bench': 'lab',
       '#code': 'code',
       '#flight': 'fly',
     }[location.hash]
-    if (location.hash === '#pcb') $('pcOpen').click()
+    if (location.hash === '#console') {
+      desk('drawing')
+      ControlRoom.open()
+    } else if (location.hash === '#layout') LayoutDesk.open()
+    else if (location.hash === '#circuit') LayoutDesk.open('sheet')
+    else if (location.hash === '#wiring') $('sheetOpen').click()
+    else if (location.hash === '#firmware') Documents.monitor()
+    else if (location.hash === '#pcb') $('pcOpen').click()
     else if (location.hash === '#world') {
       desk('fly')
       $('worldOpen').click()
@@ -172,16 +219,18 @@
       $('labTab').click()
       $('openReview').click()
     } else if (dest) $(dest + 'Tab').click()
-    else desk('fly')
+    else desk('drawing')
   }
   async function boot() {
+    await DeviceProfile.ready
+    if (DeviceProfile.locked) return
     $('alert').textContent = 'Preparing the example flight'
     await Scenery.load()
     launch(Aero.defaults)
     ready = true
     let restored = false
     try {
-      previous = localStorage.getItem(key)
+      previous = DeviceProfile.storage().getItem(key)
       if (previous) {
         const saved = JSON.parse(previous)
         if (
@@ -190,7 +239,7 @@
           )
         )
           await Scenery.detail()
-        restoreRun(saved)
+        restoreRun(saved, true)
         restored = true
       }
       units(localStorage.getItem('swort.flighttrace.units') === 'aviation')
@@ -198,6 +247,37 @@
       if (previous) {
         conflict = true
         alert('Could not restore the saved project. The saved copy will be preserved. ' + e.message)
+      }
+    }
+    let openedRevision = false
+    if (!conflict) {
+      try {
+        const chosen = await Revisions.take(previous)
+        if (chosen) {
+          await Scenery.detail()
+          if (DeviceProfile.storage().getItem(key) !== previous) throw Error('Project changed in another tab')
+          restoreRun(chosen)
+          openedRevision = restored = true
+        }
+      } catch (err) {
+        alert('Could not open the revision. ' + err.message)
+      }
+    }
+    if (
+      !conflict &&
+      !restored &&
+      !previous &&
+      new URL(location.href).searchParams.get('example') === 'teton'
+    ) {
+      try {
+        const response = await fetch('teton-project.json')
+        if (!response.ok) throw Error('Example unavailable')
+        const sample = await response.json()
+        await Scenery.detail()
+        restoreRun(sample)
+        openedRevision = restored = true
+      } catch (e) {
+        alert('Could not load the hub example. Opening the default project. ' + e.message)
       }
     }
     if (
@@ -212,7 +292,7 @@
     } else {
       if (!restored) {
         busInputs.limit.value = 2.2
-        $('projectName').value = 'Teton · Banked turn'
+        $('projectName').value = 'Teton 01'
         exampleFlight(false)
         seek(rows.length - 1)
       }
@@ -220,13 +300,40 @@
       // Scripts after this one attach the dialogs that a deep link opens.
       if (document.readyState === 'loading')
         await new Promise((done) => addEventListener('DOMContentLoaded', done, { once: true }))
+      if (['#layout', '#circuit', '#wiring'].includes(location.hash)) desk('power')
       navigate()
     }
+    window.MoveCoach?.flight()
     active = true
     activeStudio = true
-    if (restored) baseline = saveProject()
+    if (restored && !openedRevision) baseline = saveProject(true)
     persist()
     window.addEventListener('hashchange', navigate)
+    BrowserDesk.boot()
+    const deskLink = new URL(location.href).searchParams.get('desk')
+    if (
+      location.hash === '#electrical' &&
+      ['layout', 'schematic'].includes(deskLink) &&
+      location.protocol !== 'file:'
+    ) {
+      const clean = new URL(location.href)
+      clean.searchParams.delete('desk')
+      clean.hash = deskLink === 'layout' ? '#layout' : '#wiring'
+      history.replaceState(null, '', clean)
+      navigate()
+    }
+    if (location.hash === '#electrical' && deskLink === 'layout') LayoutDesk.open()
+    if (location.hash === '#electrical' && ['schematic', 'assembly'].includes(deskLink)) {
+      $('sheetOpen').click()
+      if (deskLink === 'assembly' && !$('seReview').disabled) $('seReview').click()
+    }
+    if (
+      new URL(location.href).searchParams.get('coach') === 'best' &&
+      !document.querySelector('dialog[open]')
+    ) {
+      window.MoveCoach?.open()
+      requestAnimationFrame(() => $('studyTab').click())
+    }
     requestAnimationFrame(loop)
   }
   populate(Aero.defaults)

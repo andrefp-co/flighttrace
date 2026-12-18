@@ -19,7 +19,16 @@ export function approach(strip, elevation, jet) {
     elevation,
   }
 }
-export function configure(f, model, files, origin) {
+export function configure(f, model, files, origin, air = { wind: 0, from: 0, offset: 0 }) {
+  if (
+    ![air.wind, air.from, air.offset].every(Number.isFinite) ||
+    air.wind < 0 ||
+    air.wind > 15 ||
+    air.from < 0 ||
+    air.from > 360 ||
+    Math.abs(air.offset) > 30
+  )
+    throw Error('Invalid atmosphere inputs')
   const jet = model === '787-8'
   for (const [name, data] of Object.entries(files)) f.writeDataFile(name, data)
   f.setDt(dt)
@@ -27,6 +36,7 @@ export function configure(f, model, files, origin) {
   const set = (k, v) => f.setPropertyValue(k, v),
     get = (k) => f.getPropertyValue(k)
   for (const [k, v] of Object.entries({
+    'atmosphere/delta-T': air.offset * 1.8,
     'ic/lat-geod-deg': origin.lat,
     'ic/long-gc-deg': origin.lon,
     'ic/terrain-elevation-ft': origin.elevation / ft,
@@ -41,7 +51,14 @@ export function configure(f, model, files, origin) {
     set(k, v)
   if (!f.runIc()) throw Error('Initial conditions rejected')
   set('propulsion/set-running', -1)
-  f.doTrim(1)
+  // At high fields the bundled piston model can fail to find a steady
+  // state at full rich. Set a simulation-only initial mixture before trim.
+  if (!jet && origin.alt >= 2150) set('fcs/mixture-cmd-norm', 0.75)
+  try {
+    f.doTrim(1)
+  } catch {
+    throw Error('Unable to trim this airframe. Try cooler air or a lower field.')
+  }
   const base = {
     aileron: get('fcs/aileron-cmd-norm'),
     rudder: get('fcs/rudder-cmd-norm'),
@@ -51,6 +68,9 @@ export function configure(f, model, files, origin) {
   const sample = () => {
     const s = {
       time,
+      windN: get('atmosphere/wind-north-fps') * ft,
+      windE: get('atmosphere/wind-east-fps') * ft,
+      oat: get('atmosphere/T-R') / 1.8 - 273.15,
       lat: get('position/lat-geod-deg'),
       lon: get('position/long-gc-deg'),
       alt: get('position/h-sl-ft') * ft,
@@ -76,6 +96,13 @@ export function configure(f, model, files, origin) {
     base,
     sample,
     step(c) {
+      // A smooth five-second transition from calm trim to prevailing wind.
+      if (air.wind > 0 && time < 5) {
+        const u = Math.min(1, (time + dt) / 5)
+        const v = -(air.wind / ft) * u * u * (3 - 2 * u)
+        set('atmosphere/wind-north-fps', v * Math.cos(air.from * rad))
+        set('atmosphere/wind-east-fps', v * Math.sin(air.from * rad))
+      }
       const clamp = (v) => Math.max(-1, Math.min(1, v))
       set('fcs/elevator-cmd-norm', -c.pitch)
       set('fcs/aileron-cmd-norm', clamp(c.roll + base.aileron))

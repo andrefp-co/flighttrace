@@ -78,7 +78,7 @@ const Components = (() => {
     const v = cache.get(part.shape)
     return v ? v * densities[material] * Math.abs(part.scale.reduce((a, b) => a * b, 1)) : null
   }
-  function resolve(parts) {
+  function resolve(parts, bounds) {
     const ids = new Map(),
       done = new Map(),
       active = new Set(),
@@ -104,7 +104,23 @@ const Components = (() => {
           !p.delta.every(Number.isFinite)
         )
           throw Error('Invalid datum or offset')
-        pos = solve(q).map((x, j) => x + p.delta[j])
+        let delta = p.delta
+        if (p.mateBounds !== undefined) {
+          const { axis, own, reference, gap } = p.mateBounds
+          if (
+            ![0, 1, 2].includes(axis) ||
+            ![own, reference].every((v) => ['lo', 'hi', 'center'].includes(v)) ||
+            !Number.isFinite(gap)
+          )
+            throw Error('Invalid bounds constraint')
+          if (bounds) {
+            delta = [...p.delta]
+            delta[axis] =
+              bounds(q)[reference][axis] - q.pos[axis] - (bounds(p)[own][axis] - p.pos[axis]) + gap
+            if (!Number.isFinite(delta[axis])) throw Error('Invalid constraint solution')
+          }
+        }
+        pos = solve(q).map((x, j) => x + delta[j])
         if (pos.some((x) => Math.abs(x) > 100)) throw Error('Linked translation exceeds 100 m')
       }
       const kg = p.material ? mass(p, p.material) : p.mass
@@ -117,6 +133,8 @@ const Components = (() => {
     }
     parts.forEach(solve)
     for (const { p, pos, kg } of plans) {
+      if (p.mateBounds && p.datum && bounds)
+        p.delta = pos.map((x, j) => x - done.get(ids.get(p.datum))[j])
       p.pos = pos
       p.mass = kg
     }

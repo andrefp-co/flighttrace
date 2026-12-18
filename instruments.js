@@ -142,6 +142,11 @@ const Lab = (() => {
           ' nodes',
         'ok'
       )
+      window.MoveCoach?.queue('Bench', {
+        samples: rows.length,
+        nodes: nodes.length,
+        step: dc ? null : dt,
+      })
       delete $('solve').dataset.stale
       for (const k of Object.keys(rows[0])) {
         if (k === 't' || (!motor && ['x', 'velocity', 'current', 'mass'].includes(k))) continue

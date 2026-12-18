@@ -57,6 +57,13 @@ window.Shell = (() => {
       { label: 'Restore supply defaults', disabled: mode !== 'power', run: click('resetBus') },
     ],
     View: () => [
+      { label: 'Project explorer', run: click('treeTab') },
+      { label: 'Circuit schematic', run: click('circuitTab') },
+      { label: 'Prototype PCB', run: click('pcOpen') },
+      { label: 'Multilayer PCB', run: click('layoutTab') },
+      { label: 'Firmware monitor', run: click('monitorTab') },
+      null,
+      { label: 'Assembly drawing', run: click('drawingTab') },
       ...Object.values(desks).map((label, i) => ({
         label,
         key: String(i + 1),
@@ -118,14 +125,111 @@ window.Shell = (() => {
   bar.id = 'menubar'
   bar.setAttribute('role', 'menubar')
   let current = null
-  for (const name of Object.keys(menus)) {
+  const commands = (entries) =>
+    Object.entries(entries).map(([label, id]) => ({ label, run: click(id) }))
+  const workspaces = {
+    Project: () => [
+      { label: 'Project overview', run: () => document.querySelector('header .logo').click() },
+      { label: 'Find a tool', run: click('ftSteps') },
+      { label: 'Workspace and account', run: () => location.assign('hub.html') },
+      { label: 'Engineering courses', run: () => location.assign('learn.html') },
+      { label: 'Process lab', run: () => location.assign('hub.html#process') },
+      ...commands({ 'Project explorer': 'treeTab', 'Projects and revisions': 'versions' }),
+      null,
+      ...menus.File(),
+      null,
+      ...menus.Tools(),
+      null,
+      ...menus.Help(),
+    ],
+    Design: () => [
+      ...commands({ 'Assembly drawing': 'drawingTab', 'CAD editor': 'modelTab' }),
+      {
+        label: 'Vehicle library',
+        run: () => {
+          $('modelTab').click()
+          $('fleetOpen').click()
+        },
+      },
+      {
+        label: 'Inspect assembly in 3D',
+        run: () => {
+          $('modelTab').click()
+          requestAnimationFrame(() => $('solidOpen').click())
+        },
+      },
+      null,
+      { label: 'Open GLB reference', run: click('refOpen') },
+      null,
+      ...menus.Edit(),
+    ],
+    Electronics: () =>
+      commands({
+        Schematic: 'circuitTab',
+        'PCB layout': 'layoutTab',
+        'Circuit simulation': 'labTab',
+        'Power system': 'powerTab',
+        Prototype: 'pcOpen',
+        'Board Link': 'mainBoard',
+        'Component libraries': 'partsIndex',
+      }),
+    Software: () => [
+      ...commands({ 'Code worksheet': 'codeTab', 'Firmware monitor': 'monitorTab' }),
+      { label: 'Problems and console', run: () => toggle() },
+    ],
+    Simulate: () => [
+      { label: 'Flight computer', key: 'Ctrl + `', run: () => ControlRoom.open() },
+      ...commands({ Flight: 'flyTab', 'World and replay': 'worldOpen' }),
+      null,
+      ...menus.Simulate(),
+    ],
+    Verify: () => [
+      {
+        label: 'Engineering checks',
+        run: () => document.querySelector('#toolPanel a[href="hub.html#review"]').click(),
+      },
+      ...commands({ 'Compare measurements': 'validateRun', 'Bench design review': 'openReview' }),
+      null,
+      ...menus.View(),
+    ],
+    Manufacture: () => [
+      {
+        label: 'Request a quote',
+        run: () => document.querySelector('#toolPanel a[href="hub.html#fabricate"]').click(),
+      },
+      null,
+      {
+        label: 'Assembly drawing PDF',
+        run: () => {
+          $('drawingTab').click()
+          $('drPrint').click()
+        },
+      },
+      {
+        label: 'Assembly parts CSV',
+        run: () => {
+          $('drawingTab').click()
+          $('drCsv').click()
+        },
+      },
+      {
+        label: 'Board bill of materials',
+        run: () => {
+          $('layoutTab').click()
+          $('solidBOM').click()
+        },
+      },
+      { label: 'Log reports', run: () => location.assign('analyzer.html') },
+    ],
+  }
+  for (const name of Object.keys(workspaces)) {
     const b = add(bar, 'button', name)
     b.setAttribute('role', 'menuitem')
     b.setAttribute('aria-haspopup', 'true')
     const show = () => {
       const box = b.getBoundingClientRect()
       current = name
-      ContextMenu.show(box.left, box.bottom + 2, menus[name]())
+      ContextMenu.show(box.left, box.bottom + 2, workspaces[name]())
     }
     // The press that closes an open menu must not reopen the same one.
     b.onclick = () =>
@@ -167,6 +271,7 @@ window.Shell = (() => {
         row.onclick = () => {
           $(sources[item.source] + 'Tab').click()
           const area = { Code: 'editor', Electrical: 'firmware', Bench: 'controller' }[item.source]
+          if (item.line && area === 'firmware') DCStudy.monitor(true)
           if (item.line) CodeEditor.goto($(area), item.line)
         }
       }
@@ -232,16 +337,28 @@ window.Shell = (() => {
     if (el.dataset.state !== state) el.dataset.state = state
   }
   function refresh() {
-    put(cells.desk, desks[mode] || '')
+    put(cells.desk, desks[mode] || (mode === 'drawing' ? 'Drawing' : ''))
     const name = Object.keys(sources).find((k) => sources[k] === mode),
       r = reports.get(name)
     put(cells.state, r ? r.text.split('\n')[0] : mode === 'fly' ? 'Space to fly or pause' : '')
     tag(cells.state, r?.state || '')
-    put(cells.samples, rows.length + (rows.length === 1 ? ' sample' : ' samples'))
-    put(cells.units, $('units').textContent)
+    put(
+      cells.samples,
+      mode === 'drawing'
+        ? 'Reference geometry'
+        : rows.length + (rows.length === 1 ? ' sample' : ' samples')
+    )
+    put(cells.units, mode === 'drawing' ? 'mm · kg' : $('units').textContent)
     put(cells.saved, $('saved').textContent)
     const count = problems().length
-    put(cells.issues, count ? count + (count === 1 ? ' problem' : ' problems') : 'No problems')
+    put(
+      cells.issues,
+      count
+        ? count + (count === 1 ? ' problem' : ' problems')
+        : mode === 'drawing'
+          ? 'Console'
+          : 'No problems'
+    )
     tag(cells.issues, count ? 'error' : 'ok')
     const id = { fly: 'plot', power: 'powerGraph', code: 'result', lab: 'wave' }[mode],
       s = id && Plot.state(id)

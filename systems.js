@@ -12,25 +12,10 @@
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 5000)
   }
-  let db
-  async function store(mode, act) {
-    if (!globalThis.indexedDB)
-      throw Error('Snapshots are unavailable in this browser session. Use Export to keep a copy.')
-    if (!db)
-      db = await new Promise((resolve, reject) => {
-        const r = indexedDB.open('flighttrace-projects', 1)
-        r.onupgradeneeded = () =>
-          r.result.createObjectStore('versions', { keyPath: 'id', autoIncrement: true })
-        r.onsuccess = () => resolve(r.result)
-        r.onerror = () => reject(r.error)
-      })
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction('versions', mode),
-        r = act(tx.objectStore('versions'))
-      tx.oncomplete = () => resolve(r.result)
-      tx.onabort = () => reject(tx.error)
-    })
-  }
+  if (DeviceProfile.cloud)
+    hub.querySelector('p').textContent =
+      'Revisions stay in this tab until sign-out. Upload a revision or export JSON to keep a copy.'
+  const store = Revisions.store
   function save(name) {
     const json = saveProject()
     return store('readwrite', (s) => s.add({ name, time: Date.now(), json }))
@@ -57,7 +42,7 @@
         'small',
         new Date(e.time).toLocaleString() + ' · ' + Math.ceil(e.json.length / 1024) + ' KB'
       )
-      add(row, 'button', 'Export').onclick = () => download('flighttrace-' + e.id + '.json', e.json)
+      add(row, 'button', 'Export').onclick = () => download('flighttrace-' + e.id + '.json', JSON.stringify(DeviceProfile.portable(JSON.parse(e.json))))
       add(row, 'button', 'Restore').onclick = safe(async () => {
         await save('Before restore · ' + $('projectName').value)
         await Scenery.detail()
@@ -86,7 +71,7 @@
     await save($('revisionName').value.trim() || $('projectName').value || 'Untitled')
     $('revisionName').value = ''
     await history()
-    msg.textContent = 'Saved on this device.'
+    msg.textContent = DeviceProfile.cloud ? 'Saved in this tab until sign-out.' : 'Saved on this device.'
   })
   $('closeHub').onclick = () => hub.close()
   $('bom').onclick = safe(() => {

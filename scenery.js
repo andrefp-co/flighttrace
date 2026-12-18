@@ -23,7 +23,7 @@ const Scenery = (() => {
     const tiles = await Promise.all(
       [0, 1, 2, 3].map(async (i) => {
         const tile = new Image()
-        tile.src = 'data/ortho' + i + '.webp?v=37'
+        tile.src = 'data/ortho' + i + '.webp?v=61'
         await tile.decode()
         return tile
       })
@@ -48,7 +48,7 @@ const Scenery = (() => {
       pending = new Promise((resolve, reject) => {
         if (typeof reliefPNG !== 'undefined') return resolve()
         const script = document.createElement('script')
-        script.src = 'data/tetons.js?v=37'
+        script.src = 'data/tetons.js?v=61'
         script.onload = resolve
         script.onerror = () => {
           script.remove()
@@ -305,8 +305,8 @@ const Scenery = (() => {
     }
     return glState === 'ready'
   }
-  function drawGPU(ctx, w, h, s, yaw, pitch) {
-    const d = w === 3840 ? 1 : Math.min(2, window.devicePixelRatio || 1),
+  function drawGPU(ctx, w, h, s, yaw, pitch, quality) {
+    const d = w === 3840 ? 1 : Math.min(2, window.devicePixelRatio || 1) * quality,
       W = Math.round(w * d),
       H = Math.round(h * d)
     if (glCanvas.width !== W || glCanvas.height !== H) {
@@ -403,7 +403,7 @@ const Scenery = (() => {
     if (glState === 'ready')
       try {
         const began = performance.now()
-        drawGPU(ctx, w, h, s, yaw, pitch)
+        drawGPU(ctx, w, h, s, yaw, pitch, quality)
         if (trial && w !== 3840) {
           // The first frame uploads textures, so it does not count. A read of one pixel
           // makes the timing include the drawing itself.
@@ -420,7 +420,18 @@ const Scenery = (() => {
         glState = 'off'
         console.warn('Using the software terrain renderer')
       }
-    const W = w === 3840 ? w : Math.round(Math.min(w, 1280) * quality),
+    const W =
+        w === 3840
+          ? w
+          : Math.max(
+              1,
+              Math.round(
+                Math.min(
+                  w * (quality === 1 ? Math.min(2, window.devicePixelRatio || 1) : 1),
+                  quality === 1 ? 1920 : 1280
+                ) * quality
+              )
+            ),
       H = Math.round((h * W) / w)
     if (!pixels || W !== screen.width || H !== screen.height) {
       screen.width = W

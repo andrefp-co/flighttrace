@@ -103,8 +103,17 @@ const Aero = (() => {
     Math.max(0, ((p.densityAt ?? density)(h) / 1.225 - 0.117) / 0.883)
   function trim(p, h = p.height, v = p.speed, bank = 0) {
     const { area, k, slope } = design(p),
-      rho = density(h),
+      rho = (p.densityAt ?? density)(h),
       q = 0.5 * rho * v * v
+    if (
+      !(rho > 0) ||
+      !Number.isFinite(rho) ||
+      !(v > 0) ||
+      !Number.isFinite(v) ||
+      !Number.isFinite(bank) ||
+      Math.abs(bank) >= 90
+    )
+      throw Error('Invalid atmosphere, airspeed or bank for level trim')
     const cl = (p.mass * g) / (q * area * Math.cos(bank * rad))
     const alpha = (cl - 0.2) / slope / rad
     const throttle =
@@ -200,8 +209,10 @@ const Aero = (() => {
       next.gamma = Math.atan2(w, u)
       next.v = Math.hypot(u, w)
     } else {
+      // Evaluate forces at the middle of the actuator ramp, not its final deflection.
       const half = { ...next },
-        r = rate(p, next)
+        r = rate(p, s)
+      for (const key of ['alpha', 'bank', 'throttle']) half[key] = (s[key] + next[key]) / 2
       for (const key in r) half[key] += (r[key] * dt) / 2
       const mid = rate(p, half)
       for (const key in mid) next[key] += mid[key] * dt

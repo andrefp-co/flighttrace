@@ -220,7 +220,14 @@ const Airframe = (() => {
     const w = ctx.canvas.clientWidth || ctx.canvas.width,
       h = ctx.canvas.clientHeight || ctx.canvas.height
     if (!w || !h || !faces) return
-    const factor = w === 3840 ? 1 : Math.min(options.cad ? 2.2 : 2, 1800 / w, 1400 / h)
+    const factor =
+      w === 3840
+        ? 1
+        : Math.min(
+            options.cad ? 2.7 : 2,
+            (options.cad ? 2560 : 1920) / w,
+            (options.cad ? 1800 : 1440) / h
+          )
     const W = Math.ceil(w * factor),
       H = Math.ceil(h * factor)
     if (!buffer) buffer = document.createElement('canvas')
@@ -409,8 +416,9 @@ const Airframe = (() => {
         }
         q.push([...point, f.color < 0 ? light[2] : f.color * light[0] + light[1]])
       }
-      triangle(q[0], q[1], q[2], id, f.color < 0)
-      triangle(q[0], q[2], q[3], id, f.color < 0)
+      const pickId = options.boardPart === id && f.chip != null ? 1024 + f.chip : id
+      triangle(q[0], q[1], q[2], pickId, f.color < 0)
+      triangle(q[0], q[2], q[3], pickId, f.color < 0)
     }
     if (options.pick || options.drafting) {
       const selected = options.selected + 1
@@ -420,7 +428,7 @@ const Airframe = (() => {
         const edge =
           ids[i - 1] !== id || ids[i + 1] !== id || ids[i - W] !== id || ids[i + W] !== id
         const val = raw[i] & 255
-        if (options.drafting && id !== selected) {
+        if (options.drafting && id !== selected && !(options.boardPart >= 0 && id >= 1025)) {
           const crease =
             Math.abs(depth[i + 1] - depth[i]) + Math.abs(depth[i + W] - depth[i]) > 5 / scale
           const m = Math.round(94 + val * 0.56)
@@ -428,7 +436,15 @@ const Airframe = (() => {
           continue
         }
         // Charcoal outline and warm selection tint, in ABGR order.
-        if (id === selected && edge) raw[i] = 0xff242424
+        if (options.boardPart >= 0 && id >= 1025)
+          raw[i] = edge
+            ? 0xff242424
+            : id === 1025 + options.boardChip
+              ? 0xff7fc8f0
+              : options.boardTrace?.has(id - 1025)
+                ? 0xffacc689
+                : 0xff504c47
+        else if (id === selected && edge) raw[i] = 0xff242424
         else if (id === selected)
           raw[i] =
             0xff000000 |

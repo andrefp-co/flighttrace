@@ -1,0 +1,182 @@
+#solidKernel {
+  width: min(840px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  max-width: none;
+  padding: 0;
+  margin: auto;
+  color-scheme: dark;
+  color: #ecedef;
+  background: #1d2024;
+  border: 1px solid #45494e;
+  border-radius: 4px;
+  font-size: 13px;
+  text-align: left;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#solidKernel::backdrop {
+  background: rgb(0 0 0 / 0.62);
+}
+#solidKernel [hidden] {
+  display: none !important;
+}
+#solidKernel :is(.skBar, .skFooter, .skPair) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#solidKernel :is(.skBar, .skFooter) {
+  padding: 10px 16px;
+  background: #17191c;
+}
+#solidKernel .skBar {
+  border-bottom: 1px solid #34373c;
+}
+#solidKernel .skBar span {
+  flex: 1;
+}
+#solidKernel :is(.skBar, .skFooter, .skFields) :is(span, p) {
+  color: #b3bac3;
+  font-size: 12px;
+  line-height: 1.45;
+}
+#solidKernel :is(input, select, button) {
+  height: 34px;
+  min-width: 0;
+  border-radius: 3px;
+  font: inherit;
+  padding: 4px 9px;
+  border: 1px solid #42474e;
+  background: #282c31;
+  color: inherit;
+}
+#solidKernel button {
+  white-space: nowrap;
+}
+#solidKernel button:enabled:hover {
+  border-color: #ecedef;
+}
+#solidKernel button:disabled {
+  opacity: 0.44;
+}
+#solidKernel :is(#solidRun, #solidExport:enabled) {
+  background: #ecedef;
+  color: #101113;
+  font-weight: 600;
+}
+#solidKernel .skLayout {
+  display: grid;
+  grid-template-columns: 252px minmax(0, 1fr);
+}
+#solidKernel .skFields {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+#solidKernel label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-self: stretch;
+  gap: 5px;
+  text-align: left;
+  flex: auto;
+  min-width: 0;
+  color: #c7cbd1;
+  font-size: 12px;
+}
+#solidKernel :is(select, input) {
+  width: 100%;
+  max-width: none;
+  justify-self: stretch;
+  background: #141618;
+  color: #ecedef;
+}
+#solidKernel .skPair {
+  margin-top: 10px;
+}
+#solidKernel .skFields p {
+  margin: 0;
+}
+#solidKernel .skView {
+  position: relative;
+  display: grid;
+  align-items: center;
+  overflow: hidden;
+  background-color: #101113;
+  background-image: radial-gradient(#383a40 0.8px, transparent 0.8px);
+  background-size: 18px 18px;
+}
+#solidPlot {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: grab;
+  touch-action: none;
+}
+#solidPlot:active {
+  cursor: grabbing;
+}
+#solidKernel :is(#solidCaption, #solidStats) {
+  position: absolute;
+  left: 12px;
+  top: 10px;
+  color: #b5bcc4;
+  pointer-events: none;
+  font: 12px var(--mono, monospace);
+  background: #101113;
+  padding: 2px;
+}
+#solidKernel #solidStats {
+  top: auto;
+  bottom: 10px;
+  color: #ecedef;
+}
+#solidStatus {
+  border-block: 1px solid #34373c;
+  padding: 10px 16px;
+  color: #c5cbd2;
+  font-size: 12px;
+}
+#solidStatus.skError {
+  color: #f0b864;
+}
+#solidKernel .skFooter span {
+  flex: 1;
+}
+@media (max-width: 675px) {
+  #solidKernel .skLayout {
+    display: flex;
+    flex-direction: column-reverse;
+  }
+  #solidKernel .skFields {
+    gap: 9px;
+    padding: 12px;
+  }
+  #solidKernel :is(input, button, select) {
+    height: 40px;
+    font-size: 14px;
+  }
+  #solidPlot {
+    max-height: 28dvh;
+    object-fit: contain;
+  }
+  #solidKernel .skFooter {
+    flex-wrap: wrap;
+    padding: 12px;
+    gap: 8px;
+  }
+  #solidKernel .skFooter span {
+    flex-basis: 100%;
+  }
+  #solidKernel .skFooter button {
+    flex: 1;
+    font-size: 12px;
+  }
+  #solidKernel .skBar {
+    padding: 7px 10px;
+  }
+  #solidKernel .skBar span {
+    font-size: 11px;
+  }
+}

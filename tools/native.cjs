@@ -4,21 +4,24 @@ const { spawnSync } = require('node:child_process')
 const fs = require('node:fs')
 const { randomUUID } = require('node:crypto')
 const jobs = {
-  python: ['python:3.12-slim', 'python3 -I -B -'],
-  cpp: ['gcc:14', 'g++ -std=c++20 -O1 -x c++ -o /tmp/main - && /tmp/main'],
-  spice: [
-    'flighttrace-tools:local',
-    'cat >/tmp/in.cir && ngspice -n -b -r /tmp/result.raw /tmp/in.cir',
+  python: [
+    'python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016',
+    'python3 -I -B -',
   ],
-  surface: [
-    'flighttrace-tools:local',
-    'cat >/tmp/shape.stl && /usr/bin/surfaceCheck /tmp/shape.stl',
+  cpp: [
+    'gcc:14@sha256:ae5dd864170e7b0829922d8f25a9bf69443d304ef2b86aef6f86b858a4899779',
+    'g++ -std=c++20 -O1 -x c++ -o /tmp/main - && /tmp/main',
   ],
+  spice: [null, 'cat >/tmp/in.cir && ngspice -n -b -r /tmp/result.raw /tmp/in.cir'],
+  surface: [null, 'cat >/tmp/shape.stl && /usr/bin/surfaceCheck /tmp/shape.stl'],
 }
-function args(mode, id) {
+function args(mode, id, localImage = process.env.FT_NATIVE_IMAGE) {
   if (!Object.hasOwn(jobs, mode))
     throw Error('Use node tools/native.cjs python|cpp|spice|surface FILE')
-  const [image, script] = jobs[mode]
+  const [pinned, script] = jobs[mode]
+  if (!pinned && !/^sha256:[0-9a-f]{64}$/.test(localImage || ''))
+    throw Error('Set FT_NATIVE_IMAGE to the local build image ID. See docs/HARDWARE.md')
+  const image = pinned || localImage
   return [
     'run',
     '--rm',

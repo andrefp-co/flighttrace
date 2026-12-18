@@ -5,37 +5,51 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
+      content="default-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
     />
     <title>FlightTrace | Research</title>
-    <link rel="icon" href="brand/favicon-32x32.png?v=37" />
-    <link rel="stylesheet" href="research.css?v=37" />
-    <link rel="stylesheet" href="suite.css?v=37" />
-    <link rel="stylesheet" href="brand.css?v=37" />
+    <link rel="icon" href="brand/favicon-32x32.png?v=61" />
+    <link rel="stylesheet" href="research.css?v=61" />
+    <link rel="stylesheet" href="suite.css?v=61" />
+    <link rel="stylesheet" href="brand.css?v=61" />
+    <link rel="stylesheet" href="suite-detail.css?v=61" />
+    <script defer src="identity.js?v=61"></script>
+    <script defer src="suite-detail.js?v=61"></script>
   </head>
-  <body>
-    <header>
-      <nav class="suite"></nav>
-      <nav>
-        <a href="https://github.com/andrefp-co/flighttrace/blob/main/docs/PAPER.md">Read paper ↗</a>
-      </nav>
+  <body data-page="research">
+    <header class="suiteBar">
+      <a class="suiteIdentity" href="hub.html#home" aria-label="SWORT workspace">
+        <img src="brand/emblem.webp?v=61" width="25" height="29" alt="" />
+        <img src="brand/wordmark-light-72h.png?v=61" width="75" height="14" alt="SWORT" />
+      </a>
+      <details id="suiteSwitch">
+        <summary aria-label="Research, switch workspace">Research</summary>
+        <div id="suiteLinks"></div>
+      </details>
+      <div class="suiteQuick" role="navigation" aria-label="Workspace"></div>
+      <a href="index.html" id="suiteResume" aria-label="Open Studio"
+        ><span class="suiteProject"></span>Studio</a
+      >
     </header>
     <main>
       <div class="intro">
         <div>
-          <small>FLIGHT DATA &nbsp; / &nbsp; STUDY 01</small>
-          <h1>Can three picks find the onset?</h1>
+          <small>FLIGHT DATA &nbsp; / &nbsp; BENCHMARKS</small>
+          <h1>When did the fault begin?</h1>
           <p>
-            Compare a model trained on other flights with a simple guess based on when the clip
-            ends. Inspect the evidence one flight at a time.
+            Check whether any of the model’s three picks land within two seconds of the first
+            recorded fault. Compare them with a guess based on when the clip ends.
           </p>
         </div>
-        <a class="jump" href="#approach">NASA approaches ↓</a>
+        <div class="studyLinks">
+          <a href="#approach">NASA approaches</a>
+          <a href="https://github.com/andrefp-co/flighttrace/blob/main/docs/PAPER.md">Read paper</a>
+        </div>
       </div>
       <section id="alfa">
         <div class="summary">
           <div>
-            <small>CMU ALFA &nbsp; / &nbsp; FIRST STATUS</small>
+            <small>CMU ALFA &nbsp; / &nbsp; CLIPS WITH A MATCH</small>
             <h2>Flight replay</h2>
           </div>
           <div id="stats"></div>
@@ -43,9 +57,9 @@
         <div class="tools">
           <label>Recording<select id="record"></select></label
           ><label>Ranking<select id="method"></select></label>
-          <button id="miss">Next miss →</button>
+          <button id="miss">Next miss</button>
         </div>
-        <div class="plot">
+        <div class="plot" id="replayPlot">
           <div class="legend">
             <span class="pick">● Reviewer picks</span
             ><span class="ref">▧ First failure status ±2 s</span><output id="out"></output>
@@ -79,7 +93,7 @@
         <h2>Approach classification</h2>
         <p>
           Each approach contains 160 seconds of 20 signals. Select a feature set to inspect where
-          the model gets confused.
+          predictions and labels differ. Macro F1 weights each class equally.
         </p>
         <div class="switch">
           <label
@@ -91,12 +105,12 @@
         </div>
         <div class="compare">
           <div>
-            <h3>Macro F1</h3>
+            <h3>Macro F1 by feature set</h3>
             <div id="bars"></div>
             <p id="metrics"></p>
           </div>
           <div>
-            <h3>Actual ↓ &nbsp; / &nbsp; Predicted →</h3>
+            <h3>Rows show actual classes, columns show predictions</h3>
             <table id="matrix"></table>
           </div>
         </div>
@@ -112,15 +126,14 @@
           >mirror</a
         >.
         <a href="https://github.com/andrefp-co/flighttrace/blob/main/docs/PAPER.md"
-          >Methods and limitations ↗</a
+          >Methods and limitations</a
         >
       </footer>
     </main>
-    <script src="data/alfa-results.js?v=37"></script>
-    <script src="data/nasa-results.js?v=37"></script>
-    <script src="data/model.js?v=37"></script>
-    <script src="predict.js?v=37"></script>
-    <script src="dashboard.js?v=37"></script>
-    <script src="navigation.js?v=37"></script>
+    <script src="data/alfa-results.js?v=61"></script>
+    <script src="data/nasa-results.js?v=61"></script>
+    <script src="data/model.js?v=61"></script>
+    <script src="predict.js?v=61"></script>
+    <script src="dashboard.js?v=61"></script>
   </body>
 </html>

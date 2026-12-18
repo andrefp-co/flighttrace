@@ -847,7 +847,7 @@ function loadFile(file) {
       .then((buf) => done(binary ? Flight.binary(buf) : Flight.csv(new TextDecoder().decode(buf))))
       .catch((e) => fail(e.message))
   } else {
-    worker = new Worker('reader.js?v=37')
+    worker = new Worker('reader.js?v=61')
     worker.onmessage = (e) => done(e.data)
     worker.onerror = () => {
       if (id === job) worker.terminate()
@@ -966,7 +966,7 @@ window.onbeforeprint = window.onafterprint = window.onresize
 function initialLog() {
   if (location.hash !== '#run') return demo()
   try {
-    const run = JSON.parse(sessionStorage.getItem('swort.flighttrace.review'))
+    const run = JSON.parse(sessionStorage.getItem(DeviceProfile.scope('swort.flighttrace.review')))
     if (!run?.csv) throw Error('Run unavailable in this tab')
     const recording = Flight.csv(run.csv)
     show(recording, run.name + ' · Simulated flight')
@@ -978,4 +978,4 @@ function initialLog() {
       err.message + '. Showing the example. Return to Flight to send your run again.'
   }
 }
-initialLog()
+DeviceProfile.ready.then(() => { if (!DeviceProfile.locked) initialLog() })

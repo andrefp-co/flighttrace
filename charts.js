@@ -53,7 +53,7 @@ const chartLeft = 66,
   chartRight = 16
 // Shared display palette for canvases. CSS uses the same values as custom properties.
 const palette = {
-  accent: '#4c9aff',
+  accent: '#e0e0df',
   reference: '#f0883e',
   ok: '#3fb950',
   warn: '#d29922',
@@ -99,7 +99,7 @@ function ticksFor(lo, hi, count) {
     text: (v) => (big >= 1e6 || step < 1e-8 ? v.toExponential(2) : v.toFixed(decimals)),
   }
 }
-const traceColors = ['#4c9aff', '#f0883e', '#3fb950', '#db61a2', '#e3b341', '#a371f7']
+const traceColors = ['#e0e0df', '#f0883e', '#3fb950', '#db61a2', '#e3b341', '#a371f7']
 // Measurement cursors per canvas id. Shift click places A, then B, then starts again.
 const plotState = new Map()
 const Plot = {
@@ -146,10 +146,11 @@ function graph(c, w, h, lines, x, y, minX, maxX, mark, factor = 1, options = {})
     live = el.isConnected && x === 't' && el.id
   const title =
     options.label || (el.id === 'plot' ? $('channel').selectedOptions[0].textContent : y)
+  const paper = el.id === 'powerGraph'
   const traces = lines.map((rows, i) => ({
     rows,
     key: y,
-    color: i ? palette.reference : palette.accent,
+    color: i ? palette.reference : paper ? '#125749' : palette.accent,
     dash: i > 0,
     label: i ? options.referenceLabel || 'Reference' : title,
   }))
@@ -187,18 +188,18 @@ function graph(c, w, h, lines, x, y, minX, maxX, mark, factor = 1, options = {})
     Y = (v) => h - 23 - ((h - 23 - top) * (v - lo)) / (hi - lo)
   const compact = (v) => sig(v, 5)
   c.save()
-  c.fillStyle = '#141414'
+  c.fillStyle = paper ? '#ffffff' : '#141414'
   c.fillRect(0, 0, w, h)
   c.font = '11px monospace'
   c.textAlign = 'right'
   const rows = ticksFor(lo, hi, h < 118 ? 3 : 5)
   for (const v of rows.list) {
-    c.fillStyle = '#ccc'
+    c.fillStyle = paper ? '#343a3e' : '#ccc'
     c.fillText(rows.text(v), chartLeft - 8, Y(v) + 3, chartLeft - 11)
-    c.fillStyle = '#ffffff20'
+    c.fillStyle = paper ? '#dae0e2' : '#ffffff20'
     c.fillRect(chartLeft, Y(v), width, 1)
   }
-  c.fillStyle = '#aaa'
+  c.fillStyle = paper ? '#343a3e' : '#aaa'
   c.textAlign = 'center'
   const columns = ticksFor(minX, maxX, Math.min(6, Math.max(1, Math.floor(width / 90))))
   for (const t of columns.list)
@@ -297,7 +298,7 @@ function graph(c, w, h, lines, x, y, minX, maxX, mark, factor = 1, options = {})
     }
   }
   if (mark != null) {
-    c.fillStyle = '#fff'
+    c.fillStyle = paper ? '#222222' : '#fff'
     c.fillRect(X(mark), 8, 1, h - 31)
   }
   const state = live ? Plot.state(el.id) : null
@@ -306,7 +307,7 @@ function graph(c, w, h, lines, x, y, minX, maxX, mark, factor = 1, options = {})
     const inside = (t) => t != null && t >= minX && t <= maxX
     if (inside(state.hover)) {
       // Hover: a hairline and a dot on each trace at the sample the tooltip reads.
-      c.fillStyle = '#ffffff40'
+      c.fillStyle = paper ? '#657575' : '#ffffff40'
       c.fillRect(Math.round(X(state.hover)), 8, 1, h - 31)
       for (const trace of traces) {
         if (!trace.rows.length || (trace.dash && state.hover > trace.rows.at(-1).t)) continue
@@ -315,7 +316,7 @@ function graph(c, w, h, lines, x, y, minX, maxX, mark, factor = 1, options = {})
         if (!Number.isFinite(v)) continue
         c.beginPath()
         c.arc(X(r.t), Y(v), 3.5, 0, 7)
-        c.fillStyle = '#141414'
+        c.fillStyle = paper ? '#ffffff' : '#141414'
         c.fill()
         c.lineWidth = 1.6
         c.strokeStyle = trace.color

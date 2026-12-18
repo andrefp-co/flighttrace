@@ -55,15 +55,18 @@ function desk(next) {
   if (next !== 'fly') setRunning(false)
   if (next === 'fly' && ready) Designer.flightStatus()
   mode = next
+  $('drawingDesk').hidden = mode !== 'drawing'
+  if (mode === 'drawing' && ready) Drawing.open()
   $('sim').hidden = mode !== 'fly'
   $('designer').hidden = mode !== 'model'
   if (mode === 'model' && ready) requestAnimationFrame(() => Designer.open())
-  $('bench').hidden = mode === 'model' || mode === 'fly'
+  $('bench').hidden = mode === 'drawing' || mode === 'model' || mode === 'fly'
   for (const k of ['power', 'code', 'lab']) $(k + 'Desk').hidden = k !== next
-  for (const k of ['model', 'fly', 'power', 'code', 'lab'])
+  for (const k of ['drawing', 'model', 'fly', 'power', 'code', 'lab'])
     $(k + 'Tab').setAttribute('aria-pressed', k === mode)
   document.body.classList.toggle('model', mode === 'model')
   $('purpose').textContent = {
+    drawing: 'Drawing',
     fly: 'Fly the design and compare recorded runs.',
     model: 'Assembly',
     lab: 'Test circuits and motion.',
@@ -87,9 +90,7 @@ function desk(next) {
   if (
     mode === 'fly' &&
     ready &&
-    (!location.hash ||
-      !['#cad', '#bench', '#electrical', '#code'].includes(location.hash) ||
-      activeStudio)
+    (activeStudio || location.hash === '#flight' || location.hash === '#world')
   )
     Scenery.showPhotos()
   $('chartTip').hidden = true
@@ -99,6 +100,7 @@ function desk(next) {
       dirty = true
     })
 }
+$('drawingTab').onclick = () => desk('drawing')
 $('flyTab').onclick = () => setView(0)
 $('modelTab').onclick = () => setView(3)
 $('powerTab').onclick = () => desk('power')
@@ -158,15 +160,25 @@ function busValues(includeBoards = true) {
 }
 $('firmware').value = Compute.firmware
 $('editor').value = Compute.script
-function projectState() {
+let processInputs
+function projectState(compact = false) {
   scripts[sourceIndex] = $('editor').value
+  const design = Designer.save()
+  // Derived PCB triangles are regenerated on restore. Avoid serializing them on every autosave.
+  if (compact && globalThis.LayoutDesk?.save())
+    for (const part of design?.parts || []) if (part.layoutLink) delete part.shape
   return {
     lab: Lab.save(),
+    processInputs,
     review: globalThis.ReviewSettings?.save(),
-    design: Designer.save(),
+    design,
+    browser: globalThis.BrowserDesk?.save(),
     name: $('projectName').value,
     bus: busValues(false),
     boards: globalThis.ProjectBoards?.save(),
+    multilayer: globalThis.LayoutDesk?.save(),
+    boardRevision: globalThis.LayoutDesk?.revision(),
+    analogLink: globalThis.LayoutDesk?.link(),
     monitor: $('firmware').value,
     scripts,
     draft: Object.fromEntries(Object.entries(inputs).map(([k, v]) => [k, siInput(k)])),
@@ -180,7 +192,40 @@ function validateProject(raw) {
       bus: Compute.defaults,
       scripts: [Compute.script, '', ''],
     }
+  if (raw.processInputs !== undefined) ProcessLab.solve(raw.processInputs)
   ProjectBoards.validate(raw.boards)
+  if (raw.multilayer) Layout.validate(raw.multilayer)
+  if (raw.analogLink) {
+    const { id, ids } = raw.analogLink
+    if (
+      !Number.isInteger(id) ||
+      !Array.isArray(ids) ||
+      ids.length > 24 ||
+      !ids.every(
+        ([ref, uid]) =>
+          typeof ref === 'string' &&
+          /^[VRLCD]\w{0,19}$/.test(ref) &&
+          typeof uid === 'string' &&
+          raw.multilayer?.parts.some((p) => p.uid === uid)
+      )
+    )
+      throw Error('Invalid analog link')
+  }
+  if (raw.boardRevision) {
+    if (
+      !raw.multilayer ||
+      typeof raw.boardRevision.name !== 'string' ||
+      raw.boardRevision.name.length > 64
+    )
+      throw Error('Invalid board baseline')
+    Layout.validate(raw.boardRevision.board)
+  }
+  // The layout owns package indices. Rebuild older CAD caches for picking.
+  if (raw.multilayer && Array.isArray(raw.design?.parts)) {
+    const linked = raw.design.parts.filter((part) => part?.layoutLink)
+    if (linked.length > 1) throw Error('Multiple CAD parts own the same layout')
+    if (linked.length) linked[0].shape = Layout.mesh(raw.multilayer)
+  }
   if (raw.design) Designer.validate(raw.design)
   const { name, bus, monitor, scripts, draft } = raw
   if (
@@ -209,9 +254,20 @@ function restoreProject(data) {
       delete part.boardId
       delete part.boardStamp
     }
+  globalThis.BrowserDesk?.restore(data.browser)
   Designer.restore(data.design)
+  processInputs = data.processInputs
+  globalThis.LayoutDesk?.restore(data.multilayer, data.boardRevision, data.analogLink)
   $('projectName').value = data.name
   ProjectBoards.restore(data.boards)
+  if (
+    !data.multilayer &&
+    data.boards?.items?.length === 1 &&
+    data.boards.items[0].sheet &&
+    !data.boards.pendingSheet &&
+    !data.design?.parts?.some((p) => p.layoutLink)
+  )
+    globalThis.LayoutDesk?.migrate()
   setBus(data.bus)
   $('firmware').value = data.monitor
   Lab.restore(data.lab)
@@ -236,7 +292,7 @@ function metrics(id, items) {
 function plotData(id, data, k, options) {
   const [c, w, h] = canvas(id)
   if (!data?.length) return
-  graph(c, w, h, [data], 't', k, data[0].t, data.at(-1).t || 1, null, 1, options)
+  graph(c, w, h, [data], 't', k, data[0].t, data.at(-1).t || 1, options?.mark ?? null, 1, options)
 }
 // Status lines carry a state so colour never stands alone: the text always says what happened.
 const reporters = {
@@ -249,6 +305,7 @@ function status(id, text, state = '', errors) {
   $(id).dataset.state = state
   const [source, area] = reporters[id]
   window.Shell?.report(source, text, state, errors)
+  window.MoveCoach?.status(source, text, state, errors?.[0])
   if (typeof CodeEditor !== 'undefined')
     CodeEditor.mark($(area), state === 'error' ? (errors || []).map((e) => e.line) : [])
 }
@@ -290,50 +347,14 @@ function flaggedSpans(data) {
 function testPower() {
   $('powerCSV').disabled = $('cpp').disabled = true
   $('outputs').textContent = $('tests').textContent = ''
-  $('branches').replaceChildren()
   $('readouts').replaceChildren()
-  for (const id of ['voc', 'rating', 'busV', 'amps']) $(id).textContent = '…'
-  canvas('powerGraph')
-  $('wiringDrop').textContent = $('balance').textContent = ''
   globalThis.ProjectBoards?.summary()
   try {
     const b = busValues()
     power = Compute.circuit(b, rows, $('firmware').value)
-    const { data, monitor } = power,
+    const { data } = power,
       r = data.at(-1)
-    $('voc').textContent = r.ocv_v.toFixed(2) + ' V'
-    $('rating').textContent = r.on_backup
-      ? 'Standby · ' + b.backup.ah + ' Ah'
-      : 'Main · ' + b.ah + ' Ah'
-    $('busV').textContent = r.bus_v.toFixed(2) + ' V'
-    $('amps').textContent = r.current.toFixed(2) + ' A'
-    for (const k of ['computer', 'sensors', 'radio', 'servos']) {
-      const block = add($('branches'), 'div', k === 'servos' ? 'Servos' : names[k].split(' ·')[0])
-      add(block, 'strong', (k === 'servos' ? r.servo_w.toFixed(2) : b[k]) + ' W')
-    }
-    const fmt = (v) => (v < 1 ? (v * 1000).toFixed(2) + ' mW' : v.toFixed(2) + ' W')
-    if (r.boards_w > 0) add(add($('branches'), 'div', 'Boards'), 'strong', fmt(r.boards_w))
-    for (const [key, val] of [
-      ['Boards', r.boards_w],
-      ['Branch loss', r.branch_loss_w],
-      ['Pack loss', r.pack_loss_w],
-      ['Wiring loss', r.harness_loss_w],
-      ['Converter loss', r.converter_loss_w],
-      ['Delivered', r.delivered_w],
-      ['Unserved', r.unserved_w],
-    ]) {
-      const cell = add($('balance'), 'span', key)
-      add(cell, 'strong', fmt(val))
-    }
-    $('wiringDrop').textContent =
-      (r.on_backup ? 'Backup from ' + data.find((x) => x.on_backup).t.toFixed(2) + ' s / ' : '') +
-      'Pack ' +
-      r.pack_v.toFixed(3) +
-      ' V   /   Cable drop ' +
-      r.harness_drop_v.toFixed(3) +
-      ' V   /   ' +
-      b.efficiency +
-      '% conversion'
+    DCStudy.load(data, b)
     const peak = data.reduce((a, r) => Math.max(a, r.current), 0)
     const flags = data.filter((r) => r.values.warning !== 0),
       offline = data.filter((r) => !r.online)
@@ -362,25 +383,11 @@ function testPower() {
             : 'Within limits. No flags in this run.',
       offline.length || r.cut_w > 0 ? 'error' : flags.length ? 'warn' : 'ok'
     )
-    $('tests').textContent = data.length + ' frames evaluated · final outputs'
+    window.MoveCoach?.electrical(b, data, peak, flags.length, offline.length)
     delete $('build').dataset.stale
-    $('outputs').textContent = monitor.keys.map((k) => k + '   ' + sig(r.values[k])).join('\n')
-    plotData(
-      'powerGraph',
-      data.map((d) => ({ ...d, warning: d.values.warning })),
-      $('busSignal').value,
-      {
-        bands: flaggedSpans(data),
-        limits: {
-          current: [{ value: b.limit, label: 'Limit ' + b.limit + ' A', side: 'above' }],
-          bus_v: [
-            { value: b.threshold, label: 'Low voltage ' + b.threshold + ' V', side: 'below' },
-          ],
-        }[$('busSignal').value],
-      }
-    )
     $('powerCSV').disabled = $('cpp').disabled = false
   } catch (e) {
+    DCStudy.clear()
     status('powerStatus', e.message, 'error', e.errors)
   }
 }
@@ -395,9 +402,11 @@ $('powerCSV').onclick = () =>
     )
   )
 $('cpp').onclick = () => downloadText('monitor.hpp', power.monitor.header())
-$('build').onclick = $('busSignal').onchange = testPower
+$('build').onclick = testPower
 $('firmware').oninput = () => {
   $('cpp').disabled = $('powerCSV').disabled = true
+  DCStudy.clear()
+  $('powerStatus').textContent = 'Monitor edited. Test to recalculate.'
   $('tests').textContent = 'Edited. Test the monitor to update results.'
   $('build').dataset.stale = 'true'
 }
@@ -552,6 +561,11 @@ function execute() {
       'ok'
     )
     $('resultCsv').disabled = false
+    window.MoveCoach?.queue('Code', {
+      context: $('dataset').value,
+      samples: output.length,
+      outputs: compiled.keys.length,
+    })
     delete $('execute').dataset.stale
     drawOutput()
   } catch (err) {
@@ -648,6 +662,7 @@ function exampleFlight(play = true) {
     if (i % 5 === 4) rows.push(capture(s))
   }
   seek(rows.length - 1)
+  window.MoveCoach?.flight()
   if (currentMode === 'model') setView(0)
   else desk(currentMode)
   if (currentMode === 'fly' || currentMode === 'model') {

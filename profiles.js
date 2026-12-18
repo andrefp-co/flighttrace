@@ -64,7 +64,19 @@ const Profiles = (() => {
     })
     return hit
   }
-  function extrude({ plane, loops, depth, offset }) {
+  function axisLine(q) {
+    if (q.line != null) return q.line
+    const i = 1 - (q.axis ?? 1),
+      r = q.loops[0]
+    if (!r.length) return 0
+    const coords = r.map((p) => p[i]),
+      min = Math.min(...coords)
+    return coords.some((x, j) => x === min && coords[(j + 1) % coords.length] === min)
+      ? min
+      : min - (Math.max(...coords) - min) * 0.1
+  }
+  function extrude(q) {
+    const { plane, loops, depth, offset, feature = 'extrude' } = q
     if (
       !Object.hasOwn(axes, plane) ||
       !Number.isFinite(depth) ||
@@ -106,32 +118,122 @@ const Profiles = (() => {
     const points = [],
       index = []
     const [u, v, w] = axes[plane]
-    for (const h of [offset, offset + depth])
-      for (const [x, y] of flat) {
-        const a = []
-        a[u] = x / 1000
-        a[v] = y / 1000
-        a[w] = h / 1000
-        points.push(...a)
-      }
-    for (let i = 0; i < triangles.length; i += 3) {
-      const a = triangles[i],
-        b = triangles[i + 1],
-        c = triangles[i + 2]
-      index.push(a, c, b, a + n, b + n, c + n)
+    const spin = feature === 'revolve'
+    if (!['extrude', 'revolve', 'taper', 'oblique', 'twist'].includes(feature))
+      throw Error('Unknown solid operation')
+    const axis = q.axis ?? 1,
+      radial = 1 - axis
+    const line = spin ? axisLine(q) : 0
+    const angle = spin || feature === 'twist' ? q.angle : 0
+    if (
+      (spin || feature === 'twist') &&
+      (!Number.isFinite(angle) || Math.abs(angle) < 1 || Math.abs(angle) > 360)
+    )
+      throw Error('Use a signed angle from 1° to 360°')
+    const full = spin && Math.abs(angle) === 360
+    const layers = angle
+      ? Math.max(
+          1,
+          Math.ceil(Math.abs(angle) / Math.max(5, 360 / Math.floor((spin ? 18000 : 9000) / n)))
+        )
+      : 1
+    const low = [0, 1].map((i) => Math.min(...flat.map((p) => p[i])))
+    const high = [0, 1].map((i) => Math.max(...flat.map((p) => p[i])))
+    const mid = low.map((x, i) => (x + high[i]) / 2)
+    if (spin) {
+      if (![0, 1].includes(axis) || !Number.isFinite(line) || Math.abs(line) > 200000)
+        throw Error('Check the axis position')
+      if (line > low[radial] && line < high[radial])
+        throw Error('Axis crosses the profile. Clear the position for automatic placement.')
+      const r = rings[0]
+      if (
+        r.some(
+          (p, i) =>
+            p[radial] === line &&
+            r[(i + 1) % r.length][radial] !== line &&
+            r[(i + r.length - 1) % r.length][radial] !== line
+        )
+      )
+        throw Error('Point contact at axis. Move the axis outside or align an entire edge.')
     }
-    start = 0
-    for (const r of rings) {
-      for (let j = 0; j < r.length; j++) {
-        const a = start + j,
-          b = start + ((j + 1) % r.length)
-        index.push(a, b, b + n, a, b + n, a + n)
+    if (
+      feature === 'taper' &&
+      !(Number.isFinite(q.endScale) && q.endScale >= 1 && q.endScale <= 1000)
+    )
+      throw Error('End size must be 1 to 1000%')
+    if (
+      feature === 'oblique' &&
+      ![q.du, q.dv].every((x) => Number.isFinite(x) && Math.abs(x) <= 1e5)
+    )
+      throw Error('Check end offsets in mm')
+    // Sweep each ring with shared vertices at the seam and on the rotation axis.
+    const rows = []
+    for (let k = 0; k <= layers; k++) {
+      if (full && k === layers) {
+        rows.push(rows[0])
+        break
       }
-      start += r.length
+      const t = k / layers,
+        theta = (t * angle * Math.PI) / 180,
+        cos = Math.cos(theta),
+        sin = Math.sin(theta)
+      rows.push(
+        flat.map((p, i) => {
+          const xyz = []
+          if (spin) {
+            const radius = p[radial] - line
+            if (k && !radius) return rows[0][i]
+            xyz[[u, v][axis]] = p[axis]
+            xyz[[u, v][radial]] = line + radius * cos
+            xyz[w] = offset + radius * sin * (axis ? -1 : 1) * (plane === 'XZ' ? -1 : 1)
+          } else {
+            const s = feature === 'taper' ? 1 + t * (q.endScale / 100 - 1) : 1
+            const x = p[0] - mid[0],
+              y = p[1] - mid[1]
+            xyz[u] = mid[0] + s * (x * cos - y * sin) + (feature === 'oblique' ? q.du * t : 0)
+            xyz[v] = mid[1] + s * (x * sin + y * cos) + (feature === 'oblique' ? q.dv * t : 0)
+            xyz[w] = offset + depth * t
+          }
+          points.push(...xyz.map((x) => x / 1000))
+          return points.length / 3 - 1
+        })
+      )
     }
-    if (depth < 0 !== (plane === 'XZ'))
-      for (let i = 0; i < index.length; i += 3)
-        [index[i + 1], index[i + 2]] = [index[i + 2], index[i + 1]]
+    if (!full)
+      for (let i = 0; i < triangles.length; i += 3) {
+        const a = triangles[i],
+          b = triangles[i + 1],
+          c = triangles[i + 2],
+          end = rows.at(-1)
+        index.push(a, c, b, end[a], end[b], end[c])
+      }
+    for (let k = 1; k < rows.length; k++) {
+      start = 0
+      for (const r of rings) {
+        for (let j = 0; j < r.length; j++) {
+          const a = start + j,
+            b = start + ((j + 1) % r.length)
+          const [prev, next] = [rows[k - 1], rows[k]]
+          // Split non-planar twist faces symmetrically to avoid a signed volume bias.
+          if (feature === 'twist') {
+            const v = [prev[a], prev[b], next[b], next[a]],
+              m = points.length / 3
+            for (let j = 0; j < 3; j++)
+              points.push(v.reduce((sum, i) => sum + points[i * 3 + j], 0) / 4)
+            for (let j = 0; j < 4; j++) index.push(v[j], v[(j + 1) % 4], m)
+            continue
+          }
+          if (prev[b] !== next[b]) index.push(prev[a], prev[b], next[b])
+          if (prev[a] !== next[a]) index.push(prev[a], next[b], next[a])
+        }
+        start += r.length
+      }
+    }
+    const flip = spin
+      ? (mid[radial] - line) * angle * (axis ? -1 : 1) < 0
+      : depth < 0 !== (plane === 'XZ')
+    if (flip)
+      for (let i = 0; i < index.length; i += 3) [index[i], index[i + 1]] = [index[i + 1], index[i]]
     return { points, index }
   }
   function section(mesh, plane, mm) {
@@ -245,6 +347,6 @@ const Profiles = (() => {
       false
     )
   }
-  return { extrude, section, dxf, dat }
+  return { axisLine, extrude, section, dxf, dat }
 })()
 if (typeof module !== 'undefined') module.exports = Profiles
