@@ -14,7 +14,16 @@ Each revision can contain up to 1,600,000 bytes of serialized SWORT-1 JSON. Keep
 
 Plans apply to one GitHub user. Business (API plan `team`) currently adds capacity only. There is no payment processing, automatic entitlement, seat management or shared project access. An operator can set the verified GitHub user ID's `accounts.plan` in the D1 console to `free`, `pro` or `team`. A new account starts on Free. Do not provision upgrades from a browser redirect or a client-supplied plan.
 
-## Operator setup
+## Dashboard deployment with Cloudflare Pages
+
+Cloudflare project name `swort-flighttrace`. This is the direct-upload option for the same app. Use one deployment target for `swort.org` at a time.
+
+1. Run `node tools/stage-pages.cjs` from the repository root. Zip the **contents** of `node_modules/.cache/flighttrace-assets`, including `_worker.js`, `_routes.json` and `_headers` at the top level. A fresh build replaces this directory. Never upload the source checkout or a local credentials file.
+2. Upload the ZIP to the Pages project. Verify the main workspace, `/index.html`, `/flighttrace`, `/learn`, `/validate` and `/api/session`. The Pages adapter preserves Studio links when Pages normalizes HTML URLs. A project hostname ending in pages.dev does not enable sign-in.
+3. Attach `swort.org` as the Pages custom domain after reviewing its current records. Set up the D1 database with both migrations below and bind it as `DB` in production. Set the two GitHub OAuth credentials below as encrypted production secrets. Redeploy after changing bindings or secrets. Verify the session on the production domain.
+4. Later releases need a fresh ZIP from the tested commit. Direct uploads do not automatically follow GitHub pushes.
+
+## Alternative deployment with Workers
 
 1. Use a clean checkout and Node 22.13+ or 24. Run `npm test` and `npx wrangler@4 deploy --dry-run`. The build runs `node tools/stage-worker.cjs`. Review the staged site under `node_modules/.cache/flighttrace-assets`. Keep local secrets, private logs and customer files outside the checkout. Exclude local `.wrangler` and `.dev.vars*` files from version control.
 2. Confirm the correct account has the active `swort.org` zone and check existing apex DNS records, redirects and Worker routes for conflicts before enabling the custom domain. Preserve unrelated records, including mail. If a different host is needed, update the custom domain, `PUBLIC_ORIGIN` without a trailing slash and both URLs for GitHub. Use a separate domain and D1 database for staging.
