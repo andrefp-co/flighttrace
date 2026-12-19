@@ -105,6 +105,10 @@
     ['Simulation', 'labTab', 'flyTab'],
   ]
   const labels = {
+    treeTab: 'Explorer',
+    partsIndex: 'Libraries',
+    circuitTab: 'Schematic',
+    drawingTab: 'Drawing',
     layoutTab: 'PCB layout',
     pcOpen: 'Prototype PCB',
     monitorTab: 'Firmware',
@@ -443,7 +447,35 @@
     leave('telemetry.html#current')
   }
   document.body.classList.add('ftStudio')
-  for (const rail of [primary, ...document.querySelectorAll('nav.docRail')]) {
+  // The board dialogs own focus, so each needs its own navigation switch.
+  // Save only a display preference, never project or account information.
+  const rails = [primary, ...document.querySelectorAll('nav.docRail')]
+  const railPreference = 'swort.studio.showLabels.v1'
+  const switches = []
+  function setLabels(show) {
+    document.body.classList.toggle('ftLabels', show)
+    for (const toggle of switches) {
+      toggle.setAttribute('aria-expanded', String(show))
+      toggle.title = show ? 'Hide workspace labels' : 'Show workspace labels'
+      toggle.setAttribute('aria-label', toggle.title)
+    }
+  }
+  for (const rail of rails) {
+    const toggle = document.createElement('button')
+    toggle.type = 'button'
+    toggle.className = 'ftToggle'
+    toggle.innerHTML =
+      '<svg class="frameIcon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="M9 4v16"/><path class="ftChevron" d="m14 9 3 3-3 3"/></svg><span>Workspaces</span>'
+    toggle.onclick = () => {
+      const show = !document.body.classList.contains('ftLabels')
+      setLabels(show)
+      try {
+        localStorage.setItem(railPreference, show ? '1' : '0')
+      } catch {
+        // Navigation still works when browser storage is unavailable.
+      }
+    }
+    switches.push(toggle)
     const button = document.createElement('button')
     button.type = 'button'
     button.className = 'ftSteps'
@@ -456,7 +488,14 @@
     button.setAttribute('aria-haspopup', 'dialog')
     button.setAttribute('aria-controls', 'ftWorkflow')
     button.onclick = () => showWorkflow(rail)
-    rail.prepend(button)
+    rail.prepend(toggle, button)
+    if (rail === primary) {
+      const more = get('toolMenu')
+      const label = document.createElement('span')
+      label.textContent = 'More'
+      more.replaceChildren(more.querySelector('svg'), label)
+      more.setAttribute('aria-label', 'More')
+    }
     const tail = rail === primary ? get('toolMenu') : null
     for (const [name, ...ids] of groups) {
       const heading = document.createElement('span')
@@ -516,7 +555,9 @@
     rail.addEventListener('keydown', (e) => {
       if (e.target.parentElement !== rail || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey)
         return
-      const items = [...rail.querySelectorAll(':scope > button:enabled')]
+      const items = [...rail.querySelectorAll(':scope > button:enabled')].filter(
+        (item) => item.offsetWidth
+      )
       const at = items.indexOf(e.target)
       const move = {
         Home: items[0],
@@ -542,6 +583,11 @@
       reveal()
     }).observe(rail)
   }
+  let showLabels = false
+  try {
+    showLabels = localStorage.getItem(railPreference) === '1'
+  } catch {}
+  setLabels(showLabels)
 })()
 
 // Move the original controls, including live values and event handlers, rather

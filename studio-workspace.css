@@ -1,11 +1,11 @@
 /* One navigation language across the studio and the full-window board editors. */
 body.ftStudio {
-  --ft-accent: #efbb68;
-  --ft-selection: #2d2d2c;
-  --ft-rail: #161719;
+  --ft-accent: #f4b557;
+  --ft-selection: #302b24;
+  --ft-rail: #111315;
   --valid: #88c8aa;
   --ink: #f1f1eb;
-  --line: #35373a;
+  --line: #303338;
   --surface: #191b1d;
   --station-raised: #202225;
 }
@@ -212,16 +212,19 @@ body.ftStudio :is(nav.suite, nav.docRail) > button:focus-visible,
   outline: 2px solid var(--ft-accent);
   outline-offset: -2px;
 }
-@media (min-width: 1001px) and (max-width: 1349px) {
-  body.ftStudio
-    :is(nav.suite, #mlDesk nav.docRail, #pcb nav.docRail, #sheetDesk nav.docRail)
-    > button:is(button, .divider) {
-    height: clamp(41px, calc((100dvh - 96px) / 15), 55px);
-  }
+/* A single device preference applies to both Studio and modal editor rails.
+   Hidden text stays in the DOM for assistive technology and narrow viewports. */
+body.ftStudio
+  :is(nav.suite, #mlDesk nav.docRail, #pcb nav.docRail, #sheetDesk nav.docRail)
+  > button.ftToggle {
+  display: none;
 }
-@media (min-width: 1350px) {
+@media (min-width: 1001px) {
   body.ftStudio {
-    --rail: 150px;
+    --rail: 56px;
+  }
+  body.ftStudio.ftLabels {
+    --rail: 166px;
   }
   body.ftStudio :is(#mlDesk, #pcb, #sheetDesk)[open] {
     padding-left: var(--rail);
@@ -229,54 +232,81 @@ body.ftStudio :is(nav.suite, nav.docRail) > button:focus-visible,
   body.ftStudio :is(#mlDesk, #pcb, #sheetDesk) nav.docRail {
     width: var(--rail);
   }
+  body.ftStudio :is(nav.suite, #mlDesk nav.docRail, #pcb nav.docRail, #sheetDesk nav.docRail) {
+    --tool-height: clamp(34px, calc((100dvh - 160px) / 16), 48px);
+    border-right: 1px solid var(--line) !important;
+    scrollbar-width: thin;
+    scrollbar-color: #565b61 transparent;
+  }
   body.ftStudio
     :is(nav.suite, #mlDesk nav.docRail, #pcb nav.docRail, #sheetDesk nav.docRail)
     > button:is(button, .divider) {
+    display: flex;
+    height: var(--tool-height);
     flex-direction: row;
-    justify-content: flex-start;
-    width: 100%;
-    gap: 10px;
-    padding: 0 14px !important;
-    font-size: 13.5px;
-    height: clamp(31px, calc((100dvh - 285px) / 15), 40px);
-  }
-  body.ftStudio
-    :is(nav.suite, #mlDesk nav.docRail, #pcb nav.docRail, #sheetDesk nav.docRail)
-    > button
-    .frameIcon {
-    width: 17px;
-    height: 17px;
-  }
-  body.ftStudio
-    :is(nav.suite, #mlDesk nav.docRail, #pcb nav.docRail, #sheetDesk nav.docRail)
-    > button[data-label] {
+    justify-content: center;
+    margin: 0;
     gap: 0;
+    padding: 0 !important;
+    background: transparent;
+    color: #b9bfc6 !important;
+    border: 0 !important;
+    font: 500 13.5px/1.15 var(--ui-font);
   }
-  body.ftStudio :is(nav.suite, nav.docRail) > button[data-label] > .railShort {
-    display: none;
+  body.ftStudio
+    :is(nav.suite, #mlDesk nav.docRail, #pcb nav.docRail, #sheetDesk nav.docRail)
+    > button:is(:hover, :focus-visible) {
+    color: white !important;
+    background-color: #25282c !important;
   }
-  body.ftStudio :is(nav.suite, nav.docRail) > button[data-label]::after {
-    content: attr(data-label);
-    font: 500 13.5px/1.2 var(--ui-font);
-    margin-left: 10px;
+  body.ftStudio :is(nav.suite, nav.docRail) > button .frameIcon {
+    width: 20px;
+    height: 20px;
+    stroke-width: 1.6;
   }
   body.ftStudio :is(nav.suite, nav.docRail) .ftGroup {
-    display: flex;
+    display: block;
+    height: 1px;
+    margin: 5px 13px;
+    background: var(--line);
+    color: transparent;
+    overflow: hidden;
     flex: none;
-    align-items: flex-end;
-    font:
-      10px/1 PlexMono,
-      monospace;
-    letter-spacing: 0.09em;
-    color: #a1a3a6;
-    text-transform: uppercase;
-    height: clamp(26px, 3.8vh, 38px);
-    padding: 0 14px 7px;
-    user-select: none;
   }
   body.ftStudio > header nav.suite > #toolMenu {
     margin-top: auto;
     border-top: 1px solid var(--line) !important;
+  }
+  body.ftStudio:not(.ftLabels) :is(nav.suite, nav.docRail) > button > span,
+  body.ftStudio.ftLabels :is(nav.suite, nav.docRail) > button > .railShort {
+    display: none;
+  }
+  body.ftStudio.ftLabels :is(nav.suite, nav.docRail) > button[data-label]::after {
+    content: attr(data-label);
+  }
+  body.ftStudio.ftLabels
+    :is(nav.suite, #mlDesk nav.docRail, #pcb nav.docRail, #sheetDesk nav.docRail)
+    > button:is(button, .divider) {
+    height: clamp(31px, calc((100dvh - 266px) / 16), 41px);
+    gap: 10px;
+    justify-content: flex-start;
+    padding: 0 12px !important;
+  }
+  body.ftStudio.ftLabels :is(nav.suite, nav.docRail) .ftGroup {
+    display: flex;
+    align-items: flex-end;
+    font: 11px/1.2 var(--ui-font);
+    letter-spacing: 0.045em;
+    color: #afb6bd;
+    text-transform: uppercase;
+    height: clamp(24px, 3.6vh, 36px);
+    padding: 0 12px 5px;
+    margin: 0;
+    background: transparent;
+  }
+  body.ftStudio.ftLabels .ftToggle .ftChevron {
+    transform-origin: 15.5px center;
+    transform: scaleX(-1);
   }
 }
 @media (max-width: 1000px) {
@@ -1101,7 +1131,7 @@ body.ftStudio > header :is(#toolPanel, #menubar) :is(a, button):focus-visible {
   color: #fff;
 }
 @media (min-width: 1350px) {
-  body.ftStudio :is(nav.suite, nav.docRail) > button.ftSteps::after {
+  body.ftStudio.ftLabels :is(nav.suite, nav.docRail) > button.ftSteps::after {
     content: '/';
     border: 1px solid #4a4e52;
     border-radius: 3px;
@@ -1455,5 +1485,242 @@ body.ftStudio #sim .views button[aria-pressed='true'] {
     left: 8px;
     top: 6px;
     font-size: 9px;
+  }
+}
+
+/* Keep command menus distinct from document actions. */
+body.ftStudio
+  :is(
+    #sheetDesk,
+    #sheetDesk p,
+    #designer .cadhead,
+    #designer .cadrail p,
+    #bench p,
+    #mlDesk .mlRight p,
+    #mlDesk .mlLeft p
+  ) {
+  font-family: var(--ui-font) !important;
+}
+body.ftStudio #designer .cadrail .cadhead {
+  font-size: 13px !important;
+  font-weight: 600;
+  line-height: 1.4;
+  background: transparent !important;
+  padding-block: 12px 9px;
+}
+body.ftStudio #designer .cadrail :is(#properties, #nodes, #library) button {
+  font-size: 13px;
+}
+body.ftStudio #designer #nodes button[aria-pressed='false']:not(:hover),
+body.ftStudio #designer #nodes button:not([aria-pressed]):not(:hover) {
+  background: transparent !important;
+  border-color: transparent !important;
+}
+body.ftStudio #designer #nodes button[aria-pressed='true']:first-child {
+  background: #34312a !important;
+  color: var(--ink) !important;
+}
+body.ftStudio #designer #nodes button:last-child {
+  min-width: 28px;
+  min-height: 28px;
+}
+body.ftStudio #designer #nodes button:first-child {
+  min-height: 28px;
+}
+body.ftStudio #designer #nodes button:first-child::before {
+  box-shadow: none;
+  background: transparent;
+  transform: none;
+  border: 0;
+  width: 16px;
+  height: 16px;
+  background-color: #b5bbc1;
+  clip-path: polygon(50% 2%, 95% 26%, 95% 74%, 50% 98%, 5% 74%, 5% 26%);
+}
+body.ftStudio
+  #designer
+  .cadrail
+  > :is(#solidOpen, #refOpen, #worldCAD, #linkLab, #toLab):not(:hover):not([aria-pressed='true']) {
+  padding-left: 4px;
+  background: transparent !important;
+  border-color: transparent !important;
+  color: #d4d8de !important;
+  font-size: 13px;
+}
+body.ftStudio #designer .cadrail > #solidOpen {
+  margin-top: 6px;
+}
+body.ftStudio #sim :is(#play, #apply),
+body.ftStudio #designer #ribbon #send {
+  color: #171511 !important;
+  background: var(--ft-accent) !important;
+  border-color: var(--ft-accent) !important;
+  font-weight: 600;
+  border-radius: 3px !important;
+}
+body.ftStudio #sim :is(#play, #apply):hover,
+body.ftStudio #designer #ribbon #send:hover {
+  background: #ffca78 !important;
+}
+body.ftStudio #sim #apply {
+  background: #282b2f !important;
+  border-color: #44494f !important;
+  color: #f1f2f3 !important;
+}
+body.ftStudio #sim #apply:hover {
+  background: #373a3e !important;
+}
+body.ftStudio #sim #settings label {
+  font-size: 13px;
+  color: #bcc2ca;
+}
+body.ftStudio #sim :is(aside, .top, .transport) {
+  background: #191b1e;
+}
+body.ftStudio #sim :is(.controls, .plots) {
+  background: #141619;
+}
+body.ftStudio #sim aside :is(summary, .title h1) {
+  color: var(--ink);
+}
+body.ftStudio #sim #settings summary {
+  font-size: 13px;
+}
+body.ftStudio #statusbar {
+  font: 12px/1.3 var(--ui-font);
+  border-top: 0;
+  box-shadow: inset 0 1px var(--line);
+}
+body.ftStudio #statusbar button {
+  height: 100%;
+}
+@media (max-width: 1000px) {
+  body.ftStudio #statusbar {
+    height: 36px;
+    gap: 6px;
+    padding-inline: 6px;
+  }
+  body.ftStudio:not(.panelOpen) {
+    padding-bottom: 36px;
+  }
+  body.ftStudio.panelOpen {
+    padding-bottom: 236px;
+  }
+  body.ftStudio #panel {
+    bottom: 36px;
+  }
+  body.ftStudio #statusbar #moveBadge {
+    flex-shrink: 1;
+  }
+}
+@media (min-width: 1001px) {
+  body.ftStudio > header .right {
+    gap: 6px;
+  }
+  body.ftStudio > header .project {
+    gap: 6px;
+  }
+  body.ftStudio > header .project #projectName {
+    width: clamp(95px, 10vw, 190px);
+    font-size: 14px;
+    font-weight: 500;
+    padding-left: 13px;
+    border-color: #404349;
+    color: #f0f1ef;
+  }
+  body.ftStudio > header .project #projectName:hover {
+    background: #202326;
+  }
+  body.ftStudio > header .project #saved {
+    padding: 4px 5px;
+    font-size: 12px;
+  }
+  body.ftStudio > header .project #menubar button {
+    font-size: 13px !important;
+    height: 32px;
+    color: #d1d4d8;
+  }
+  body.ftStudio > header .project #menubar {
+    margin-inline: 6px;
+  }
+  body.ftStudio > header .right button {
+    font-size: 13px;
+  }
+  body.ftStudio #designer #ribbon {
+    min-height: 48px;
+    height: auto;
+    padding: 6px 10px;
+    flex-wrap: wrap;
+    gap: 3px;
+    border-color: var(--line) !important;
+  }
+  body.ftStudio #designer #ribbon i {
+    margin-inline: 4px;
+    border-color: #41444a;
+    height: 20px;
+  }
+  body.ftStudio #designer #ribbon :is(button, select) {
+    height: 32px;
+    line-height: 1;
+    font-size: 13px;
+    padding-inline: 6px;
+  }
+  body.ftStudio
+    :is(#designer #ribbon, #mlDesk .mlTools)
+    button:not(:hover):not([aria-pressed='true']):not(#send) {
+    border-color: transparent !important;
+    background: transparent !important;
+    color: #d7dadf !important;
+  }
+  body.ftStudio #designer #ribbon button:hover:not(:disabled):not(#send),
+  body.ftStudio #designer .cadrail button:hover:not(:disabled) {
+    background: #303439 !important;
+    color: #fff !important;
+  }
+  body.ftStudio #designer #ribbon button[aria-pressed='true']:not(:disabled) {
+    background: var(--ft-selection) !important;
+    border-color: transparent !important;
+    color: var(--ft-accent) !important;
+  }
+  body.ftStudio #designer #ribbon #send {
+    padding-inline: 10px;
+  }
+  body.ftStudio #designer #camera button {
+    font-size: 13px;
+  }
+  body.ftStudio #designer .cadrail p {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  body.ftStudio #sim .views button {
+    font-size: 13px;
+  }
+  body.ftStudio #sim .top :is(#units, #demoRun, #hud, #full) {
+    min-height: 32px;
+  }
+  body.ftStudio #sim aside :is(#study, #restore) {
+    min-height: 30px;
+  }
+  body.ftStudio #sim aside #settings input {
+    font-size: 12px;
+    height: 28px;
+  }
+}
+@media (min-width: 1001px) and (max-width: 1360px) {
+  body.ftStudio > header .right :is(#open, #assistant, #versions) > .actionLabel {
+    display: none;
+  }
+  body.ftStudio > header .right :is(#open, #assistant, #versions) svg.frameIcon {
+    display: block;
+  }
+  body.ftStudio > header .project #menubar {
+    margin-inline: 0;
+  }
+  body.ftStudio #designer #ribbon :is(button, select) {
+    font-size: 12px;
+    padding-inline: 4px;
+  }
+  body.ftStudio #designer #ribbon :is(#sketch, #stepIn, #featuresOpen, #moveCAD, #orbitCAD) svg {
+    display: none;
   }
 }

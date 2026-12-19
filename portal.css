@@ -753,449 +753,6 @@ body:not(.launching) .quickLinks {
     max-width: 72px;
   }
 }
-/* The project sheet and the rotatable catalogue model are independent. */
-body.launching {
-  --edge: clamp(24px, 3.5vw, 76px);
-  background: var(--ink);
-}
-body.launching nav,
-body.launching header > .action,
-body.launching .word span {
-  display: none;
-}
-body.launching .shell {
-  display: block;
-  min-height: 0;
-}
-body.launching main {
-  padding: 0;
-  max-width: 1900px;
-}
-body.launching header {
-  padding-inline: var(--edge);
-  height: 70px;
-  gap: 16px;
-  max-width: 1900px;
-  margin: auto;
-}
-body.launching .word {
-  gap: 11px;
-}
-body.launching .word img:first-child {
-  width: auto;
-  height: 34px;
-}
-body.launching .word img:nth-child(2) {
-  width: 96px;
-}
-body.launching .quickLinks {
-  margin-left: clamp(12px, 2vw, 52px);
-  gap: clamp(18px, 2vw, 42px);
-}
-.quickLinks a {
-  padding-block: 11px;
-}
-#findTool {
-  align-items: center;
-  gap: 9px;
-  min-height: 38px;
-  display: flex;
-}
-#findTool svg,
-.east,
-#launchLearn svg {
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.55;
-  flex: none;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-#findTool kbd {
-  margin-left: 14px;
-}
-header #account:not([data-signed]) {
-  background: var(--paper);
-  color: var(--ink);
-  border-color: var(--paper);
-  font-weight: 600;
-  padding-inline: 19px;
-}
-header #account:not([data-signed]):hover {
-  background: #fff;
-}
-#start {
-  min-height: calc(100svh - 70px);
-  display: flex;
-  flex-direction: column;
-}
-.launchGrid {
-  display: grid;
-  flex: 1;
-  grid-template-columns: clamp(400px, 36%, 625px) minmax(0, 1fr);
-}
-.launchSheet {
-  align-self: center;
-  display: flex;
-  flex-direction: column;
-  padding: clamp(28px, 5vh, 70px) var(--edge);
-  gap: clamp(17px, 3.3vh, 47px);
-}
-.launchIntro h1 {
-  margin: 0 0 10px -0.045em;
-  font-size: clamp(50px, 4.65vw, 82px);
-  font-weight: 500;
-  line-height: 1.08;
-  letter-spacing: -0.048em;
-}
-.launchIntro p {
-  font-size: clamp(16px, 1.2vw, 20px);
-  line-height: 1.5;
-  color: var(--muted);
-  max-width: 37ch;
-}
-.launchRun {
-  border-top: 1px solid var(--rule);
-  padding-top: clamp(13px, 2.3vh, 26px);
-}
-.runLabel,
-.viewCap,
-.startHub,
-#launchLearn,
-#launchStudio,
-#viewTools,
-.startFoot,
-.logLink {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  justify-content: space-between;
-}
-#launchFlag,
-#previewScope,
-.scopeLine {
-  font:
-    12px/1.5 Mono,
-    monospace;
-  color: var(--muted);
-}
-#launchFlag,
-#previewScope {
-  letter-spacing: 0.063em;
-  text-transform: uppercase;
-  font-size: 11px;
-}
-.runLabel a {
-  font-size: 14px;
-  flex: none;
-  color: var(--paper);
-  text-decoration: none;
-}
-.runLabel a:hover {
-  text-decoration: underline;
-}
-#startDetail {
-  font-size: clamp(21px, 1.8vw, 31px);
-  line-height: 1.24;
-  letter-spacing: -0.025em;
-  margin: 7px 0 2px;
-  font-weight: 500;
-}
-.startHub {
-  text-decoration: none;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 10px 0 15px;
-}
-.tracePreview {
-  width: 100%;
-  display: flex;
-  gap: 10px;
-  align-items: start;
-  font:
-    11px Mono,
-    monospace;
-  color: var(--dim);
-}
-.tracePreview span {
-  white-space: nowrap;
-  flex: none;
-  padding-top: 12px;
-}
-.tracePreview svg {
-  width: 100%;
-  height: 60px;
-  fill: none;
-  stroke: #d6d8d6;
-}
-.traceScale {
-  stroke: #37393b;
-  stroke-width: 1;
-}
-.traceLimit {
-  stroke: #aa8c5b;
-  stroke-dasharray: 3 4;
-  stroke-width: 1;
-}
-.tracePreview polyline,
-.tracePreview use {
-  stroke-width: 1.85;
-  vector-effect: non-scaling-stroke;
-}
-.tracePreview polyline {
-  stroke: inherit;
-}
-.tracePreview use {
-  stroke: var(--amber);
-}
-.tracePreview circle {
-  stroke: var(--ink);
-  fill: var(--amber);
-}
-#startResult {
-  flex: 1;
-}
-#startResult strong {
-  color: var(--amber);
-  font-size: 15px;
-}
-#runPreview[hidden] + #startResult strong {
-  color: var(--paper);
-}
-#startResult small,
-#startLearn {
-  display: block;
-  font-size: 14px;
-  color: var(--muted);
-  font-weight: 400;
-  line-height: 1.4;
-  margin-top: 2px;
-}
-#launchStudio,
-#launchLearn {
-  font-size: 17px;
-  text-decoration: none;
-}
-#launchStudio {
-  min-height: 52px;
-  background: var(--paper);
-  color: var(--ink);
-  font-weight: 600;
-  border-radius: 3px;
-  padding: 13px 18px;
-}
-#launchStudio:hover {
-  background: #fff;
-}
-#launchStudio .east {
-  width: 23px;
-  height: 23px;
-}
-#launchLearn {
-  padding-top: clamp(16px, 2.2vh, 24px);
-}
-#launchLearn span {
-  flex: 1;
-}
-#launchLearn b {
-  font-weight: 500;
-}
-#launchLearn svg:first-child {
-  height: 25px;
-  width: 25px;
-}
-.startHub .east,
-#launchLearn .east,
-.logLink .east {
-  color: var(--muted);
-}
-#start a:hover .east {
-  translate: 3px 0;
-  color: inherit;
-}
-#start a:hover b,
-#start .startHub:hover strong {
-  text-decoration: underline;
-}
-#launchFault {
-  display: flex;
-  align-items: center;
-  min-height: 45px;
-  border-top: 1px solid var(--rule);
-  text-decoration: none;
-  gap: 10px;
-  padding-top: 6px;
-  font-size: 15px;
-}
-#launchFault:hover {
-  text-decoration: underline;
-}
-#launchFault .east {
-  margin-left: auto;
-  color: var(--muted);
-}
-#launchFault svg:first-child,
-.orbitNote svg,
-#drawingGrid svg {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  stroke-width: 1.6;
-}
-#drawingGrid {
-  margin-left: auto;
-  border-color: transparent;
-  background: transparent;
-  color: var(--dim);
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0;
-}
-#drawingGrid[aria-pressed='true'] {
-  color: var(--paper);
-  border-color: #505355;
-}
-#drawingGrid:hover {
-  background: #323436;
-}
-.viewPanel {
-  background: #1b1d20;
-  border-left: 1px solid var(--rule);
-  display: grid;
-  grid-template-rows: auto 1fr auto;
-  padding: clamp(22px, 4.3vh, 50px) var(--edge);
-  gap: 14px;
-}
-.viewCap {
-  justify-content: flex-start;
-  gap: 20px;
-}
-#previewModel {
-  max-width: 100%;
-  font:
-    16px Plex,
-    sans-serif;
-  border-radius: 3px;
-  border: 1px solid #484a4d;
-  background: var(--well);
-  color: var(--paper);
-  padding: 8px 12px;
-  min-height: 40px;
-  cursor: pointer;
-}
-.modelPicker {
-  max-width: 64%;
-}
-/* A neutral drawing grid. Spacing is screen-relative, never a ruler. */
-.sheetGrid {
-  position: absolute;
-  inset: 0 0 34px;
-  background-image:
-    linear-gradient(to right, #f4f4e90b 1px, transparent 1px),
-    linear-gradient(to bottom, #f4f4e90b 1px, transparent 1px);
-  background-position: center;
-  background-size: 44px 44px;
-  border: 1px solid #f4f4e90d;
-}
-.orbitNote {
-  position: absolute;
-  top: 10px;
-  left: 12px;
-  pointer-events: none;
-  color: var(--muted);
-  font-size: 13px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.orbitNote svg {
-  width: 16px;
-  height: 16px;
-}
-#aircraft:active + .orbitNote {
-  visibility: hidden;
-}
-.field {
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  justify-content: center;
-}
-#aircraft {
-  display: block;
-  cursor: grab;
-  touch-action: pan-y;
-  position: absolute;
-  inset: 0 0 34px;
-  width: 100%;
-  height: calc(100% - 34px);
-}
-#aircraft:active {
-  cursor: grabbing;
-}
-.scopeLine {
-  margin-top: auto;
-  padding: 10px 0 0;
-  min-height: 34px;
-}
-#poseValue {
-  white-space: nowrap;
-}
-#viewTools {
-  border-top: 1px solid #393c40;
-  justify-content: flex-start;
-  padding-top: 14px;
-  gap: 4px;
-}
-#viewTools button {
-  background: transparent;
-  border-color: transparent;
-  color: var(--muted);
-  font:
-    14px Plex,
-    sans-serif;
-  padding: 8px 15px;
-  min-height: 38px;
-}
-#viewTools button[aria-pressed='true'] {
-  color: var(--paper);
-  background: #303236;
-  border-color: #4d5054;
-}
-#viewTools button:hover {
-  color: white;
-  background: #35383c;
-}
-#exhibitCaption {
-  font-size: 14px;
-  margin-left: auto;
-  text-decoration: none;
-  padding-block: 10px;
-  color: var(--paper);
-}
-#exhibitCaption:hover {
-  text-decoration: underline;
-}
-.startFoot {
-  padding: 12px var(--edge) max(12px, env(safe-area-inset-bottom));
-  border-top: 1px solid var(--rule);
-  gap: clamp(19px, 3.45vw, 68px);
-  justify-content: flex-start;
-}
-.startFoot .logLink {
-  margin-left: auto;
-  color: var(--paper);
-  font-size: 14px;
-  text-decoration: none;
-}
-.logLink:hover {
-  text-decoration: underline;
-}
 main > section[aria-busy='true'] {
   opacity: 0.65;
   cursor: progress;
@@ -1222,335 +779,6 @@ main > section[aria-busy='true'] {
   dialog[open] {
     animation: ftEnter 0.14s ease-out;
   }
-}
-@media (max-width: 1060px) {
-  .logLink,
-  .quickLinks {
-    display: none;
-  }
-  .startFoot {
-    justify-content: space-between;
-  }
-  #viewTools button {
-    padding-inline: 8px;
-  }
-  .scopeLine {
-    font-size: 11px;
-  }
-  .orbitNote {
-    display: none;
-  }
-  #poseValue {
-    display: none;
-  }
-}
-@media (max-width: 860px) {
-  body.launching {
-    --edge: clamp(16px, 5vw, 35px);
-  }
-  body.launching header {
-    height: 60px;
-    gap: 9px;
-  }
-  body.launching header #account {
-    min-height: 41px;
-    padding-inline: 14px;
-  }
-  body.launching .word img:nth-child(2) {
-    width: 82px;
-  }
-  body.launching .word img:first-child {
-    height: 30px;
-  }
-  #findTool {
-    padding-inline: 11px;
-    min-height: 41px;
-    justify-content: center;
-  }
-  #findTool kbd {
-    display: none;
-  }
-  #start {
-    min-height: 0;
-  }
-  .launchGrid {
-    display: flex;
-    flex-direction: column;
-  }
-  .launchSheet {
-    display: contents;
-  }
-  .launchIntro,
-  .launchRun,
-  #launchLearn {
-    margin-inline: var(--edge);
-  }
-  .launchIntro {
-    padding: 19px 0 15px;
-  }
-  .launchIntro h1 {
-    font-size: clamp(39px, 9vw, 55px);
-    margin: 0;
-  }
-  .launchIntro p {
-    font-size: 15px;
-    max-width: none;
-    margin: 7px 0 0;
-  }
-  .launchRun,
-  .launchPaths {
-    display: contents;
-  }
-  .runLabel,
-  #startDetail,
-  .startHub,
-  #launchFault,
-  #launchStudio {
-    margin-inline: var(--edge);
-  }
-  .runLabel {
-    border-top: 1px solid var(--rule);
-    padding-top: 7px;
-    min-height: 45px;
-  }
-  .runLabel a {
-    padding: 8px 0;
-  }
-  #startDetail {
-    font-size: 23px;
-    margin-top: 0;
-  }
-  .startHub {
-    padding: 6px 0 12px;
-    gap: 7px;
-  }
-  .tracePreview svg {
-    height: 44px;
-  }
-  .tracePreview span {
-    padding-top: 6px;
-  }
-  #launchStudio {
-    min-height: 48px;
-    padding-block: 10px;
-  }
-  #launchLearn {
-    border: 0;
-    min-height: 76px;
-    padding-block: 14px;
-    margin-bottom: 4px;
-  }
-  #launchFault {
-    padding-top: 0;
-    margin-bottom: 5px;
-  }
-  .sheetGrid {
-    bottom: 26px;
-    background-size: 32px 32px;
-  }
-  .viewPanel {
-    border: 0;
-    border-block: 1px solid var(--rule);
-    padding: 10px var(--edge) 8px;
-    gap: 4px;
-  }
-  .viewCap {
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .modelPicker {
-    flex: 1;
-    max-width: none;
-  }
-  #previewModel {
-    min-height: 44px;
-    font-size: 16px;
-    padding-inline: 6px;
-    width: 100%;
-  }
-  .field {
-    min-height: clamp(194px, 60vw, 380px);
-  }
-  #aircraft {
-    height: calc(100% - 26px);
-    bottom: 26px;
-  }
-  .scopeLine {
-    padding: 0;
-    min-height: 26px;
-    font-size: clamp(10px, 2.9vw, 12px);
-  }
-  #viewTools {
-    padding-top: 4px;
-    gap: 1px;
-  }
-  #viewTools button {
-    font-size: 14px;
-    min-height: 44px;
-    padding-inline: 9px;
-  }
-  #exhibitCaption {
-    font-size: 13px;
-  }
-  .startFoot {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr 1fr 1.4fr;
-    gap: 0;
-    margin: 0;
-    padding: 9px 2vw max(10px, env(safe-area-inset-bottom));
-  }
-  .startFoot [data-mark] {
-    flex-direction: column;
-    justify-content: center;
-    gap: 6px;
-    font-size: clamp(11px, 3vw, 13px);
-  }
-}
-@media (max-width: 520px) {
-  #findTool span {
-    display: none;
-  }
-  #findTool {
-    border-color: transparent;
-    padding-inline: 8px;
-  }
-  #previewScope {
-    max-width: 29%;
-  }
-  .launchIntro p {
-    line-height: 1.38;
-  }
-  #viewTools button {
-    padding-inline: 7px;
-  }
-}
-@media (max-width: 365px) {
-  #viewTools button {
-    padding-inline: 5px;
-    font-size: 13px;
-  }
-  #exhibitCaption {
-    font-size: 12px;
-  }
-  .startFoot [data-mark] {
-    font-size: 10px;
-  }
-}
-@media (min-width: 1061px) {
-  .runLabel a {
-    display: none;
-  }
-}
-.launchIntro p {
-  margin-block: 0;
-}
-.runLabel {
-  min-height: 22px;
-}
-#launchFlag {
-  max-width: 100%;
-}
-#startDetail {
-  overflow-wrap: anywhere;
-}
-@media (max-width: 520px) {
-  .launchIntro p {
-    margin-top: 6px;
-  }
-  body.launching header #findTool {
-    min-height: 44px;
-    min-width: 44px;
-  }
-}
-@media (max-width: 380px) {
-  body.launching .word img:nth-child(2) {
-    width: 73px;
-  }
-}
-/* Entry points and the current project share the same action styles. */
-.startPair {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 52px;
-  border-radius: 3px;
-  background: var(--paper);
-}
-#launchStudio {
-  border-radius: 3px 0 0 3px;
-  margin: 0;
-}
-#chooseWorkspace {
-  border-radius: 0 3px 3px 0;
-  background: transparent;
-  color: var(--ink);
-  border: 0;
-  border-left: 1px solid #c2c4c1;
-  padding: 0;
-}
-#chooseWorkspace:hover {
-  background: #dcdedb;
-}
-#chooseWorkspace:focus-visible,
-#launchStudio:focus-visible {
-  outline-offset: -4px;
-  outline-color: #363c3a;
-}
-#launchData {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  text-decoration: none;
-  padding-block: 16px;
-  border-bottom: 1px solid var(--rule);
-}
-#launchData span {
-  flex: 1;
-}
-#launchData b {
-  font-size: 17px;
-  font-weight: 500;
-}
-#launchData small {
-  display: block;
-  font-size: 14px;
-  color: var(--muted);
-  margin-top: 2px;
-}
-#launchData .east:first-child {
-  width: 25px;
-  height: 25px;
-}
-#launchData .east:last-child {
-  color: var(--muted);
-}
-#launchData:hover b,
-#launchLearn:hover b,
-#launchFault:hover {
-  text-decoration: underline;
-}
-#viewTools {
-  flex-wrap: wrap;
-}
-#exhibitCaption {
-  font-weight: 500;
-  text-decoration: underline;
-  text-decoration-color: #707478;
-}
-.launchSheet {
-  padding-block: clamp(18px, 3.2vh, 46px);
-  gap: clamp(15px, 2.6vh, 32px);
-}
-#launchLearn {
-  padding-top: 14px;
-}
-#start .launchIntro h1 {
-  font-size: clamp(46px, 4.2vw, 68px);
-}
-#start .launchIntro p {
-  max-width: 36ch;
-}
-#launchFault {
-  min-height: 40px;
-  padding-block: 10px 0;
 }
 #toolGroups {
   display: flex;
@@ -1816,57 +1044,6 @@ body:has(#toolFinder[open]) {
   }
 }
 @media (max-width: 860px) {
-  #start .launchIntro h1 {
-    font-size: clamp(36px, 8vw, 49px);
-  }
-  #start .launchIntro p {
-    max-width: 52ch;
-  }
-  .startPair,
-  #launchData {
-    margin-inline: var(--edge);
-  }
-  #launchData,
-  #launchLearn {
-    min-height: 65px;
-    padding-block: 11px;
-  }
-  .launchIntro {
-    padding: 16px 0 15px;
-  }
-  #launchFault {
-    margin-bottom: 10px;
-  }
-  .launchGrid .viewPanel {
-    order: 1;
-  }
-  .launchGrid .runLabel,
-  .launchGrid #startDetail,
-  .launchGrid .startHub,
-  .launchGrid #launchFault {
-    order: 2;
-  }
-  .launchGrid .runLabel {
-    border-top: 0;
-  }
-  .startFoot {
-    background: #141619;
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    z-index: 20;
-    padding-top: 6px;
-  }
-  .startFoot [data-mark] {
-    min-height: 46px;
-  }
-  #start {
-    padding-bottom: calc(70px + env(safe-area-inset-bottom));
-  }
-  #start .logLink {
-    display: none;
-  }
   #excursions button {
     min-height: 41px;
     min-width: 41px;
@@ -1957,5 +1134,1045 @@ body:has(#toolFinder[open]) {
   }
   .traceChannels button {
     padding-inline: 7px;
+  }
+}
+/* Opening workspace */
+:root {
+  --ink: #101113;
+  --paper: #f0f1ef;
+  --muted: #b6bbc1;
+  --dim: #9ea5ad;
+  --rule: #303338;
+  --well: #191b1e;
+  --amber: #f4b557;
+}
+body.launching {
+  --edge: clamp(26px, 5vw, 100px);
+  --top: 68px;
+}
+body.launching nav,
+body.launching header > .action,
+body.launching .word span {
+  display: none;
+}
+body.launching .shell {
+  display: block;
+  min-height: 0;
+}
+body.launching main {
+  padding: 0;
+  max-width: 2000px;
+  margin-inline: auto;
+}
+body.launching header {
+  padding-inline: var(--edge);
+  height: var(--top);
+  gap: 14px;
+  max-width: 2000px;
+  margin: auto;
+  background: #0e0f11;
+}
+body.launching .word {
+  gap: 10px;
+}
+body.launching .word img:first-child {
+  width: auto;
+  height: 32px;
+}
+body.launching .word img:nth-child(2) {
+  width: 94px;
+}
+body.launching .quickLinks {
+  margin-left: clamp(18px, 2.6vw, 52px);
+  gap: clamp(21px, 2.2vw, 38px);
+  color: #c2c6ca;
+}
+.quickLinks a {
+  padding-block: 12px;
+}
+#findTool {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 39px;
+  padding-inline: 13px;
+  border-radius: 5px;
+}
+#findTool kbd {
+  margin-left: 26px;
+}
+header #account:not([data-signed]) {
+  background: #eceeec;
+  color: #121315;
+  border-color: #eceeec;
+  font-weight: 600;
+  padding-inline: 20px;
+  min-height: 39px;
+  border-radius: 5px;
+}
+header #account:not([data-signed]):hover {
+  background: white;
+}
+#findTool svg,
+.east,
+.viewActions svg,
+.logLink svg,
+.toolRows svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  flex: none;
+}
+#start a {
+  text-decoration: none;
+}
+#start {
+  display: flex;
+  min-height: calc(100svh - var(--top));
+  flex-direction: column;
+}
+.launchGrid {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(320px, 34fr) minmax(0, 66fr);
+  padding-inline: var(--edge);
+  flex: 1;
+  min-height: clamp(382px, 54svh, 730px);
+  background: radial-gradient(
+    ellipse 59% 96% at 74% 34%,
+    #33383e 0%,
+    #202429 46%,
+    #15171a 78%,
+    #111214 100%
+  );
+  border-bottom: 1px solid var(--rule);
+}
+.launchIntro {
+  align-self: center;
+  padding: 34px 0 28px;
+  position: relative;
+  z-index: 1;
+}
+#start .launchIntro h1 {
+  margin: 0 0 13px -0.04em;
+  font-size: clamp(56px, 5.6vw, 108px);
+  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: -0.057em;
+  color: #fafbf9;
+}
+#start .launchIntro p {
+  font-size: clamp(17px, 1.34vw, 23px);
+  line-height: 1.45;
+  color: #c5c9cd;
+  max-width: 31ch;
+  text-wrap: balance;
+  margin: 0;
+}
+.launchPaths {
+  margin-top: clamp(22px, 4.3vh, 44px);
+  display: flex;
+  gap: 12px 20px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.startPair {
+  display: flex;
+  background: var(--amber);
+  border-radius: 5px;
+  max-width: 100%;
+  color: #191610;
+}
+#launchStudio,
+#chooseWorkspace {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 49px;
+  gap: 19px;
+  color: inherit;
+  border: none;
+  background: transparent;
+  font:
+    600 16px/1.25 Plex,
+    sans-serif;
+}
+#launchStudio {
+  padding: 12px 19px 12px 22px;
+  border-radius: 5px 0 0 5px;
+}
+#launchStudio .east {
+  stroke-width: 2;
+  width: 20px;
+  height: 20px;
+}
+#chooseWorkspace {
+  width: 44px;
+  padding: 0;
+  flex: none;
+  border-left: 1px solid #14100d40;
+  border-radius: 0 5px 5px 0;
+}
+#launchStudio:hover,
+#chooseWorkspace:hover {
+  background: #ffc979;
+  color: #111;
+}
+#launchStudio:focus-visible,
+#chooseWorkspace:focus-visible {
+  outline-offset: -4px;
+  outline: 2px solid #231c15;
+}
+.logLink {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  color: #e4e6e6;
+  font-size: 15px;
+  min-height: 44px;
+}
+.logLink svg {
+  width: 20px;
+  height: 20px;
+}
+#start .logLink:hover {
+  text-decoration: underline;
+}
+.viewPanel {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  padding: 18px 0;
+  gap: 8px;
+}
+.field {
+  position: relative;
+  min-height: 284px;
+}
+.sheetGrid {
+  position: absolute;
+  inset: -18px calc(-1 * var(--edge)) -12px -18%;
+  z-index: -1;
+  background-image:
+    linear-gradient(90deg, #d8e4ef0c 1px, transparent 1px),
+    linear-gradient(#d8e4ef0c 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-position: center;
+  mask-image: radial-gradient(ellipse 68% 75% at 62% 48%, #000 15%, #0009 62%, transparent 100%);
+}
+#aircraft {
+  position: absolute;
+  left: 0;
+  top: 18px;
+  display: block;
+  height: calc(100% - 36px);
+  width: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+  filter: drop-shadow(0 26px 17px #07080975);
+}
+#aircraft:active {
+  cursor: grabbing;
+  filter: none;
+}
+.viewCap,
+.viewActions,
+.scopeLine,
+#viewTools,
+.modelPicker {
+  display: flex;
+  align-items: center;
+}
+.viewCap {
+  position: absolute;
+  left: 0;
+  top: 4px;
+  align-items: start;
+  flex-direction: column;
+  gap: 1px;
+  max-width: calc(100% - 100px);
+}
+#previewScope,
+.scopeLine {
+  font:
+    12px/1.4 Mono,
+    monospace;
+  color: #bdc3ca;
+}
+#previewScope {
+  letter-spacing: 0.07em;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+.modelPicker {
+  max-width: 100%;
+  gap: 8px;
+  position: relative;
+  min-height: 33px;
+  color: white;
+  font-size: 19px;
+  line-height: 1.22;
+}
+.modelPicker:focus-within {
+  outline: 2px solid var(--amber);
+  outline-offset: 4px;
+}
+#modelName {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#previewModel {
+  position: absolute;
+  inset: -5px 0;
+  width: 100%;
+  height: calc(100% + 10px);
+  cursor: pointer;
+  opacity: 0;
+  font:
+    16px Arial,
+    sans-serif;
+}
+.viewActions {
+  position: absolute;
+  right: 0;
+  top: 3px;
+  gap: 6px;
+}
+.viewActions button,
+#viewTools button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: #c1c6cb;
+  font:
+    14px Plex,
+    sans-serif;
+  padding: 7px 14px;
+}
+.viewActions button {
+  width: 39px;
+  height: 39px;
+  padding: 0;
+  background: #1214166b;
+  border-color: #ffffff26;
+}
+.viewActions button[aria-pressed='true'],
+#viewTools button[aria-pressed='true'] {
+  background: #ffffff1a;
+  border-color: #ffffff30;
+  color: white;
+}
+.viewActions button:hover,
+#viewTools button:hover {
+  background: #ffffff23;
+  color: #fff;
+}
+.scopeLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  justify-content: space-between;
+  pointer-events: none;
+}
+#viewTools {
+  gap: 3px;
+  padding-top: 10px;
+  border-top: 1px solid #ffffff21;
+}
+#exhibitCaption {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-left: auto;
+  text-decoration: none;
+  color: #eee;
+  font-size: 14px;
+  min-height: 36px;
+}
+#exhibitCaption::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-top: 1.5px solid;
+  border-right: 1.5px solid;
+  transform: rotate(45deg);
+  margin-right: 3px;
+}
+#exhibitCaption:hover {
+  color: var(--amber);
+}
+#modelViewer {
+  --edge: 0px;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100dvh;
+  padding: 0 4vw;
+  border: none;
+  margin: 0;
+  background: radial-gradient(ellipse at center, #393f45, #101113 82%);
+}
+#modelViewer .viewPanel {
+  height: 100%;
+  isolation: isolate;
+}
+#modelViewer .field {
+  min-height: 0;
+}
+#modelViewer .sheetGrid {
+  inset: 0;
+}
+#modelViewer #aircraft {
+  top: 36px;
+  height: calc(100% - 68px);
+}
+#modelViewer #expandView {
+  color: #111;
+  background: var(--paper);
+}
+#modelViewer #expandView svg {
+  display: none;
+}
+#modelViewer #expandView::before {
+  content: '×';
+  font:
+    25px Arial,
+    sans-serif;
+}
+html:has(#modelViewer[open]) {
+  overflow: hidden;
+}
+.launchDesk {
+  display: grid;
+  grid-template-columns: minmax(0, 1.63fr) minmax(0, 1fr);
+  gap: clamp(36px, 5.5vw, 112px);
+  padding: clamp(19px, 3vh, 50px) var(--edge) max(24px, env(safe-area-inset-bottom));
+}
+.deskLabel,
+.deskLabel a,
+.deskLabel button,
+.toolRows a,
+.startFoot,
+.startHub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.deskLabel {
+  gap: 10px;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 10px;
+}
+#start .deskLabel h2 {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  font-weight: 500;
+  line-height: 1.28;
+  margin: 0;
+}
+.deskLabel a,
+.deskLabel button {
+  gap: 8px;
+  flex: none;
+  font:
+    14px Plex,
+    sans-serif;
+  color: var(--muted);
+  min-height: 38px;
+  padding: 0;
+  background: none;
+  border: none;
+}
+.deskLabel .east,
+.toolRows .east,
+.startHub .east {
+  width: 16px;
+  height: 16px;
+}
+.toolRows {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: clamp(22px, 3vw, 64px);
+}
+.toolRows a {
+  min-height: clamp(72px, 9vh, 112px);
+  padding: 10px 0;
+  gap: clamp(10px, 1.05vw, 20px);
+  border-bottom: 1px solid #2b2d30;
+}
+.toolRows a:nth-last-child(-n + 2) {
+  border: 0;
+}
+.toolRows a > svg:first-child {
+  width: clamp(30px, 2.45vw, 48px);
+  height: auto;
+  color: #d6d9dc;
+  stroke-width: 1.4;
+}
+.toolRows .stroke {
+  stroke: var(--amber);
+}
+.toolRows .east {
+  color: #90959c;
+}
+.toolRows a > span {
+  flex: 1;
+}
+.toolRows b,
+#startResult strong {
+  display: block;
+  font-weight: 500;
+  font-size: 17px;
+}
+.toolRows small,
+#startResult small {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 2px;
+  line-height: 1.32;
+}
+.deskLabel a:hover,
+.deskLabel button:hover,
+.toolRows a:hover b,
+#start .toolRows a:hover .east,
+.startHub:hover .east {
+  color: var(--amber);
+}
+#startDetail {
+  margin: 15px 0 0;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.018em;
+  font-size: 21px;
+}
+.startHub {
+  gap: 6px 12px;
+  flex-wrap: wrap;
+  padding-block: 8px 14px;
+}
+#startResult {
+  flex: 1;
+}
+#startResult strong {
+  font-size: 15px;
+  color: var(--amber);
+}
+#runPreview[hidden] + #startResult strong {
+  color: var(--paper);
+}
+.startFoot {
+  margin: 0;
+  gap: 4px 9px;
+  border-top: 1px solid var(--rule);
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+#start .startFoot a {
+  font-size: 13px;
+  padding: 6px 0;
+  gap: 7px;
+  min-height: 39px;
+  color: #c2c6cb;
+}
+#start .startFoot a:hover {
+  color: white;
+}
+.tracePreview {
+  width: 100%;
+  display: flex;
+  gap: 9px;
+  font:
+    12px Mono,
+    monospace;
+  color: var(--muted);
+}
+.tracePreview span {
+  padding-top: 13px;
+  white-space: nowrap;
+  flex: none;
+}
+.tracePreview svg {
+  height: clamp(55px, 7vh, 90px);
+  width: 100%;
+  fill: none;
+  stroke: #d6d8d6;
+}
+.traceScale {
+  stroke: #34373b;
+}
+.traceLimit {
+  stroke: #af8e59;
+  stroke-dasharray: 3 4;
+}
+.tracePreview polyline,
+.tracePreview use {
+  stroke-width: 1.8;
+  vector-effect: non-scaling-stroke;
+}
+.tracePreview polyline {
+  stroke: inherit;
+}
+.tracePreview use {
+  stroke: var(--amber);
+}
+.tracePreview circle {
+  fill: var(--amber);
+  stroke: var(--ink);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toolRows .east {
+    transition: transform 0.15s ease;
+  }
+  .toolRows a:hover .east {
+    transform: translateX(3px);
+  }
+}
+@media (max-width: 1120px) {
+  body.launching {
+    --edge: 3.5vw;
+  }
+  .launchDesk {
+    grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr);
+    gap: 32px;
+  }
+  .toolRows .east {
+    display: none;
+  }
+  .launchPaths {
+    gap: 7px 16px;
+  }
+}
+@media (max-width: 960px) {
+  .launchDesk {
+    grid-template-columns: 1fr;
+  }
+  .quickLinks,
+  #findTool kbd {
+    display: none;
+  }
+  .launchGrid {
+    grid-template-columns: minmax(248px, 33fr) 67fr;
+    min-height: 390px;
+    gap: 10px;
+  }
+  #start .launchIntro h1 {
+    font-size: 46px;
+  }
+  .toolRows .east {
+    display: block;
+  }
+  .scopeLine {
+    font-size: 11px;
+  }
+  .field {
+    min-height: 270px;
+  }
+  .viewPanel #aircraft {
+    top: 44px;
+    height: calc(100% - 61px);
+  }
+  #viewTools button {
+    padding-inline: 10px;
+    min-height: 42px;
+  }
+}
+@media (max-width: 740px) {
+  body.launching {
+    --edge: 5vw;
+    --top: 60px;
+  }
+  body.launching header {
+    gap: 8px;
+  }
+  body.launching .word {
+    gap: 8px;
+  }
+  body.launching .word img:first-child {
+    height: 28px;
+  }
+  body.launching .word img:nth-child(2) {
+    width: 78px;
+  }
+  body.launching #account {
+    padding-inline: 13px;
+    min-height: 42px;
+  }
+  #findTool span {
+    display: none;
+  }
+  #findTool {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0;
+    justify-content: center;
+    border-color: transparent;
+  }
+  #findTool svg {
+    width: 21px;
+    height: 21px;
+  }
+  #start .launchGrid {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    flex: 0;
+    min-height: 0;
+    background: radial-gradient(ellipse 95% 50% at 57% 60%, #343a40, #1c1f23 62%, #121315);
+  }
+  #start .launchIntro {
+    padding: 21px 0 0;
+    width: 100%;
+  }
+  #start .launchIntro h1 {
+    font-size: clamp(38px, 9vw, 54px);
+    letter-spacing: -0.046em;
+    margin: 0 0 6px;
+  }
+  #start .launchIntro p {
+    font-size: 15px;
+    max-width: 100%;
+    text-wrap: initial;
+  }
+  .launchPaths {
+    margin-top: 16px;
+    gap: 6px 15px;
+  }
+  .startPair {
+    flex: 1;
+    max-width: 225px;
+  }
+  #launchStudio {
+    font-size: 15px;
+    flex: 1;
+    gap: 8px;
+    min-height: 44px;
+    padding: 10px 8px;
+  }
+  #launchStudio .east {
+    display: none;
+  }
+  #chooseWorkspace {
+    width: 42px;
+    min-height: 44px;
+  }
+  .logLink {
+    font-size: 14px;
+    gap: 7px;
+    min-height: 44px;
+  }
+  .viewPanel {
+    gap: 6px;
+    padding: 16px 0 8px;
+  }
+  .sheetGrid {
+    inset: 0 calc(-1 * var(--edge)) 0;
+  }
+  .field {
+    min-height: 0;
+    height: clamp(245px, 70vw, 342px);
+  }
+  #modelViewer .field {
+    height: 100%;
+  }
+  .modelPicker {
+    font-size: 16px;
+    min-height: 30px;
+  }
+  .viewCap {
+    top: 0;
+    gap: 0;
+    max-width: calc(100% - 102px);
+  }
+  #previewScope {
+    font-size: 10px;
+    max-width: 100%;
+  }
+  #viewTools {
+    padding: 3px 0 0;
+    gap: 0;
+  }
+  #viewTools button {
+    font-size: 13px;
+    min-height: 42px;
+    padding-inline: clamp(7px, 2vw, 12px);
+  }
+  #exhibitCaption {
+    font-size: 13px;
+    min-height: 44px;
+    gap: 5px;
+  }
+  .viewActions {
+    top: 0;
+  }
+  .viewActions button {
+    width: 42px;
+    height: 42px;
+  }
+  #poseValue {
+    display: none;
+  }
+  .scopeLine {
+    font-size: 11px;
+  }
+  .launchDesk {
+    gap: 22px;
+    padding-top: 12px;
+  }
+  .deskLabel {
+    padding-bottom: 4px;
+  }
+  #start .deskLabel h2 {
+    font-size: 18px;
+  }
+  .deskLabel a,
+  .deskLabel button {
+    min-height: 44px;
+  }
+  .toolRows {
+    column-gap: 18px;
+  }
+  .toolRows .east {
+    display: none;
+  }
+  .toolRows b {
+    font-size: 15px;
+  }
+  .toolRows small {
+    display: none;
+  }
+  #startLearn.hasProgress {
+    display: block;
+    font-size: 12px;
+  }
+  .toolRows a > svg:first-child {
+    width: 25px;
+  }
+  .toolRows a {
+    min-height: 62px;
+    gap: 9px;
+  }
+  #start .startFoot a {
+    min-height: 44px;
+    gap: 6px;
+  }
+}
+@media (max-width: 380px) {
+  #start .launchIntro {
+    padding-top: 13px;
+  }
+  .toolRows a > svg:first-child {
+    width: 21px;
+  }
+  .toolRows b {
+    font-size: 14px;
+  }
+  .toolRows a {
+    gap: 6px;
+    min-height: 57px;
+  }
+  .toolRows {
+    column-gap: 10px;
+  }
+  .logLink svg,
+  .deskLabel .east,
+  #exhibitCaption::after {
+    display: none;
+  }
+  #start .startFoot a {
+    font-size: 12px;
+  }
+  .logLink {
+    font-size: 13px;
+  }
+  #viewTools button {
+    padding-inline: 6px;
+  }
+  #viewTools button,
+  #exhibitCaption {
+    font-size: 12px;
+  }
+}
+
+/* Saved project profile. It occupies the same space as the example plot. */
+#savedProfile {
+  width: 100%;
+  display: grid;
+  gap: 4px;
+}
+#recordedHeight {
+  width: 100%;
+  height: clamp(45px, 5.5vh, 70px);
+  background-image:
+    linear-gradient(90deg, #ffffff0e 1px, transparent 1px),
+    linear-gradient(#ffffff0e 1px, transparent 1px);
+  background-size: 12.5% 50%;
+}
+#heightRange {
+  font:
+    12px Mono,
+    monospace;
+  color: var(--muted);
+}
+#start .launchIntro h1 {
+  font-weight: 510;
+}
+#start .launchIntro p {
+  text-wrap: balance;
+}
+#home .summaryHeader h1,
+#home .monitorHead h2 {
+  font-weight: 500;
+}
+#home #resume,
+#home #seeReview {
+  background: var(--amber);
+  color: #151410;
+  border-color: transparent;
+}
+#home #resume:hover,
+#home #seeReview:hover {
+  background: #ffca76;
+}
+#home .decision {
+  background: #1b1e21;
+}
+#home .overviewGrid {
+  background: #15171a;
+}
+#home .traceChannels button[aria-pressed='true'] {
+  background: #292d30;
+  color: #fff;
+  border-color: #43494e;
+}
+#home .decisionLabel span:first-child {
+  color: #c6cace;
+}
+#toolChoices h3 {
+  color: #c5c9cf;
+}
+#toolChoices a:hover,
+#toolChoices a:focus-visible {
+  background: #303338;
+  color: #fff;
+}
+@media (max-width: 990px) {
+  #home button,
+  #home a {
+    scroll-margin-bottom: 78px;
+  }
+}
+@media (max-width: 620px) {
+  body:not(.launching) main:has(#home:not([hidden])) {
+    padding-top: 4px;
+  }
+  #home .cap {
+    padding-bottom: 7px;
+    margin-bottom: 0;
+    min-height: 32px;
+  }
+  #home .summaryHeader {
+    padding: 0;
+    margin: 10px 0 14px;
+    gap: 9px;
+  }
+  #home .summaryHeader h1 {
+    font-size: 24px;
+    margin: 0;
+  }
+  #home .summaryHeader #subtitle {
+    margin-top: 4px;
+    font-size: 13px;
+  }
+  #home .summaryHeader .buttons a {
+    min-height: 42px;
+  }
+  #home .monitor {
+    display: flex;
+    flex-direction: column;
+    padding: 11px 12px 14px;
+  }
+  #home .monitorHead {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  #home .monitorHead h2 {
+    font-size: 15px;
+  }
+  #home .traceChannels {
+    margin: 0;
+    gap: 2px;
+    flex: 1;
+  }
+  #home .traceChannels button {
+    font-size: 12px;
+    min-height: 39px;
+    padding-inline: 6px;
+  }
+  #home figure {
+    margin-top: 8px;
+  }
+  #home #trace {
+    height: clamp(135px, 20svh, 190px);
+  }
+  #home .timelineControls {
+    gap: 3px;
+  }
+  #home .sampleActions {
+    gap: 4px;
+    margin: 8px 0;
+    padding: 0;
+    border: 0;
+  }
+  #home #spanDetail {
+    font-size: 12px;
+  }
+  #home .signalRow {
+    order: 1;
+    margin-top: 6px;
+  }
+  #home #chartScope {
+    order: 2;
+  }
+  #home #openSample {
+    min-height: 44px;
+    background: #292d30;
+    border-color: #4b5057;
+  }
+  #home #openSample:active {
+    background: #383e43;
+  }
+  #home .traceChannels {
+    min-width: 204px;
+  }
+  #home #sampleReadout {
+    font-size: 12px;
+  }
+}
+@media (max-width: 370px) {
+  #home .monitorHead h2 {
+    position: absolute;
+    clip-path: inset(100%);
+  }
+  #home #sampleReadout {
+    font-size: 11px;
+  }
+  #home #spanDetail {
+    font-size: 11px;
+  }
+  #home #subtitle {
+    display: none;
   }
 }

@@ -544,10 +544,48 @@
     $('courseStats').textContent = solved + ' / 18 exercises · 6 courses'
     $('progress').value = solved
     $('learnLabel').textContent =
-      solved === 18 ? 'Review courses' : solved ? 'Continue learning' : 'Take a course'
+      solved === 18 ? 'Review courses' : solved ? 'Continue learning' : 'Courses'
+    $('startLearn').classList.toggle('hasProgress', solved > 0)
     $('startLearn').textContent = solved
       ? solved + ' / 18 exercises completed'
-      : '6 courses · 18 hands-on exercises'
+      : '6 courses · 18 exercises'
+  }
+  // Use actual flight heights only. The small profile is a preview, never
+  // the example electrical result or an interpolation over a missing channel.
+  function savedProfile(rows) {
+    const panel = $('savedProfile')
+    panel.hidden = true
+    const first = rows[0]?.t
+    const duration = rows.at(-1)?.t - first
+    if (!(duration > 0) || !Number.isFinite(duration) || !Number.isFinite(first)) return
+    let low = Infinity,
+      high = -Infinity,
+      prev = first
+    for (const { t, h } of rows) {
+      if (!Number.isFinite(t) || !Number.isFinite(h) || t < prev) return
+      prev = t
+      low = Math.min(low, h)
+      high = Math.max(high, h)
+    }
+    if (!Number.isFinite(high - low)) return
+    const canvas = $('recordedHeight')
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    canvas.width = 800
+    canvas.height = 120
+    ctx.lineWidth = 3
+    ctx.strokeStyle = '#92d8bc'
+    ctx.beginPath()
+    for (const { t, h } of rows) {
+      ctx.lineTo(
+        2 + 796 * ((t - first) / duration),
+        high === low ? 60 : 109 - 98 * ((h - low) / (high - low))
+      )
+    }
+    ctx.stroke()
+    const span = (high === low ? fmt(low, 1) : fmt(low, 1) + ' to ' + fmt(high, 1)) + ' m'
+    $('heightRange').textContent = 'Altitude · ' + span
+    panel.hidden = false
   }
   function overview() {
     const p = project(),
@@ -556,11 +594,11 @@
       $('startDetail').textContent = title()
       $('launchData').href = 'telemetry.html#current'
       document.querySelector('.hubNav a[href^="telemetry.html"]').href = 'telemetry.html#current'
-      $('launchData').querySelector('small').textContent =
-        'Plot the saved run and annotate a sample'
-      $('welcome').textContent = 'Continue your working copy or inspect the last recorded run.'
+      $('launchData').querySelector('small').textContent = 'Inspect your saved run'
+      $('welcome').textContent = 'Continue working on ' + title() + '.'
       // Never attach the demonstration trace to the user's own design.
       $('runPreview').hidden = true
+      savedProfile(p.rows)
       const results = $('startResult')
       results.replaceChildren()
       el(results, 'strong', 'Inspect recorded run')
@@ -1560,8 +1598,8 @@
     } else {
       $('accessTitle').textContent = newAccount ? 'Create an account' : 'Sign in'
       $('accessAbout').textContent = newAccount
-        ? 'Start a new workspace. If you already have projects, sign in to open them.'
-        : 'Open saved revisions, continue a course or check a quote request.'
+        ? 'Use a passkey to save revisions and continue courses across devices.'
+        : 'Access your projects and course progress on this device.'
       focusAccess(newAccount ? 'accessTitle' : hasKey ? 'useKey' : 'githubSign')
     }
   }
@@ -2051,7 +2089,7 @@
   const offlineStatus = $('offlineStatus')
   if ('serviceWorker' in navigator && window.isSecureContext) {
     const workers = navigator.serviceWorker
-    const workerURL = new URL('desktop-worker.js?v=66', location.href).href
+    const workerURL = new URL('desktop-worker.js?v=67', location.href).href
     const registration = workers.register(workerURL).catch(() => workers.getRegistration())
     let saving = false
     async function offline(save) {

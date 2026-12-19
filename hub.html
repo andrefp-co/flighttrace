@@ -9,42 +9,42 @@
       content="default-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'self'"
     />
     <title>FlightTrace | SWORT Engineering</title>
-    <link rel="icon" href="brand/favicon-32x32.png?v=66" />
-    <link rel="manifest" href="studio.webmanifest?v=66" />
-    <link rel="stylesheet" href="hub.css?v=66" />
-    <link rel="stylesheet" href="portal.css?v=66" />
-    <link rel="stylesheet" href="login.css?v=66" />
-    <link rel="stylesheet" href="review-board.css?v=66" />
-    <link rel="stylesheet" href="quote.css?v=66" />
-    <link rel="stylesheet" href="explore.css?v=66" />
-    <script defer src="identity.js?v=66"></script>
-    <script defer src="airframe.js?v=66"></script>
-    <script defer src="assembly.js?v=66"></script>
-    <script defer src="fleet.js?v=66"></script>
-    <script defer src="exhibit.js?v=66"></script>
-    <script defer src="revisions.js?v=66"></script>
-    <script defer src="process-lab.js?v=66"></script>
-    <script defer src="compute.js?v=66"></script>
-    <script defer src="engineering-guide.js?v=66"></script>
-    <script defer src="review-evidence.js?v=66"></script>
-    <script defer src="review-board.js?v=66"></script>
-    <script defer src="quote.js?v=66"></script>
-    <script defer src="explore.js?v=66"></script>
-    <script defer src="passkeys.js?v=66"></script>
-    <script defer src="hub.js?v=66"></script>
+    <link rel="icon" href="brand/favicon-32x32.png?v=67" />
+    <link rel="manifest" href="studio.webmanifest?v=67" />
+    <link rel="stylesheet" href="hub.css?v=67" />
+    <link rel="stylesheet" href="portal.css?v=67" />
+    <link rel="stylesheet" href="login.css?v=67" />
+    <link rel="stylesheet" href="review-board.css?v=67" />
+    <link rel="stylesheet" href="quote.css?v=67" />
+    <link rel="stylesheet" href="explore.css?v=67" />
+    <script defer src="identity.js?v=67"></script>
+    <script defer src="airframe.js?v=67"></script>
+    <script defer src="assembly.js?v=67"></script>
+    <script defer src="fleet.js?v=67"></script>
+    <script defer src="exhibit.js?v=67"></script>
+    <script defer src="revisions.js?v=67"></script>
+    <script defer src="process-lab.js?v=67"></script>
+    <script defer src="compute.js?v=67"></script>
+    <script defer src="engineering-guide.js?v=67"></script>
+    <script defer src="review-evidence.js?v=67"></script>
+    <script defer src="review-board.js?v=67"></script>
+    <script defer src="quote.js?v=67"></script>
+    <script defer src="explore.js?v=67"></script>
+    <script defer src="passkeys.js?v=67"></script>
+    <script defer src="hub.js?v=67"></script>
   </head>
   <body class="launching">
     <a class="skip" href="#content">Skip to workspace</a>
     <header>
       <a class="word" href="#start"
-        ><img src="brand/emblem-small.webp?v=66" height="33" alt="" /><img
-          src="brand/wordmark-light-72h.png?v=66"
+        ><img src="brand/emblem-small.webp?v=67" height="33" alt="" /><img
+          src="brand/wordmark-light-72h.png?v=67"
           width="83"
           alt="SWORT"
         /><span>FlightTrace</span></a
       >
       <div class="quickLinks">
-        <a href="#projects">My projects</a><a href="learn.html">Courses</a
+        <a href="#projects">Projects</a><a href="learn.html">Courses</a
         ><a href="#explore">Explore</a><a href="#app">Get the app</a>
       </div>
       <div class="spacer"></div>
@@ -90,11 +90,9 @@
         <output id="notice" role="status" hidden></output>
         <section id="start">
           <div class="launchGrid">
-            <div class="launchSheet">
-              <div class="launchIntro">
-                <h1 data-view-title>FlightTrace</h1>
-                <p id="welcome">Design a vehicle, simulate a run or investigate a recording.</p>
-              </div>
+            <div class="launchIntro">
+              <h1 data-view-title>FlightTrace</h1>
+              <p id="welcome">Design an aircraft, wire its systems and simulate a flight.</p>
               <div class="launchPaths">
                 <div class="startPair">
                   <a href="index.html" id="launchStudio"
@@ -114,38 +112,162 @@
                     </svg>
                   </button>
                 </div>
-                <a id="launchData" href="telemetry.html">
-                  <svg class="east" aria-hidden="true" viewBox="0 0 24 24">
-                    <path d="M2 12h5l3-8 4 16 3-8h5 M2 21h20" />
+
+                <a class="logLink" href="analyzer.html"
+                  ><svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M2 18V5h7l3 3h9v3M2 19l3-7h18l-3 7H2Z" />
                   </svg>
-                  <span
-                    ><b>Review telemetry</b
-                    ><small>Plot a CSV or discuss a run with your team</small></span
-                  >
-                  <svg class="east" aria-hidden="true" viewBox="0 0 24 24">
-                    <path d="M5 12h14m-6-6 6 6-6 6" />
-                  </svg>
-                </a>
-                <a href="learn.html" id="launchLearn">
-                  <svg aria-hidden="true" viewBox="0 0 28 28">
-                    <path
-                      d="M14 7C10 4 6 4 2 4V22C6 22 10 22 14 25C18 22 22 22 26 22V4C22 4 18 4 14 7V25"
-                    />
-                  </svg>
-                  <span
-                    ><b id="learnLabel">Take a course</b
-                    ><small id="startLearn">6 courses · 18 hands-on exercises</small></span
-                  >
-                  <svg class="east" aria-hidden="true" viewBox="0 0 24 24">
-                    <path d="M5 12h14m-6-6 6 6-6 6" />
-                  </svg>
-                </a>
+                  Open a flight log</a
+                >
               </div>
-              <div class="launchRun">
-                <div class="runLabel">
-                  <span id="launchFlag">Example project</span><a href="#projects">My projects</a>
+            </div>
+            <div class="viewPanel">
+              <div class="field">
+                <span class="sheetGrid" aria-hidden="true"></span
+                ><canvas
+                  id="aircraft"
+                  width="800"
+                  height="510"
+                  tabindex="0"
+                  aria-label="Aircraft size study. Drag or use arrow keys to orbit."
+                ></canvas>
+
+                <div class="viewCap">
+                  <span id="previewScope">Reference model</span>
+                  <label class="modelPicker"
+                    ><span id="modelName"></span
+                    ><svg viewBox="0 0 20 20" class="east" aria-hidden="true">
+                      <path d="m5 8 5 5 5-5" />
+                    </svg>
+                    <select id="previewModel" aria-label="Preview an assembly"></select
+                  ></label>
                 </div>
-                <h2 id="startDetail">Teton power replay</h2>
+                <div class="viewActions">
+                  <button
+                    id="drawingGrid"
+                    title="Reference grid"
+                    aria-label="Reference grid"
+                    aria-pressed="true"
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 20 20">
+                      <path d="M2 2h16v16H2zM7 2v16m6 0V2M2 7h16M2 13h16" />
+                    </svg>
+                  </button>
+
+                  <button
+                    type="button"
+                    id="expandView"
+                    aria-pressed="false"
+                    aria-label="Expand model viewer"
+                    aria-haspopup="dialog"
+                    title="Expand model viewer"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6" />
+                    </svg>
+                  </button>
+                </div>
+                <div class="scopeLine">
+                  <span id="exhibitNote"></span><span id="poseValue"></span>
+                </div>
+              </div>
+              <div id="viewTools" role="group" aria-label="Camera">
+                <button data-pose="iso" aria-pressed="true">Iso</button
+                ><button data-pose="top" aria-pressed="false">Top</button
+                ><button data-pose="side" aria-pressed="false">Side</button
+                ><button id="wire" aria-pressed="false">Wireframe</button>
+                <a id="exhibitCaption" href="index.html#fleet">Aircraft library</a>
+              </div>
+            </div>
+          </div>
+          <div class="launchDesk">
+            <div class="launchSheet">
+              <div class="deskLabel">
+                <h2>Workspaces</h2>
+                <button type="button" id="allWorkspaces" data-tools="">
+                  All tools
+                  <svg class="east" aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M4 12h16m-7-7 7 7-7 7" />
+                  </svg>
+                </button>
+              </div>
+              <div class="toolRows">
+                <a href="index.html#cad"
+                  ><svg viewBox="0 0 40 40" aria-hidden="true">
+                    <path
+                      d="M4 14 18 6l6 3.5v6L35 22v6L21 36 4 26Zm0 0 6 3.5 14-8M10 17.5v6L21 30l14-8M10 23.5l14-8M21 30v6"
+                    />
+                    <path
+                      class="stroke"
+                      d="M3 9l14-8M3 6v6M17 1v4M24 21l-6 3.5 4 2.4 6-3.5z"
+                    /></svg
+                  ><span><b>CAD assembly</b><small>Sketch and model parts</small></span
+                  ><svg class="east" aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M4 12h16m-7-7 7 7-7 7" /></svg></a
+                ><a href="index.html#layout"
+                  ><svg viewBox="0 0 40 40" aria-hidden="true">
+                    <path
+                      d="M4 5h32v30H4zM13 13h14v14H13zM16 10v3m4-3v3m4-3v3m-8 14v3m4-3v3m4-3v3M10 16h3m-3 4h3m-3 4h3m14-8h3m-3 4h3m-3 4h3"
+                    />
+                    <path
+                      class="stroke"
+                      d="M17 17h6v6h-6zM8 9h.1M32 31h.1M4 30h3l3-3M36 9h-4l-4 4"
+                    /></svg
+                  ><span><b>PCB layout</b><small>Place parts and route traces</small></span
+                  ><svg class="east" aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M4 12h16m-7-7 7 7-7 7" /></svg></a
+                ><a href="index.html#flight"
+                  ><svg viewBox="0 0 40 40" aria-hidden="true">
+                    <path
+                      d="M20 3c-1.3 0-2.4 2.3-2.4 5v6L3 23v3l14.6-4.5.8 9L13 35v2l7-1.9 7 1.9v-2l-5.4-4.5.8-9L37 26v-3l-14.6-9V8c0-2.7-1.1-5-2.4-5Z"
+                    />
+                    <path class="stroke" d="M8 16.5V12m24 4.5V12M12 9h-4V5m20 4h4V5" /></svg
+                  ><span><b>Flight simulator</b><small>Fly and record a run</small></span
+                  ><svg class="east" aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M4 12h16m-7-7 7 7-7 7" /></svg></a
+                ><a href="telemetry.html" id="launchData"
+                  ><svg viewBox="0 0 40 40" aria-hidden="true">
+                    <path
+                      d="M4 5v29h33M10 6v2m6-2v2m6-2v2m6-2v2M10 31v3m6-3v3m6-3v3m6-3v3M7 19h2m22 0h5"
+                    />
+                    <path class="stroke" d="M4 21h7l4-9 6 16 5-21 5 14h5" /></svg
+                  ><span><b>Telemetry</b><small>Plot signals and inspect events</small></span
+                  ><svg class="east" aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M4 12h16m-7-7 7 7-7 7" /></svg></a
+                ><a href="diagnosis.html" id="launchFault"
+                  ><svg viewBox="0 0 40 40" aria-hidden="true">
+                    <path
+                      d="M4 9h20m-20 8h9M4 25h7m-7 8h13M11 6v6m-3 2v6m-2 2v6M33 24a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM31 31l6 6"
+                    />
+                    <path class="stroke" d="M18 24h3l2-5 3 10 2-5h2" /></svg
+                  ><span><b>Fault isolation</b><small>Compare sensor evidence</small></span
+                  ><svg class="east" aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M4 12h16m-7-7 7 7-7 7" /></svg></a
+                ><a href="learn.html" id="launchLearn"
+                  ><svg viewBox="0 0 40 40" aria-hidden="true">
+                    <path
+                      d="M3 8c5-2 12-1 17 3 5-4 12-5 17-3v23c-6-2-12-1-17 3-5-4-11-5-17-3ZM20 11v23"
+                    />
+                    <path class="stroke" d="M8 14l7 1.5M8 19l7 1.5M25 21l3-6 4 5-7 1Z" /></svg
+                  ><span
+                    ><b id="learnLabel">Courses</b
+                    ><small id="startLearn">6 courses · 18 exercises</small></span
+                  ><svg class="east" aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M4 12h16m-7-7 7 7-7 7" /></svg
+                ></a>
+              </div>
+            </div>
+            <div class="launchRun">
+              <div class="deskLabel">
+                <h2 id="launchFlag">Example project</h2>
+                <a href="#projects"
+                  >My projects
+                  <svg class="east" aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M4 12h16m-7-7 7 7-7 7" /></svg
+                ></a>
+              </div>
+              <div class="runBox">
+                <h3 id="startDetail">Teton power replay</h3>
                 <a href="#home" class="startHub">
                   <span class="tracePreview" id="runPreview">
                     <svg
@@ -170,7 +292,14 @@
                       <circle cx="66" cy="20" r="3" /></svg
                     ><span>2.2 A</span>
                   </span>
-                  <span id="startResult"
+                  <span id="savedProfile" hidden
+                    ><canvas
+                      id="recordedHeight"
+                      role="img"
+                      aria-label="Altitude over the recorded run"
+                    ></canvas
+                    ><span id="heightRange"></span></span
+                  ><span id="startResult"
                     ><strong>199 of 601 samples outside limits</strong
                     ><small>First overcurrent at 13.2 s · View replay</small></span
                   >
@@ -178,74 +307,15 @@
                     <path d="M5 12h14m-6-6 6 6-6 6" />
                   </svg>
                 </a>
-                <a id="launchFault" href="diagnosis.html">
-                  <svg aria-hidden="true" viewBox="0 0 24 24">
-                    <path d="M1 10h4l3-6 4 12 3-6h7M14 16a4 4 0 1 0 8 0 4 4 0 1 0-8 0m7 3 2 2" />
-                  </svg>
-                  Fault isolation
-                  <svg class="east" aria-hidden="true" viewBox="0 0 24 24">
-                    <path d="M5 12h14m-6-6 6 6-6 6" />
-                  </svg>
-                </a>
-              </div>
-            </div>
-            <div class="viewPanel">
-              <div class="viewCap">
-                <span id="previewScope">Reference model</span>
-                <label class="modelPicker"
-                  ><select id="previewModel" aria-label="Preview an assembly"></select
-                ></label>
-                <button
-                  id="drawingGrid"
-                  title="Reference grid"
-                  aria-label="Reference grid"
-                  aria-pressed="true"
-                >
-                  <svg aria-hidden="true" viewBox="0 0 20 20">
-                    <path d="M2 2h16v16H2zM7 2v16m6 0V2M2 7h16M2 13h16" />
-                  </svg>
-                </button>
-              </div>
-              <div class="field">
-                <span class="sheetGrid" aria-hidden="true"></span>
-                <canvas
-                  id="aircraft"
-                  width="800"
-                  height="510"
-                  tabindex="0"
-                  aria-label="Aircraft size study. Drag or use arrow keys to orbit."
-                ></canvas>
-                <span class="orbitNote" aria-hidden="true">
-                  <svg viewBox="0 0 24 24">
-                    <path d="M7 5a9 9 0 1 1-3 10M7 1v5H2M5 12h14M12 5v14" /></svg
-                  >Drag to orbit
-                </span>
-                <div class="scopeLine">
-                  <span id="exhibitNote"></span><span id="poseValue"></span>
-                </div>
-              </div>
-              <div id="viewTools" role="group" aria-label="Camera">
-                <button data-pose="iso" aria-pressed="true">ISO</button
-                ><button data-pose="top" aria-pressed="false">Top</button
-                ><button data-pose="side" aria-pressed="false">Side</button
-                ><button id="wire" aria-pressed="false">Wireframe</button>
 
-                <a id="exhibitCaption" href="index.html#fleet">Aircraft library</a>
+                <div class="startFoot">
+                  <a href="#home" data-mark="project">Overview</a>
+                  <a href="#review" data-mark="verify">Checks</a>
+                  <a href="#fabricate" data-mark="make">Manufacture</a>
+                </div>
               </div>
             </div>
           </div>
-          <footer class="startFoot">
-            <a href="#home" data-mark="project">Project</a>
-            <button type="button" data-tools="Design" data-mark="design">Design</button>
-            <button type="button" data-tools="Simulate" data-mark="simulate">Simulate</button>
-            <a href="#review" data-mark="verify">Verify</a>
-            <a href="#fabricate" data-mark="make">Manufacture</a>
-            <a class="logLink" href="analyzer.html"
-              >Open a flight log
-              <svg class="east" aria-hidden="true" viewBox="0 0 24 24">
-                <path d="M5 12h14m-6-6 6 6-6 6" /></svg
-            ></a>
-          </footer>
         </section>
         <section id="review" hidden>
           <div class="cap"><b>Project review</b><a href="#projects">Save a revision</a></div>
@@ -426,7 +496,7 @@
                 ><img
                   loading="lazy"
                   decoding="async"
-                  src="brand/deck.jpg?v=66"
+                  src="brand/deck.jpg?v=67"
                   alt="FlightTrace instrument panel overlooking Manhattan"
                 /><strong>Manhattan flight deck</strong></a
               >
@@ -791,65 +861,9 @@
     </div>
     <dialog id="access" aria-labelledby="accessTitle" aria-describedby="accessAbout">
       <div class="accessBrand">
-        <img src="brand/emblem-small.webp?v=66" alt="" width="25" height="29" />
-        <img src="brand/wordmark-light-72h.png?v=66" alt="SWORT" width="74" height="14" />
+        <img src="brand/emblem-small.webp?v=67" alt="" width="25" height="29" />
+        <img src="brand/wordmark-light-72h.png?v=67" alt="SWORT" width="74" height="14" />
         <span>FlightTrace</span>
-        <svg
-          class="planView"
-          viewBox="-184 -191 368 382"
-          aria-hidden="true"
-          fill="none"
-          stroke="currentColor"
-          stroke-linejoin="round"
-        >
-          <defs>
-            <pattern id="wingGrid" width="24" height="24" patternUnits="userSpaceOnUse">
-              <path d="M24 0H0V24" stroke="#343738" />
-            </pattern>
-            <g id="planSide">
-              <path
-                d="M12 -35 135 37Q147 44 164 46L167 49 147 54 63 34 31 32 11 29Z"
-                fill="#1c2224"
-              />
-              <g stroke-width=".65">
-                <path
-                  d="M14 -29 142 43 156 46M14 16 36 18 63 22 141 46M13 23 67 28 146 51M60 -2 56 32M87 14 82 38M96 19 90 40M131 36 126 49M141 42 139 51M76 25 74 33M115 38 114 43"
-                />
-                <path
-                  d="M18 -15 127 40M18 -7 61 12 128 42M32 -19V26M44 -10 41 28M68 4 66 30M103 24 99 41M119 34 117 43"
-                  opacity=".45"
-                />
-              </g>
-              <path d="M19 20 67 26 147 50" stroke="#e6bd79" stroke-width="1.8" />
-              <path d="M42 -19Q53 -22 63 -19L64 -9 61 4 58 10H47L44 4 41 -9Z" fill="#1b2021" />
-              <path
-                d="M42 -15Q52 -17 63 -15M42 -10H64M44 3 61 3M48 10 49 15H56L57 10M51 15V19H55V15M58 -11V3M46 -11V3M52 -19V1M51 0 53 13"
-                stroke-width=".7"
-              />
-              <path d="M7 110 56 145 57 152 8 136Z" fill="#1b2021" />
-              <path d="M7 128 55 149M28 126V139M9 116 49 143" stroke-width=".8" />
-              <path
-                d="M0 -173Q8 -173 12 -156T14 -123V-55L17 -27V27L14 56V76Q12 106 7 127L3 152Q1 161 0 161"
-                fill="#1b2021"
-              />
-              <path
-                d="M1 -160 6 -158 10 -151 8 -151 6 -155 1 -157ZM10 -125V-43M10 -100H14M10 -94H14M10 -42H14M10 40V80L8 98M1 -131H13M1 98H11M13 -39V31M1 65H14M1 -54H14M0 83Q3 118 2 155L0 161"
-                stroke-width=".8"
-              />
-              <path d="M13 -128V-57M13 -34V26M13 34V79" stroke-dasharray="1 3" stroke-width="2" />
-              <path d="M0 -146 9 -145V-141L0 -142M0 118H6M0 132H5" opacity=".5" />
-            </g>
-          </defs>
-          <rect x="-181" y="-190" width="362" height="380" fill="url(#wingGrid)" stroke="none" />
-          <path
-            d="M-167 -60V64M167 -60V64M-167 -52H167M-171 -48l8-8m326 8 8-8M-175 0H175"
-            stroke-width=".75"
-            opacity=".6"
-          />
-          <use href="#planSide" />
-          <use href="#planSide" transform="scale(-1,1)" />
-          <path d="M0 -189V174" stroke="#e6bd79" stroke-width=".85" stroke-dasharray="9 5 2 5" />
-        </svg>
       </div>
       <div class="accessPanel">
         <button type="button" id="closeAccess" aria-label="Close sign in" title="Close">
@@ -870,7 +884,7 @@
                   </svg>
                   Sign in with a passkey
                 </button>
-                <p class="keyGuide">Use your fingerprint, face, PIN or security key.</p>
+                <p class="keyGuide">Use your device lock or security key.</p>
               </div>
               <div id="keyCreate" hidden>
                 <div class="keyNotice">

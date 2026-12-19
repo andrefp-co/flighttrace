@@ -6,11 +6,11 @@
 }
 body[data-page='learn'] {
   --back: #101113;
-  --panel: #181a1d;
-  --ink: #f2f1e9;
-  --sub: #b4b6ba;
-  --rule: #35373b;
-  --active: #efbb68;
+  --panel: #191b1e;
+  --ink: #f0f1ef;
+  --sub: #a9afb6;
+  --rule: #303338;
+  --active: #f4b557;
   --ok: #88c8aa;
   --mono: PlexMono, monospace;
   margin: 0;
@@ -52,7 +52,7 @@ body[data-page='learn'] {
   text-underline-offset: 4px;
 }
 .shell h2 {
-  font-size: clamp(27px, 3vw, 38px);
+  font-size: clamp(28px, 3vw, 42px);
   font-weight: 500;
   letter-spacing: -0.035em;
   line-height: 1.14;
@@ -67,14 +67,15 @@ body[data-page='learn'] {
 }
 .shell {
   display: grid;
-  grid-template-columns: minmax(240px, 26%) minmax(0, 1fr);
+  grid-template-columns: minmax(270px, 24%) minmax(0, 1fr);
   margin: auto;
-  max-width: 1360px;
-  padding: 0 clamp(18px, 3.8vw, 56px);
+  max-width: 1480px;
+  padding: 0 clamp(18px, 3.2vw, 56px) 0 0;
   --space: clamp(26px, 4vh, 44px);
 }
 .shell aside {
-  padding: var(--space) clamp(16px, 2.3vw, 32px) var(--space) 0;
+  padding: var(--space) clamp(16px, 1.7vw, 28px);
+  background: #151619;
   border-right: 1px solid var(--rule);
   min-height: calc(100dvh - 57px);
 }
@@ -92,7 +93,7 @@ body[data-page='learn'] {
   gap: 12px;
 }
 .libraryHead h1 {
-  font-size: 21px;
+  font-size: 23px;
   font-weight: 500;
   letter-spacing: -0.02em;
 }
@@ -134,10 +135,10 @@ body[data-page='learn'] {
   grid-template-columns: 20px 1fr auto;
 }
 #tracks a {
-  min-height: 50px;
   padding: 10px 12px;
   border-left: 2px solid transparent;
   font-size: 15px;
+  min-height: 54px;
 }
 #tracks .courseIcon {
   display: flex;
@@ -160,7 +161,7 @@ body[data-page='learn'] {
 #steps a[aria-current] {
   color: var(--active);
   border-color: currentColor;
-  background: #25221e;
+  background: #2d281f;
 }
 #tracks a:hover,
 #steps a:hover,
@@ -217,20 +218,20 @@ body[data-page='learn'] {
 .figure {
   display: grid;
   place-items: center;
-  background: var(--panel);
+  min-width: 0;
 }
 #sample svg,
 .figure svg {
   display: block;
   width: 100%;
-  max-height: clamp(176px, 24vh, 248px);
+  max-height: clamp(176px, 25vh, 265px);
   fill: none;
   stroke-width: 1.35;
 }
 #sample text,
 .figure text {
   fill: var(--sub);
-  font: 15px var(--mono);
+  font: 16px var(--mono);
   text-anchor: middle;
 }
 .figure text {
@@ -245,7 +246,7 @@ body[data-page='learn'] {
   fill: var(--ok);
 }
 .shell .guide {
-  stroke: #828582;
+  stroke: #818a92;
 }
 .shell .target {
   stroke: var(--active);
@@ -268,12 +269,12 @@ body[data-page='learn'] {
   fill: var(--active);
 }
 .shell .shellFill {
-  fill: #f9f9f6;
-  stroke: var(--ink);
+  fill: #e4e6e6;
+  stroke: #1a2024;
   fill-rule: evenodd;
 }
 .shell .shade {
-  fill: #9fa4a4;
+  fill: #9a9fa1;
 }
 .shell .glass {
   fill: #40474a;
@@ -284,11 +285,11 @@ body[data-page='learn'] {
   stroke-width: 1;
 }
 .shell .prop {
-  fill: #999a99;
-  stroke: #76787a;
+  fill: #c2c8ca60;
+  stroke: #a4aaac;
 }
 .shell .steel {
-  stroke: #363937;
+  stroke: #84888b;
   stroke-width: 2.3;
 }
 .shell .device {
@@ -387,7 +388,7 @@ body[data-page='learn'] {
 }
 #syllabus a,
 #reviewLessons a {
-  min-height: 57px;
+  min-height: 61px;
   border-top: 1px solid var(--rule);
   grid-template-columns: 35px minmax(0, 1fr) auto 32px;
   padding: 9px 12px;
@@ -453,7 +454,7 @@ body[data-page='learn'] {
 }
 .model {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 .figure {
   min-width: 0;
@@ -461,8 +462,9 @@ body[data-page='learn'] {
 }
 #plot {
   width: 100%;
-  height: clamp(145px, 20vh, 210px);
+  height: clamp(140px, 18vh, 205px);
   cursor: crosshair;
+  display: block;
   touch-action: pan-y;
 }
 .given,
@@ -534,7 +536,7 @@ body[data-page='learn'] {
   padding: 11px 10px;
 }
 .option:has(:checked) {
-  background: #25221e;
+  background: #2d281f;
 }
 .option input {
   width: 19px;
@@ -587,21 +589,83 @@ body[data-page='learn'] {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 29%;
 }
-.plate #sample,
+/* A single engineering plate with a plotted variable and a numeric result. */
+.drawing,
 .figure {
-  --active: #925510;
-  --ok: #12684f;
-  --sub: #263135;
-  --ink: #202629;
-  background-color: #e2e4de;
-  background-image:
-    linear-gradient(to right, #40453b0a 1px, transparent 1px),
-    linear-gradient(to bottom, #40453b0a 1px, transparent 1px);
-  background-size: 23px 23px;
+  background-color: #151719;
+  background-image: radial-gradient(circle, #454a4e 0.7px, transparent 1px);
+  background-size: 18px 18px;
   background-position: center;
 }
+.drawing {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: max-content 1fr;
+  border-right: 1px solid var(--rule);
+}
+.drawingHeading,
+.graphLabels {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font: 13px/1.4 var(--mono);
+  padding: 16px 20px 0;
+  color: var(--ink);
+}
+#illustrationTitle {
+  font:
+    15px/1.4 Plex,
+    system-ui,
+    sans-serif;
+}
+#targetLabel {
+  color: var(--active);
+  white-space: nowrap;
+}
+#targetGap {
+  font-size: 14px;
+  color: var(--sub);
+  margin-bottom: 14px;
+}
+#syllabus [aria-current] .indicator,
+#syllabus [aria-current] small:first-child {
+  color: var(--active);
+}
 .plate #sample {
-  min-height: 212px;
+  min-height: clamp(174px, 22vh, 244px);
+  padding: 4px 14px 10px;
+}
+.waypoint {
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+.waypoint:active {
+  cursor: grabbing;
+}
+.plate .datum,
+.figure .datum {
+  stroke: #636a70;
+  stroke-dasharray: 10 5 2 5;
+}
+.plate .stripe,
+.figure .stripe {
+  fill: #bc7827;
+}
+.plate .point,
+.figure .point {
+  fill: var(--ok);
+  stroke: var(--back);
+  stroke-width: 1.5px;
+}
+.lessonGraph {
+  min-width: 0;
+}
+.graphLabels {
+  font-size: 12px;
+  color: var(--sub);
+  padding: 10px 16px 0;
 }
 .shell .highlight {
   stroke: #a8b3b7;
@@ -644,8 +708,8 @@ body[data-page='learn'] {
   letter-spacing: 0.08em;
 }
 #magnitude {
-  font: clamp(21px, 1.9vw, 29px) var(--mono);
-  margin: 1px 0 14px;
+  font: clamp(22px, 2.05vw, 32px) var(--mono);
+  margin: 4px 0 0;
   letter-spacing: -0.06em;
   color: var(--ok);
 }
@@ -940,8 +1004,8 @@ body[data-page='learn'] {
 
 @media (max-width: 1030px) {
   .shell {
-    grid-template-columns: 230px minmax(0, 1fr);
-    padding: 0 22px;
+    grid-template-columns: 245px minmax(0, 1fr);
+    padding: 0 22px 0 0;
   }
   #tracks a {
     padding: 6px;
@@ -961,11 +1025,13 @@ body[data-page='learn'] {
   .shell {
     display: block;
     max-width: 740px;
+    padding-inline: 22px;
     --space: 20px;
   }
   .shell aside {
     min-height: auto;
     padding: 18px 0 0;
+    background: transparent;
     border: 0;
   }
   .shell main {
@@ -990,8 +1056,12 @@ body[data-page='learn'] {
   #course {
     display: block;
     width: 100%;
-    padding: 8px 12px;
-    font-size: 16px;
+    /* Keep native option metrics stable before and after font loading. */
+    font:
+      16px / normal Arial,
+      sans-serif;
+    padding: 0 12px;
+    height: 44px;
   }
   .folio {
     margin-bottom: 8px;
@@ -1007,6 +1077,22 @@ body[data-page='learn'] {
   }
   .shell aside {
     padding-top: 12px;
+  }
+  .shell:has(article:not([hidden])) .libraryHead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .shell:has(article:not([hidden])) :is(#meter, .courseSwitch) {
+    display: none;
+  }
+  .shell:has(article:not([hidden])) aside {
+    padding: 0;
+  }
+  .shell:has(article:not([hidden])) main {
+    padding-top: 4px;
   }
   .shell main {
     font-size: 15px;
@@ -1024,7 +1110,7 @@ body[data-page='learn'] {
   }
   #sample text,
   .figure text {
-    font-size: 17px;
+    font-size: 19px;
   }
   .sampleControl {
     padding: 10px 10px 0;
@@ -1060,8 +1146,10 @@ body[data-page='learn'] {
     display: block;
   }
   #unit {
-    display: block;
-    padding: 0 0 10px;
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0;
   }
   #steps {
     display: grid;
@@ -1083,7 +1171,7 @@ body[data-page='learn'] {
   }
   #plot {
     display: block;
-    height: 123px;
+    height: 111px;
   }
   .given,
   .readouts {
@@ -1138,9 +1226,7 @@ body[data-page='learn'] {
     padding: 8px 10px;
     font-size: 14px;
   }
-  #begin::after {
-    display: none;
-  }
+
   #syllabus a {
     grid-template-columns: 20px minmax(0, 1fr) auto 20px;
     gap: 6px;
@@ -1155,7 +1241,7 @@ body[data-page='learn'] {
     gap: 14px;
   }
   .plate {
-    grid-template-columns: minmax(0, 1fr) 32%;
+    grid-template-columns: minmax(0, 1fr) 34%;
   }
   .labNotes {
     padding: 15px;
@@ -1222,14 +1308,27 @@ body[data-page='learn'] {
     position: relative;
   }
   #begin {
-    margin: 0 0 15px;
+    width: 100%;
+    justify-content: space-between;
+    margin: 0 0 16px;
     min-height: 44px;
   }
   .plate {
     display: block;
   }
   .plate #sample {
-    min-height: 125px;
+    min-height: 118px;
+    padding-inline: 4px;
+  }
+  .drawing {
+    border-right: 0;
+  }
+  .drawingHeading {
+    font-size: 11px;
+    padding: 12px 10px 0;
+  }
+  #illustrationTitle {
+    font-size: 14px;
   }
   .labNotes {
     display: none;
@@ -1290,7 +1389,8 @@ body[data-page='learn'] {
     font-size: 11px;
   }
   .sampleControl:has(#playPreview:not([hidden])) #sampleLabel {
-    display: none;
+    position: absolute;
+    clip-path: inset(50%);
   }
   .sampleControl:has(#playPreview:not([hidden])) #sampleReading {
     grid-column: 2/-1;

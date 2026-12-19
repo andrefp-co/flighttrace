@@ -1,8 +1,8 @@
-import { worlds, frameAt, weatherInputs } from './cinema.mjs?v=66'
-import { runtime } from './runtime.mjs?v=66'
-import { configure, runway, approach, dt } from './flight.mjs?v=66'
-import { panel } from './panel.mjs?v=66'
-import { scenery } from './scene.mjs?v=66'
+import { worlds, frameAt, weatherInputs } from './cinema.mjs?v=67'
+import { runtime } from './runtime.mjs?v=67'
+import { configure, runway, approach, dt } from './flight.mjs?v=67'
+import { panel } from './panel.mjs?v=67'
+import { scenery } from './scene.mjs?v=67'
 const $ = (id) => document.getElementById(id),
   keys = new Set()
 const say = (text) => {

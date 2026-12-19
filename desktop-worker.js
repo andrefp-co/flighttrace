@@ -3,7 +3,7 @@
 const scope = new URL(self.registration.scope)
 // A browser can check the previous registration URL after a deployment.
 // The executing release owns the cache name, independent of the request URL.
-const version = '66'
+const version = '67'
 const prefix = 'swort-public:' + encodeURIComponent(scope.pathname) + ':installed:'
 const cacheName = prefix + version
 const absolute = (name) => new URL(name, scope).href

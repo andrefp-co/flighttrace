@@ -154,7 +154,7 @@
         DeviceProfile.scope('swort.flighttrace.validation'),
         JSON.stringify({ name: $('projectName').value, csv: telemetryText() })
       )
-      if (persist()) location.assign('validate.html?v=66#run')
+      if (persist()) location.assign('validate.html?v=67#run')
     } catch {
       alert('No room for this run. Export Telemetry CSV and open it in Validation.')
     }

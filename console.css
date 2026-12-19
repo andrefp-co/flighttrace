@@ -1,6 +1,7 @@
 @font-face {
   font-family: FlightSans;
-  src: url('brand/plex-sans.woff2');
+  font-weight: 100 700;
+  src: url('brand/plex-sans.woff2?v=67');
 }
 @font-face {
   font-family: FlightMono;

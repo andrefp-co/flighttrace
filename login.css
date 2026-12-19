@@ -1,73 +1,54 @@
-/* Account dialog. Keep the technical plate out of keyboard navigation. */
+/* Account identity and local profiles share a compact, keyboard accessible dialog. */
 html:has(#access[open]) {
   overflow: hidden;
 }
 #access {
-  --face: #f5f4ee;
-  --type: #15191b;
-  --note: #565953;
-  --edge: #cecec7;
-  --inset: 38px;
+  --face: #191b1e;
+  --type: #f2f3f2;
+  --note: #b6bcc3;
+  --edge: #363a40;
+  --inset: clamp(20px, 5.4vw, 32px);
+  width: min(450px, 100vw - 24px);
+  max-width: none;
+  max-height: calc(100dvh - 24px);
   margin: auto;
   padding: 0;
-  width: min(780px, 100vw - 40px);
-  max-width: none;
-  max-height: calc(100dvh - 28px);
-  border: 0;
-  border-radius: 4px;
-  overflow: auto;
   overscroll-behavior: contain;
+  overflow: auto;
   scrollbar-width: thin;
-  box-shadow: 0 12px 84px #0008;
-  color-scheme: light;
-  background: var(--face);
+  border: 1px solid #41454b;
+  border-radius: 9px;
+  box-shadow: 0 20px 80px #0009;
   color: var(--type);
+  background: var(--face);
   font:
-    15px/1.46 Plex,
+    15px/1.45 Plex,
     Arial,
     sans-serif;
 }
-#access[open] {
-  display: grid;
-  grid-template-columns: 42% 1fr;
-}
 #access::backdrop {
-  background: rgb(5 6 7 / 76%);
+  background: #040507b8;
+  backdrop-filter: blur(5px);
 }
 .accessBrand {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
   display: flex;
   align-items: center;
-  align-self: stretch;
-  background: #181c1e;
-  border: 1px solid #3d4141;
-  border-right: 0;
-  padding: 22px 24px max(352px, 106%);
-  color: #f5f4ee;
-  gap: 10px;
+  padding: 17px var(--inset);
+  gap: 9px;
+  padding-right: 54px;
+  border-bottom: 1px solid var(--edge);
 }
 .accessBrand span {
+  color: #c8ccd1;
+  font-size: 14px;
   white-space: nowrap;
-  padding-left: 13px;
+  border-left: 1px solid #4d5158;
   margin-left: 4px;
-  border-left: 1px solid #646665;
-}
-.planView {
-  position: absolute;
-  z-index: -1;
-  left: 0;
-  width: 100%;
-  top: calc(50% + 30px);
-  transform: translateY(-50%);
-  color: #dbddd8;
+  padding-left: 12px;
 }
 .accessPanel {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  padding: 0 var(--inset);
+  padding-inline: var(--inset);
 }
 #access button,
 #access .primary,
@@ -75,7 +56,7 @@ html:has(#access[open]) {
   min-height: 46px;
   color: inherit;
   font: inherit;
-  border-radius: 3px;
+  border-radius: 5px;
 }
 #access button {
   background: none;
@@ -98,16 +79,16 @@ html:has(#access[open]) {
 }
 #access #closeAccess {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: -54px;
+  right: 12px;
   min-width: 44px;
   padding: 0;
 }
 #access #closeAccess:hover {
-  background: #e5e5df;
+  background: #303338;
 }
 #access .accessBody {
-  padding-block: 52px 28px;
+  padding-block: 24px;
   margin-block: auto;
 }
 #accessTitle {
@@ -128,28 +109,28 @@ html:has(#access[open]) {
 #access #exitLocal {
   width: 100%;
   font-size: 16px;
-  background: var(--type);
-  color: white;
+  background: var(--amber);
+  color: #141312;
   padding: 12px;
-  border: 1px solid var(--type);
+  border: 1px solid var(--amber);
   gap: 10px;
   font-weight: 600;
   min-height: 50px;
 }
 #access .primary:hover {
-  background: #333937;
+  background: #ffcb81;
   text-decoration: none;
 }
 #access #cloudKeys:not([hidden]) + #githubSign,
 #access #exitLocal {
   background: transparent;
-  border-color: #9e9f99;
+  border-color: #55595f;
   color: var(--type);
   margin-top: 16px;
 }
 #access #cloudKeys:not([hidden]) + #githubSign:hover,
 #access #exitLocal:hover {
-  background: #e4e5de;
+  background: #2d3034;
   text-decoration: none;
 }
 #cloudSign p:empty,
@@ -167,7 +148,7 @@ html:has(#access[open]) {
 }
 .keyNotice,
 #retryCloud {
-  border-left: 2px solid #9d6412;
+  border-left: 2px solid var(--amber);
   padding-left: 14px;
   margin-bottom: 18px;
 }
@@ -175,12 +156,12 @@ html:has(#access[open]) {
 #accessError:not(:empty) {
   display: block;
   margin: 14px 0;
-  color: #1e6040;
+  color: #92ddbb;
   font-size: 14px;
 }
 #cloudSign #keyStatus[data-error],
 #accessError:not(:empty) {
-  color: #973618;
+  color: #ffaba6;
 }
 .keySwitch {
   display: flex;
@@ -189,12 +170,12 @@ html:has(#access[open]) {
   align-items: center;
   flex-wrap: wrap;
   font-size: 15px;
-  margin: 19px 0 -8px;
+  margin: 12px 0 -8px;
 }
 #access #keyMode,
 #access #switchMode,
 #access #checkCloud {
-  font-weight: 600;
+  font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 4px;
 }
@@ -212,8 +193,8 @@ html:has(#access[open]) {
   margin-top: 6px;
   width: 100%;
   padding-inline: 12px;
-  background: white;
-  border: 1px solid #989a95;
+  background: #111315;
+  border: 1px solid #54585d;
   font-size: 16px;
 }
 .passEntry {
@@ -253,90 +234,11 @@ html:has(#access[open]) {
   margin-left: auto;
 }
 #access :focus-visible {
-  outline: 2px solid #7b4d18;
+  outline: 2px solid var(--amber);
   outline-offset: 3px;
 }
 #accessTitle:focus-visible {
   outline: none;
-}
-@media (max-width: 760px) {
-  #access {
-    --inset: clamp(18px, 5.8vw, 32px);
-    width: min(450px, 100vw - 20px);
-  }
-  #access[open] {
-    display: block;
-  }
-  .accessBrand {
-    padding: 16px var(--inset);
-    border-right: 1px solid #3d4141;
-    gap: 8px;
-  }
-  .accessBrand span {
-    padding-left: 10px;
-    margin-left: 1px;
-    font-size: 14px;
-  }
-  .planView {
-    width: 70px;
-    left: auto;
-    right: 56px;
-    top: 50%;
-    transform: translateY(-50%) rotate(40deg);
-    opacity: 0.86;
-    stroke-width: 4;
-  }
-  .planView rect,
-  .planView > path,
-  #planSide g,
-  #planSide path[stroke-width] {
-    display: none;
-  }
-  #access #closeAccess {
-    position: absolute;
-    top: -54px;
-    right: 8px;
-    min-height: 44px;
-    background: #181c1e;
-    color: white;
-    outline-color: #efbb68;
-  }
-  #access #closeAccess:hover {
-    background: #373b3c;
-  }
-  #access .accessBody {
-    padding-block: 26px 21px;
-    margin: 0;
-  }
-  #accessAbout {
-    font-size: 15px;
-    margin-bottom: 18px;
-  }
-  #access .keySwitch {
-    margin-top: 11px;
-  }
-  #access .accessFooter {
-    padding: 7px 0;
-  }
-}
-@media (max-width: 405px) {
-  .planView {
-    width: 65px;
-  }
-}
-@media (max-width: 365px) {
-  #access .accessFooter button {
-    font-size: 13px;
-  }
-  .keySwitch {
-    font-size: 14px;
-  }
-  #access .accessBody {
-    padding-block: 18px 15px;
-  }
-  .planView {
-    display: none;
-  }
 }
 @media (max-height: 690px) and (max-width: 760px) {
   #access .accessBody {
@@ -345,7 +247,7 @@ html:has(#access[open]) {
   #localFields label,
   #access #enterLocal,
   #accessNote {
-    margin-top: 8px;
+    margin-top: -54px;
   }
   #accessAbout {
     margin-bottom: 11px;
@@ -366,5 +268,51 @@ html:has(#access[open]) {
       opacity: 0;
       transform: translateY(5px);
     }
+  }
+}
+
+#access #guestChoice {
+  font-weight: 500;
+}
+#access #localChoice,
+#access #backToKeys,
+.keySwitch span {
+  color: var(--note);
+}
+#access .primary:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+#access .keyGuide {
+  text-align: center;
+}
+#access #accessTitle {
+  letter-spacing: -0.026em;
+  font-weight: 500;
+}
+#access #keyMode {
+  color: var(--amber);
+  text-decoration: none;
+}
+#access #keyMode:hover {
+  text-decoration: underline;
+}
+@media (max-width: 370px) {
+  #access .accessFooter button,
+  .keySwitch {
+    font-size: 13px;
+  }
+  .accessBrand {
+    gap: 6px;
+  }
+  .accessBrand span {
+    font-size: 13px;
+    padding-left: 8px;
+  }
+  #access #closeAccess {
+    right: 5px;
+  }
+  #accessAbout {
+    font-size: 15px;
   }
 }

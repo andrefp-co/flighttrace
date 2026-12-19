@@ -106,7 +106,7 @@ const Academy = (() => {
         {
           title: 'Find the time to a waypoint',
           context:
-            'A trainer moves at a steady 36 m/s over the ground. Drag the time slider or tap the chart to see how far it travels. The amber line marks the target.',
+            'The trainer flies at 36 m/s over the ground. Drag the aircraft or tap the graph to set the time.',
           prompt: 'How many seconds will it take to travel 360 m?',
           x: 'Time',
           unit: 's',
@@ -829,11 +829,11 @@ function startAcademy() {
   const guide = {
     foundations: {
       formula: 'd = v × t',
-      note: 'Each second adds 36 m. Aim for the flag at 360 m.',
+      note: 'Move the trainer to the flag. Each second adds 36 m.',
       title: 'Read a flight test',
       level: 'Beginner',
       outcome:
-        'Track a trainer at 36 m/s, convert the speed on its instruments and find out why a warning disappeared during replay.',
+        'Time a flight to a waypoint, convert speed readings and investigate a missing warning.',
       icon: 'M2 13h6l4-10 3 17 3-7h4',
       examples: [
         'At 12 m/s, a vehicle travels 12 metres each second. To cover 60 m it needs 60 ÷ 12 = 5 seconds.',
@@ -842,7 +842,7 @@ function startAcademy() {
     },
     aerospace: {
       formula: 'AR = b² / S',
-      note: 'A 1.5 m mean chord keeps the taper constant as the span changes.',
+      note: 'The tip chord stays half the root chord as you change the span.',
       title: 'Size a wing for flight',
       level: 'Intermediate',
       outcome:
@@ -909,16 +909,19 @@ function startAcademy() {
 
   // These schematic views only interpolate numbers from the course models.
   // The readouts alongside each figure are its accessible text equivalent.
+  const trackStart = 112,
+    trackLength = 338
   function illustrate(node, id, x, y) {
     const text = (a, b, label, cls = '') => `<text x="${a}" y="${b}" class="${cls}">${label}</text>`
     const line = (d, cls = '') => `<path d="${d}" class="${cls}"/>`
     const repeat = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('')
     let art
     if (id === 'foundations') {
-      const pos = (d) => 112 + (338 * d) / 540
+      const pos = (d) => trackStart + (trackLength * d) / 540
       const at = pos(y)
       const goal = pos(360)
       art =
+        line('M25 76H535', 'datum') +
         line('M112 127 H450 M112 118 V132 M450 119 V132', 'guide') +
         repeat(16, (i) => line(`M${pos(36 * i)} 127v${i % 5 ? 4 : 9}`, 'guide')) +
         text(112, 155, '0 m') +
@@ -927,6 +930,7 @@ function startAcademy() {
         text(goal, 155, '360 m', 'gold') +
         line(`M${goal} 14h22l-5 6 5 6h-22z`, 'flag') +
         line(`M112 127H${at}V89`, 'trace') +
+        `<circle class="point" cx="${at}" cy="127" r="4"/>` +
         `<g transform="translate(${at},76)">
           <ellipse cx="98" cy="0" rx="2.5" ry="30" class="prop"/>
           <path class="shellFill" d="M-93 -6l-11-31 9 1q4 0 8 4l22 24 42 2 14-16q3-4 9-4l30 1q10 0 23 15l30 3q12 1 12 8l-5 7-42 8-57 1-66-14-16-1z"/>
@@ -935,7 +939,7 @@ function startAcademy() {
           <path class="ink" d="M7-5l3 17H31l-1-17M70-8l-1 17M91-4l-7 1v3h8M-90-6l-9-29M-82-14l-4 4M14-2h4"/>
           <path class="shellFill" d="M-36-26q-4-4 9-5h68q6 1 6 5zM-100-8h30l8 3h-44zM95-2q9-1 11 3l-11 2z"/>
           <path class="steel" d="M1 15l-13-40M-10 15l-5 9M74 10l3 12"/>
-          <path class="flag" d="M-83-4L5 1l57 1-57 3z"/>
+          <path class="stripe" d="M-83-4L5 1l57 1-57 3z"/>
           <g class="glass"><ellipse cx="-15" cy="25" rx="8" ry="5"/><ellipse cx="78" cy="24" rx="6" ry="4"/></g>
           <path class="ink" d="M-92 -9l-6 -21M-86 -12h17M-78 -9l-3 -6M63 -4h7M63 -2h7M63 0h7M33 5h13v7M7 -19l1 11M29 -18l2 11"/>
           <path class="highlight" d="M8 -20l9 10M13 -20l9 10M32 -19l8 9M-8 -18l5 8"/>
@@ -1013,6 +1017,33 @@ function startAcademy() {
     }
     node.innerHTML = `<svg viewBox="0 0 560 172" aria-hidden="true" focusable="false">${art}</svg>`
   }
+  // Convert pointer coordinates through SVG letterboxing. The normal slider
+  // remains the keyboard equivalent and the single source of snapped values.
+  function bindWaypoint(figure, id, range) {
+    const enabled = id === 'foundations'
+    figure.classList.toggle('waypoint', enabled)
+    function move(event) {
+      const svg = figure.querySelector('svg')
+      const matrix = svg?.getScreenCTM()
+      if (!matrix) return
+      const pt = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse())
+      const fraction = Math.max(0, Math.min(1, (pt.x - trackStart) / trackLength))
+      range.value = Number(range.min) + fraction * (range.max - range.min)
+      range.oninput()
+    }
+    figure.onpointerdown = enabled
+      ? (event) => {
+          if (!event.isPrimary || event.button !== 0) return
+          figure.setPointerCapture(event.pointerId)
+          move(event)
+        }
+      : null
+    figure.onpointermove = enabled
+      ? (event) => {
+          if (figure.hasPointerCapture(event.pointerId)) move(event)
+        }
+      : null
+  }
   function selectedLesson(course) {
     const keys = course.lessons.map((_, i) => course.id + '/' + (i + 1))
     if (keys.includes(state.last) && !state.solved[state.last]) return state.last
@@ -1058,9 +1089,13 @@ function startAcademy() {
     document.title = info.title + ' | SWORT Academy'
     el('name').textContent = info.title
     el('outcome').textContent = info.outcome
-    el('subject').textContent = 'Course ' + numbered(courses.indexOf(course)) + ' / ' + course.name
+    el('subject').textContent =
+      'Course ' + numbered(courses.indexOf(course)) + ' of ' + numbered(courses.length - 1)
     el('level').textContent = info.level
     el('quantity').textContent = lab.y
+    el('illustrationTitle').textContent = lab.title
+    const unit = lab.dimension ? ' ' + lab.dimension : ''
+    el('targetLabel').textContent = 'Target ' + fmt(lab.goal) + unit
     el('formula').textContent = info.formula
     el('modelNote').textContent = info.note
     el('unitProgress').textContent =
@@ -1085,7 +1120,12 @@ function startAcademy() {
       control.setAttribute('aria-valuetext', fmt(n) + ' ' + lab.unit)
       el('sampleReading').textContent =
         fmt(n) + ' ' + lab.unit + '   →   ' + lab.y + ' ' + fmt(y) + ' ' + lab.dimension
-      el('magnitude').textContent = fmt(y) + (lab.dimension ? ' ' + lab.dimension : '')
+      el('magnitude').textContent = fmt(y) + unit
+      const delta = y - lab.goal
+      el('targetGap').textContent =
+        Math.abs(delta) < 1e-8
+          ? 'On target'
+          : fmt(Math.abs(delta)) + unit + (delta < 0 ? ' below target' : ' above target')
       illustrate(el('sample'), id, n, y)
     }
     control.oninput = () => {
@@ -1093,6 +1133,7 @@ function startAcademy() {
       sample()
     }
     control.onpointerdown = pause
+    bindWaypoint(el('sample'), id, control)
     play.hidden = id !== 'foundations'
     play.onclick = () => {
       if (playback) return pause()
@@ -1130,6 +1171,7 @@ function startAcademy() {
       const key = id + '/' + (i + 1)
       const link = make('a', undefined, state.solved[key] ? 'complete' : '')
       link.href = '#' + key
+      if (key === coursePath && !state.solved[key]) link.setAttribute('aria-current', 'step')
       link.append(
         make('small', numbered(i)),
         make('span', lesson.title),
@@ -1177,7 +1219,7 @@ function startAcademy() {
       const icon = make('span', undefined, 'courseIcon')
       icon.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${guide[c.id].icon}"/></svg>`
       link.append(icon, c.name, make('small', count))
-      const option = make('option', numbered(i) + '   ' + c.name + '   ·   ' + count)
+      const option = make('option', c.name + '   ·   ' + count)
       option.value = c.id
       if (!inCase && c === course) {
         link.setAttribute('aria-current', 'page')
@@ -1240,6 +1282,7 @@ function startAcademy() {
       }
       row.prepend(slider)
       refreshPlot = plot(lesson)
+      bindWaypoint(el('work').querySelector('.figure'), active.course.id, slider)
       slider.oninput = () => {
         clearCheck()
         input.value = slider.value
@@ -1289,7 +1332,14 @@ function startAcademy() {
     )
     const model = make('div', undefined, 'model')
     const figure = make('div', undefined, 'figure')
-    model.append(figure, canvas)
+    const graph = make('div', undefined, 'lessonGraph')
+    const heading = make('div', undefined, 'graphLabels')
+    heading.append(
+      make('span', lab.y + (lab.dimension ? ' (' + lab.dimension + ')' : '')),
+      make('span', lab.x + ' (' + lab.unit + ')')
+    )
+    graph.append(heading, canvas)
+    model.append(figure, graph)
     el('work').append(model, readings)
     const count = Math.round((lab.max - lab.min) / lab.step)
     const samples = Array.from({ length: count + 1 }, (_, i) =>
@@ -1300,7 +1350,7 @@ function startAcademy() {
     const interval =
       [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((v) => v * magnitude * 4 >= ceiling) * magnitude
     const max = interval * 4
-    const left = 49,
+    const left = 45,
       right = 21,
       top = 17,
       bottom = 28
@@ -1351,7 +1401,7 @@ function startAcademy() {
         ctx.lineTo(x1, y1)
         ctx.stroke()
       }
-      ctx.font = '11px PlexMono, monospace'
+      ctx.font = '12px PlexMono, monospace'
       ctx.fillStyle = '#adb4bd'
       const ticks = [6, 5, 4, 3, 2].find((n) => (w >= 410 || n < 5) && count % n === 0) || 1
       for (let i = 0; i <= ticks; i++) {
@@ -1369,11 +1419,11 @@ function startAcademy() {
         ctx.fillText(fmt(value), left - 8, y + 4)
       }
       ctx.setLineDash([5, 4])
-      line(left, Y(lab.goal), X(1), Y(lab.goal), '#efbb68')
+      line(left, Y(lab.goal), X(1), Y(lab.goal), '#f4b557')
       ctx.setLineDash([])
       ctx.beginPath()
       samples.forEach((sample, i) => ctx.lineTo(X(i / count), Y(sample)))
-      ctx.strokeStyle = '#e5e8eb'
+      ctx.strokeStyle = '#f0f1ef'
       ctx.lineWidth = 1.8
       ctx.stroke()
       if (valid) {

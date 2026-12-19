@@ -138,6 +138,7 @@
     parts = local ? model.parts : Fleet.make(+key, false)
     mesh = null
     picker.value = key
+    document.getElementById('modelName').textContent = model.name
     scope.textContent = local ? 'Saved assembly' : 'Reference model'
     partsLabel.href = local ? 'index.html#cad' : 'index.html?vehicle=' + key + '#fleet'
     partsLabel.textContent = local ? 'Open CAD' : 'Open in Fleet'
@@ -477,6 +478,35 @@
         if (dirty && !animation) paint()
       })
   }
+  const panel = canvas.closest('.viewPanel')
+  const expand = document.getElementById('expandView')
+  // Keep the active canvas and camera when moving into or out of inspection.
+  const dock = document.createComment('viewer dock')
+  const viewer = document.createElement('dialog')
+  viewer.id = 'modelViewer'
+  viewer.setAttribute('aria-label', 'Inspect model')
+  document.body.append(viewer)
+  function expanded(active) {
+    expand.setAttribute('aria-pressed', String(active))
+    expand.title = active ? 'Close model viewer' : 'Expand model viewer'
+    expand.setAttribute('aria-label', expand.title)
+  }
+  expand.onclick = () => {
+    if (viewer.open) return viewer.close()
+    panel.before(dock)
+    viewer.append(panel)
+    expanded(true)
+    viewer.showModal()
+    expand.focus()
+  }
+  viewer.onclose = () => {
+    dock.replaceWith(panel)
+    expanded(false)
+    expand.focus({ preventScroll: true })
+  }
+  window.addEventListener('hashchange', () => {
+    if (viewer.open) viewer.close()
+  })
   const bar = document.getElementById('viewTools')
   function activate(choice, motion = true) {
     if (animation) cancelAnimationFrame(animation)
