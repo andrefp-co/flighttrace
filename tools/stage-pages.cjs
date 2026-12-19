@@ -77,6 +77,7 @@ const stamped = [
     'solid-worker',
     'step-worker',
     'study-worker',
+    'telemetry-worker',
   ].map((f) => '/' + f + '.js'),
   '/studio.css',
   '/designer.css',

@@ -116,20 +116,262 @@ globalThis.SwortQuotes = (() => {
       'stroke-linecap': 'round',
     })
   }
+  const orderRoutes = {
+    pcb: ['Inspect layout', 'index.html#layout'],
+    feed: ['Check feeds', 'index.html#pcb'],
+    bus: ['Open power system', 'index.html#electrical'],
+    monitor: ['Edit monitor', 'index.html#firmware'],
+  }
+  // A bus replay concerns the project. The multilayer board can have no modeled
+  // load at all. Never describe it as a circuit simulation of the routed PCB.
+  function orderChecks(report) {
+    const items = report.findings.filter((item) => Object.hasOwn(orderRoutes, item.action))
+    const layout = items.find((item) => item.id === 'pcb')
+    if (!layout) throw Error('No layout result.')
+    return {
+      layout,
+      issues: items
+        .filter((item) => item.level === 'Blocker')
+        .sort((a, b) => Number(b.id === 'pcb') - Number(a.id === 'pcb')),
+      pending: items.filter((item) => item.level !== 'Blocker' && item.level !== 'Result'),
+      results: items.filter((item) => item.level === 'Result'),
+    }
+  }
+  const artifacts = ['layout.json', 'components.csv', 'connections.csv']
+  const standard = (text) =>
+    text
+      .replace(/^\uFEFF/, '')
+      .replace(/\r\n/g, '\n')
+      .replace(/\n$/, '')
+  function compareFiles(reference, files) {
+    return artifacts.map((name) => {
+      if (!Object.hasOwn(files, name)) return { name, state: 'Missing' }
+      if (typeof reference?.[name] !== 'string' || typeof files[name] !== 'string')
+        throw Error('Cannot compare selected files.')
+      const expected = standard(reference[name]),
+        actual = standard(files[name])
+      if (expected === actual) return { name, state: 'Match' }
+      const a = actual.split('\n'),
+        b = expected.split('\n')
+      let i = 0
+      while (i < a.length && i < b.length && a[i] === b[i]) i++
+      return { name, state: 'Different', line: i + 1 }
+    })
+  }
+  function comparePanel(panel, reference) {
+    const box = make(panel, 'details')
+    const labelText = 'Compare exported files'
+    const headline = make(box, 'summary', labelText)
+    make(
+      box,
+      'p',
+      'From the extracted KiCad ZIP, select layout.json, components.csv and connections.csv together. This checks exported text, including row order. It cannot verify Gerbers, drills or edits in KiCad.'
+    )
+    const label = make(box, 'label')
+    make(label, 'span', 'Local export files')
+    const picker = make(label, 'input')
+    picker.type = 'file'
+    picker.multiple = true
+    picker.accept = '.csv,.json'
+    const message = make(box, 'p', 'Choose all three files from the same export.')
+    message.setAttribute('role', 'status')
+    let run = 0
+    picker.onchange = async () => {
+      const id = ++run
+      const list = Array.from(picker.files)
+      headline.textContent = labelText
+      delete headline.dataset.mismatch
+      if (
+        list.length > 3 ||
+        new Set(list.map((f) => f.name)).size !== list.length ||
+        list.some((f) => !artifacts.includes(f.name) || f.size > 4 * 1024 * 1024)
+      ) {
+        message.textContent = 'Select up to one of each named file, 4 MiB maximum per file.'
+        return
+      }
+      message.textContent = 'Comparing locally…'
+      try {
+        const selected = Object.fromEntries(
+          await Promise.all(list.map(async (file) => [file.name, await file.text()]))
+        )
+        if (id !== run) return
+        const result = compareFiles(reference, selected)
+        const matches = result.every((f) => f.state === 'Match')
+        const mismatch = result.some((f) => f.state === 'Different')
+        if (mismatch) headline.dataset.mismatch = 'yes'
+        headline.textContent =
+          labelText +
+          (matches
+            ? ' · 3 match'
+            : mismatch
+              ? ' · Fix export differences'
+              : ' · Incomplete selection')
+        message.textContent = matches
+          ? 'All three files match this working copy. Independently inspect final plots and drills.'
+          : result
+              .map((f) => f.name + ' · ' + f.state + (f.line ? ' at line ' + f.line : ''))
+              .join(' / ') +
+            (mismatch
+              ? '. Resolve differences before manufacturing.'
+              : '. Select all three files together.')
+      } catch {
+        if (id === run)
+          message.textContent = 'Could not compare the files. Reopen the exported copies.'
+      }
+    }
+  }
+  function preflight(container, project, board) {
+    const panel = make(container, 'div', '', 'qReview')
+    const top = make(panel, 'div', '', 'qTitle')
+    make(top, 'h3', 'Before ordering')
+    const status = make(top, 'span', 'Checking saved design…')
+    status.setAttribute('role', 'status')
+    const body = make(panel, 'div')
+    const link = (area, [label, href]) => {
+      make(area, 'a', label).href = href
+    }
+    if (!board?.placements) {
+      status.textContent = 'Layout not checked'
+      make(
+        body,
+        'p',
+        !project?.workspace?.multilayer
+          ? 'No saved board. Save a populated PCB layout to check its routing, assignments and project limits here.'
+          : 'The layout needs a valid outline, stackup and placed parts before checks can run.'
+      )
+      link(body, orderRoutes.pcb)
+      return
+    }
+    let worker,
+      timer,
+      closed = false
+    const stop = () => {
+      clearTimeout(timer)
+      worker?.terminate()
+    }
+    const cleanup = () => {
+      closed = true
+      stop()
+      window.removeEventListener('storage', changed)
+    }
+    function changed(e) {
+      if (e.key === Revisions.key || e.key === null) stale()
+    }
+    function stale() {
+      cleanup()
+      status.textContent = 'Checks out of date'
+      body.replaceChildren()
+      make(
+        body,
+        'p',
+        'The working copy changed. Save your pricing draft if needed, then reload to refresh the review and quote dimensions.'
+      )
+      const reload = make(body, 'button', 'Reload working copy')
+      reload.type = 'button'
+      reload.onclick = () => location.reload()
+    }
+    const fail = (message) => {
+      if (closed) return
+      stop()
+      status.textContent = 'Checks unavailable'
+      body.replaceChildren()
+      make(body, 'p', message)
+      link(body, ['Open engineering checks', '#review'])
+    }
+    const row = (dest, item) => {
+      const div = make(dest, 'div', '', 'qFinding')
+      const col = make(div, 'div')
+      make(col, 'strong', item.area + ' · ' + item.title)
+      make(col, 'p', item.evidence + ' ' + item.next)
+      link(div, orderRoutes[item.action])
+    }
+    function show({ report, ref, files }) {
+      if (closed) return
+      stop()
+      if (!report) return fail('Run the board rules again in the editor.')
+      const { issues, pending, results } = orderChecks(report)
+      const revision = ref?.revision?.slice(0, 10)
+      const n = issues.length
+      status.textContent =
+        (revision ? 'Revision ' + revision + ' · ' : '') +
+        (n ? n + (n === 1 ? ' blocker' : ' blockers') : 'No modeled blockers') +
+        ' · ' +
+        pending.length +
+        ' to review'
+      status.dataset.level = n ? 'block' : 'review'
+      body.replaceChildren()
+      make(
+        body,
+        'p',
+        'Geometry and connectivity use the saved layout. Power and firmware checks use the project replay and its configured loads. The layout alone supplies no load model.'
+      )
+      if (n) row(body, issues[0])
+      const rest = [...issues.slice(1), ...pending, ...results]
+      if (rest.length) {
+        const detail = make(body, 'details')
+        make(
+          detail,
+          'summary',
+          n > 1
+            ? 'View ' +
+                (n - 1) +
+                (n === 2 ? ' more blocker' : ' more blockers') +
+                ' and all results'
+            : 'Review all findings'
+        )
+        for (const item of rest) row(detail, item)
+      }
+      if (files) comparePanel(body, files)
+      else
+        make(
+          body,
+          'p',
+          'Export comparison unavailable. Correct layout inputs and repeat the review.'
+        )
+      const foot = make(body, 'p')
+      make(foot, 'strong', 'Still required. ')
+      foot.append(
+        'Confirm the stackup, part ratings, footprints, assembly files, final KiCad checks and fabricator limits. A quote authorizes no build. '
+      )
+      link(foot, ['Review fault isolation', 'diagnosis.html'])
+    }
+    try {
+      window.addEventListener('storage', changed)
+      const saved = JSON.parse(DeviceProfile.storage().getItem(Revisions.key))
+      if (!saved || JSON.stringify(DeviceProfile.portable(saved)) !== JSON.stringify(project)) {
+        stale()
+        return
+      }
+      worker = new Worker('review-board.js?v=64')
+      worker.onmessage = ({ data }) => show(data)
+      worker.onerror = () => fail('Check the connection or reopen the editor.')
+      timer = setTimeout(
+        () => fail('Local review timed out. Check the layout in the editor.'),
+        25000
+      )
+      worker.postMessage({ kind: 'manufacture', project })
+    } catch {
+      fail('Could not start a local review of the working copy.')
+    }
+    return cleanup
+  }
   function render(container, project, session) {
     if (!container) return
     const board = summary(project)
     const signedIn = !!(session?.configured && session?.user?.id && session?.csrf)
     const marker = JSON.stringify([board, project?.workspace?.name, session?.user?.id, signedIn])
-    const previous = container.firstElementChild
+    const previous = container.querySelector('form')
     if (
       previous?.quoteKey === marker &&
       previous.source === project &&
       previous.token === session?.csrf
     )
       return
+    previous?.stopReview?.()
     container.replaceChildren()
+    const stopReview = preflight(container, project, board)
     const form = make(container, 'form')
+    form.stopReview = stopReview
     form.quoteKey = marker
     form.source = project
     form.token = session?.csrf
@@ -363,6 +605,6 @@ globalThis.SwortQuotes = (() => {
     }
     if (signedIn) recent()
   }
-  return { render, summary, describe }
+  return { render, summary, describe, orderChecks, compareFiles }
 })()
 if (typeof module !== 'undefined') module.exports = globalThis.SwortQuotes

@@ -9,36 +9,36 @@
       content="default-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'self'"
     />
     <title>FlightTrace | SWORT Engineering</title>
-    <link rel="icon" href="brand/favicon-32x32.png?v=63" />
-    <link rel="manifest" href="studio.webmanifest?v=63" />
-    <link rel="stylesheet" href="hub.css?v=63" />
-    <link rel="stylesheet" href="portal.css?v=63" />
-    <link rel="stylesheet" href="login.css?v=63" />
-    <link rel="stylesheet" href="review-board.css?v=63" />
-    <link rel="stylesheet" href="quote.css?v=63" />
-    <link rel="stylesheet" href="explore.css?v=63" />
-    <script defer src="identity.js?v=63"></script>
-    <script defer src="airframe.js?v=63"></script>
-    <script defer src="assembly.js?v=63"></script>
-    <script defer src="fleet.js?v=63"></script>
-    <script defer src="exhibit.js?v=63"></script>
-    <script defer src="revisions.js?v=63"></script>
-    <script defer src="process-lab.js?v=63"></script>
-    <script defer src="compute.js?v=63"></script>
-    <script defer src="engineering-guide.js?v=63"></script>
-    <script defer src="review-evidence.js?v=63"></script>
-    <script defer src="review-board.js?v=63"></script>
-    <script defer src="quote.js?v=63"></script>
-    <script defer src="explore.js?v=63"></script>
-    <script defer src="passkeys.js?v=63"></script>
-    <script defer src="hub.js?v=63"></script>
+    <link rel="icon" href="brand/favicon-32x32.png?v=64" />
+    <link rel="manifest" href="studio.webmanifest?v=64" />
+    <link rel="stylesheet" href="hub.css?v=64" />
+    <link rel="stylesheet" href="portal.css?v=64" />
+    <link rel="stylesheet" href="login.css?v=64" />
+    <link rel="stylesheet" href="review-board.css?v=64" />
+    <link rel="stylesheet" href="quote.css?v=64" />
+    <link rel="stylesheet" href="explore.css?v=64" />
+    <script defer src="identity.js?v=64"></script>
+    <script defer src="airframe.js?v=64"></script>
+    <script defer src="assembly.js?v=64"></script>
+    <script defer src="fleet.js?v=64"></script>
+    <script defer src="exhibit.js?v=64"></script>
+    <script defer src="revisions.js?v=64"></script>
+    <script defer src="process-lab.js?v=64"></script>
+    <script defer src="compute.js?v=64"></script>
+    <script defer src="engineering-guide.js?v=64"></script>
+    <script defer src="review-evidence.js?v=64"></script>
+    <script defer src="review-board.js?v=64"></script>
+    <script defer src="quote.js?v=64"></script>
+    <script defer src="explore.js?v=64"></script>
+    <script defer src="passkeys.js?v=64"></script>
+    <script defer src="hub.js?v=64"></script>
   </head>
   <body class="launching">
     <a class="skip" href="#content">Skip to workspace</a>
     <header>
       <a class="word" href="#start"
-        ><img src="brand/emblem-small.webp?v=63" height="33" alt="" /><img
-          src="brand/wordmark-light-72h.png?v=63"
+        ><img src="brand/emblem-small.webp?v=64" height="33" alt="" /><img
+          src="brand/wordmark-light-72h.png?v=64"
           width="83"
           alt="SWORT"
         /><span>FlightTrace</span></a
@@ -77,6 +77,7 @@
         <a href="#process">Process lab</a>
         <a href="deck.html">Flight deck</a>
         <a href="#review" class="mainTask" data-mark="verify">Verify</a>
+        <a href="telemetry.html">Telemetry review</a><a href="diagnosis.html">Fault isolation</a>
         <a href="validate.html">Measurements</a>
         <a href="analyzer.html">Log analysis</a>
         <a href="#fabricate" class="mainTask" data-mark="make">Manufacture</a>
@@ -93,14 +94,35 @@
               <div class="launchIntro">
                 <h1 data-view-title>FlightTrace</h1>
                 <p id="welcome">
-                  Design an aircraft, test its systems and compare the simulation with flight data.
+                  Build an aircraft, replay a flight and trace electrical faults back to the design.
                 </p>
+              </div>
+              <div class="launchPaths">
+                <a href="index.html" id="launchStudio"
+                  ><span>Open studio</span>
+                  <svg class="east" aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M3 12h17m-7-7 7 7-7 7" /></svg
+                ></a>
+                <a href="learn.html" id="launchLearn">
+                  <svg aria-hidden="true" viewBox="0 0 28 28">
+                    <path
+                      d="M14 7C10 4 6 4 2 4V22C6 22 10 22 14 25C18 22 22 22 26 22V4C22 4 18 4 14 7V25"
+                    />
+                  </svg>
+                  <span
+                    ><b id="learnLabel">Take a course</b
+                    ><small id="startLearn">6 courses · 18 hands-on exercises</small></span
+                  >
+                  <svg class="east" aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M5 12h14m-6-6 6 6-6 6" />
+                  </svg>
+                </a>
               </div>
               <div class="launchRun">
                 <div class="runLabel">
                   <span id="launchFlag">Example project</span><a href="#projects">My projects</a>
                 </div>
-                <h2 id="startDetail">Teton · Bus margin</h2>
+                <h2 id="startDetail">Teton power replay</h2>
                 <a href="#home" class="startHub">
                   <span class="tracePreview" id="runPreview">
                     <svg
@@ -127,32 +149,22 @@
                   </span>
                   <span id="startResult"
                     ><strong>199 of 601 samples outside limits</strong
-                    ><small>First overcurrent at 13.2 s</small></span
+                    ><small>First overcurrent at 13.2 s · View replay</small></span
                   >
                   <svg class="east" aria-hidden="true" viewBox="0 0 24 24">
                     <path d="M5 12h14m-6-6 6 6-6 6" />
                   </svg>
                 </a>
-                <a href="index.html" id="launchStudio"
-                  ><span>Open studio</span>
+                <a id="launchFault" href="diagnosis.html">
+                  <svg aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M1 10h4l3-6 4 12 3-6h7M14 16a4 4 0 1 0 8 0 4 4 0 1 0-8 0m7 3 2 2" />
+                  </svg>
+                  Fault isolation
                   <svg class="east" aria-hidden="true" viewBox="0 0 24 24">
-                    <path d="M3 12h17m-7-7 7 7-7 7" /></svg
-                ></a>
+                    <path d="M5 12h14m-6-6 6 6-6 6" />
+                  </svg>
+                </a>
               </div>
-              <a href="learn.html" id="launchLearn">
-                <svg aria-hidden="true" viewBox="0 0 28 28">
-                  <path
-                    d="M14 7C10 4 6 4 2 4V22C6 22 10 22 14 25C18 22 22 22 26 22V4C22 4 18 4 14 7V25"
-                  />
-                </svg>
-                <span
-                  ><b id="learnLabel">Take a course</b
-                  ><small id="startLearn">6 courses · 18 hands-on exercises</small></span
-                >
-                <svg class="east" aria-hidden="true" viewBox="0 0 24 24">
-                  <path d="M5 12h14m-6-6 6 6-6 6" />
-                </svg>
-              </a>
             </div>
             <div class="viewPanel">
               <div class="viewCap">
@@ -160,8 +172,19 @@
                 <label class="modelPicker"
                   ><select id="previewModel" aria-label="Preview an assembly"></select
                 ></label>
+                <button
+                  id="drawingGrid"
+                  title="Reference grid"
+                  aria-label="Reference grid"
+                  aria-pressed="true"
+                >
+                  <svg aria-hidden="true" viewBox="0 0 20 20">
+                    <path d="M2 2h16v16H2zM7 2v16m6 0V2M2 7h16M2 13h16" />
+                  </svg>
+                </button>
               </div>
               <div class="field">
+                <span class="sheetGrid" aria-hidden="true"></span>
                 <canvas
                   id="aircraft"
                   width="800"
@@ -169,6 +192,11 @@
                   tabindex="0"
                   aria-label="Aircraft size study. Drag or use arrow keys to orbit."
                 ></canvas>
+                <span class="orbitNote" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M7 5a9 9 0 1 1-3 10M7 1v5H2M5 12h14M12 5v14" /></svg
+                  >Drag to orbit
+                </span>
                 <div class="scopeLine">
                   <span id="exhibitNote"></span><span id="poseValue"></span>
                 </div>
@@ -178,6 +206,7 @@
                 ><button data-pose="top" aria-pressed="false">Top</button
                 ><button data-pose="side" aria-pressed="false">Side</button
                 ><button id="wire" aria-pressed="false">Wireframe</button>
+
                 <a id="exhibitCaption" href="index.html#fleet">Aircraft library</a>
               </div>
             </div>
@@ -289,6 +318,8 @@
             <button type="button" class="action" id="evidenceRoute" hidden>
               Compare measurements
             </button>
+            <a class="action" href="diagnosis.html">Fault isolation</a
+            ><a class="action" href="telemetry.html">Telemetry review</a>
             <a class="action" id="evidenceFallback" href="#review">Inspect evidence</a>
           </div>
           <div class="grid">
@@ -342,7 +373,7 @@
                 ><img
                   loading="lazy"
                   decoding="async"
-                  src="brand/deck.jpg?v=63"
+                  src="brand/deck.jpg?v=64"
                   alt="FlightTrace instrument panel overlooking Manhattan"
                 /><strong>Manhattan flight deck</strong></a
               >
@@ -360,26 +391,53 @@
         <section hidden id="projects">
           <div class="cap"><b>Workspace</b><a href="#plans">View plans</a></div>
           <h2 data-view-title>Projects and revisions</h2>
-          <div class="line">
-            <h2 id="working">Working copy</h2>
-            <a class="action" href="index.html">Edit project</a>
+          <div id="revisionControls">
+            <div class="line">
+              <h2 id="working">Working copy</h2>
+              <a class="action" href="index.html">Edit project</a>
+            </div>
+            <div class="buttons">
+              <input
+                id="label"
+                maxlength="70"
+                aria-label="Snapshot label"
+                placeholder="Revision name"
+              /><button class="primary" id="save">Save revision</button
+              ><button id="export">Export JSON</button><button id="import">Import JSON</button
+              ><input
+                type="file"
+                aria-label="Import project JSON"
+                accept=".json"
+                hidden
+                id="file"
+              />
+            </div>
+            <details id="lockedCopies">
+              <summary>Encrypted project files</summary>
+              <p>
+                Protect a downloaded copy with a unique passphrase. Only the file is encrypted. Your
+                open project and browser history keep their existing storage settings.
+              </p>
+              <div class="buttons">
+                <button id="lockFile">Save encrypted file</button
+                ><button id="unlockFile">Open encrypted file</button
+                ><input
+                  id="lockedInput"
+                  aria-label="Select encrypted project"
+                  type="file"
+                  hidden
+                  accept=".ftlock"
+                />
+              </div>
+              <div id="passwordArea"></div>
+            </details>
+            <p id="historyPolicy">
+              Opening a revision first saves the current copy. Named revisions stay in this browser
+              until removed. The studio also keeps the last ten automatic checkpoints. Export before
+              clearing site data.
+            </p>
+            <div id="versions"></div>
           </div>
-          <div class="buttons">
-            <input
-              id="label"
-              maxlength="70"
-              aria-label="Snapshot label"
-              placeholder="Revision name"
-            /><button class="primary" id="save">Save revision</button
-            ><button id="export">Export JSON</button><button id="import">Import JSON</button
-            ><input type="file" aria-label="Import project JSON" accept=".json" hidden id="file" />
-          </div>
-          <p id="historyPolicy">
-            Opening a revision first saves the current copy. Named revisions stay in this browser
-            until removed. The studio also keeps the last ten automatic checkpoints. Export before
-            clearing site data.
-          </p>
-          <div id="versions"></div>
           <h2>Account</h2>
           <button id="profileBtn">Sign in</button>
           <p id="status">Checking availability…</p>
@@ -391,9 +449,11 @@
           </div>
           <div id="remote"></div>
           <p>
-            Uploads include the project, its code, circuit and flight records. Cloud saves are
-            explicit. Cloud working copies stay in this tab by default. Save a cloud revision or
-            export before signing out. Other local projects remain on this device.
+            <strong>Cloud projects are not end-to-end encrypted.</strong> Authorized database
+            operators can read uploads, including code, circuits and flight records. Keep restricted
+            data off this service. Cloud saves are explicit. Cloud working copies stay in this tab
+            by default. Save a cloud revision or export before signing out. Other local projects
+            remain on this device.
           </p>
         </section>
         <section hidden id="plans">
@@ -647,97 +707,162 @@
     </div>
     <dialog id="access" aria-labelledby="accessTitle" aria-describedby="accessAbout">
       <div class="accessBrand">
-        <img src="brand/emblem-small.webp?v=63" alt="" width="25" height="29" />
-        <img src="brand/wordmark-light-72h.png?v=63" alt="SWORT" width="74" height="14" />
+        <img src="brand/emblem-small.webp?v=64" alt="" width="25" height="29" />
+        <img src="brand/wordmark-light-72h.png?v=64" alt="SWORT" width="74" height="14" />
         <span>FlightTrace</span>
+        <svg
+          class="planView"
+          viewBox="-184 -191 368 382"
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          stroke-linejoin="round"
+        >
+          <defs>
+            <pattern id="wingGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+              <path d="M24 0H0V24" stroke="#343738" />
+            </pattern>
+            <g id="planSide">
+              <path
+                d="M12 -35 135 37Q147 44 164 46L167 49 147 54 63 34 31 32 11 29Z"
+                fill="#1c2224"
+              />
+              <g stroke-width=".65">
+                <path
+                  d="M14 -29 142 43 156 46M14 16 36 18 63 22 141 46M13 23 67 28 146 51M60 -2 56 32M87 14 82 38M96 19 90 40M131 36 126 49M141 42 139 51M76 25 74 33M115 38 114 43"
+                />
+                <path
+                  d="M18 -15 127 40M18 -7 61 12 128 42M32 -19V26M44 -10 41 28M68 4 66 30M103 24 99 41M119 34 117 43"
+                  opacity=".45"
+                />
+              </g>
+              <path d="M19 20 67 26 147 50" stroke="#e6bd79" stroke-width="1.8" />
+              <path d="M42 -19Q53 -22 63 -19L64 -9 61 4 58 10H47L44 4 41 -9Z" fill="#1b2021" />
+              <path
+                d="M42 -15Q52 -17 63 -15M42 -10H64M44 3 61 3M48 10 49 15H56L57 10M51 15V19H55V15M58 -11V3M46 -11V3M52 -19V1M51 0 53 13"
+                stroke-width=".7"
+              />
+              <path d="M7 110 56 145 57 152 8 136Z" fill="#1b2021" />
+              <path d="M7 128 55 149M28 126V139M9 116 49 143" stroke-width=".8" />
+              <path
+                d="M0 -173Q8 -173 12 -156T14 -123V-55L17 -27V27L14 56V76Q12 106 7 127L3 152Q1 161 0 161"
+                fill="#1b2021"
+              />
+              <path
+                d="M1 -160 6 -158 10 -151 8 -151 6 -155 1 -157ZM10 -125V-43M10 -100H14M10 -94H14M10 -42H14M10 40V80L8 98M1 -131H13M1 98H11M13 -39V31M1 65H14M1 -54H14M0 83Q3 118 2 155L0 161"
+                stroke-width=".8"
+              />
+              <path d="M13 -128V-57M13 -34V26M13 34V79" stroke-dasharray="1 3" stroke-width="2" />
+              <path d="M0 -146 9 -145V-141L0 -142M0 118H6M0 132H5" opacity=".5" />
+            </g>
+          </defs>
+          <rect x="-181" y="-190" width="362" height="380" fill="url(#wingGrid)" stroke="none" />
+          <path
+            d="M-167 -60V64M167 -60V64M-167 -52H167M-171 -48l8-8m326 8 8-8M-175 0H175"
+            stroke-width=".75"
+            opacity=".6"
+          />
+          <use href="#planSide" />
+          <use href="#planSide" transform="scale(-1,1)" />
+          <path d="M0 -189V174" stroke="#e6bd79" stroke-width=".85" stroke-dasharray="9 5 2 5" />
+        </svg>
+      </div>
+      <div class="accessPanel">
         <button type="button" id="closeAccess" aria-label="Close sign in" title="Close">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
-      </div>
-      <div class="accessBody">
-        <h2 id="accessTitle" tabindex="-1">Sign in</h2>
-        <p id="accessAbout">Save project revisions and sync your course progress.</p>
-        <div id="cloudSign" hidden>
-          <div id="cloudKeys" hidden>
-            <div id="keyLogin">
-              <button type="button" class="primary" id="useKey">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <circle cx="8" cy="6.5" r="3.2" />
-                  <path d="M13 14q-2-2-5-2c-4 0-6.5 2.6-6.5 6v1H13" />
-                  <circle cx="18" cy="11" r="3.3" />
-                  <path d="M18 14.3V22l2-2-1-1.5 1-1.5-1.5-2" />
-                </svg>
-                Sign in with a passkey
-              </button>
-              <p class="keyGuide">Use your fingerprint, face, device PIN or security key.</p>
-            </div>
-            <div id="keyCreate" hidden>
-              <div class="keyNotice">
-                <strong>Keep access to your passkey</strong>
-                <p>
-                  Save it in a password manager you can reach on another device. We can’t reset it
-                  by email.
-                </p>
+        <div class="accessBody">
+          <h2 id="accessTitle" tabindex="-1">Sign in</h2>
+          <p id="accessAbout">Open your saved projects and lesson progress.</p>
+          <div id="cloudSign" hidden>
+            <div id="cloudKeys" hidden>
+              <div id="keyLogin">
+                <button type="button" class="primary" id="useKey">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="8" cy="6.5" r="3.2" />
+                    <path d="M13 14q-2-2-5-2c-4 0-6.5 2.6-6.5 6v1H13" />
+                    <circle cx="18" cy="11" r="3.3" />
+                    <path d="M18 14.3V22l2-2-1-1.5 1-1.5-1.5-2" />
+                  </svg>
+                  Sign in with a passkey
+                </button>
+                <p class="keyGuide">Use your fingerprint, face, PIN or security key.</p>
               </div>
-              <button type="button" class="primary" id="newKey">Create a passkey account</button>
+              <div id="keyCreate" hidden>
+                <div class="keyNotice">
+                  <strong>Keep access to your passkey</strong>
+                  <p>
+                    Save it in a password manager you can access on another device. Email recovery
+                    is unavailable.
+                  </p>
+                </div>
+                <button type="button" class="primary" id="newKey">Create a passkey account</button>
+              </div>
+            </div>
+            <a hidden id="githubSign" class="primary" href="/api/login">Sign in with GitHub</a>
+            <p id="providerInfo"></p>
+            <p id="keyStatus" role="status"></p>
+            <div class="keySwitch" id="keySwitch" hidden>
+              <span id="keySwitchIntro">New to FlightTrace?</span>
+              <button type="button" id="keyMode">Create account</button>
             </div>
           </div>
-          <a hidden id="githubSign" class="primary" href="/api/login">Sign in with GitHub</a>
-          <p id="providerInfo"></p>
-          <p id="keyStatus" role="status"></p>
-          <div class="keySwitch" id="keySwitch" hidden>
-            <span id="keySwitchIntro">New to FlightTrace?</span>
-            <button type="button" id="keyMode">Create account</button>
+          <div id="retryCloud" hidden>
+            <p id="cloudReason" role="status">Cloud sign-in is unavailable.</p>
+            <button type="button" id="checkCloud">Retry connection</button>
           </div>
-        </div>
-        <div id="retryCloud" hidden>
-          <p id="cloudReason" role="status">Cloud sign-in is unavailable.</p>
-          <button type="button" id="checkCloud">Retry connection</button>
-        </div>
-        <form id="localFields" method="dialog" hidden>
-          <label for="alias">Profile name</label>
-          <input
-            id="alias"
-            autocomplete="username"
-            required
-            minlength="3"
-            maxlength="32"
-            autocapitalize="none"
-            autocorrect="off"
-            spellcheck="false"
-            aria-describedby="aliasRule"
-          />
-          <p id="aliasRule">3 to 32 characters. Start with a letter or number.</p>
-          <label for="pass">Local passphrase</label>
-          <div class="passEntry">
+          <form id="localFields" method="dialog" hidden>
+            <label for="alias">Profile name</label>
             <input
-              id="pass"
-              type="password"
-              autocomplete="current-password"
-              minlength="10"
-              maxlength="256"
+              id="alias"
+              autocomplete="username"
               required
-              aria-describedby="passRule"
+              minlength="3"
+              maxlength="32"
+              autocapitalize="none"
+              autocorrect="off"
+              spellcheck="false"
+              aria-describedby="aliasRule"
             />
-            <button type="button" id="revealPass" aria-controls="pass" aria-label="Show passphrase">
-              Show
-            </button>
+            <p id="aliasRule">3 to 32 characters. Start with a letter or number.</p>
+            <label for="pass">Local passphrase</label>
+            <div class="passEntry">
+              <input
+                id="pass"
+                type="password"
+                autocomplete="current-password"
+                minlength="10"
+                maxlength="256"
+                required
+                aria-describedby="passRule"
+              />
+              <button
+                type="button"
+                id="revealPass"
+                aria-controls="pass"
+                aria-label="Show passphrase"
+              >
+                Show
+              </button>
+            </div>
+            <p id="passRule">Use at least 10 characters.</p>
+            <output id="accessError" role="alert"></output>
+            <button class="primary" type="submit" id="enterLocal">Sign in locally</button>
+            <button type="button" id="switchMode">Create a local profile</button>
+            <p id="accessNote">
+              Local projects are unencrypted. Clearing browser data removes them.
+            </p>
+          </form>
+          <div id="activeProfile" hidden>
+            <a href="#projects" class="primary" id="manageProfile">My projects</a>
+            <button type="button" id="exitLocal">Sign out of local profile</button>
           </div>
-          <p id="passRule">Use at least 10 characters.</p>
-          <output id="accessError" role="alert"></output>
-          <button class="primary" type="submit" id="enterLocal">Sign in locally</button>
-          <button type="button" id="switchMode">Create a local profile</button>
-          <p id="accessNote">Local projects are unencrypted. Clearing browser data removes them.</p>
-        </form>
-        <div id="activeProfile" hidden>
-          <a href="#projects" class="primary" id="manageProfile">My projects</a>
-          <button type="button" id="exitLocal">Sign out of local profile</button>
         </div>
-      </div>
-      <div class="accessFooter">
-        <button type="button" id="localChoice" hidden>Use a local profile</button>
-        <button type="button" id="backToKeys" hidden>Back to sign in</button>
-        <button type="button" id="guestChoice">Continue as guest</button>
+        <div class="accessFooter">
+          <button type="button" id="localChoice" hidden>Use a local profile</button>
+          <button type="button" id="backToKeys" hidden>Back to sign in</button>
+          <button type="button" id="guestChoice">Continue as guest</button>
+        </div>
       </div>
     </dialog>
     <dialog id="toolFinder" aria-labelledby="toolsTitle">

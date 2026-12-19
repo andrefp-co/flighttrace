@@ -374,17 +374,36 @@ $('hud').onclick = () => {
 $('full').onclick = () =>
   document.fullscreenElement ? document.exitFullscreen() : $('stage').requestFullscreen()
 const display = $('display')
+const flightTouches = new Map()
+function flightDistance() {
+  const [a, b] = flightTouches.values()
+  return Math.max(1, Math.hypot(a[0] - b[0], a[1] - b[1]))
+}
 display.onpointerdown = (e) => {
-  drag = [e.clientX, e.clientY, orbit, elev]
+  if (flightTouches.size >= 2 || ![0, 2, 3].includes(view)) return
+  flightTouches.set(e.pointerId, [e.clientX, e.clientY])
+  drag = flightTouches.size === 2 ? [flightDistance(), zoom] : [e.clientX, e.clientY, orbit, elev]
   display.setPointerCapture(e.pointerId)
 }
 display.onpointermove = (e) => {
-  if (!drag || ![0, 3].includes(view)) return
-  orbit = drag[2] + (e.clientX - drag[0]) * 0.009
-  elev = clamp(drag[3] + (e.clientY - drag[1]) * 0.005, 0.02, view === 3 ? 1.57 : 0.67)
+  if (!drag || !flightTouches.has(e.pointerId)) return
+  flightTouches.set(e.pointerId, [e.clientX, e.clientY])
+  if (flightTouches.size === 2) {
+    zoom = clamp((drag[1] * flightDistance()) / drag[0], 0.55, view === 2 ? 18 : 1.85)
+  } else if (view === 0 || view === 3) {
+    orbit = drag[2] + (e.clientX - drag[0]) * 0.009
+    elev = clamp(drag[3] + (e.clientY - drag[1]) * 0.005, 0.02, view === 3 ? 1.57 : 0.67)
+  }
   dirty = true
 }
-display.onlostpointercapture = () => (drag = null)
+display.onlostpointercapture =
+  display.onpointercancel =
+  display.onpointerup =
+    (e) => {
+      if (!flightTouches.delete(e.pointerId)) return
+      const [remaining] = flightTouches.values()
+      drag = remaining ? [...remaining, orbit, elev] : null
+    }
 display.ondblclick = () => setView(view)
 display.onwheel = (e) => {
   if (view === 4) return
@@ -445,17 +464,21 @@ function instrument(c, w, h) {
   const cx = w / 2,
     cy = h * 0.45,
     hdg = heading(s.psi + orbit)
+  // Keep the compass clear of the terrain credit, coordinates and speed tapes.
+  const compact = w < 860,
+    labelY = compact ? 56 : 40
   c.font = '12px monospace'
   c.beginPath()
   for (let i = Math.floor(hdg) - 30; i < hdg + 30; i++) {
     if (i % 5) continue
-    const x = cx + (i - hdg) * Math.min(7, w / 90)
-    c.moveTo(x, 56)
-    c.lineTo(x, i % 10 === 0 ? 46 : 51)
-    if (i % 10 === 0) c.fillText(String((360 + i) % 360).padStart(3, '0'), x, 40)
+    const x = cx + (i - hdg) * Math.min(7, Math.max(4, w / 90))
+    if (compact && Math.abs(x - cx) > Math.max(36, cx - 90)) continue
+    c.moveTo(x, labelY + 16)
+    c.lineTo(x, labelY + (i % 10 === 0 ? 6 : 11))
+    if (i % 10 === 0) c.fillText(String((360 + i) % 360).padStart(3, '0'), x, labelY)
   }
   c.stroke()
-  c.fillText('▼', cx, 70)
+  c.fillText('▼', cx, labelY + 30)
   for (const [left, value, unit, gap] of aviation
     ? [
         [true, s.v * kt, 'TAS kt', 10],
@@ -542,11 +565,12 @@ function paint() {
       'LEVEL FLIGHT  /  LIFT TO DRAG',
     ][view] + (view <= 2 && Scenery.available() ? ' · USDA / USGS' : '')
   if (view <= 2 && Scenery.outside(s)) $('tag').textContent = 'REGIONAL RELIEF · NOAA ETOPO1'
+  const magnify = w < 700 ? 'Pinch to zoom' : 'Scroll to zoom'
   $('hint').textContent = [
-    'Drag to orbit  ·  Scroll to zoom',
+    'Drag to orbit  ·  ' + magnify,
     'T  Level trim   /   W S  Power',
-    'North up  ·  Scroll to zoom',
-    'Preview  /  Drag to orbit  ·  Scroll to zoom',
+    'North up  ·  ' + magnify,
+    'Preview  /  Drag to orbit  ·  ' + magnify,
     '',
   ][view]
   drawFlight(c, w, h)

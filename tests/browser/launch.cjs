@@ -31,6 +31,22 @@ module.exports = ({ test, visit, phone }) => {
     assert.equal((await paths()).filter((u) => u.endsWith('/teton-project.json')).length, 1)
     assert.deepEqual(page.problems, [])
   })
+  test('fault isolation is reachable from the launch screen, evidence and tool finder', async () => {
+    const page = await visit('hub.html', { viewport: phone })
+    const grid = page.getByRole('button', { name: 'Reference grid' })
+    await grid.click()
+    assert.equal(await grid.getAttribute('aria-pressed'), 'false')
+    assert.ok(await page.isHidden('.sheetGrid'))
+    await grid.click()
+    assert.ok(await page.isVisible('.sheetGrid'))
+    assert.equal(await page.getAttribute('#launchFault', 'href'), 'diagnosis.html')
+    await page.click('.startHub')
+    await page.locator('.evidenceShelf a[href="diagnosis.html"]').waitFor()
+    await page.click('.moreTask')
+    await page.fill('#toolQuery', 'fault isolation')
+    await page.locator('#toolChoices a[href="diagnosis.html"]').waitFor()
+    assert.deepEqual(page.problems, [])
+  })
   test('returning projects replace the example chart and never fetch Teton', async () => {
     const page = await visit('hub.html', {
       viewport: phone,

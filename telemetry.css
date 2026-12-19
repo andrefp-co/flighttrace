@@ -1,0 +1,311 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    15px/1.4 Plex,
+    system-ui,
+    sans-serif;
+}
+main {
+  width: min(96%, 1680px);
+  margin: 17px auto 32px;
+  --edge: #373a3e;
+  --accent: #ecbf77;
+}
+main h1 {
+  font-weight: 550;
+  font-size: 26px;
+  letter-spacing: -0.03em;
+  margin: 0 auto 0 0;
+}
+main h2 {
+  font-size: 16px;
+  margin: 0;
+  font-weight: 550;
+}
+main a {
+  color: #d6d9d8;
+  text-underline-offset: 4px;
+  font-size: 14px;
+}
+main :is(button, select, input:not([type='range']), .openRun) {
+  color: inherit;
+  background: #202325;
+  border: 1px solid #494e52;
+  min-height: 36px;
+  max-width: 100%;
+  padding: 7px 10px;
+  font-size: 14px;
+  border-radius: 3px;
+}
+main :is(select, button, .openRun) {
+  cursor: pointer;
+}
+main :is(button, .openRun):hover {
+  border-color: #dadfdc;
+}
+main button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.toolrow,
+.subline,
+.scale,
+.control,
+.graphhead,
+.eventhead,
+.links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.openRun {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+}
+main .openRun {
+  background: #eeeae1;
+  color: #151618;
+}
+.openRun input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.openRun:focus-within {
+  outline: 2px solid #efbc71;
+}
+.subline {
+  justify-content: space-between;
+  color: #bdc3c6;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+#readout.error {
+  color: #f0ae77;
+}
+.subline,
+#workspace output,
+#workspace .nums {
+  font: 13px/1.4 var(--suite-mono);
+}
+#rack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 350px;
+  gap: 16px;
+  align-items: start;
+}
+#rack > * {
+  min-width: 0;
+}
+#workspace {
+  border: 1px solid var(--edge);
+  background: #17191c;
+}
+.control,
+.scale {
+  border-bottom: 1px solid var(--edge);
+  padding: 9px 14px;
+}
+.control label {
+  font-size: 14px;
+  color: #d2d4d4;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#limit {
+  width: 100px;
+}
+#channel {
+  min-width: 0;
+  width: min(260px, 32vw);
+}
+.control button {
+  white-space: nowrap;
+}
+.scale input {
+  min-width: 50px;
+  flex: 1;
+  accent-color: var(--accent);
+  height: 28px;
+}
+.scale label {
+  font-size: 14px;
+}
+.scale output {
+  min-width: 78px;
+  text-align: right;
+}
+.scale button {
+  font-size: 16px;
+  min-width: 36px;
+}
+.graphhead {
+  padding: 6px 13px;
+  gap: 10px;
+}
+.graphhead > button:first-child {
+  font: 14px var(--suite-mono);
+  border: 0;
+  background: none;
+  overflow-wrap: anywhere;
+  padding-left: 0;
+  text-align: left;
+}
+.graphhead output {
+  font-size: 16px !important;
+}
+.graphhead .nums {
+  display: flex;
+  gap: 0 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-left: auto;
+  color: #bfc5c6;
+}
+#workspace .graphhead .nums button {
+  font: inherit;
+  background: transparent;
+  border: 0;
+  color: #e2e8eb;
+  text-decoration: underline;
+  text-decoration-color: #707a7f;
+  text-underline-offset: 3px;
+  min-height: 34px;
+  padding: 0;
+}
+#workspace .graphhead .nums button:hover {
+  color: var(--accent);
+}
+.track {
+  border-bottom: 1px solid var(--edge);
+  background: #141719;
+}
+.track.active {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+#workspace canvas {
+  width: 100%;
+  height: 146px;
+  display: block;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+#selection,
+#workspace details,
+#eventBox,
+.links {
+  padding: 13px 16px;
+  color: #b4baba;
+  font-size: 14px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#workspace summary {
+  cursor: pointer;
+  color: white;
+}
+#events {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 142px;
+  overflow: auto;
+  padding-top: 10px;
+}
+#events button {
+  font: 12px var(--suite-mono);
+}
+#eventBox,
+.links {
+  border-top: 1px solid var(--edge);
+}
+.links {
+  gap: 20px;
+}
+@media (max-width: 1050px) {
+  #rack {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .toolrow h1 {
+    width: 100%;
+  }
+  .toolrow a {
+    margin-left: auto;
+  }
+}
+@media (max-width: 600px) {
+  main {
+    width: 94%;
+  }
+  main :is(button, input:not([type='range']), select, .openRun) {
+    min-height: 42px;
+    font-size: 14px;
+    padding: 7px 9px;
+  }
+  .toolrow a {
+    margin: 0;
+  }
+  .toolrow {
+    gap: 6px;
+  }
+  .control,
+  .scale {
+    padding: 9px;
+  }
+  .control label:first-child {
+    flex: 1;
+    min-width: 60%;
+  }
+  #channel {
+    width: 100%;
+  }
+  .control input#limit {
+    font-size: 16px;
+    width: 105px;
+  }
+  .scale {
+    gap: 6px;
+  }
+  .scale label {
+    display: none;
+  }
+  .scale input {
+    height: 42px;
+  }
+  .graphhead .nums {
+    order: 5;
+    width: 100%;
+    font-size: 12px;
+  }
+  .graphhead > button:last-child {
+    margin-left: auto;
+  }
+  .graphhead {
+    padding: 7px 12px 0;
+    gap: 4px;
+  }
+  #workspace canvas {
+    height: 136px;
+  }
+  #workspace .graphhead output {
+    font-size: 14px !important;
+  }
+  .subline {
+    font-size: 12px;
+  }
+  #digest {
+    color: #92999e;
+  }
+  .links {
+    gap: 12px;
+  }
+}

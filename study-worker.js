@@ -1,10 +1,10 @@
 'use strict'
 importScripts(
-  'compute.js?v=63',
-  'dynamics.js?v=63',
-  'circuit.js?v=63',
-  'review.js?v=63',
-  'move-search.js?v=63'
+  'compute.js?v=64',
+  'dynamics.js?v=64',
+  'circuit.js?v=64',
+  'review.js?v=64',
+  'move-search.js?v=64'
 )
 onmessage = ({ data: { kind, input } }) => {
   try {

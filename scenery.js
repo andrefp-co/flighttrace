@@ -21,7 +21,7 @@ const Scenery = (() => {
     const tiles = await Promise.all(
       [0, 1, 2, 3].map(async (i) => {
         const tile = new Image()
-        tile.src = 'data/ortho' + i + '.webp?v=63'
+        tile.src = 'data/ortho' + i + '.webp?v=64'
         await tile.decode()
         return tile
       })
@@ -46,7 +46,7 @@ const Scenery = (() => {
       pending = new Promise((resolve, reject) => {
         if (typeof reliefPNG !== 'undefined') return resolve()
         const script = document.createElement('script')
-        script.src = 'data/tetons.js?v=63'
+        script.src = 'data/tetons.js?v=64'
         script.onload = resolve
         script.onerror = () => {
           script.remove()
@@ -169,6 +169,101 @@ const Scenery = (() => {
     )
   }
 
+  // Illustrative high clouds for the local replay. Neither the atmospheric
+  // model nor the elevation samples depend on the visual layer.
+  // Generate one seamless tile on demand and share it between both renderers.
+  let cloudMap
+  function clouds() {
+    if (cloudMap) return cloudMap
+    let seed = 613
+    const heights = new Float32Array(512 * 512)
+    for (let cells = 4, amp = 0.52; cells <= 256; cells *= 2, amp *= 0.56) {
+      const grid = new Float32Array(cells * cells)
+      for (let i = 0; i < grid.length; i++) {
+        seed = (Math.imul(1664525, seed) + 1013904223) >>> 0
+        grid[i] = seed / 4294967296
+      }
+      const step = cells / 512
+      for (let y = 0; y < 512; y++) {
+        const j = (y * step) | 0,
+          a = j * cells,
+          b = ((j + 1) % cells) * cells
+        let t = y * step - j
+        t *= t * (3 - 2 * t)
+        for (let x = 0; x < 512; x++) {
+          const i = (x * step) | 0,
+            k = (i + 1) % cells
+          let u = x * step - i
+          u *= u * (3 - 2 * u)
+          heights[y * 512 + x] +=
+            amp *
+            ((1 - t) * (grid[a + i] + u * (grid[a + k] - grid[a + i])) +
+              t * (grid[b + i] + u * (grid[b + k] - grid[b + i])))
+        }
+      }
+    }
+    // Store opacity and a sun-facing light estimate in RG. The second sample
+    // follows the westward light used by the terrain slope shader.
+    const tile = new Uint8ClampedArray(512 * 512 * 2)
+    for (let i = 0; i < heights.length; i++) {
+      const h = heights[i],
+        x = i & 511,
+        y = i >>> 9
+      const near = heights[((y - 2) & 511) * 512 + ((x - 4) & 511)]
+      const far = heights[((y - 6) & 511) * 512 + ((x - 11) & 511)]
+      tile[2 * i] = (h - 0.575) * 1450
+      tile[2 * i + 1] = 148 + 660 * (h - near) + 365 * (h - far) - 640 * Math.max(0, h - 0.685)
+    }
+    return (cloudMap = tile)
+  }
+  const layer = 6150,
+    period = 22400
+  function skyRow(a, row, w, above, focus, s, sin, cos) {
+    const rise = Math.max(0, above),
+      haze = Math.exp(-rise / (0.145 * w))
+    const r = 45 + 184 * haze,
+      g = 91 + 143 * haze,
+      b = 132 + 106 * haze
+    const distance = rise > 0 ? ((layer - s.h) * focus) / rise : Infinity
+    if (distance <= 0 || distance >= 118000) {
+      a.fill(0xff000000 | (b << 16) | (g << 8) | r, row, row + w)
+      return
+    }
+    const tile = clouds(),
+      scale = 512 / period,
+      span = (distance / focus) * scale
+    const dx = cos * span,
+      dy = -sin * span
+    let u = (s.x + sin * distance + (s.t || 0) * 8) * scale - w * 0.5 * dx + 4096
+    let v = (s.y + cos * distance) * scale - w * 0.5 * dy + 4096
+    const extinction = (0.88 * (1 - distance / 118000) * Math.min(1, (layer - s.h) / 1400)) / 255
+    for (let x = 0; x < w; x++, u += dx, v += dy) {
+      const i = (((v | 0) & 511) * 512 + ((u | 0) & 511)) * 2
+      const mix = tile[i] * extinction,
+        sun = tile[i + 1]
+      a[row + x] =
+        0xff000000 |
+        ((b + mix * (211 + 0.17 * sun - b)) << 16) |
+        ((g + mix * (183 + 0.28 * sun - g)) << 8) |
+        (r + mix * (166 + 0.34 * sun - r))
+    }
+  }
+  // Reuse the march and atmospheric attenuation for every column and frame.
+  // The altitude samples and interpolation are unchanged.
+  let march
+  function distances(coarse, far) {
+    if (march?.coarse === coarse && march.far === far) return march
+    const range = [],
+      fade = [],
+      fog = []
+    for (let z = 5; z < 46000; z += Math.min(far, (4 + z * 0.006) * coarse)) {
+      range.push(z)
+      fade.push(1 - Math.exp(-z / 26400 - (z / 32300) ** 2))
+      fog.push(z / (z + 14000))
+    }
+    return (march = { coarse, far, range, fade, fog })
+  }
+
   // Graphics card path. The same projection as the software renderer below, drawn as a mesh:
   // one 64 by 64 cell patch reused for every visible block of the height field. The software
   // renderer remains the fallback when WebGL 2 is missing, software-emulated or lost.
@@ -205,8 +300,8 @@ const Scenery = (() => {
         vec2 uv = (at.xy + 0.5) / 1024.0;
         float light = texture(shade, uv).r * 255.0, z = at.z;
         if (aerial > 0.5) {
-          float haze = 1.0 - exp(-z / 20800.0), gain = (0.83 + light * 0.003) * (1.0 - haze);
-          color = vec4(min(vec3(1.0), texture(photo, uv, -0.6).rgb * gain + haze * vec3(199.0, 218.0, 239.0) / 255.0), 1.0);
+          float haze = 1.0 - exp(-z / 26400.0 - z*z / (32300.0*32300.0)), gain = (0.63 + light * 0.0046) * (1.0 - haze);
+          color = vec4(min(vec3(1.0), texture(photo, uv, -0.6).rgb * gain + haze * vec3(202.0, 217.0, 229.0) / 255.0), 1.0);
         } else {
           float fog = z / (z + 14000.0);
           color = vec4(vec3(light * (1.0 - fog) + 210.0 * fog) / 255.0, 1.0);
@@ -222,14 +317,29 @@ const Scenery = (() => {
       precision highp float;
       uniform vec3 view; // horizon row from the top, picture width, picture height
       uniform float aerial;
+      uniform sampler2D clouds;
+      uniform vec4 layer;
+      uniform vec2 axis;
       out vec4 color;
       void main() {
-        float above = max(0.0, view.x - (view.z - gl_FragCoord.y));
-        float f = exp(-above / (0.125 * view.y));
-        float grey = floor(120.0 + 100.0 * exp(-above / (0.22 * view.y))) / 255.0;
-        color = aerial > 0.5
-          ? vec4((vec3(53.0, 104.0, 159.0) + vec3(172.0, 130.0, 86.0) * f) / 255.0, 1.0)
-          : vec4(vec3(grey), 1.0);
+        float above=max(0.0,view.x-(view.z-gl_FragCoord.y));
+        if(aerial<0.5){
+          float grey=floor(120.0+100.0*exp(-above/(0.22*view.y)))/255.0;
+          color=vec4(vec3(grey),1.0);
+          return;
+        }
+        float haze=exp(-above/(.145*view.y));
+        vec3 sky=vec3(45.,91.,132.)+vec3(184.,143.,106.)*haze;
+        float d=layer.z*.87*view.y/max(.001,above);
+        if(d>0.&&d<118000.){
+          float side=(gl_FragCoord.x-.5*view.y)/(.87*view.y);
+          vec2 pos=layer.xy+d*(axis+side*vec2(axis.y,-axis.x));
+          vec2 sampleRG=texture(clouds,pos/layer.w).rg;
+          float opacity=.88*(1.-d/118000.)*min(1.,layer.z/1400.)*sampleRG.x;
+          vec3 light=vec3(166.,183.,211.)+vec3(.34,.28,.17)*sampleRG.y*255.;
+          sky=mix(sky,light,opacity);
+        }
+        color=vec4(sky/255.,1.);
       }`,
     ],
   }
@@ -314,6 +424,21 @@ const Scenery = (() => {
           Math.min(8, gl.getParameter(sharp.MAX_TEXTURE_MAX_ANISOTROPY_EXT))
         )
       gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
+      texture(3, gl.LINEAR_MIPMAP_LINEAR)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT)
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.RG8,
+        512,
+        512,
+        0,
+        gl.RG,
+        gl.UNSIGNED_BYTE,
+        new Uint8Array(clouds().buffer)
+      )
+      gl.generateMipmap(gl.TEXTURE_2D)
       gl.land = program(...shaders.land)
       gl.sky = program(...shaders.sky)
       gl.seen = [-1, 0]
@@ -370,6 +495,9 @@ const Scenery = (() => {
     gl.depthMask(false)
     gl.useProgram(gl.sky.p)
     gl.uniform3f(gl.sky.u.view, H * 0.5 + pitch * kx * W, W, H)
+    gl.uniform1i(gl.sky.u.clouds, 3)
+    gl.uniform4f(gl.sky.u.layer, s.x + (s.t || 0) * 8, s.y, layer - s.h, period)
+    gl.uniform2f(gl.sky.u.axis, fx, -fy)
     gl.uniform1f(gl.sky.u.aerial, aerial ? 1 : 0)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     gl.enable(gl.DEPTH_TEST)
@@ -479,11 +607,13 @@ const Scenery = (() => {
       sin = Math.sin(yaw),
       cos = Math.cos(yaw)
     for (let j = 0; j < H; j++) {
-      const v = Math.floor(120 + 100 * Math.exp(-Math.max(0, horizon - j) / (0.22 * W)))
-      const f = Math.exp(-Math.max(0, horizon - j) / (0.125 * W))
-      const sky = (255 << 24) | ((159 + 86 * f) << 16) | ((104 + 130 * f) << 8) | (53 + 172 * f) | 0
-      a.fill(aerial ? sky : (255 << 24) | (v * 65793), j * W, (j + 1) * W)
+      if (aerial) skyRow(a, j * W, W, horizon - j, focus, s, sin, cos)
+      else {
+        const v = Math.floor(120 + 100 * Math.exp(-Math.max(0, horizon - j) / (0.22 * W)))
+        a.fill((255 << 24) | (v * 65793), j * W, (j + 1) * W)
+      }
     }
+    const { range, fade, fog } = distances(coarse, far)
     for (let x = 0; x < W; x++) {
       const r = (x - W / 2) / focus,
         dx = (sin + r * cos) / m,
@@ -491,13 +621,14 @@ const Scenery = (() => {
       let top = H,
         prev = 5,
         prevY = 1e10
-      for (let z = 5; z < 46000 && top > 0; z += Math.min(far, (4 + z * 0.006) * coarse)) {
+      for (let n = 0; n < range.length && top > 0; n++) {
+        const z = range[n]
         const u = sx + dx * z,
           v = sy + dy * z
         if (u < 0 || v < 0 || u >= 1023 || v >= 1023) break
         const i = (v | 0) * 1024 + (u | 0),
-          f = u % 1,
-          g = v % 1
+          f = u - (u | 0),
+          g = v - (v | 0)
         const height =
           (dem[i] * (1 - f) + dem[i + 1] * f) * (1 - g) +
           (dem[i + 1024] * (1 - f) + dem[i + 1025] * f) * g
@@ -510,17 +641,14 @@ const Scenery = (() => {
         const light =
           (shade[i] * (1 - f) + shade[i + 1] * f) * (1 - g) +
           (shade[i + 1024] * (1 - f) + shade[i + 1025] * f) * g
-        const fog = z / (z + 14000),
-          tone = Math.round(light * (1 - fog) + 210 * fog)
-        const color = (255 << 24) | (tone * 65793)
         if (aerial && photo) {
-          const haze = 1 - Math.exp(-z / 20800),
-            gain = (0.83 + light * 0.003) * (1 - haze)
+          const haze = fade[n],
+            gain = (0.63 + light * 0.0046) * (1 - haze)
           // Map coordinates stay positive inside the terrain, so | 0 is a floor.
           const back = (z - prev) / (prevY - y),
-            add = haze * 199,
-            addG = haze * 218,
-            addB = haze * 239
+            add = haze * 202,
+            addG = haze * 217,
+            addB = haze * 229
           for (let j = y; j < top; j++) {
             const d = z - back * (j - y)
             const k = 4 * ((((sy + dy * d + 0.5) * 4) | 0) * 4096 + (((sx + dx * d + 0.5) * 4) | 0))
@@ -529,7 +657,11 @@ const Scenery = (() => {
             const B = Math.min(255, photo[k + 2] * gain + addB) | 0
             a[j * W + x] = (255 << 24) | (B << 16) | (G << 8) | R
           }
-        } else for (let j = y; j < top; j++) a[j * W + x] = color
+        } else {
+          const tone = Math.round(light * (1 - fog[n]) + 210 * fog[n])
+          const color = (255 << 24) | (tone * 65793)
+          for (let j = y; j < top; j++) a[j * W + x] = color
+        }
         prev = z
         prevY = y
         top = y

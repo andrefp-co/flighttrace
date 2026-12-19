@@ -1,7 +1,7 @@
 // Only explicitly saved, public application files belong to this cache.
 // URLs are defined by the release, never by messages or user-supplied documents.
 const scope = new URL(self.registration.scope)
-const version = new URL(self.location.href).searchParams.get('v') || '63'
+const version = new URL(self.location.href).searchParams.get('v') || '64'
 const prefix = 'swort-public:' + encodeURIComponent(scope.pathname) + ':installed:'
 const cacheName = prefix + version
 const absolute = (name) => new URL(name, scope).href
@@ -14,7 +14,7 @@ const stamped = (names) =>
 // Static source installs use the individual files. Pages replaces this list
 // with the actual deployed references, including the lazy editor bundles.
 const sourceFiles = `
-  airframe.js analysis.js app.js assembly-review.css assembly-review.js assembly.js assistant.js
+  telemetry.css telemetry.js team-relay.js team-relay.css adapt-monitor.js isolation.js diagnosis.css diagnosis.js airframe.js analysis.js app.js assembly-review.css assembly-review.js assembly.js assistant.js
   atlas.js atmosphere.js bench.css board-checks.js board-data.js board-link.js board-review.js
   brand.css brand/deck.jpg brand/emblem-paper.png brand/emblem-sheet.webp brand/emblem.webp brand/emblem-small.webp brand/favicon-32x32.png
   brand/wordmark-light-72h.png brand/wordmark.png bundle.js charts.js circuit.js coach.css
@@ -42,7 +42,7 @@ const sourceFiles = `
 `
 // Workers import modules independently of the document bundles.
 const background = `
-  console-worker.js console-core.js kernel.js field.js reader.js engine.js
+  data/nasa-adapt.json data/nasa-airport.json data/cell-replay.json telemetry-worker.js console-worker.js console-core.js kernel.js field.js reader.js engine.js
   solid-worker.js solid.js solid-kernel.css console.css step-worker.js study-worker.js review-board.js review-evidence.js
   airframe.js assembly.js ecad.js hardware.js distribution.js board-data.js
   vendor/clipper.js vendor/earcut.js data/layout-parts.js data/package-meshes.js layout.js
@@ -65,7 +65,7 @@ const assets = new Set([
   'brand/plex-sans.woff2',
   'brand/plex-mono.woff2',
 ])
-const pages = ['hub', 'learn', 'validate', 'analyzer', 'research']
+const pages = ['hub', 'learn', 'validate', 'analyzer', 'research', 'diagnosis', 'telemetry']
 const pageStudio = self.FLIGHTTRACE_OFFLINE ? 'studio' : 'index'
 const rootHub = !!self.FLIGHTTRACE_OFFLINE || scope.href === 'https://swort.org/'
 const aliases = new Map()

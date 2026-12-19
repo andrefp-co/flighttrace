@@ -41,4 +41,37 @@ module.exports = ({ test, visit }) => {
     assert.deepEqual(page.alerts, [])
     assert.deepEqual(page.problems, [])
   })
+  test('phone camera pinches and orbits without editing the flight or the aircraft', async () => {
+    const page = await visit('index.html#flight', { viewport: { width: 390, height: 844 } })
+    await page.waitForSelector('#display')
+    await page.waitForFunction(() => Scenery.available())
+    const state = () => page.evaluate(() => [JSON.stringify(rows), Airframe.obj(faces)])
+    const before = await state()
+    const box = await page.locator('#display').boundingBox()
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 2 })
+    const touch = (type, points) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: points.map((dx, id) => ({
+          id,
+          x: box.x + box.width / 2 + dx,
+          y: box.y + box.height / 2,
+        })),
+      })
+    const original = await page.evaluate(() => [zoom, orbit])
+    await touch('touchStart', [-45, 45])
+    await touch('touchMove', [-65, 65])
+    await touch('touchEnd', [])
+    await page.waitForFunction((z) => zoom > z, original[0])
+    assert.equal(await page.evaluate(() => orbit), original[1])
+    await touch('touchStart', [0])
+    await touch('touchMove', [38])
+    await touch('touchEnd', [])
+    await page.waitForFunction((o) => orbit !== o, original[1])
+    await page.evaluate(() => render())
+    assert.equal(await page.evaluate(() => flightTouches.size), 0)
+    assert.deepEqual(await state(), before)
+    assert.deepEqual(page.problems, [])
+  })
 }

@@ -53,3 +53,60 @@ func TestBrowserBoundary(t *testing.T) {
 		}
 	}
 }
+
+func TestRestrictedLocal(t *testing.T) {
+	index, err := assets()
+	if err != nil {
+		t.Fatal(err)
+	}
+	local := "http://" + restrictedAddr
+	if local == origin {
+		t.Fatal("must isolate standard app origin")
+	}
+	h := localHandler(index, true)
+	for _, c := range []struct {
+		method, url, src, site, mode, dest, worker string
+		code                                       int
+	}{
+		{"GET", local + "/hub.html", "", "none", "navigate", "document", "", 200},
+		{"GET", local + "/console-worker.js", local, "same-origin", "same-origin", "worker", "", 200},
+		{"HEAD", local + "/", "", "", "", "", "", 200},
+		{"GET", origin + "/", "", "", "", "", "", 403},
+		{"GET", local + "/", origin, "", "", "", "", 403},
+		{"GET", local + "/", "null", "", "", "", "", 403},
+		{"GET", local + "/", "", "same-site", "navigate", "document", "", 403},
+		{"GET", local + "/", "", "cross-site", "navigate", "document", "", 403},
+		{"GET", local + "/desktop-worker.js?v=123", "", "same-origin", "", "", "", 403},
+		{"GET", local + "/console.js", "", "same-origin", "", "serviceworker", "", 403},
+		{"GET", local + "/console.js", "", "same-origin", "", "", "script", 403},
+		{"POST", local + "/", "", "same-origin", "", "", "", 405},
+		{"GET", local + "/api/session", "", "same-origin", "", "", "", 404},
+	} {
+		r := httptest.NewRequest(c.method, c.url, nil)
+		r.Header.Set("Origin", c.src)
+		r.Header.Set("Sec-Fetch-Site", c.site)
+		r.Header.Set("Sec-Fetch-Mode", c.mode)
+		r.Header.Set("Sec-Fetch-Dest", c.dest)
+		r.Header.Set("Service-Worker", c.worker)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != c.code {
+			t.Fatal(c, w.Code)
+		}
+		if w.Header().Get("Cache-Control") != "no-store" || w.Header().Get("X-DNS-Prefetch-Control") != "off" {
+			t.Fatal("Incorrect restricted cache or DNS settings", c)
+		}
+		policy := "; " + w.Header().Get("Content-Security-Policy") + ";"
+		for _, directive := range []string{"default-src 'none'", "script-src 'self'", "connect-src 'self'", "frame-src 'none'", "worker-src 'self'", "form-action 'none'", "frame-ancestors 'none'"} {
+			if !strings.Contains(policy, "; "+directive+";") {
+				t.Fatal(c, directive, policy)
+			}
+		}
+	}
+	r := httptest.NewRequest("GET", origin+"/desktop-worker.js", nil)
+	w := httptest.NewRecorder()
+	serve(index).ServeHTTP(w, r)
+	if w.Code != 200 || w.Header().Get("Cache-Control") != "no-cache" {
+		t.Fatal("default app behavior changed")
+	}
+}

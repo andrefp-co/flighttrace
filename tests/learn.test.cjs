@@ -92,3 +92,43 @@ test('Progress accepts known keys only and merges by union and maximum retries',
     misses: { 'cad/1': 5, 'cad/2': 4 },
   })
 })
+
+test('CSIA practice replays Teton peak and only rules out models with aligned evidence', () => {
+  const { caseReading } = require('../learn.js')
+  const { circuit, defaults, firmware } = require('../compute.js')
+  const { rows } = require('../teton-project.json')
+  const peak = circuit(defaults, rows, firmware).data.reduce((x, y) =>
+    x.current > y.current ? x : y
+  )
+  const bus = caseReading('bus', 0, peak.bus_v, true)
+  assert.equal(bus.current, peak.current)
+  assert.equal(bus.a, bus.b)
+  assert.equal(bus.gap, 0)
+  assert.equal(bus.separate, false)
+  assert.equal(bus.decision, 'hold')
+  const pack = caseReading('pack', 45, 23.863, true)
+  assert.equal(pack.separate, true)
+  assert.ok(Math.abs(pack.gap - peak.current * 40) < 1e-9)
+  assert.equal(caseReading('pack', pack.gap / 2).separate, false)
+  assert.equal(caseReading('pack', 46).separate, false)
+  assert.equal(caseReading('pack', 20, 23.863, false).decision, 'hold')
+  assert.equal(caseReading('pack', 20, 23.863).decision, 'hold')
+  assert.equal(caseReading('pack', 20, undefined, true).decision, 'hold')
+  assert.equal(caseReading('pack', 20, NaN, true).decision, 'hold')
+  assert.equal(caseReading('pack', 20, 23.863, true).decision, 'a')
+  assert.equal(caseReading('pack', 20, 23.954, true).decision, 'b')
+  assert.equal(caseReading('pack', 20, 23.915, true).decision, 'neither')
+  assert.equal(caseReading('pack', 50, (pack.a + pack.b) / 2, true).decision, 'hold')
+  assert.throws(() => caseReading('missing', 1))
+  assert.throws(() => caseReading('pack', NaN))
+  assert.throws(() => caseReading('bus', -1))
+})
+
+test('CSIA drift exercise excludes persistent resistance changes from its running reference', () => {
+  const result = require('../learn.js').driftCase()
+  assert.equal(result.first, 5)
+  assert.equal(result.drift, 3)
+  assert.equal(result.frozen, 3)
+  assert.ok(Math.abs(result.last.prior - 20) < 1e-8)
+  assert.ok(Math.abs(result.last.value - 30) < 1e-8)
+})

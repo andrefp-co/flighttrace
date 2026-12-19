@@ -182,6 +182,8 @@ test('Offline shell contains all linked local assets, editor workers and terrain
     'analyzer.html',
     'research.html',
     'learn.html',
+    'diagnosis.html',
+    'telemetry.html',
     'validate.html',
   ]) {
     assert.equal(await (await request(file)).text(), 'offline')
@@ -247,7 +249,16 @@ test('Pages uses generated bundles and preserves Studio aliases and worker impor
     const css = 'static/v' + version + '/studio.css'
     fs.mkdirSync(path.join(dir, path.dirname(entry)), { recursive: true })
     fs.mkdirSync(path.join(dir, 'brand'))
-    for (const page of ['hub', 'studio', 'analyzer', 'research', 'validate', 'learn'])
+    for (const page of [
+      'hub',
+      'studio',
+      'analyzer',
+      'research',
+      'validate',
+      'learn',
+      'diagnosis',
+      'telemetry',
+    ])
       fs.writeFileSync(
         path.join(dir, page + '.html'),
         '<script src="' + entry + '"></script><link rel="stylesheet" href="' + css + '">'

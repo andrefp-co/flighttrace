@@ -26,6 +26,7 @@ const Airframe = (() => {
     [2.4, 0.385, 0.36, 0.015],
     [2.44, 0.18, 0.18, 0.01],
   ]
+  const touring = new WeakMap()
   function mesh(p) {
     const faces = []
     let part = 0
@@ -211,7 +212,82 @@ const Airframe = (() => {
         (i) => (i === 3 ? 235 : 38)
       )
     }
+    // Keep cosmetic material coordinates out of exported geometry and CAD.
+    if (!p.stations)
+      touring.set(faces, {
+        span: p.span / 2,
+        root: p.root,
+        taper: p.taper,
+        sweep: Math.tan((p.sweep * PI) / 180),
+      })
     return faces
+  }
+
+  let markings
+  function livery() {
+    if (markings) return markings
+    const word = document.getElementById('swPrint'),
+      badge = document.getElementById('swEmblem')
+    if (!word?.naturalWidth || !badge?.naturalWidth) return null
+    const sheet = document.createElement('canvas')
+    sheet.width = 256
+    sheet.height = 192
+    const pen = sheet.getContext('2d')
+    pen.drawImage(word, 0, 0, 256, 51)
+    pen.drawImage(badge, 0, 56, 116, 133)
+    // A blocked or cross-origin image must never prevent a local replay.
+    try {
+      markings = pen.getImageData(0, 0, 256, 192).data
+    } catch {
+      markings = new Uint8ClampedArray(256 * 192 * 4)
+    }
+    return markings
+  }
+
+  // Compile a stable list of shared vertices only for our own touring mesh.
+  // The row data and flight pose change per frame, while topology, material
+  // coordinates and root occlusion stay fixed until a new mesh is built.
+  function prepareFlight(faces, model) {
+    const seen = new Map(),
+      vertices = [],
+      panels = []
+    for (const f of faces) {
+      const corners = []
+      for (let i = 0; i < 4; i++) {
+        const p = f.v[i]
+        let point = seen.get(p)
+        if (!point) {
+          let u = p[1],
+            v = p[2],
+            ao = 1
+          if (f.part === 2) {
+            const x = Math.abs(p[0])
+            u = x / model.span
+            v = (1.05 - model.sweep * x - p[1]) / (model.root * (1 - (1 - model.taper) * u))
+            ao = 1 - 0.53 * Math.exp(-Math.abs(x - 0.45) * 4.6)
+          } else if (f.part === 3) ao = 1 - 0.36 * Math.exp(-Math.abs(p[0]) * 4.7)
+          else if (f.part === 0) {
+            const under = Math.max(0, Math.abs(p[1] - 0.12) - 0.72)
+            ao = 1 - 0.36 * Math.exp(-under * 5 - Math.abs(p[2] + 0.12) * 6)
+          }
+          point = {
+            p,
+            n: f.n[i],
+            ao,
+            spin: f.part === 5,
+            screen: [0, 0, 0, 0, u, v, p[0]],
+            light: 0,
+            highlight: 0,
+            glass: 0,
+          }
+          seen.set(p, point)
+          vertices.push(point)
+        }
+        corners.push(point)
+      }
+      panels.push({ corners, part: f.part, tone: f.color })
+    }
+    return (model.compiled = { vertices, panels })
   }
 
   // Subpixel sampling and per-pixel depth keep intersecting surfaces correctly occluded.
@@ -288,6 +364,9 @@ const Airframe = (() => {
     }
     const dusk = options.lighting === 'Dusk',
       night = options.lighting === 'Night'
+    const touringModel =
+      options.aerial && options.phase != null && !options.cad ? touring.get(faces) : null
+    const stamp = touringModel ? livery() : null
     function triangle(A, B, C, id, glass) {
       const [ax, ay, az, al] = A,
         [bx, by, bz, bl] = B,
@@ -351,6 +430,47 @@ const Airframe = (() => {
               (Math.min(255, value * rgb[2]) << 16) |
               (Math.min(255, value * rgb[1]) << 8) |
               Math.min(255, value * rgb[0])
+          } else if (touringModel) {
+            // Sample livery and panel markings in local model coordinates so
+            // they turn with each surface and respect the depth buffer.
+            let tint = value,
+              amber = false
+            const U = A[4] + u * (B[4] - A[4]) + v * (C[4] - A[4])
+            const V = A[5] + u * (B[5] - A[5]) + v * (C[5] - A[5])
+            if (id === 2) {
+              if (U > 0.77 && U < 0.79) amber = true
+              if (V < 0.042) tint *= 0.78
+              if (Math.abs(V - 0.14) < 0.004 || Math.abs(V - 0.72) < 0.005) tint *= 0.52
+              if (V > 0.14 && (U * 8) % 1 < 0.016) tint *= 0.77
+              if (U > 0.985 && V < 0.19) {
+                raw[i] = A[6] < 0 ? 0xff5151e7 : 0xff83ce43
+                continue
+              }
+            } else if (id === 4) {
+              tint = 24 + 0.12 * value
+              if (V > 1.52 && V < 1.59) amber = true
+              if (stamp) {
+                const du = 0.5 + ((U + 3.735) * (A[6] > 0 ? 1 : -1)) / 0.59,
+                  dv = (1.37 - V) / 0.68
+                if (du >= 0 && du < 1 && dv >= 0 && dv < 1)
+                  tint += stamp[4 * ((56 + ((dv * 133) | 0)) * 256 + ((du * 116) | 0)) + 3] * 0.78
+              }
+            } else if (id === 0) {
+              if (V > 0.07 && V < 0.096 && U < 1.5 && U > -1.24) amber = true
+              if (stamp) {
+                const du = 0.5 + ((U + 1.595) * (A[6] > 0 ? 1 : -1)) / 1.03,
+                  dv = (0.42 - V) / 0.206
+                if (du >= 0 && du < 1 && dv >= 0 && dv < 1)
+                  tint *= 1 - 0.0033 * stamp[4 * (((dv * 51) | 0) * 256 + ((du * 256) | 0)) + 3]
+              }
+            }
+            const cool = glass ? Math.min(1, (255 - value) / 110) : Math.max(0, 1 - tint / 158)
+            const warm = Math.max(0, (tint - 148) / 107)
+            const R = amber ? 228 : Math.max(0, tint - (glass ? 11 : 2) * cool + 4 * warm)
+            const G = amber ? 157 : tint + (glass ? 10 : 3) * cool + warm
+            const blue = amber ? 68 : tint + (glass ? 20 : 10) * cool - 5 * warm
+            raw[i] =
+              0xff000000 | (Math.min(255, blue) << 16) | (Math.min(255, G) << 8) | Math.min(255, R)
           } else if (options.aerial) {
             const blue = Math.min(255, value + (glass ? 27 : Math.max(0, 9 - value * 0.06))) | 0
             const green = Math.min(255, value + (glass ? 13 : 1))
@@ -364,70 +484,114 @@ const Airframe = (() => {
         }
       }
     }
-    const projected = new Map(),
-      normal = new Map()
-    for (const f of faces) {
-      const id = f.id ?? f.part
-      if (options.hidden?.has(id)) continue
-      const q = []
-      for (let i = 0; i < 4; i++) {
-        const v = f.v[i],
-          n = f.n[i]
-        let point = projected.get(v),
-          light = normal.get(n)
-        if (!point) {
-          const shift = options.explode
-            ? [
-                [0, 0, 0],
-                [0, 0, 1.15],
-                [Math.sign(v[0] || f.v[1][0]) * 1.13, 0, -0.55],
-                [0, -1, -0.6],
-                [0, -1, 1.1],
-                [0, 1.1, 0],
-              ][f.part] || [0, 0, 0.5]
-            : null
-          let rel = options.center ? v.map((a, j) => a - options.center[j]) : v
-          if (f.spin && options.phase) {
-            const [px, , pz] = f.spin
-            const x = v[0] - px,
-              z = v[2] - pz
-            rel = [rel[0] - x + x * cpn - z * spn, rel[1], rel[2] - z + z * cpn + x * spn]
-          }
-          const [x, y, z] = rotate(
-            shift ? rel.map((a, j) => a + shift[j]) : rel,
-            f.part === 5 && f.id == null
-          )
-          const k =
-            (scale * factor) /
-            (options.ortho ? 1 : Math.max(0.35, 1 + z * (options.perspective ?? 0.027)))
-          point = [cx * factor + x * k - offsetX, cy * factor - y * k - offsetY, z]
-          projected.set(v, point)
+    if (touringModel) {
+      const compiled = touringModel.compiled || prepareFlight(faces, touringModel)
+      const center = options.center || [0, 0, 0]
+      for (const vertex of compiled.vertices) {
+        const { p, n, screen, spin, ao } = vertex
+        const [px, py, pz] = rotate([p[0] - center[0], p[1] - center[1], p[2] - center[2]], spin)
+        const k = (scale * factor) / Math.max(0.35, 1 + pz * 0.027)
+        screen[0] = cx * factor + px * k
+        screen[1] = cy * factor - py * k
+        screen[2] = pz
+        let [x, y, z] = rotate(n, spin)
+        if (z > 0) {
+          x = -x
+          y = -y
+          z = -z
         }
-        if (!light) {
-          let [x, y, z] = rotate(n, f.part === 5 && (f.id == null || f.spin))
-          if (z > 0) {
-            x = -x
-            y = -y
-            z = -z
-          }
-          const sun = Math.max(0, -0.42 * x + 0.77 * y - 0.48 * z)
-          const glint = Math.pow(Math.max(0, -0.25 * x + 0.45 * y - 0.857 * z), 42)
-          const reflection = -2 * y * z,
-            env = Math.tanh(14 * (reflection - 0.17))
-          const strip = 80 * Math.exp(-Math.pow((reflection - 0.64) * 16, 2)) * Math.max(0, 0.6 - x)
-          const rim = 24 * (1 + z) ** 3
-          light = [
-            0.38 + 0.6 * sun + 0.12 * y,
-            glint * 84 + rim + strip * 0.22,
-            46 + env * 29 + rim * 2 + glint * 180 + strip,
-          ]
-          normal.set(n, light)
-        }
-        q.push([...point, f.color < 0 ? light[2] : f.color * light[0] + light[1]])
+        const sun = Math.max(0, -0.42 * x + 0.77 * y - 0.48 * z)
+        const glint = Math.pow(Math.max(0, -0.245 * x + 0.448 * y - 0.86 * z), 68)
+        const reflection = -2 * y * z
+        const rim = (1 + z) ** 4
+        const horizon = Math.exp(-Math.abs(reflection - 0.15) * 11)
+        const reflectionBand = Math.exp(-((reflection - 0.62) ** 2) * 100) * Math.max(0, 0.52 - x)
+        vertex.light = (0.32 + 0.56 * sun + 0.145 * y) * ao
+        vertex.highlight = (61 * glint + 19 * rim + 15 * reflectionBand + 9 * horizon) * ao
+        vertex.glass =
+          32 +
+          22 * Math.tanh(11 * (reflection - 0.15)) +
+          45 * horizon +
+          74 * rim +
+          165 * glint +
+          70 * reflectionBand
       }
-      const pickId = options.boardPart === id && f.chip != null ? 1024 + f.chip : id
-      triangle(q[0], q[1], q[2], pickId, f.color < 0)
-      triangle(q[0], q[2], q[3], pickId, f.color < 0)
+      for (const { corners, part, tone } of compiled.panels) {
+        for (const q of corners) q.screen[3] = tone < 0 ? q.glass : tone * q.light + q.highlight
+        const a = corners[0].screen,
+          b = corners[1].screen,
+          c = corners[2].screen,
+          d = corners[3].screen
+        triangle(a, b, c, part, tone < 0)
+        triangle(a, c, d, part, tone < 0)
+      }
+    } else {
+      const projected = new Map(),
+        normal = new Map()
+      for (const f of faces) {
+        const id = f.id ?? f.part
+        if (options.hidden?.has(id)) continue
+        const q = []
+        for (let i = 0; i < 4; i++) {
+          const v = f.v[i],
+            n = f.n[i]
+          let point = projected.get(v),
+            light = normal.get(n)
+          if (!point) {
+            const shift = options.explode
+              ? [
+                  [0, 0, 0],
+                  [0, 0, 1.15],
+                  [Math.sign(v[0] || f.v[1][0]) * 1.13, 0, -0.55],
+                  [0, -1, -0.6],
+                  [0, -1, 1.1],
+                  [0, 1.1, 0],
+                ][f.part] || [0, 0, 0.5]
+              : null
+            let rel = options.center ? v.map((a, j) => a - options.center[j]) : v
+            if (f.spin && options.phase) {
+              const [px, , pz] = f.spin
+              const x = v[0] - px,
+                z = v[2] - pz
+              rel = [rel[0] - x + x * cpn - z * spn, rel[1], rel[2] - z + z * cpn + x * spn]
+            }
+            const [x, y, z] = rotate(
+              shift ? rel.map((a, j) => a + shift[j]) : rel,
+              f.part === 5 && f.id == null
+            )
+            const k =
+              (scale * factor) /
+              (options.ortho ? 1 : Math.max(0.35, 1 + z * (options.perspective ?? 0.027)))
+            point = [cx * factor + x * k - offsetX, cy * factor - y * k - offsetY, z]
+            projected.set(v, point)
+          }
+          if (!light) {
+            let [x, y, z] = rotate(n, f.part === 5 && (f.id == null || f.spin))
+            if (z > 0) {
+              x = -x
+              y = -y
+              z = -z
+            }
+            const sun = Math.max(0, -0.42 * x + 0.77 * y - 0.48 * z)
+            const glint = Math.pow(Math.max(0, -0.25 * x + 0.45 * y - 0.857 * z), 42)
+            const reflection = -2 * y * z,
+              env = Math.tanh(14 * (reflection - 0.17))
+            const strip =
+              80 * Math.exp(-Math.pow((reflection - 0.64) * 16, 2)) * Math.max(0, 0.6 - x)
+            const rim = 24 * (1 + z) ** 3
+            light = [
+              0.38 + 0.6 * sun + 0.12 * y,
+              glint * 84 + rim + strip * 0.22,
+              46 + env * 29 + rim * 2 + glint * 180 + strip,
+            ]
+            normal.set(n, light)
+          }
+          q.push([...point, f.color < 0 ? light[2] : f.color * light[0] + light[1]])
+        }
+        const pickId = options.boardPart === id && f.chip != null ? 1024 + f.chip : id
+        triangle(q[0], q[1], q[2], pickId, f.color < 0)
+        triangle(q[0], q[2], q[3], pickId, f.color < 0)
+      }
     }
     if (options.pick || options.drafting) {
       const selected = options.selected + 1

@@ -1,0 +1,890 @@
+{
+  "source": {
+    "name": "Bills et al., eVTOL Battery Dataset v2",
+    "license": "CC BY 4.0",
+    "doi": "10.1184/R1/14226830.v2",
+    "type": "Laboratory discharge profiles"
+  },
+  "summary": {
+    "cells": 22,
+    "rows": 15309317,
+    "profiles": 20836,
+    "scored": 20726,
+    "medianMaeMv": {
+      "fixed": 59.552205,
+      "rolling": 1.505632,
+      "prior": 0.847239
+    },
+    "medianCurrentRatio": 4.1904,
+    "medianCruiseA": 4.264713,
+    "medianLandingA": 17.855457
+  },
+  "perturbation": {
+    "syntheticOffsetMohm": 10.0,
+    "windows": 20616,
+    "positiveResidualsByThresholdMohm": {
+      "3": {
+        "unmodified": {
+          "fixed": [
+            14451,
+            14472,
+            14493,
+            14514,
+            14535,
+            14556
+          ],
+          "rolling": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "prior": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "oneProfile": {
+          "fixed": [
+            20616,
+            14472,
+            14493,
+            14514,
+            14535,
+            14556
+          ],
+          "rolling": [
+            20616,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "prior": [
+            20616,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            20616,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "persistent": {
+          "fixed": [
+            20616,
+            20616,
+            20616,
+            20616,
+            20616,
+            20616
+          ],
+          "rolling": [
+            20616,
+            20616,
+            20616,
+            0,
+            0,
+            0
+          ],
+          "prior": [
+            20616,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            20616,
+            20616,
+            20616,
+            20616,
+            20616,
+            20616
+          ]
+        },
+        "ramp": {
+          "fixed": [
+            17303,
+            20502,
+            20616,
+            20616,
+            20616,
+            20616
+          ],
+          "rolling": [
+            25,
+            19614,
+            20601,
+            20606,
+            20606,
+            20606
+          ],
+          "prior": [
+            6,
+            6,
+            6,
+            6,
+            6,
+            6
+          ],
+          "guarded": [
+            25,
+            19615,
+            20602,
+            20613,
+            20616,
+            20616
+          ]
+        }
+      },
+      "5": {
+        "unmodified": {
+          "fixed": [
+            10590,
+            10611,
+            10632,
+            10653,
+            10674,
+            10695
+          ],
+          "rolling": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "prior": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "oneProfile": {
+          "fixed": [
+            20616,
+            10611,
+            10632,
+            10653,
+            10674,
+            10695
+          ],
+          "rolling": [
+            20616,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "prior": [
+            20616,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            20616,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "persistent": {
+          "fixed": [
+            20616,
+            20616,
+            20616,
+            20616,
+            20616,
+            20616
+          ],
+          "rolling": [
+            20616,
+            20616,
+            20616,
+            0,
+            0,
+            0
+          ],
+          "prior": [
+            20616,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            20616,
+            20616,
+            20616,
+            20616,
+            20616,
+            20616
+          ]
+        },
+        "ramp": {
+          "fixed": [
+            13826,
+            16723,
+            19924,
+            20616,
+            20616,
+            20616
+          ],
+          "rolling": [
+            0,
+            12,
+            12156,
+            14265,
+            14281,
+            14295
+          ],
+          "prior": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            0,
+            12,
+            12156,
+            15965,
+            17666,
+            19063
+          ]
+        }
+      },
+      "7": {
+        "unmodified": {
+          "fixed": [
+            7238,
+            7258,
+            7278,
+            7298,
+            7319,
+            7340
+          ],
+          "rolling": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "prior": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "oneProfile": {
+          "fixed": [
+            20616,
+            7258,
+            7278,
+            7298,
+            7319,
+            7340
+          ],
+          "rolling": [
+            20616,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "prior": [
+            20616,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            20616,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "persistent": {
+          "fixed": [
+            20616,
+            20616,
+            20616,
+            20616,
+            20616,
+            20616
+          ],
+          "rolling": [
+            20616,
+            20615,
+            20611,
+            0,
+            0,
+            0
+          ],
+          "prior": [
+            20616,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            20616,
+            20616,
+            20616,
+            20616,
+            20616,
+            20616
+          ]
+        },
+        "ramp": {
+          "fixed": [
+            9984,
+            13165,
+            16167,
+            19295,
+            20616,
+            20616
+          ],
+          "rolling": [
+            0,
+            0,
+            2,
+            2,
+            2,
+            2
+          ],
+          "prior": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "guarded": [
+            0,
+            0,
+            2,
+            4,
+            6,
+            8
+          ]
+        }
+      }
+    },
+    "medianCellRampSixthFractionAt5Mohm": {
+      "fixed": 1.0,
+      "rolling": 0.656877,
+      "prior": 0.0,
+      "guarded": 0.927878
+    }
+  },
+  "cells": [
+    {
+      "id": "VAH01",
+      "rows": 1091477,
+      "profiles": 828,
+      "scored": 823,
+      "maeMv": {
+        "fixed": 58.264184554,
+        "rolling": 1.661945284,
+        "prior": 1.036123077
+      },
+      "cruiseA": 4.29194555,
+      "landingA": 18.295454,
+      "currentRatio": 4.260852536,
+      "rampSixthAt5Mohm": {
+        "fixed": 818,
+        "rolling": 540,
+        "prior": 0,
+        "guarded": 760
+      }
+    },
+    {
+      "id": "VAH02",
+      "rows": 1004761,
+      "profiles": 610,
+      "scored": 605,
+      "maeMv": {
+        "fixed": 52.862268305,
+        "rolling": 2.311166235,
+        "prior": 1.392158141
+      },
+      "cruiseA": 4.3102383,
+      "landingA": 18.731898,
+      "currentRatio": 4.348252093,
+      "rampSixthAt5Mohm": {
+        "fixed": 600,
+        "rolling": 383,
+        "prior": 0,
+        "guarded": 548
+      }
+    },
+    {
+      "id": "VAH05",
+      "rows": 1015444,
+      "profiles": 1514,
+      "scored": 1509,
+      "maeMv": {
+        "fixed": 72.497820311,
+        "rolling": 1.35900031,
+        "prior": 0.740181957
+      },
+      "cruiseA": 3.81979505,
+      "landingA": 15.61165925,
+      "currentRatio": 4.087464175,
+      "rampSixthAt5Mohm": {
+        "fixed": 1504,
+        "rolling": 946,
+        "prior": 0,
+        "guarded": 1365
+      }
+    },
+    {
+      "id": "VAH06",
+      "rows": 809016,
+      "profiles": 940,
+      "scored": 935,
+      "maeMv": {
+        "fixed": 64.479016251,
+        "rolling": 1.694070058,
+        "prior": 1.096825507
+      },
+      "cruiseA": 4.2674673,
+      "landingA": 17.9865225,
+      "currentRatio": 4.215405341,
+      "rampSixthAt5Mohm": {
+        "fixed": 930,
+        "rolling": 574,
+        "prior": 0,
+        "guarded": 869
+      }
+    },
+    {
+      "id": "VAH07",
+      "rows": 205487,
+      "profiles": 267,
+      "scored": 262,
+      "maeMv": {
+        "fixed": 6.554499093,
+        "rolling": 0.911430186,
+        "prior": 0.554462295
+      },
+      "cruiseA": 4.4760527,
+      "landingA": 18.8183175,
+      "currentRatio": 4.204790035,
+      "rampSixthAt5Mohm": {
+        "fixed": 257,
+        "rolling": 162,
+        "prior": 0,
+        "guarded": 231
+      }
+    },
+    {
+      "id": "VAH09",
+      "rows": 680849,
+      "profiles": 783,
+      "scored": 778,
+      "maeMv": {
+        "fixed": 63.156733326,
+        "rolling": 0.831396055,
+        "prior": 0.365293085
+      },
+      "cruiseA": 4.2687627,
+      "landingA": 18.1558,
+      "currentRatio": 4.251606795,
+      "rampSixthAt5Mohm": {
+        "fixed": 773,
+        "rolling": 704,
+        "prior": 0,
+        "guarded": 771
+      }
+    },
+    {
+      "id": "VAH10",
+      "rows": 949302,
+      "profiles": 1399,
+      "scored": 1394,
+      "maeMv": {
+        "fixed": 79.241970056,
+        "rolling": 0.510959786,
+        "prior": 0.24579475
+      },
+      "cruiseA": 4.2647173,
+      "landingA": 17.884046,
+      "currentRatio": 4.193534391,
+      "rampSixthAt5Mohm": {
+        "fixed": 1389,
+        "rolling": 1250,
+        "prior": 0,
+        "guarded": 1383
+      }
+    },
+    {
+      "id": "VAH11",
+      "rows": 1381245,
+      "profiles": 2202,
+      "scored": 2197,
+      "maeMv": {
+        "fixed": 92.260522068,
+        "rolling": 1.669914919,
+        "prior": 0.985164096
+      },
+      "cruiseA": 3.3806985,
+      "landingA": 13.494058,
+      "currentRatio": 3.991606111,
+      "rampSixthAt5Mohm": {
+        "fixed": 2192,
+        "rolling": 1335,
+        "prior": 0,
+        "guarded": 1928
+      }
+    },
+    {
+      "id": "VAH12",
+      "rows": 1331202,
+      "profiles": 2302,
+      "scored": 2297,
+      "maeMv": {
+        "fixed": 80.702993118,
+        "rolling": 1.33185211,
+        "prior": 0.767266026
+      },
+      "cruiseA": 4.2213486,
+      "landingA": 16.96301475,
+      "currentRatio": 4.018265715,
+      "rampSixthAt5Mohm": {
+        "fixed": 2292,
+        "rolling": 1397,
+        "prior": 0,
+        "guarded": 2018
+      }
+    },
+    {
+      "id": "VAH13",
+      "rows": 647633,
+      "profiles": 1019,
+      "scored": 1014,
+      "maeMv": {
+        "fixed": 63.13172429,
+        "rolling": 1.206354958,
+        "prior": 0.681919647
+      },
+      "cruiseA": 4.2241558,
+      "landingA": 17.028092,
+      "currentRatio": 4.031155484,
+      "rampSixthAt5Mohm": {
+        "fixed": 1009,
+        "rolling": 677,
+        "prior": 0,
+        "guarded": 935
+      }
+    },
+    {
+      "id": "VAH15",
+      "rows": 365851,
+      "profiles": 542,
+      "scored": 537,
+      "maeMv": {
+        "fixed": 56.969236924,
+        "rolling": 1.381997805,
+        "prior": 0.694012926
+      },
+      "cruiseA": 4.3074812,
+      "landingA": 18.53898925,
+      "currentRatio": 4.301089379,
+      "rampSixthAt5Mohm": {
+        "fixed": 532,
+        "rolling": 371,
+        "prior": 0,
+        "guarded": 487
+      }
+    },
+    {
+      "id": "VAH16",
+      "rows": 343414,
+      "profiles": 547,
+      "scored": 542,
+      "maeMv": {
+        "fixed": 44.494368855,
+        "rolling": 1.042973429,
+        "prior": 0.493345813
+      },
+      "cruiseA": 4.2598218,
+      "landingA": 17.5423975,
+      "currentRatio": 4.118834778,
+      "rampSixthAt5Mohm": {
+        "fixed": 537,
+        "rolling": 407,
+        "prior": 0,
+        "guarded": 510
+      }
+    },
+    {
+      "id": "VAH17",
+      "rows": 650381,
+      "profiles": 980,
+      "scored": 975,
+      "maeMv": {
+        "fixed": 67.838738464,
+        "rolling": 1.629265824,
+        "prior": 0.927211569
+      },
+      "cruiseA": 4.2852468,
+      "landingA": 18.13178275,
+      "currentRatio": 4.230826882,
+      "rampSixthAt5Mohm": {
+        "fixed": 970,
+        "rolling": 634,
+        "prior": 0,
+        "guarded": 882
+      }
+    },
+    {
+      "id": "VAH20",
+      "rows": 392502,
+      "profiles": 597,
+      "scored": 592,
+      "maeMv": {
+        "fixed": 54.400816764,
+        "rolling": 1.332077882,
+        "prior": 0.667027141
+      },
+      "cruiseA": 4.2637617,
+      "landingA": 17.655371,
+      "currentRatio": 4.140596061,
+      "rampSixthAt5Mohm": {
+        "fixed": 587,
+        "rolling": 437,
+        "prior": 0,
+        "guarded": 555
+      }
+    },
+    {
+      "id": "VAH22",
+      "rows": 385429,
+      "profiles": 538,
+      "scored": 533,
+      "maeMv": {
+        "fixed": 60.840224697,
+        "rolling": 1.969245562,
+        "prior": 1.018489774
+      },
+      "cruiseA": 4.3052163,
+      "landingA": 18.55016675,
+      "currentRatio": 4.309192874,
+      "rampSixthAt5Mohm": {
+        "fixed": 528,
+        "rolling": 363,
+        "prior": 0,
+        "guarded": 495
+      }
+    },
+    {
+      "id": "VAH23",
+      "rows": 528761,
+      "profiles": 681,
+      "scored": 676,
+      "maeMv": {
+        "fixed": 41.415666258,
+        "rolling": 1.855537888,
+        "prior": 1.247189752
+      },
+      "cruiseA": 4.3436855,
+      "landingA": 18.611922,
+      "currentRatio": 4.28516319,
+      "rampSixthAt5Mohm": {
+        "fixed": 671,
+        "rolling": 424,
+        "prior": 0,
+        "guarded": 612
+      }
+    },
+    {
+      "id": "VAH24",
+      "rows": 653075,
+      "profiles": 783,
+      "scored": 778,
+      "maeMv": {
+        "fixed": 63.402210322,
+        "rolling": 2.054151227,
+        "prior": 1.362913214
+      },
+      "cruiseA": 4.264709,
+      "landingA": 18.0108025,
+      "currentRatio": 4.225171502,
+      "rampSixthAt5Mohm": {
+        "fixed": 773,
+        "rolling": 496,
+        "prior": 0,
+        "guarded": 720
+      }
+    },
+    {
+      "id": "VAH25",
+      "rows": 401297,
+      "profiles": 540,
+      "scored": 535,
+      "maeMv": {
+        "fixed": 52.027251151,
+        "rolling": 0.971226923,
+        "prior": 0.370849245
+      },
+      "cruiseA": 4.2559561,
+      "landingA": 17.8268675,
+      "currentRatio": 4.187264691,
+      "rampSixthAt5Mohm": {
+        "fixed": 530,
+        "rolling": 496,
+        "prior": 0,
+        "guarded": 528
+      }
+    },
+    {
+      "id": "VAH26",
+      "rows": 718345,
+      "profiles": 1137,
+      "scored": 1132,
+      "maeMv": {
+        "fixed": 67.779286064,
+        "rolling": 1.716147501,
+        "prior": 1.050913632
+      },
+      "cruiseA": 4.2345986,
+      "landingA": 17.367874,
+      "currentRatio": 4.100286525,
+      "rampSixthAt5Mohm": {
+        "fixed": 1127,
+        "rolling": 734,
+        "prior": 0,
+        "guarded": 1015
+      }
+    },
+    {
+      "id": "VAH27",
+      "rows": 391649,
+      "profiles": 572,
+      "scored": 567,
+      "maeMv": {
+        "fixed": 52.082773981,
+        "rolling": 1.691430507,
+        "prior": 0.972009607
+      },
+      "cruiseA": 4.2705693,
+      "landingA": 17.775477,
+      "currentRatio": 4.160786796,
+      "rampSixthAt5Mohm": {
+        "fixed": 562,
+        "rolling": 398,
+        "prior": 0,
+        "guarded": 529
+      }
+    },
+    {
+      "id": "VAH28",
+      "rows": 770958,
+      "profiles": 1155,
+      "scored": 1150,
+      "maeMv": {
+        "fixed": 57.22359371,
+        "rolling": 1.974412669,
+        "prior": 1.219949117
+      },
+      "cruiseA": 3.8145781,
+      "landingA": 15.5451135,
+      "currentRatio": 4.074833666,
+      "rampSixthAt5Mohm": {
+        "fixed": 1145,
+        "rolling": 731,
+        "prior": 0,
+        "guarded": 1034
+      }
+    },
+    {
+      "id": "VAH30",
+      "rows": 591239,
+      "profiles": 900,
+      "scored": 895,
+      "maeMv": {
+        "fixed": 57.346555717,
+        "rolling": 0.437112363,
+        "prior": 0.204952447
+      },
+      "cruiseA": 4.251647,
+      "landingA": 17.29064775,
+      "currentRatio": 4.06701386,
+      "rampSixthAt5Mohm": {
+        "fixed": 890,
+        "rolling": 836,
+        "prior": 0,
+        "guarded": 888
+      }
+    }
+  ]
+}

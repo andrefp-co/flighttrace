@@ -1,0 +1,392 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    15px/1.5 Plex,
+    system-ui,
+    sans-serif;
+}
+main {
+  width: min(1340px, 95%);
+  margin: auto;
+  padding: 22px 0 36px;
+  --edge: #36393c;
+  --key: #91d7b6;
+  --warn: #eeba73;
+}
+main a {
+  color: #dce3e1;
+  text-underline-offset: 4px;
+}
+main h1,
+main h2,
+main p {
+  margin: 0;
+}
+main h1 {
+  font-size: clamp(24px, 3.3vw, 34px);
+  letter-spacing: -0.035em;
+}
+main h2 {
+  font-size: 19px;
+  letter-spacing: -0.018em;
+}
+main p,
+footer {
+  color: #b8bbbf;
+  font-size: 14px;
+  margin: 8px 0 15px;
+  max-width: 85ch;
+  overflow-wrap: anywhere;
+}
+main b {
+  font-weight: 560;
+}
+main .line,
+main .row,
+.mast,
+main nav,
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+main nav {
+  justify-content: start;
+  gap: 25px;
+  border-bottom: 1px solid var(--edge);
+  margin: 12px 0;
+}
+main nav a {
+  padding: 10px 0;
+  text-decoration: none;
+  color: #b7bec1;
+  border-bottom: 2px solid transparent;
+}
+main nav a[aria-current] {
+  border-bottom-color: #eee;
+  color: white;
+}
+main button,
+.pick,
+main select,
+main input:not([type='range'], [type='checkbox']) {
+  background: #202326;
+  border: 1px solid #52585d;
+  font-size: 14px;
+  line-height: 1.2;
+  color: #f7f7f2;
+  padding: 9px 12px;
+  min-height: 37px;
+  border-radius: 3px;
+  max-width: 100%;
+  cursor: pointer;
+}
+main input[type='number'],
+main input:not([type]) {
+  width: 100%;
+  cursor: text;
+  margin-top: 4px;
+  display: block;
+}
+main label {
+  font-size: 14px;
+  color: #c6c9ce;
+  display: block;
+}
+main select {
+  margin-left: 6px;
+}
+main button[aria-pressed='true'],
+main button:hover,
+.pick:hover,
+.pick:focus-within,
+main #export {
+  color: #111417;
+  background: #e9ebe6;
+  border-color: #e9ebe6;
+}
+.pick {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+  align-items: center;
+  overflow: hidden;
+}
+.pick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+main .row {
+  justify-content: flex-start;
+  margin: 18px 0;
+}
+main .row a {
+  margin-left: auto;
+  font-size: 14px;
+}
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(290px, 31%);
+  background: #191b1e;
+  border: 1px solid var(--edge);
+}
+main article,
+main aside {
+  padding: clamp(14px, 1.8vw, 24px);
+  min-width: 0;
+}
+main aside {
+  border-left: 1px solid var(--edge);
+  background: #16181b;
+}
+.sub {
+  margin-top: 16px;
+}
+.sub aside > label {
+  margin-bottom: 10px;
+}
+main canvas {
+  display: block;
+  width: 100%;
+  height: clamp(205px, 30vh, 330px);
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+main output,
+.mono,
+main td,
+main small,
+.options b {
+  font: 13px/1.5 var(--suite-mono);
+  overflow-wrap: anywhere;
+}
+main output {
+  display: block;
+}
+.schematic {
+  display: flex;
+  align-items: center;
+  margin: 14px 0 22px;
+  padding-block: 12px;
+  border-block: 1px solid var(--edge);
+}
+.schematic span {
+  font: 13px var(--suite-mono);
+  color: #bbbfbd;
+}
+.schematic i {
+  height: 1px;
+  flex: 1;
+  background: #85898c;
+  min-width: 6px;
+}
+.scrub input {
+  flex: 1;
+  min-width: 0;
+}
+.scrub output {
+  text-align: right;
+  min-width: 68px;
+}
+main input {
+  accent-color: var(--key);
+}
+main input[type='range'] {
+  cursor: pointer;
+  margin: 0;
+  height: 24px;
+}
+.readings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-block: 1px solid var(--edge);
+  padding: 13px 0;
+}
+.readings strong {
+  display: block;
+  font: clamp(15px, 2vw, 24px) / 1.45 var(--suite-mono);
+  letter-spacing: -0.05em;
+}
+main small {
+  color: #c0c4c7;
+}
+#va {
+  color: var(--warn);
+}
+#vb {
+  color: var(--key);
+}
+.finding {
+  padding-top: 14px;
+}
+.finding p {
+  margin: 4px 0;
+}
+.finding b,
+main #rank {
+  color: var(--key);
+}
+main .caution,
+#powerMessage,
+#logMessage {
+  color: var(--warn);
+}
+.pair,
+.options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 12px 0;
+}
+.options {
+  grid-template-columns: 1fr 90px;
+  align-items: center;
+  border-top: 1px solid var(--edge);
+  padding-top: 14px;
+}
+main .inline,
+.options label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+main [type='checkbox'] {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+main details {
+  margin-top: 16px;
+  border-top: 1px solid var(--edge);
+  padding-top: 12px;
+}
+main summary {
+  cursor: pointer;
+  color: #d6d8db;
+  font-size: 14px;
+}
+.actions {
+  gap: 8px;
+  margin: 16px 0;
+  justify-content: start;
+}
+main #events {
+  display: grid;
+  max-height: 300px;
+  overflow: auto;
+  gap: 4px;
+}
+main #events button {
+  text-align: left;
+  font: 13px var(--suite-mono);
+}
+main [hidden] {
+  display: none !important;
+}
+#tests article {
+  background: #191b1e;
+  border: 1px solid var(--edge);
+}
+.wrap {
+  overflow: auto;
+}
+main table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: right;
+  margin-bottom: 16px;
+}
+main td,
+main th {
+  border-block: 1px solid var(--edge);
+  padding: 10px 7px;
+  white-space: nowrap;
+}
+main th {
+  font-size: 14px;
+  color: #b4b9bd;
+}
+main :is(td, th):first-child {
+  text-align: left;
+}
+main footer {
+  margin-top: 22px;
+}
+#score {
+  cursor: auto;
+}
+@media (max-width: 820px) {
+  .desk {
+    grid-template-columns: 1fr;
+  }
+  main aside {
+    border: 0;
+    border-top: 1px solid var(--edge);
+  }
+  main {
+    width: 94%;
+    padding-top: 12px;
+  }
+  main :is(button, select, input:not([type='checkbox']), .pick) {
+    min-height: 43px;
+  }
+  main input[type='number'],
+  main input:not([type]) {
+    font-size: 16px;
+  }
+  main .row a {
+    margin-left: 0;
+  }
+  .mast a {
+    font-size: 13px;
+  }
+  .readings strong {
+    font-size: clamp(13px, 4vw, 20px);
+  }
+  main nav {
+    gap: 16px;
+    font-size: 14px;
+  }
+  main .row {
+    margin-block: 12px;
+  }
+  .schematic span,
+  .schematic span + i {
+    display: none;
+  }
+  main .schematic button {
+    padding: 5px 6px;
+    font-size: 13px;
+  }
+  main .row label {
+    max-width: 100%;
+  }
+  main .row label select {
+    margin: 0;
+  }
+  main .row label:not(.scrub label) {
+    display: grid;
+    gap: 4px;
+  }
+  .scrub {
+    gap: 6px;
+  }
+  main #tests .row label {
+    width: 100%;
+  }
+  main .line {
+    gap: 8px;
+  }
+  main small {
+    font-size: 11px;
+  }
+}

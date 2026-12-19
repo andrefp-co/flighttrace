@@ -69,9 +69,9 @@ body[data-page='learn'] {
   display: grid;
   grid-template-columns: minmax(240px, 26%) minmax(0, 1fr);
   margin: auto;
-  max-width: 1280px;
+  max-width: 1360px;
   padding: 0 clamp(18px, 3.8vw, 56px);
-  --space: clamp(28px, 4.5vh, 54px);
+  --space: clamp(26px, 4vh, 44px);
 }
 .shell aside {
   padding: var(--space) clamp(16px, 2.3vw, 32px) var(--space) 0;
@@ -134,7 +134,7 @@ body[data-page='learn'] {
   grid-template-columns: 20px 1fr auto;
 }
 #tracks a {
-  min-height: 55px;
+  min-height: 50px;
   padding: 10px 12px;
   border-left: 2px solid transparent;
   font-size: 15px;
@@ -186,7 +186,7 @@ body[data-page='learn'] {
 }
 .shell main {
   min-width: 0;
-  padding: var(--space) 0 24px clamp(28px, 4.5vw, 72px);
+  padding: var(--space) 0 24px clamp(28px, 4.2vw, 64px);
 }
 .folio {
   margin-bottom: 12px;
@@ -245,10 +245,11 @@ body[data-page='learn'] {
   fill: var(--ok);
 }
 .shell .guide {
-  stroke: #818388;
+  stroke: #828582;
 }
 .shell .target {
   stroke: var(--active);
+  stroke-width: 1.8;
 }
 .shell .trace,
 .shell .positive,
@@ -267,19 +268,19 @@ body[data-page='learn'] {
   fill: var(--active);
 }
 .shell .shellFill {
-  fill: #d4d3cc;
+  fill: #f9f9f6;
   stroke: var(--ink);
   fill-rule: evenodd;
 }
 .shell .shade {
-  fill: #777878;
+  fill: #9fa4a4;
 }
 .shell .glass {
-  fill: #26292c;
+  fill: #40474a;
   stroke: #141719;
 }
 .shell .ink {
-  stroke: #646567;
+  stroke: #454a4c;
   stroke-width: 1;
 }
 .shell .prop {
@@ -287,20 +288,20 @@ body[data-page='learn'] {
   stroke: #76787a;
 }
 .shell .steel {
-  stroke: #cacac6;
+  stroke: #363937;
   stroke-width: 2.3;
 }
 .shell .device {
   stroke: var(--ink);
 }
 .shell .water {
-  fill: #8b8e91;
+  fill: #929999;
 }
 .shell .warm {
-  fill: #c29652;
+  fill: #b27c31;
 }
 .shell .mixed {
-  fill: #5b8f78;
+  fill: #437e6b;
 }
 .sampleControl {
   border-top: 1px solid var(--rule);
@@ -350,7 +351,7 @@ body[data-page='learn'] {
   border-radius: 50%;
 }
 .syllabusHeader {
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 .shell button,
 .shell .primary,
@@ -572,6 +573,371 @@ body[data-page='learn'] {
 #reviewLessons h3 {
   margin: 28px 0 12px;
 }
+/* The drawing and its numerical values share a scale and a baseline. */
+.brief {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: start;
+  gap: 28px;
+}
+#begin {
+  margin-top: 2px;
+}
+.plate {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 29%;
+}
+.plate #sample,
+.figure {
+  --active: #925510;
+  --ok: #12684f;
+  --sub: #263135;
+  --ink: #202629;
+  background-color: #e2e4de;
+  background-image:
+    linear-gradient(to right, #40453b0a 1px, transparent 1px),
+    linear-gradient(to bottom, #40453b0a 1px, transparent 1px);
+  background-size: 23px 23px;
+  background-position: center;
+}
+.plate #sample {
+  min-height: 212px;
+}
+.shell .highlight {
+  stroke: #a8b3b7;
+  stroke-width: 0.9;
+}
+#driftPanel {
+  border-block: 1px solid var(--rule);
+  padding: 14px 0;
+}
+#driftReadings {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  margin-top: 10px;
+  font: 16px var(--mono);
+}
+#driftReadings span {
+  display: grid;
+  gap: 6px;
+  text-align: center;
+}
+#driftReadings span + span {
+  border-left: 1px solid var(--rule);
+}
+#driftReadings span small {
+  color: var(--sub);
+}
+.labNotes {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 18px 20px;
+}
+#quantity,
+#caseStep,
+#caseLink small {
+  font: 11px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+#magnitude {
+  font: clamp(21px, 1.9vw, 29px) var(--mono);
+  margin: 1px 0 14px;
+  letter-spacing: -0.06em;
+  color: var(--ok);
+}
+#formula,
+#lessonFormula {
+  font: 14px var(--mono);
+  color: var(--ink);
+}
+#formula {
+  border-top: 1px solid var(--rule);
+  width: 100%;
+  padding-top: 14px;
+}
+#modelNote,
+#lessonModel {
+  font-size: 14px;
+  color: var(--sub);
+  line-height: 1.4;
+}
+#modelNote {
+  margin-top: 7px;
+}
+#lessonNote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin-top: 12px;
+}
+#unitProgress {
+  color: var(--sub);
+  font-size: 14px;
+}
+#caseLink,
+#caseExit {
+  display: grid;
+  grid-template-columns: 1fr 22px;
+  align-items: center;
+  min-height: 44px;
+  padding: 16px 12px;
+  margin-top: 20px;
+  border-top: 1px solid var(--rule);
+  gap: 3px;
+}
+#caseLink svg {
+  grid-row: 1/3;
+  grid-column: 2;
+}
+#caseLink:hover,
+#caseExit:hover {
+  color: var(--active);
+  text-decoration: none;
+}
+#caseLink span::after {
+  content: ' · Power supply';
+}
+#caseLink span {
+  font-size: 15px;
+}
+#caseExit {
+  display: block;
+  padding-inline: 0;
+}
+#caseExit::before {
+  content: '←  ';
+}
+#revisionQueue summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+}
+#revisionQueue summary::before {
+  content: '+';
+  color: var(--active);
+}
+#revisionQueue[open] summary::before {
+  content: '−';
+}
+#reviewCount {
+  margin-left: auto;
+  font: 13px var(--mono);
+  color: var(--sub);
+}
+#trouble a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 0;
+  color: var(--sub);
+  font-size: 14px;
+}
+#trouble a[aria-current] {
+  color: var(--active);
+}
+#caseLab .caseIntro {
+  margin: 12px 0 20px;
+}
+#caseLab strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+#caseLab small {
+  color: var(--active);
+}
+.caseModel {
+  border: 1px solid var(--rule);
+  background: var(--panel);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  scroll-margin-top: 16px;
+}
+.caseModel table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+}
+.caseModel table caption {
+  text-align: left;
+  padding: 14px 14px 4px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.caseModel :is(td, th) {
+  text-align: right;
+  padding: 6px 14px;
+  white-space: nowrap;
+}
+.caseModel thead th {
+  font:
+    13px Plex,
+    sans-serif;
+  color: var(--sub);
+}
+.caseModel th:first-child {
+  text-align: left;
+}
+.caseModel tbody th {
+  font-weight: 500;
+}
+.caseModel tbody td {
+  font: 14px var(--mono);
+  border-top: 1px solid var(--rule);
+}
+.caseModel tbody tr:first-child th,
+#caseA,
+.seriesA {
+  color: var(--active);
+}
+.caseModel tbody tr:last-child th,
+#caseB,
+.seriesB {
+  color: var(--ok);
+}
+#caseInputs {
+  align-self: stretch;
+  border-left: 1px solid var(--rule);
+  padding: 14px 16px 2px;
+}
+#caseInputs label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12px;
+  font-size: 14px;
+}
+#caseInputs output {
+  font: 14px var(--mono);
+}
+#caseInputs[hidden] + #caseChart {
+  border-top: none;
+}
+.caseModel:has(#caseInputs[hidden]) table {
+  grid-column: 1/-1;
+}
+.caseSwitch {
+  display: flex;
+}
+.caseSwitch button {
+  flex: auto;
+  white-space: nowrap;
+  padding-inline: 8px;
+  font-size: 14px;
+}
+.caseSwitch button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--back);
+}
+.caseSwitch button:first-child {
+  border-radius: 3px 0 0 3px;
+}
+.caseSwitch button:last-child {
+  border-radius: 0 3px 3px 0;
+}
+#caseChart {
+  grid-column: 1/-1;
+  min-width: 0;
+  margin: 0 16px;
+  padding-top: 9px;
+  border-top: 1px solid var(--rule);
+}
+#caseChart svg {
+  display: block;
+}
+#caseChart text {
+  fill: currentColor;
+  font: 13px var(--mono);
+}
+#caseChart .guide {
+  stroke: var(--rule);
+}
+.caseLegend {
+  padding: 10px 16px;
+  grid-column: 1/-1;
+  border-top: 1px solid var(--rule);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font: 14px var(--mono);
+}
+#caseExercise {
+  margin: 18px 0;
+}
+.caseQuestion {
+  margin: 16px 0;
+  scroll-margin-top: 16px;
+}
+.caseQuestion #caseText {
+  max-width: 80ch;
+}
+#playPreview {
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent;
+  color: var(--ink);
+  padding: 0;
+}
+.sampleControl:has(#playPreview:not([hidden])) {
+  grid-template-columns: auto auto minmax(80px, 1fr) auto;
+  gap: 14px;
+}
+@media (max-width: 1030px) {
+  .sampleControl:has(#playPreview:not([hidden])) {
+    grid-template-columns: auto 1fr auto;
+    gap: 0 8px;
+    padding-top: 4px;
+  }
+  .sampleControl:has(#playPreview:not([hidden])) #sampleInput {
+    grid-column: 2/-1;
+  }
+  #playPreview {
+    grid-row: 1/3;
+  }
+}
+#casePrompt {
+  margin: 5px 0 8px;
+  line-height: 1.3;
+  font-size: 21px;
+}
+#casePrompt:focus {
+  outline: none;
+}
+#caseFeedback:not(:empty) {
+  margin-top: 14px;
+  padding-left: 14px;
+  border-left: 2px solid var(--active);
+  color: var(--ink);
+}
+#caseFeedback.correct {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+#caseChoices:not(:empty) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  margin: 14px 0;
+}
+#caseChoices button {
+  text-align: left;
+  justify-content: start;
+}
+#caseLab button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+#caseNotice {
+  max-width: 62ch;
+}
+
 @media (max-width: 1030px) {
   .shell {
     grid-template-columns: 230px minmax(0, 1fr);
@@ -784,6 +1150,156 @@ body[data-page='learn'] {
     padding: 8px 5px;
   }
 }
+@media (max-width: 1100px) {
+  .brief {
+    gap: 14px;
+  }
+  .plate {
+    grid-template-columns: minmax(0, 1fr) 32%;
+  }
+  .labNotes {
+    padding: 15px;
+  }
+  .caseModel {
+    grid-template-columns: 1fr;
+  }
+  #caseInputs {
+    border: 0;
+    border-top: 1px solid var(--rule);
+    margin-top: 8px;
+  }
+  #caseInputs label {
+    margin-top: 8px;
+  }
+  .caseModel :is(td, th) {
+    padding: 5px 10px;
+  }
+}
+@media (max-width: 850px) {
+  .courseSwitch {
+    display: flex;
+    gap: 8px;
+  }
+  #course {
+    min-width: 0;
+    flex: 1;
+    padding-inline: 7px;
+  }
+  #caseLink,
+  #caseExit {
+    margin: 0;
+    padding: 8px 10px;
+    border: 1px solid #54565a;
+    border-radius: 3px;
+    gap: 4px;
+  }
+  #caseExit {
+    width: 100%;
+  }
+  #caseLink {
+    display: flex;
+    white-space: nowrap;
+  }
+  #caseLink span::after,
+  #caseLink small {
+    display: none;
+  }
+  #caseLink svg {
+    width: 14px;
+    color: var(--active);
+  }
+  #revisionQueue {
+    border: 0;
+  }
+  #revisionQueue summary {
+    padding: 8px 0 0;
+    font-size: 14px;
+  }
+}
+@media (max-width: 680px) {
+  .brief {
+    display: block;
+    position: relative;
+  }
+  #begin {
+    margin: 0 0 15px;
+    min-height: 44px;
+  }
+  .plate {
+    display: block;
+  }
+  .plate #sample {
+    min-height: 125px;
+  }
+  .labNotes {
+    display: none;
+  }
+  #lessonNote {
+    padding: 0;
+    margin-top: 10px;
+  }
+  .caseLegend {
+    font-size: 12px;
+    gap: 4px;
+    padding: 10px 9px;
+  }
+  #caseChart {
+    margin: 0 9px;
+  }
+  #caseChart text {
+    font-size: 11px;
+  }
+  #caseInputs {
+    padding: 12px 10px 0;
+  }
+  .caseModel table caption {
+    padding: 10px 10px 4px;
+  }
+  #caseChoices:not(:empty) {
+    grid-template-columns: 1fr;
+  }
+  #casePrompt {
+    font-size: 18px;
+  }
+}
+@media (max-width: 410px) {
+  #course {
+    font-size: 15px;
+  }
+  #caseLink {
+    padding: 8px;
+  }
+  .caseModel :is(td, th) {
+    padding: 5px 8px;
+  }
+  .caseModel tbody td {
+    font-size: 13px;
+  }
+  .caseLegend {
+    font-size: 11px;
+  }
+}
+@media (max-width: 365px) {
+  #caseLink svg {
+    display: none;
+  }
+  .caseModel :is(td, th) {
+    padding: 5px 6px;
+  }
+  .caseLegend {
+    font-size: 11px;
+  }
+  .sampleControl:has(#playPreview:not([hidden])) #sampleLabel {
+    display: none;
+  }
+  .sampleControl:has(#playPreview:not([hidden])) #sampleReading {
+    grid-column: 2/-1;
+  }
+  .sampleControl:has(#playPreview:not([hidden])) {
+    grid-template-columns: auto minmax(70px, 1fr);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .shell :is(a, button, .option, summary) {
     transition: none;

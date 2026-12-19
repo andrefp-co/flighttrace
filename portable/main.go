@@ -29,6 +29,17 @@ var archive []byte
 const addr = "127.0.0.1:17441"
 const origin = "http://" + addr
 
+// The standard origin may already have a service worker controlling it.
+const restrictedAddr = "127.0.0.1:17442"
+const restrictedPolicy = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; frame-src 'none'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'; object-src 'none'"
+
+func address(restricted bool) string {
+	if restricted {
+		return restrictedAddr
+	}
+	return addr
+}
+
 func assets() (map[string]*zip.File, error) {
 	z, e := zip.NewReader(bytes.NewReader(archive), int64(len(archive)))
 	if e != nil {
@@ -47,13 +58,33 @@ func assets() (map[string]*zip.File, error) {
 }
 
 func serve(index map[string]*zip.File) http.Handler {
+	return localHandler(index, false)
+}
+
+func localHandler(index map[string]*zip.File, restricted bool) http.Handler {
+	host := address(restricted)
+	expectedOrigin := "http://" + host
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
 		w.Header().Set("Content-Security-Policy", "frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'")
 		site := r.Header.Get("Sec-Fetch-Site")
-		if (site != "" && site != "same-origin" && site != "none" && r.Header.Get("Sec-Fetch-Mode") != "navigate") || r.Host != addr || (r.Header.Get("Origin") != "" && r.Header.Get("Origin") != origin) {
+		if restricted {
+			// Apply to scripts too. A dedicated worker has its own policy.
+			w.Header().Set("Content-Security-Policy", restrictedPolicy)
+			w.Header().Set("Cache-Control", "no-store")
+			w.Header().Set("X-DNS-Prefetch-Control", "off")
+			w.Header().Set("Cross-Origin-Opener-Policy", "same-origin")
+			w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
+			w.Header().Set("X-Frame-Options", "DENY")
+			if r.URL.Path == "/desktop-worker.js" || r.Header.Get("Service-Worker") != "" || r.Header.Get("Sec-Fetch-Dest") == "serviceworker" {
+				http.Error(w, "Service workers disabled", http.StatusForbidden)
+				return
+			}
+		}
+		foreign := site != "" && site != "same-origin" && site != "none"
+		if (foreign && (restricted || r.Header.Get("Sec-Fetch-Mode") != "navigate")) || r.Host != host || (r.Header.Get("Origin") != "" && r.Header.Get("Origin") != expectedOrigin) {
 			http.Error(w, "Local access only", 403)
 			return
 		}
@@ -96,7 +127,9 @@ func serve(index map[string]*zip.File) http.Handler {
 		}
 		w.Header().Set("Content-Type", m)
 		w.Header().Set("Content-Length", strconv.FormatUint(f.UncompressedSize64, 10))
-		w.Header().Set("Cache-Control", "no-cache")
+		if !restricted {
+			w.Header().Set("Cache-Control", "no-cache")
+		}
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
@@ -183,15 +216,20 @@ func run(args []string) error {
 		fmt.Printf("Verified %d embedded files. %s/%s\n", len(index), runtime.GOOS, runtime.GOARCH)
 		return nil
 	}
-	if len(args) > 1 || len(args) == 1 && args[0] != "serve" {
-		fmt.Println("flighttrace [serve | verify | compare run.csv measured_column predicted_column]")
+	restricted := len(args) == 1 && args[0] == "restricted"
+	if len(args) > 1 || len(args) == 1 && args[0] != "serve" && !restricted {
+		fmt.Println("flighttrace [serve | restricted | verify | compare run.csv measured_column predicted_column]")
 		return nil
 	}
-	l, e := net.Listen("tcp4", addr)
+	host := address(restricted)
+	l, e := net.Listen("tcp4", host)
 	if e != nil {
 		return e
 	}
-	fmt.Println("SWORT FlightTrace  /  Local simulation\n" + origin + "/hub.html\nKeep this window open. Press Ctrl+C to stop.")
+	if restricted {
+		fmt.Println("Restricted local mode. Use an isolated browser profile and block outbound traffic at the device. Browser data can persist.")
+	}
+	fmt.Println("SWORT FlightTrace  /  Local simulation\nhttp://" + host + "/hub.html\nKeep this window open. Press Ctrl+C to stop.")
 	if len(args) == 0 {
 		cmd := exec.Command("xdg-open", origin+"/hub.html")
 		if runtime.GOOS == "windows" {
@@ -201,7 +239,7 @@ func run(args []string) error {
 			go cmd.Wait()
 		}
 	}
-	s := http.Server{Handler: serve(index), MaxHeaderBytes: 32768, ReadTimeout: 10 * time.Second, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second, WriteTimeout: 60 * time.Second}
+	s := http.Server{Handler: localHandler(index, restricted), MaxHeaderBytes: 32768, ReadTimeout: 10 * time.Second, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: 30 * time.Second, WriteTimeout: 60 * time.Second}
 	return s.Serve(l)
 }
 func main() {

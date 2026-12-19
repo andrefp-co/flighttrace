@@ -105,3 +105,9 @@ Alert on surges in 429 and 5xx responses, the aggregate `api_rate_limit` event a
 Run `node --test tests/cloud.test.cjs tests/quote.test.cjs tests/pages.test.cjs` for offline regression tests. With Playwright, Chromium and OpenSSL available, run `node tests/browser/passkeys.cjs` for a virtual authenticator against a temporary HTTPS server.
 
 On the target host verify `/api/session` flags, sign in, upload two revisions, restore one, sync a lesson, sign out and confirm `/api/projects` returns 401. Use two authorized test accounts to check project and quote isolation. Confirm that returning via the original provider restores access. Verify GitHub separately when configured. Use synthetic data only.
+
+### Encrypted file handoff
+
+Use **Projects → Encrypted project files** to download a password-protected copy. The file uses the existing Web Crypto AES-GCM implementation with fresh salt and IV and a different authenticated context from per-device backups. Transfer a unique passphrase separately. There is no reset or escrow. A recipient with the passphrase can read, copy and change that file. This does not authenticate the author.
+
+The file protects only the exported copy. An unlocked tab can access plaintext. Restoring to a local profile saves readable working copies in browser storage. Signed-in tabs use session storage. Ordinary JSON exports, cloud revisions, application metadata and previous copies do not acquire this protection. Cloud uploads require a separate confirmation and remain readable by authorized service operators. For sensitive engineering data use an approved environment, reviewed build, managed endpoint and approved storage. The public service is not approved to handle restricted or classified data.

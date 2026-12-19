@@ -135,8 +135,7 @@ globalThis.Revisions = (() => {
       [mode]
     )
   }
-  async function seal(id, password, project) {
-    const slot = await vaultSlot(id)
+  async function encrypt(slot, password, project) {
     const salt = crypto.getRandomValues(new Uint8Array(16))
     const iv = crypto.getRandomValues(new Uint8Array(12))
     const key = await derive(password, salt, 'encrypt')
@@ -147,15 +146,21 @@ globalThis.Revisions = (() => {
       data
     )
     DeviceProfile.storage()
-    localStorage.setItem(
-      slot,
-      JSON.stringify([base64(salt), base64(iv), base64(new Uint8Array(ciphertext))])
-    )
+    return [base64(salt), base64(iv), base64(new Uint8Array(ciphertext))]
   }
-  async function unseal(id, password) {
+  async function seal(id, password, project) {
     const slot = await vaultSlot(id)
+    const encrypted = await encrypt(slot, password, project)
+    DeviceProfile.storage()
+    localStorage.setItem(slot, JSON.stringify(encrypted))
+  }
+  async function decrypt(slot, password, parts) {
     try {
-      const [s, v, c] = JSON.parse(localStorage.getItem(slot))
+      if (!Array.isArray(parts) || parts.length !== 3 || parts.some((v) => typeof v !== 'string'))
+        throw Error()
+      const [s, v, c] = parts
+      if (s.length !== 24 || v.length !== 16 || from64(s).length !== 16 || from64(v).length !== 12)
+        throw Error()
       const key = await derive(password, from64(s), 'decrypt')
       const clear = await crypto.subtle.decrypt(
         { name: 'AES-GCM', additionalData: utf.encode(slot), iv: from64(v) },
@@ -168,5 +173,41 @@ globalThis.Revisions = (() => {
       throw Error('Could not unlock this project. Check the passphrase and account.')
     }
   }
-  return { store, get, add, key, stage, take, restorePrivate, vaultSlot, seal, unseal }
+  async function unseal(id, password) {
+    const slot = await vaultSlot(id)
+    return decrypt(slot, password, JSON.parse(localStorage.getItem(slot)))
+  }
+  // Shareable offline file has a distinct authenticated context. Device vault
+  // entries stay bound to the original account and slot as before.
+  const format = 'SWORT-LOCKED-1'
+  async function lockedFile(password, project) {
+    if (new Blob([JSON.stringify(project)]).size > 12e6)
+      throw Error('Encrypted backups support projects up to 12 MB.')
+    return JSON.stringify({ format, encrypted: await encrypt(format, password, project) })
+  }
+  async function unlockFile(password, raw) {
+    if (typeof raw !== 'string' || raw.length > 17e6)
+      throw Error('Choose an encrypted backup under 17 MB.')
+    try {
+      const packet = JSON.parse(raw)
+      if (packet?.format !== format) throw Error()
+      return await decrypt(format, password, packet.encrypted)
+    } catch {
+      throw Error('Could not unlock this backup. Check the file and passphrase.')
+    }
+  }
+  return {
+    store,
+    get,
+    add,
+    key,
+    stage,
+    take,
+    restorePrivate,
+    vaultSlot,
+    seal,
+    unseal,
+    lockedFile,
+    unlockFile,
+  }
 })()

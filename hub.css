@@ -1,11 +1,11 @@
 @font-face {
   font-family: Plex;
-  src: url(brand/plex-sans.woff2?v=63) format('woff2');
+  src: url(brand/plex-sans.woff2?v=64) format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: Mono;
-  src: url(brand/plex-mono.woff2?v=63) format('woff2');
+  src: url(brand/plex-mono.woff2?v=64) format('woff2');
   font-display: swap;
 }
 :root {
@@ -713,5 +713,34 @@ dt {
   }
   #pilotForm .buttons > * {
     min-height: 44px;
+  }
+}
+
+#lockedCopies {
+  border-bottom: 1px solid var(--line);
+  padding: 8px 0 15px;
+  margin-top: 8px;
+}
+#lockedCopies summary {
+  cursor: pointer;
+  font-size: 15px;
+  min-height: 36px;
+  display: list-item;
+  line-height: 36px;
+}
+#lockedCopies input {
+  min-width: 0;
+  max-width: 100%;
+}
+#lockedCopies form {
+  margin: 12px 0;
+}
+#lockedCopies form p {
+  flex-basis: 100%;
+}
+@media (max-width: 540px) {
+  #lockedCopies input[type='password'] {
+    width: 100%;
+    font-size: 16px;
   }
 }

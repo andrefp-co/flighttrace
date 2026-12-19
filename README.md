@@ -19,6 +19,8 @@
   <a href="https://andrefp-co.github.io/flighttrace/analyzer.html">Log analysis</a> ·
   <a href="https://andrefp-co.github.io/flighttrace/research.html">Research</a> ·
   <a href="docs/STUDIO.md">Handbook</a> ·
+  <a href="https://andrefp-co.github.io/flighttrace/telemetry.html">Telemetry review</a> ·
+  <a href="https://swort.org/diagnosis.html">Fault isolation</a> · <a href="docs/ISOLATION-STUDY.md">Working paper</a> ·
   <a href="docs/API.md">API</a>
 </p>
 
@@ -26,6 +28,8 @@
 
 Open [FlightTrace](https://swort.org/) and select the Teton current trace to inspect the first limit crossing at 13.2 seconds. Or [choose a course](https://swort.org/learn), move the slider and try a lab. All six courses work as a guest. Use a passkey on swort.org for a cloud account or a local profile to keep progress separate on one browser. [Interface guide and design research](docs/INTERFACE.md).
 
+- [Review a recording with your team](docs/TELEMETRY.md). Open the same CSV, compare up to four channels and link a discussion to the exact sample. Use public or synthetic examples for trials.
+- [Keep a review local](docs/PORTABLE-PRIVACY.md) or [export an encrypted project copy](docs/CLOUD.md#encrypted-file-handoff). Ordinary cloud revisions remain readable by the service.
 - [Engineering checks](https://andrefp-co.github.io/flighttrace/hub.html#review) replay loads, inspect missing evidence and save proposed changes as separate revisions. [Read the assumptions](docs/PROJECT-REVIEW.md).
 - [Explore](docs/EXPLORER.md) sample studies and public projects, compare a snapshot or prepare a [PCB quote request](docs/QUOTES.md).
 - [Fly a scenario](docs/CINEMA.md), scrub recordings, inspect the same instant from another camera and capture a clip.

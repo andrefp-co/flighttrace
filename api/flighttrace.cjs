@@ -296,6 +296,37 @@ function scan(input) {
 }
 // The catalogue is the contract: names, what each does and the inputs it reads.
 const commands = {
+  isolation: {
+    summary: 'Rank observations or compare measured harness drop against two models.',
+    input: {
+      a: 'Harness A in mΩ',
+      b: 'Harness B in mΩ',
+      total: 'Total series mΩ',
+      error: 'Combined error bound in mV',
+      current: 'Load in A for planning',
+      csv: 'Optional t,current_a,bus_v,pack_v',
+      jsonl: 'Optional same-clock CSIA state log',
+    },
+    run(input) {
+      const I = require('../isolation')
+      return input.csv === undefined ? I.plan(input) : I.evidence(input)
+    },
+  },
+  csia: {
+    summary: 'Summarize one CSIA state JSONL recording without executing actions.',
+    input: { jsonl: 'State log text' },
+    run: (input) => require('../isolation').csia(input.jsonl).summary,
+  },
+  adapt: {
+    summary: 'Score a DXC10 ADAPT-Lite recording before revealing its annotated fault.',
+    input: { scenario: 'SCN file text' },
+    run: (input) => require('../adapt-monitor').scenario(input.scenario),
+  },
+  coverage: {
+    summary: 'Repeat a pairwise diagnostic coverage check across two revision reports.',
+    input: { before: 'Reference report', after: 'Candidate report' },
+    run: (input) => require('../isolation').compare(input.before, input.after),
+  },
   study: {
     run: (input) => require('../studies').solve(input),
     summary: 'Beam FEA or laminar channel verification',

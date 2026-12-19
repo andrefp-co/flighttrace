@@ -35,6 +35,8 @@
     ['Overview', 'hub.html#home'],
     ['Projects', 'hub.html#projects'],
     ['Engineering checks', 'hub.html#review'],
+    ['Fault isolation', 'diagnosis.html'],
+    ['Telemetry review', 'telemetry.html'],
     ['Explore', 'hub.html#explore'],
     ['Fabrication', 'hub.html#fabricate'],
     ...related.map(([label, name]) => [label, name + '.html']),

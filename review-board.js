@@ -20,7 +20,7 @@ globalThis.ProjectReview = (() => {
   }
   function load(names) {
     if (!node && typeof importScripts === 'function')
-      importScripts(...names.map((name) => name + '.js?v=63'))
+      importScripts(...names.map((name) => name + '.js?v=64'))
   }
   function boardLoads(ws, add) {
     const boards = ws.boards?.items || []
@@ -955,7 +955,7 @@ globalThis.ProjectReview = (() => {
       }
     }
     try {
-      worker = new Worker('review-board.js?v=63')
+      worker = new Worker('review-board.js?v=64')
       tasks.set(container, stop)
       worker.onmessage = ({ data }) =>
         data.report ? done(data.report, data.ref) : fail(data.error)
@@ -976,17 +976,35 @@ if (typeof module !== 'undefined') module.exports = ProjectReview
 else if (typeof importScripts === 'function')
   globalThis.onmessage = async ({ data }) => {
     try {
-      const report = ProjectReview.inspect(data)
+      const manufacturing = data?.kind === 'manufacture' && !data.version
+      const project = manufacturing ? data.project : data
+      const report = ProjectReview.inspect(project)
       let ref = null
-      if (report.metrics && globalThis.crypto?.subtle) {
+      if ((report.metrics || manufacturing) && globalThis.crypto?.subtle) {
         try {
-          importScripts('review-evidence.js?v=63')
-          ref = await ReviewEvidence.reference(data, report.metrics.trace)
+          importScripts('review-evidence.js?v=64')
+          ref = report.metrics
+            ? await ReviewEvidence.reference(project, report.metrics.trace)
+            : { revision: await ReviewEvidence.digest(JSON.stringify(project)) }
         } catch {
           /* Unsupported Web Crypto must not prevent a simulation. */
         }
       }
-      postMessage({ report, ref })
+      if (manufacturing) {
+        let files = null
+        const board = project.workspace.multilayer
+        if (board?.parts?.length && typeof Layout !== 'undefined') {
+          try {
+            const pack = Layout.files(board)
+            files = Object.fromEntries(
+              ['layout.json', 'components.csv', 'connections.csv'].map((name) => [name, pack[name]])
+            )
+          } catch {
+            // A malformed layout still needs its review finding and corrective action.
+          }
+        }
+        postMessage({ report, ref, files })
+      } else postMessage({ report, ref })
     } catch (error) {
       postMessage({ error: error.message })
     }

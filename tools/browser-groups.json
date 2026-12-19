@@ -1,6 +1,6 @@
 {
-  "version": 63,
-  "pages": ["studio", "hub", "learn", "validate", "research", "analyzer"],
+  "version": 64,
+  "pages": ["studio", "hub", "learn", "validate", "research", "analyzer", "diagnosis", "telemetry"],
   "hubGroups": {
     "project": ["compute.js", "engineering-guide.js", "review-evidence.js", "review-board.js", "quote.js", "explore.js"]
   },

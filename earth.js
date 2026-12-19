@@ -15,7 +15,7 @@ const Earth = (() => {
     if (coastWork) return coastWork
     coastWork = new Promise((resolve) => {
       const script = document.createElement('script')
-      script.src = 'data/coast.js?v=63'
+      script.src = 'data/coast.js?v=64'
       script.onerror = () => {
         script.remove()
         resolve()
@@ -85,7 +85,7 @@ const Earth = (() => {
     if (pending) return pending
     pending = new Promise((ok, fail) => {
       const script = document.createElement('script')
-      script.src = 'data/relief.js?v=63'
+      script.src = 'data/relief.js?v=64'
       script.onerror = () => {
         script.remove()
         fail(Error('Elevation download failed. Retry when online.'))
@@ -281,7 +281,10 @@ const Earth = (() => {
       const ratio = (i - W * 0.5) / f,
         dx = (sin + ratio * cos) * lonScale,
         dy = (cos - ratio * sin) * k
-      let top = H
+      let top = H,
+        nearR,
+        nearG,
+        nearB
       for (
         let d = Math.min(10, Math.max(0.15, agl * 0.28));
         d < depth && top > 0;
@@ -311,18 +314,21 @@ const Earth = (() => {
         const haze =
           Math.exp(-d / (52000 + alt * 3.5)) * Math.min(1, Math.max(0, (depth - d) / 90000))
         let r, g, b
-        if (water) {
-          const near = coverage * 2 + noise(x * 40, y * 40) * 0.28
-          r = 11 + 7 * tint
-          g = 50 + 21 * tint + near * 13
-          b = 81 + 24 * tint + near * 9
-        } else {
-          const stone = Math.min(1, z / 3100),
-            t = 1 - snow
-          r = (70 + stone * 62 + dry * 87) * t + snow * 231
-          g = (102 + stone * 17 + dry * 32) * t + snow * 238
-          b = (73 + stone * 37 + dry * 12) * t + snow * 244
-        }
+        // Keep fractional shoreline coverage when blending land and water.
+        // A hard threshold turned individual mask cells into visible stairs.
+        const landMix = coverage * coverage * (3 - 2 * coverage)
+        const stone = Math.min(1, z / 3100),
+          t = 1 - snow
+        const shallow = coverage * 2 + noise(x * 40, y * 40) * 0.28
+        r =
+          ((64 + stone * 62 + dry * 87) * t + snow * 231) * landMix +
+          (11 + 7 * tint) * (1 - landMix)
+        g =
+          ((94 + stone * 17 + dry * 32) * t + snow * 238) * landMix +
+          (50 + 21 * tint + shallow * 13) * (1 - landMix)
+        b =
+          ((67 + stone * 37 + dry * 12) * t + snow * 244) * landMix +
+          (81 + 24 * tint + shallow * 9) * (1 - landMix)
         if (imagery.size) {
           const tx = x / 13.5,
             ty = (1080 - y) / 13.5,
@@ -347,9 +353,9 @@ const Earth = (() => {
           const shimmer =
             Math.pow(Math.max(0, Math.cos(yaw + ratio - 5.28)), 85) *
             (0.3 + noise(x * 610, y * 300))
-          r += shimmer * 148
-          g += shimmer * 121
-          b += shimmer * 88
+          r += shimmer * 148 * (1 - landMix)
+          g += shimmer * 121 * (1 - landMix)
+          b += shimmer * 88 * (1 - landMix)
         }
         r = Math.min(255, r * a * haze + horizonR * (1 - haze))
         g = Math.min(255, g * a * haze + horizonG * (1 - haze))
@@ -375,7 +381,22 @@ const Earth = (() => {
               (Math.min(255, g * tint + fade * 155 * sun) << 8) |
               Math.min(255, r * tint + fade * 160 * sun)
           }
+        } else if (top - j > 1 && top < H) {
+          // A single march step may span many screen rows on steep rays.
+          // Reconstruct color between consecutive samples instead of streaks.
+          const count = top - j
+          for (let row = j; row < top; row++) {
+            const u = (row - j) / count
+            out[row * W + i] =
+              0xff000000 |
+              ((b + (nearB - b) * u) << 16) |
+              ((g + (nearG - g) * u) << 8) |
+              (r + (nearR - r) * u)
+          }
         } else for (let t = j; t < top; t++) out[t * W + i] = color
+        nearR = r
+        nearG = g
+        nearB = b
         top = j
       }
     }
@@ -474,14 +495,14 @@ const Earth = (() => {
     if (globalThis.FTModules?.world) return script(globalThis.FTModules.world)
     await Promise.all(
       [
-        'fleet.js?v=63',
-        'render.js?v=63',
-        'trainer.js?v=63',
-        'envelope.js?v=63',
-        'replay.js?v=63',
+        'fleet.js?v=64',
+        'render.js?v=64',
+        'trainer.js?v=64',
+        'envelope.js?v=64',
+        'replay.js?v=64',
       ].map(script)
     )
-    await script('world.js?v=63')
+    await script('world.js?v=64')
   }
 
   let turn = 0

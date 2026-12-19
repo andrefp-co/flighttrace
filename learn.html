@@ -13,24 +13,25 @@
       content="Interactive engineering lessons in FlightTrace. Test a model, solve a calculation and defend a design decision."
     />
     <title>Engineering academy | SWORT FlightTrace</title>
-    <link rel="icon" href="brand/favicon-32x32.png?v=63" />
-    <script defer src="identity.js?v=63"></script>
-    <script defer src="vendor/earcut.js?v=63"></script>
-    <script defer src="profiles.js?v=63"></script>
-    <script defer src="components.js?v=63"></script>
-    <script defer src="compute.js?v=63"></script>
-    <script defer src="dynamics.js?v=63"></script>
-    <script defer src="process-lab.js?v=63"></script>
-    <script defer src="learn.js?v=63"></script>
-    <link rel="stylesheet" href="suite-detail.css?v=63" />
-    <link rel="stylesheet" href="learn.css?v=63" />
-    <script defer src="suite-detail.js?v=63"></script>
+    <link rel="icon" href="brand/favicon-32x32.png?v=64" />
+    <script defer src="identity.js?v=64"></script>
+    <script defer src="vendor/earcut.js?v=64"></script>
+    <script defer src="profiles.js?v=64"></script>
+    <script defer src="components.js?v=64"></script>
+    <script defer src="compute.js?v=64"></script>
+    <script defer src="dynamics.js?v=64"></script>
+    <script defer src="process-lab.js?v=64"></script>
+    <script defer src="isolation.js?v=64"></script>
+    <script defer src="learn.js?v=64"></script>
+    <link rel="stylesheet" href="suite-detail.css?v=64" />
+    <link rel="stylesheet" href="learn.css?v=64" />
+    <script defer src="suite-detail.js?v=64"></script>
   </head>
   <body data-page="learn">
     <header class="suiteBar">
       <a class="suiteIdentity" href="hub.html#home" aria-label="SWORT workspace">
-        <img src="brand/emblem-small.webp?v=63" width="25" height="29" alt="" />
-        <img src="brand/wordmark-light-72h.png?v=63" width="75" height="14" alt="SWORT" />
+        <img src="brand/emblem-small.webp?v=64" width="25" height="29" alt="" />
+        <img src="brand/wordmark-light-72h.png?v=64" width="75" height="14" alt="SWORT" />
       </a>
       <details id="suiteSwitch">
         <summary aria-label="Academy, switch workspace">Academy</summary>
@@ -49,29 +50,161 @@
         </div>
         <progress id="meter" max="18" value="0" aria-label="Exercises completed"></progress>
         <nav id="tracks" aria-label="Courses"></nav>
-        <select id="course" aria-label="Browse courses"></select>
+        <div class="courseSwitch">
+          <select id="course" aria-label="Browse courses"></select>
+          <a id="caseLink" href="#csia">
+            <small>Case study</small>
+            <span>CSIA lab</span>
+            <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+              <path
+                d="M2 10h15m-6-6 6 6-6 6"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+              />
+            </svg>
+          </a>
+          <a id="caseExit" href="#courses" hidden>Return to courses</a>
+        </div>
+        <details id="revisionQueue" hidden>
+          <summary>Practice again <span id="reviewCount"></span></summary>
+          <nav id="trouble" aria-label="Exercises to revisit"></nav>
+        </details>
         <a id="resumeLesson" hidden></a>
       </aside>
       <main>
         <noscript>Enable JavaScript to run the exercises.</noscript>
         <div id="catalog" hidden>
           <div class="folio"><span id="subject"></span><span id="level"></span></div>
-          <h2 id="name" tabindex="-1"></h2>
-          <p id="outcome"></p>
+          <div class="brief">
+            <div>
+              <h2 id="name" tabindex="-1"></h2>
+              <p id="outcome"></p>
+            </div>
+            <a id="begin" class="primary"></a>
+          </div>
           <div class="preview">
-            <div id="sample"></div>
-            <label class="sampleControl">
-              <span id="sampleLabel"></span>
+            <div class="plate">
+              <div id="sample"></div>
+              <div class="labNotes">
+                <small id="quantity"></small>
+                <strong id="magnitude"></strong>
+                <span id="formula"></span>
+                <p id="modelNote"></p>
+              </div>
+            </div>
+            <div class="sampleControl">
+              <button type="button" id="playPreview" aria-label="Play flight preview" hidden>
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 18 18"
+                  aria-hidden="true"
+                  fill="currentColor"
+                >
+                  <path d="M4 2l11 7-11 7Z" />
+                </svg>
+              </button>
+              <label id="sampleLabel" for="sampleInput"></label>
               <input type="range" id="sampleInput" aria-labelledby="sampleLabel" />
               <output id="sampleReading" for="sampleInput"></output>
-            </label>
+            </div>
           </div>
           <div class="syllabusHeader">
             <h3>Course outline</h3>
-            <a id="begin" class="primary"></a>
+            <span id="unitProgress"></span>
           </div>
           <nav id="syllabus" aria-label="Exercises in this course"></nav>
         </div>
+        <section id="caseLab" hidden aria-labelledby="caseTitle">
+          <div class="folio"><span>CSIA · Case study</span><span>Simulation</span></div>
+          <h2 id="caseTitle" tabindex="-1">Battery or wiring?</h2>
+          <p class="caseIntro">
+            Two 24 V models draw <strong id="caseCurrent"></strong> at peak load in the Teton
+            simulation. Can you tell them apart?
+          </p>
+          <div class="caseQuestion">
+            <small id="caseStep"></small>
+            <h3 id="casePrompt" tabindex="-1"></h3>
+            <p id="caseText"></p>
+          </div>
+          <section id="driftPanel" hidden aria-label="Second recording">
+            <h3>Harness drop in millivolts</h3>
+            <div id="driftReadings"></div>
+          </section>
+          <div class="caseModel">
+            <table>
+              <caption>
+                Series resistance in each model
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Model</th>
+                  <th scope="col">Pack</th>
+                  <th scope="col">Harness</th>
+                  <th scope="col">Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">A</th>
+                  <td>60 mΩ</td>
+                  <td>20 mΩ</td>
+                  <td>80 mΩ</td>
+                </tr>
+                <tr>
+                  <th scope="row">B</th>
+                  <td>20 mΩ</td>
+                  <td>60 mΩ</td>
+                  <td>80 mΩ</td>
+                </tr>
+              </tbody>
+            </table>
+            <div id="caseInputs">
+              <div class="caseSwitch" role="group" aria-label="Measurement point">
+                <button id="caseBus" type="button" aria-pressed="true">Load bus</button>
+                <button id="casePack" type="button" aria-pressed="false">Pack terminals</button>
+              </div>
+              <label for="caseBound"
+                >Error bound <output id="caseError" for="caseBound"></output
+              ></label>
+              <input id="caseBound" type="range" min="1" max="70" step="1" value="50" />
+            </div>
+            <div id="caseChart" aria-hidden="true"></div>
+            <div class="caseLegend">
+              <span id="caseA"></span><span id="caseB"></span><span id="caseGap"></span>
+            </div>
+          </div>
+          <div id="caseExercise">
+            <div id="caseChoices" role="group" aria-labelledby="casePrompt"></div>
+            <p id="caseFeedback" role="status"></p>
+            <div class="actions">
+              <button type="button" id="caseCheck" class="primary">Check setup</button>
+              <a class="primary" id="caseOpen" href="diagnosis.html" hidden>Open diagnostics</a>
+              <button type="button" id="caseReset">Restart case</button>
+            </div>
+          </div>
+          <details>
+            <summary>See the model and assumptions</summary>
+            <p>
+              This practice case illustrates cross-sensor integrity checks with simulated
+              recordings. The timing decision in this exercise uses a known sample mismatch. Open
+              diagnostics to replay CSIA state logs.
+            </p>
+            <p>
+              Each prediction uses the Studio power solver with the same 24 V source, converter and
+              load. The bus sees both resistances in series. A reading at the battery terminals sees
+              only the pack resistance. Voltage drop in millivolts equals current in amperes times
+              resistance in milliohms.
+            </p>
+            <p>
+              The bounds combine instrument and model error for this exercise. Lowering the bound
+              assumes a more precise setup. Real data would require independent calibration,
+              confirmed timing and a check for other causes. All readings in this exercise are
+              simulated.
+            </p>
+          </details>
+        </section>
         <div class="stepbar" hidden>
           <a href="#courses" id="unit"></a>
           <nav id="steps" aria-label="Lessons"></nav>
@@ -80,6 +213,9 @@
           <h2 id="title" tabindex="-1"></h2>
           <p id="context"></p>
           <div id="work"></div>
+          <div id="lessonNote" hidden>
+            <span id="lessonFormula"></span><span id="lessonModel"></span>
+          </div>
           <form id="attempt">
             <label id="prompt" for="answer"></label>
             <div id="control"></div>
@@ -109,6 +245,10 @@
           <div id="reviewLessons"></div>
         </div>
         <footer>
+          <p id="caseNotice" hidden>
+            Optional practice. Case progress stays on this device and is separate from the 18
+            exercises.
+          </p>
           <p id="storage">
             <span role="status">Saved in this browser.</span>
             <a href="hub.html#projects">Sync progress</a>

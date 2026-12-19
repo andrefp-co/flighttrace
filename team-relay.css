@@ -1,0 +1,204 @@
+.tr-root {
+  background: #17191c;
+  border: 1px solid #373a3e;
+  padding: 15px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: #e9ebe6;
+  font:
+    14px/1.45 Plex,
+    system-ui,
+    sans-serif;
+  --tr-rule: #383d41;
+  --tr-dim: #b8bfc2;
+  --tr-mark: #96dbbd;
+}
+.tr-root [hidden],
+.tr-root :is(.tr-notice, .tr-log, .tr-people):empty {
+  display: none;
+}
+.tr-root .tr-row,
+.tr-controls,
+.tr-root .tr-attach {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.tr-root .tr-row {
+  justify-content: space-between;
+}
+.tr-root h2 {
+  font:
+    500 18px/1.25 Plex,
+    system-ui,
+    sans-serif;
+  margin: 0;
+}
+.tr-root .tr-count,
+.tr-root time {
+  font: 12px/1.5 var(--suite-mono, monospace);
+  color: var(--tr-dim);
+}
+.tr-root .tr-tabs {
+  display: grid;
+  margin: 12px 0;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--tr-rule);
+}
+.tr-root button {
+  min-height: 38px;
+  min-width: 0;
+  padding: 8px 10px;
+  background: #24282b;
+  border: 1px solid #50555a;
+  color: #f4f4ee;
+  font: inherit;
+  line-height: 1.35;
+  white-space: normal;
+  border-radius: 3px;
+  cursor: pointer;
+  text-align: center;
+}
+.tr-root button:hover:not(:disabled) {
+  background: #33393d;
+  color: white;
+}
+.tr-root .tr-tabs button {
+  background: none;
+  border: none;
+  border-radius: 0;
+  color: var(--tr-dim);
+  border-bottom: 2px solid transparent;
+}
+.tr-root .tr-tabs button[aria-pressed='true'] {
+  color: #fcfcf8;
+  border-bottom-color: currentColor;
+}
+.tr-root .tr-primary {
+  color: #161919;
+  background: #e9ebe6;
+  border-color: #e9ebe6;
+  font-weight: 600;
+}
+.tr-root .tr-primary:hover:not(:disabled) {
+  background: white;
+  color: #161919;
+}
+.tr-root button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.tr-root :focus-visible {
+  outline: 2px solid var(--tr-mark);
+  outline-offset: 2px;
+}
+.tr-root p {
+  margin: 6px 0 10px;
+  font-size: 13px;
+  color: var(--tr-dim);
+}
+.tr-root textarea {
+  display: block;
+  resize: vertical;
+  width: 100%;
+  min-width: 0;
+  min-height: 60px;
+  max-height: 220px;
+  box-sizing: border-box;
+  color: #f2f3ee;
+  background: #101214;
+  border: 1px solid #50565b;
+  border-radius: 3px;
+  margin: 10px 0 7px;
+  padding: 9px;
+  font: inherit;
+}
+.tr-root textarea::placeholder {
+  color: #9da4a9;
+}
+.tr-root .tr-attach {
+  margin: 6px 0 9px;
+  color: var(--tr-dim);
+  font-size: 13px;
+  flex-wrap: nowrap;
+  cursor: pointer;
+  min-height: 30px;
+}
+.tr-root .tr-attach input[type='checkbox'] {
+  min-height: 0;
+  padding: 0;
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--tr-mark);
+}
+.tr-root .tr-notice,
+.tr-root .tr-people {
+  padding: 8px 0;
+  font-size: 13px;
+  color: #f2c57c;
+}
+.tr-root .tr-people {
+  color: var(--tr-mark);
+}
+.tr-root .tr-setup {
+  border-block: 1px solid var(--tr-rule);
+  padding: 8px 0 10px;
+  margin-top: 8px;
+}
+.tr-root .tr-setup textarea {
+  font: 12px/1.5 var(--suite-mono, monospace);
+  overflow-wrap: anywhere;
+}
+.tr-root .tr-setup .tr-controls {
+  margin-top: 8px;
+}
+.tr-root .tr-log {
+  max-height: min(44vh, 370px);
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  margin: 10px 0;
+}
+.tr-root .tr-entry {
+  padding: 10px 0;
+  border-top: 1px solid var(--tr-rule);
+}
+.tr-root .tr-entry b {
+  font-size: 13px;
+  font-weight: 600;
+}
+.tr-root time {
+  margin-left: 10px;
+}
+.tr-root .tr-body {
+  white-space: pre-wrap;
+  margin-top: 3px;
+  unicode-bidi: plaintext;
+  max-height: 10em;
+  overflow: auto;
+}
+.tr-root .tr-target {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-align: left;
+  color: var(--tr-mark);
+  font: 12px/1.5 var(--suite-mono, monospace);
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+@media (pointer: coarse), (max-width: 760px) {
+  .tr-root button,
+  .tr-root .tr-attach {
+    min-height: 44px;
+  }
+  .tr-root textarea,
+  .tr-root .tr-setup textarea {
+    font-size: 16px;
+  }
+}

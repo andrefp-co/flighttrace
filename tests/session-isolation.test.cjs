@@ -50,6 +50,7 @@ function browser() {
       atob,
       btoa,
       TextEncoder,
+      Blob,
       TextDecoder,
       AbortSignal,
       document,
@@ -179,4 +180,16 @@ test('portable project detaches native identities without altering geometry, boo
   assert.equal(copy.workspace.browser.favorites[0], 'symbols/one')
   assert.equal(example.workspace.browser.id, 'native-identity')
   assert.equal(example.workspace.design.parts[0].browserSolid, 'native-identity')
+})
+test('portable backups unlock across tabs with user consent and never expose cleartext in the file', async () => {
+  const a = await browser().tab(),
+    b = await browser().tab()
+  const phrase = 'test fixture correct private phrase'
+  const sealed = await a.Revisions.lockedFile(phrase, example)
+  assert.ok(!sealed.includes('Private assembly'))
+  assert.notEqual(await a.Revisions.lockedFile(phrase, example), sealed)
+  assert.equal((await b.Revisions.unlockFile(phrase, sealed)).workspace.name, 'Private assembly')
+  await assert.rejects(b.Revisions.unlockFile('different passphrase', sealed), /unlock/)
+  await assert.rejects(b.Revisions.unlockFile(phrase, JSON.stringify(example)), /unlock/)
+  assert.equal(b.DeviceProfile.storage().getItem(b.Revisions.key), null)
 })

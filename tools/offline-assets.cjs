@@ -31,7 +31,16 @@ module.exports = function offlineAssets(dir, extraAssets = []) {
       for (const [, ref] of read(name).matchAll(/url\(\s*['"]?([^'")\s]+)['"]?\s*\)/gi))
         include(ref, url)
   }
-  for (const page of ['hub', 'studio', 'learn', 'validate', 'research', 'analyzer']) {
+  for (const page of [
+    'hub',
+    'studio',
+    'learn',
+    'validate',
+    'research',
+    'analyzer',
+    'diagnosis',
+    'telemetry',
+  ]) {
     for (const [, ref] of read(page + '.html').matchAll(
       /<(?:script|link|img)\b[^>]*?\b(?:src|href)="([^"]+)"/gi
     )) {

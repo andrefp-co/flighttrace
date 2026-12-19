@@ -7,6 +7,7 @@ const Academy = (() => {
   const profiles = browser ? Profiles : require('./profiles')
   const parts = browser ? Components : require('./components')
   const compute = browser ? Compute : require('./compute')
+  const isolation = browser ? Isolation : require('./isolation')
   const thermal = browser ? ProcessLab : require('./process-lab')
 
   function plateMass(depth) {
@@ -46,6 +47,55 @@ const Academy = (() => {
     return compute.circuit(bus, [{ t: 0, bank: 0 }], compute.firmware).data[0].current
   }
 
+  // Replay a single sample from teton-project.json, index 418. A fixed source
+  // lets us reproduce its peak without downloading the whole flight history.
+  const peak = { t: 41.8, bank: -21.554297475613396 }
+  const powerSample = (resistance, harness) =>
+    compute.circuit(
+      { ...compute.defaults, resistance, harness, limit: 2.2 },
+      [peak],
+      compute.firmware
+    ).data[0]
+  let sources
+  function caseReading(channel, bound, observed, aligned) {
+    if (!['pack', 'bus'].includes(channel) || !Number.isFinite(bound) || bound < 0)
+      throw Error('Select a channel and a non-negative bound in mV.')
+    sources ||= [powerSample(60, 20), powerSample(20, 60)]
+    const [a, b] = sources.map((row) => row[channel + '_v'])
+    const current = sources[0].current
+    const test = isolation
+      .plan({ current, error: bound, total: 80, a: 20, b: 60 })
+      .tests.find((row) => row.id === channel)
+    const matches = [a, b].map((v) => Math.abs(observed - v) * 1000 <= bound + 1e-9)
+    return {
+      a,
+      b,
+      current,
+      gap: Math.abs(a - b) * 1000,
+      separate: test.clear,
+      decision:
+        !Number.isFinite(observed) || aligned !== true
+          ? 'hold'
+          : matches[0] && matches[1]
+            ? 'hold'
+            : matches[0]
+              ? 'a'
+              : matches[1]
+                ? 'b'
+                : 'neither',
+    }
+  }
+
+  function driftCase() {
+    // Synthetic matched measurements at a constant discharge current of 2 A.
+    const drops = [40, 40, 40, 40, 40, 60, 60, 60]
+    const csv = [
+      't,current_a,bus_v,pack_v',
+      ...drops.map((mv, i) => [i, 2, 24 - mv / 1000, 24].join(',')),
+    ].join('\n')
+    return { drops, ...isolation.track(csv, 20, 5) }
+  }
+
   const courses = [
     {
       id: 'foundations',
@@ -63,7 +113,7 @@ const Academy = (() => {
           start: 4,
           min: 0,
           max: 15,
-          step: 1,
+          step: 0.1,
           y: 'Distance',
           dimension: 'm',
           goal: 360,
@@ -478,7 +528,19 @@ const Academy = (() => {
         .find((key) => !state.solved[key]) || 'complete'
     )
   }
-  return { courses, paths, grade, restore, record, merge, next, fmt, onStep }
+  return {
+    courses,
+    paths,
+    grade,
+    restore,
+    record,
+    merge,
+    next,
+    fmt,
+    onStep,
+    caseReading,
+    driftCase,
+  }
 })()
 
 if (typeof module !== 'undefined') module.exports = Academy
@@ -488,7 +550,19 @@ else
   })
 
 function startAcademy() {
-  const { courses, paths, grade, restore, record, merge, next, fmt, onStep } = Academy
+  const {
+    courses,
+    paths,
+    grade,
+    restore,
+    record,
+    merge,
+    next,
+    fmt,
+    onStep,
+    caseReading,
+    driftCase,
+  } = Academy
   const el = (id) => document.getElementById(id)
   function make(tag, text, classes) {
     const node = document.createElement(tag)
@@ -521,9 +595,241 @@ function startAcademy() {
     }
   }
 
+  // Keep independent practice separate from the six synchronized core courses.
+  const caseKey = DeviceProfile.scope('swort.academy.case.v1')
+  let caseStep = 0
+  let selectedChannel = 'bus'
+  let caseBound = 50
+  let advancing = false
+  const evidence = [
+    {
+      title: 'Find a measurement that separates the models.',
+      detail:
+        'Choose where to measure. Find the largest whole number of millivolts of error that still keeps the shaded ranges apart.',
+    },
+    {
+      title: 'Can you use this capture?',
+      detail:
+        'A pack reading of 23.863 V with a ±20 mV bound was taken 2 s before peak current. The load was changing and there is no matching current sample. Which conclusion is justified?',
+      voltage: 23.863,
+      aligned: false,
+      explanation:
+        'The timestamps describe different load conditions. CSIA should flag the mismatch and withhold a verdict until the channels line up.',
+    },
+    {
+      title: 'Now use a synchronized sample.',
+      detail:
+        'At peak current a calibrated pack channel reads 23.863 V. Its combined error bound is ±20 mV. Which model agrees with that capture?',
+      voltage: 23.863,
+      aligned: true,
+      explanation:
+        'The reading fits A only. That supports A among these two models. A real diagnosis would still need independent confirmation.',
+    },
+    {
+      title: 'Check a second capture.',
+      detail:
+        'Another synchronized run at the same current gives 23.915 V at the pack, again with a ±20 mV bound. Which models fit this reading?',
+      voltage: 23.915,
+      aligned: true,
+      explanation:
+        'Both predictions miss the reading by more than 20 mV. Check the sensor, the source voltage and omitted loads before proposing a cause.',
+    },
+    {
+      title: 'Prevent a drifting reference.',
+      detail:
+        'A second recording shows harness voltage drop at a constant 2 A. The approved resistance is 20 mΩ, with a 5 mΩ tolerance. How many of these samples should be excluded from updates to the running reference?',
+      drift: true,
+      explanation:
+        'The last three imply 60 mV ÷ 2 A = 30 mΩ. Each is 10 mΩ above the approved reference. Keeping these samples out of the update prevents the change from becoming the new normal.',
+    },
+  ]
+  const decisions = [
+    ['a', 'Model A only'],
+    ['b', 'Model B only'],
+    ['hold', 'Keep both possibilities open'],
+    ['neither', 'Reject both predictions'],
+  ]
+  function saveCase() {
+    try {
+      DeviceProfile.storage().setItem(caseKey, String(caseStep))
+    } catch {
+      el('caseNotice').textContent = 'Storage unavailable. Practice lasts until you leave the page.'
+    }
+  }
+  try {
+    const saved = Number(DeviceProfile.storage().getItem(caseKey))
+    if (Number.isInteger(saved) && saved >= 0 && saved <= evidence.length) caseStep = saved
+  } catch {
+    el('caseNotice').textContent = 'Storage unavailable. Practice lasts until you leave the page.'
+  }
+  if (DeviceProfile.cloud)
+    el('caseNotice').textContent =
+      'Optional practice. Case progress stays in this tab until sign-out.'
+  function refreshCase() {
+    const c = evidence[caseStep] || {}
+    el('caseLab').querySelector('.caseModel').hidden = !!c.drift
+    el('driftPanel').hidden = !c.drift
+    if (c.drift) {
+      const { drops, frozen } = driftCase()
+      el('driftReadings').replaceChildren(
+        ...drops.map((drop, i) => {
+          const item = make('span')
+          item.append(make('small', 't' + i), make('strong', drop))
+          return item
+        })
+      )
+      return { decision: frozen }
+    }
+    const reading = caseReading(selectedChannel, caseBound, c.voltage, c.aligned)
+    const { a, b, gap, current, separate } = reading
+    el('caseCurrent').textContent = current.toFixed(4) + ' A'
+    el('caseBound').value = caseBound
+    el('caseBound').setAttribute('aria-valuetext', '±' + caseBound + ' mV')
+    el('caseError').textContent = '±' + caseBound + ' mV'
+    el('caseBus').setAttribute('aria-pressed', String(selectedChannel === 'bus'))
+    el('casePack').setAttribute('aria-pressed', String(selectedChannel === 'pack'))
+    const x = (v) => 7 + (90 * (v - 23.72)) / 0.32
+    const radius = (90 * caseBound) / 320
+
+    // The SVG uses only fixed curriculum constants and bounded numeric results.
+    const rows = [a, b].map((v, i) => {
+      const y = 22 + 24 * i
+      return `<rect x="${x(v) - radius}%" y="${y - 7}" width="${2 * radius}%" height="14" fill="currentColor" opacity=".25"/>
+        <line x1="${x(v)}%" y1="${y - 9}" x2="${x(v)}%" y2="${y + 9}" stroke="currentColor" stroke-width="3"/>`
+    })
+    const tick = (v) => `<line x1="${x(v)}%" x2="${x(v)}%" y1="9" y2="62" class="guide"/>
+      <text x="${x(v)}%" y="80" text-anchor="middle">${v.toFixed(2)}</text>`
+    const marker = c.aligned
+      ? `<line x1="${x(c.voltage)}%" x2="${x(c.voltage)}%" y1="4" y2="66" stroke="currentColor" stroke-dasharray="4 2"/>`
+      : ''
+    el('caseChart').innerHTML = `<svg width="100%" height="90" focusable="false">
+      ${[23.76, 23.84, 23.92, 24].map(tick).join('')}
+      <g class="seriesA"><text x="4" y="27">A</text>${rows[0]}</g>
+      <g class="seriesB"><text x="4" y="51">B</text>${rows[1]}</g>
+      ${marker}
+    </svg>`
+    el('caseA').textContent = 'A  ' + a.toFixed(4) + ' V'
+    el('caseB').textContent = 'B  ' + b.toFixed(4) + ' V'
+    el('caseGap').textContent = 'Gap  ' + gap.toFixed(1) + ' mV'
+    if (!caseStep && !advancing)
+      el('caseFeedback').textContent = separate
+        ? 'The bands are separate. Is this the widest possible bound?'
+        : 'The bands overlap. A reading in the overlap would fit both models.'
+    return reading
+  }
+  function chooseMeasurement(channel, bound) {
+    if (advancing || caseStep) return
+    selectedChannel = channel
+    caseBound = bound
+    refreshCase()
+  }
+  el('caseBus').onclick = () => chooseMeasurement('bus', caseBound)
+  el('casePack').onclick = () => chooseMeasurement('pack', caseBound)
+  el('caseBound').oninput = (e) => chooseMeasurement(selectedChannel, e.target.valueAsNumber)
+  function acceptCase(message) {
+    advancing = true
+    el('caseFeedback').className = 'correct'
+    el('caseFeedback').textContent = message
+    for (const ctrl of el('caseLab').querySelectorAll(
+      '#caseInputs :is(button,input),#caseChoices button'
+    ))
+      ctrl.disabled = true
+    const action = el('caseCheck')
+    action.hidden = false
+    action.textContent = caseStep === evidence.length - 1 ? 'Finish case' : 'Continue'
+    action.focus({ preventScroll: true })
+    action.scrollIntoView({ block: 'nearest' })
+  }
+  function renderCase(focus) {
+    advancing = false
+    const finished = caseStep === evidence.length
+    if (caseStep) {
+      selectedChannel = 'pack'
+      caseBound = 20
+    }
+    for (const ctrl of el('caseInputs').querySelectorAll('button,input')) ctrl.disabled = !!caseStep
+    el('caseInputs').hidden = !!caseStep
+    el('caseChart').hidden = finished
+    el('caseStep').textContent = finished
+      ? 'Case complete'
+      : 'Exercise ' + (caseStep + 1) + ' of ' + evidence.length
+    el('casePrompt').textContent = finished
+      ? 'Preserve the evidence for the next revision.'
+      : evidence[caseStep].title
+    el('caseText').textContent = finished
+      ? 'If a future board removes the pack test point, both models will still produce the same bus voltage. Record the lost diagnostic coverage in the design review.'
+      : evidence[caseStep].detail
+    el('caseChoices').replaceChildren()
+    el('caseFeedback').className = ''
+    el('caseFeedback').textContent = ''
+    el('caseCheck').hidden = !!caseStep
+    el('caseCheck').textContent = 'Check setup'
+    el('caseOpen').hidden = !finished
+    const reading = refreshCase()
+    if (caseStep && !finished) {
+      const drift = evidence[caseStep].drift
+      const options = drift
+        ? [
+            [0, 'None'],
+            [3, '3 samples'],
+            [5, '5 samples'],
+            [8, 'All 8 samples'],
+          ]
+        : decisions
+      for (const [id, label] of options) {
+        const btn = make('button', label)
+        btn.type = 'button'
+        btn.onclick = () => {
+          if (id === reading.decision) return acceptCase(evidence[caseStep].explanation)
+          el('caseFeedback').textContent = drift
+            ? 'Divide each voltage drop by 2 A. Only values from 15 to 25 mΩ are within tolerance.'
+            : caseStep === 1
+              ? 'Compare the timestamp of the reading to the timestamp of the current.'
+              : 'Check both ranges. The dashed line is the simulated reading. Does it lie within either band?'
+        }
+        el('caseChoices').append(btn)
+      }
+    }
+    if (focus) {
+      el('casePrompt').focus({ preventScroll: true })
+      el('caseLab').querySelector('.caseQuestion').scrollIntoView({ block: 'start' })
+    }
+  }
+  el('caseCheck').onclick = () => {
+    if (advancing) {
+      caseStep++
+      saveCase()
+      renderCase(true)
+      return
+    }
+    const { gap, separate } = refreshCase()
+    if (!gap)
+      el('caseFeedback').textContent =
+        'Both models have 80 mΩ in series. Try a different measurement point.'
+    else if (!separate)
+      el('caseFeedback').textContent =
+        'Each bound reaches toward the other. Their sum must be smaller than the gap.'
+    else if (caseBound + 1 < gap / 2)
+      el('caseFeedback').textContent =
+        'These bands separate, but a wider bound would also work. Try increasing it.'
+    else
+      acceptCase(
+        'Correct. The 91.5 mV gap exceeds twice 45 mV. At ±46 mV the bands already overlap.'
+      )
+  }
+  el('caseReset').onclick = () => {
+    caseStep = 0
+    selectedChannel = 'bus'
+    caseBound = 50
+    saveCase()
+    renderCase(true)
+  }
+
   // The two worked examples use different inputs from the graded exercises.
   const guide = {
     foundations: {
+      formula: 'd = v × t',
+      note: 'Each second adds 36 m. Aim for the flag at 360 m.',
       title: 'Read a flight test',
       level: 'Beginner',
       outcome:
@@ -535,6 +841,8 @@ function startAcademy() {
       ],
     },
     aerospace: {
+      formula: 'AR = b² / S',
+      note: 'A 1.5 m mean chord keeps the taper constant as the span changes.',
       title: 'Size a wing for flight',
       level: 'Intermediate',
       outcome:
@@ -546,6 +854,8 @@ function startAcademy() {
       ],
     },
     cad: {
+      formula: 'm = ρ × A × t',
+      note: 'The slotted profile has 2,200 mm² of material.',
       title: 'Design a lightweight plate',
       level: 'Beginner',
       outcome:
@@ -557,6 +867,8 @@ function startAcademy() {
       ],
     },
     electrical: {
+      formula: 'I = P / (η × V)',
+      note: 'Include the 18 W fixed load and the converter’s 90% efficiency.',
       title: 'Budget onboard power',
       level: 'Intermediate',
       outcome:
@@ -568,6 +880,8 @@ function startAcademy() {
       ],
     },
     chemistry: {
+      formula: 'T = Σ(mᵢTᵢ) / Σmᵢ',
+      note: 'The samples have equal heat capacity per gram. Assume no heat loss.',
       title: 'Balance a water bath',
       level: 'Beginner',
       outcome:
@@ -579,6 +893,8 @@ function startAcademy() {
       ],
     },
     validation: {
+      formula: 'RMSE = √mean(e²)',
+      note: 'Residuals can cancel each other. Their squares cannot.',
       title: 'Calibrate an altitude model',
       level: 'Intermediate',
       outcome:
@@ -603,13 +919,13 @@ function startAcademy() {
       const at = pos(y)
       const goal = pos(360)
       art =
-        line('M112 127 H450 M112 48 V132 M450 119 V132', 'guide') +
+        line('M112 127 H450 M112 118 V132 M450 119 V132', 'guide') +
         repeat(16, (i) => line(`M${pos(36 * i)} 127v${i % 5 ? 4 : 9}`, 'guide')) +
         text(112, 155, '0 m') +
         text(450, 155, '540 m') +
-        line(`M${goal} 28V136`, 'target') +
+        line(`M${goal} 14V136`, 'target') +
         text(goal, 155, '360 m', 'gold') +
-        line(`M${goal} 28h22l-5 6 5 6h-22z`, 'flag') +
+        line(`M${goal} 14h22l-5 6 5 6h-22z`, 'flag') +
         line(`M112 127H${at}V89`, 'trace') +
         `<g transform="translate(${at},76)">
           <ellipse cx="98" cy="0" rx="2.5" ry="30" class="prop"/>
@@ -621,9 +937,12 @@ function startAcademy() {
           <path class="steel" d="M1 15l-13-40M-10 15l-5 9M74 10l3 12"/>
           <path class="flag" d="M-83-4L5 1l57 1-57 3z"/>
           <g class="glass"><ellipse cx="-15" cy="25" rx="8" ry="5"/><ellipse cx="78" cy="24" rx="6" ry="4"/></g>
-          <path class="guide" d="M0-50h48l-8-5m8 5-8 5"/>
+          <path class="ink" d="M-92 -9l-6 -21M-86 -12h17M-78 -9l-3 -6M63 -4h7M63 -2h7M63 0h7M33 5h13v7M7 -19l1 11M29 -18l2 11"/>
+          <path class="highlight" d="M8 -20l9 10M13 -20l9 10M32 -19l8 9M-8 -18l5 8"/>
+          <circle class="shellFill" cx="-15" cy="25" r="2.2"/><circle class="shellFill" cx="78" cy="24" r="2"/>
         </g>` +
-        text(at - 37, 30, '36 m/s')
+        line('M97 22h47l-7-4m7 4-7 4', 'guide') +
+        text(60, 27, '36 m/s')
     } else if (id === 'aerospace') {
       const h = 15 * x
       art =
@@ -709,7 +1028,30 @@ function startAcademy() {
     if (!cache.has(index)) cache.set(index, lab.model(x))
     return cache.get(index)
   }
+  // Run the constant-speed preview in real time, on demand.
+  const play = el('playPreview')
+  let playback
+  function displayPlayback(playing) {
+    const label = (playing ? 'Pause' : 'Play') + ' flight preview'
+    play.setAttribute('aria-label', label)
+    play.title = label
+    play
+      .querySelector('path')
+      .setAttribute('d', playing ? 'M4 2h4v14H4zM11 2h4v14h-4z' : 'M4 2l11 7-11 7Z')
+  }
+  function pause() {
+    if (!playback) return
+    clearInterval(playback)
+    playback = null
+    displayPlayback(false)
+    el('sampleReading').removeAttribute('aria-live')
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pause()
+  })
+  window.addEventListener('pagehide', pause)
   function contents(course) {
+    pause()
     const { id, lessons } = course
     const info = guide[id]
     const lab = lessons[0]
@@ -718,6 +1060,14 @@ function startAcademy() {
     el('outcome').textContent = info.outcome
     el('subject').textContent = 'Course ' + numbered(courses.indexOf(course)) + ' / ' + course.name
     el('level').textContent = info.level
+    el('quantity').textContent = lab.y
+    el('formula').textContent = info.formula
+    el('modelNote').textContent = info.note
+    el('unitProgress').textContent =
+      lessons.filter((_, i) => state.solved[id + '/' + (i + 1)]).length +
+      ' of ' +
+      lessons.length +
+      ' complete'
     const control = el('sampleInput')
     const original =
       control.dataset.course === id && onStep(control.valueAsNumber, lab)
@@ -735,9 +1085,33 @@ function startAcademy() {
       control.setAttribute('aria-valuetext', fmt(n) + ' ' + lab.unit)
       el('sampleReading').textContent =
         fmt(n) + ' ' + lab.unit + '   →   ' + lab.y + ' ' + fmt(y) + ' ' + lab.dimension
+      el('magnitude').textContent = fmt(y) + (lab.dimension ? ' ' + lab.dimension : '')
       illustrate(el('sample'), id, n, y)
     }
-    control.oninput = sample
+    control.oninput = () => {
+      pause()
+      sample()
+    }
+    control.onpointerdown = pause
+    play.hidden = id !== 'foundations'
+    play.onclick = () => {
+      if (playback) return pause()
+      const start = performance.now()
+      const initial = control.valueAsNumber === lab.max ? lab.min : control.valueAsNumber
+      displayPlayback(true)
+      el('sampleReading').setAttribute('aria-live', 'off')
+      const tick = () => {
+        const seconds = initial + (performance.now() - start) / 1000
+        const t = Math.min(lab.max, Math.floor(seconds * 10) / 10)
+        if (t !== control.valueAsNumber) {
+          control.value = t
+          sample()
+        }
+        if (t >= lab.max) pause()
+      }
+      playback = setInterval(tick, 50)
+      tick()
+    }
     sample()
     const coursePath = selectedLesson(course)
     const started = lessons.some((_, i) => {
@@ -776,6 +1150,22 @@ function startAcademy() {
     el('meter').max = paths.size
     el('meter').value = done()
     const { course, path } = active
+    const inCase = !el('caseLab').hidden
+    el('caseLink').hidden = inCase
+    el('caseExit').hidden = !inCase
+    el('course').hidden = inCase
+    el('caseNotice').hidden = !inCase
+    el('storage').hidden = inCase
+    const practiceKeys = Object.keys(state.misses).sort((a, b) => state.misses[b] - state.misses[a])
+    el('revisionQueue').hidden = !practiceKeys.length || inCase
+    el('reviewCount').textContent = practiceKeys.length
+    el('trouble').replaceChildren()
+    for (const key of practiceKeys) {
+      const link = make('a', paths.get(key).lesson.title)
+      link.href = '#' + key
+      if (path === key) link.setAttribute('aria-current', 'page')
+      el('trouble').append(link)
+    }
     el('tracks').replaceChildren()
     el('course').replaceChildren()
     courses.forEach((c, i) => {
@@ -789,7 +1179,7 @@ function startAcademy() {
       link.append(icon, c.name, make('small', count))
       const option = make('option', numbered(i) + '   ' + c.name + '   ·   ' + count)
       option.value = c.id
-      if (c === course) {
+      if (!inCase && c === course) {
         link.setAttribute('aria-current', 'page')
         option.selected = true
       }
@@ -816,8 +1206,8 @@ function startAcademy() {
       link.href = '#' + key
       el('steps').append(link)
     })
-    el('studio').href = course.desk
-    el('studio').textContent = 'Open ' + course.deskName
+    el('studio').href = inCase ? 'diagnosis.html' : course.desk
+    el('studio').textContent = inCase ? 'Open diagnostics' : 'Open ' + course.deskName
   }
 
   function clearCheck() {
@@ -998,27 +1388,39 @@ function startAcademy() {
   }
 
   function render(route, moveFocus = true) {
+    pause()
     const finished = done() === paths.size
     const summary = route === 'complete' && finished
     const section = courses.find((c) => route === c.id)
     if (section) route = selectedLesson(section)
-    const catalog = !summary && !paths.has(route)
+    const inCase = route === 'csia'
+    const catalog = !summary && !inCase && !paths.has(route)
     const preview = courses.find((c) => route === 'courses/' + c.id)
     const previous = paths.get(resume()) || paths.get(state.last)
     const wasCatalog = !el('catalog').hidden
     active = paths.get(route) || paths.get(selectedLesson(preview || previous.course))
-    if (!catalog && !summary) {
+    if (!catalog && !summary && !inCase) {
       state.last = active.path
       save()
       if (location.hash !== '#' + active.path) history.replaceState(null, '', '#' + active.path)
     }
     const article = document.querySelector('article')
-    article.hidden = document.querySelector('.stepbar').hidden = summary || catalog
+    article.hidden = document.querySelector('.stepbar').hidden = summary || catalog || inCase
     el('catalog').hidden = !catalog
+    el('caseLab').hidden = !inCase
     el('summary').hidden = !summary
     refreshPlot = input = slider = null
     navigation()
-    if (moveFocus) window.scrollTo(0, 0)
+    if (moveFocus) {
+      el('revisionQueue').open = false
+      window.scrollTo(0, 0)
+    }
+    if (inCase) {
+      document.title = 'Battery or wiring? | SWORT Academy'
+      renderCase(false)
+      if (moveFocus) el('caseTitle').focus({ preventScroll: true })
+      return
+    }
     if (catalog) {
       contents(active.course)
       if (moveFocus) el('name').focus({ preventScroll: true })
@@ -1061,6 +1463,9 @@ function startAcademy() {
     el('worked').querySelector('p').textContent = guide[active.course.id].examples[active.i] || ''
     el('check').textContent = state.solved[active.path] ? 'Check again' : 'Check answer'
     el('hint').querySelector('p').textContent = lesson.hint
+    el('lessonNote').hidden = !lesson.model
+    el('lessonFormula').textContent = guide[active.course.id].formula
+    el('lessonModel').textContent = guide[active.course.id].note
     el('work').replaceChildren()
     el('control').replaceChildren()
     el('control').removeAttribute('role')
@@ -1101,7 +1506,10 @@ function startAcademy() {
     save()
     el('feedback').classList.toggle('pass', !!verdict.passed)
     el('feedback').textContent = verdict.message
-    if (verdict.passed === false) el('check').textContent = 'Try again'
+    if (verdict.passed === false) {
+      el('check').textContent = 'Try again'
+      navigation()
+    }
     if (verdict.passed) {
       navigation()
       const following = next(state, path)

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="theme-color" content="#101113" />
+    <title>Telemetry review | SWORT FlightTrace</title>
+    <link rel="icon" href="brand/favicon-32x32.png?v=64" />
+    <link rel="stylesheet" href="suite-detail.css?v=64" />
+    <link rel="stylesheet" href="telemetry.css?v=64" />
+    <script defer src="identity.js?v=64"></script>
+    <script defer src="revisions.js?v=64"></script>
+    <link rel="stylesheet" href="team-relay.css?v=64" />
+    <script defer src="team-relay.js?v=64"></script>
+
+    <script defer src="telemetry.js?v=64"></script>
+    <script defer src="suite-detail.js?v=64"></script>
+  </head>
+  <body data-page="telemetry">
+    <header class="suiteBar">
+      <a class="suiteIdentity" href="hub.html#home" aria-label="SWORT workspace"
+        ><img src="brand/emblem-small.webp?v=64" width="25" height="29" alt="" /><img
+          src="brand/wordmark-light-72h.png?v=64"
+          width="75"
+          height="14"
+          alt="SWORT"
+      /></a>
+      <details id="suiteSwitch">
+        <summary aria-label="Telemetry review, switch workspace">Telemetry review</summary>
+        <div id="suiteLinks"></div>
+      </details>
+      <div class="suiteQuick" role="navigation" aria-label="Workspace"></div>
+      <a href="index.html" id="suiteResume" aria-label="Open Studio"
+        ><span class="suiteProject"></span>Studio</a
+      >
+    </header>
+    <main>
+      <div class="toolrow">
+        <h1>Telemetry review</h1>
+        <button id="demo">Teton example</button><button id="mine">Current project</button>
+        <label class="openRun"
+          >Open CSV<input
+            type="file"
+            aria-label="Load telemetry CSV"
+            id="recording"
+            accept=".csv,text/csv" /></label
+        ><a href="#discussion">Team notes ↓</a>
+      </div>
+      <div class="subline">
+        <output id="readout" role="status">Opening Teton example…</output><span id="digest"></span>
+      </div>
+      <div id="rack">
+        <section id="workspace" aria-label="Telemetry plots">
+          <div class="control">
+            <label
+              >Channel
+              <select id="channel"></select></label
+            ><button id="addTrace">Add trace</button
+            ><label
+              >Limit
+              <input
+                id="limit"
+                type="number"
+                step="any"
+                placeholder="Off"
+                aria-label="Crossing threshold for selected channel" /></label
+            ><button id="applyLimit">Find crossings</button>
+          </div>
+          <div class="scale">
+            <button id="smaller" aria-label="Zoom out">−</button
+            ><button id="larger" aria-label="Zoom in">+</button><button id="all">Fit</button
+            ><label for="scrubber">Cursor</label
+            ><input id="scrubber" type="range" min="0" max="100000" step="1" value="0" /><output
+              id="stamp"
+            ></output>
+          </div>
+          <div id="traces"></div>
+          <p id="selection"></p>
+          <div id="eventBox" hidden>
+            <div class="eventhead">
+              <h2>Threshold crossings</h2>
+              <output id="eventCount"></output>
+            </div>
+            <div id="events"></div>
+          </div>
+          <details>
+            <summary>Data format and sharing</summary>
+            <p>
+              Open a UTF-8 CSV with t or time_s in seconds, followed by numeric channels. Use
+              increasing times, include units in names and leave missing samples empty. Up to 256
+              MiB, 256 channels, two million rows and ten million cells, subject to device memory.
+            </p>
+            <p>
+              Plots preserve extrema at each pixel. Gaps break the line. Readings come from the
+              nearest recorded row. A crossing is the first sample on the other side of the limit,
+              with equality on the upper side.
+            </p>
+            <p>
+              Each reviewer opens the same data on their device. Optional time links include the
+              SHA-256 identifier of the recording or project, channel and time. They work only on
+              matching inputs up to 64 MiB. Raw recordings stay in the tab. Send only information
+              approved for all participants.
+            </p>
+          </details>
+          <div class="links">
+            <a href="analyzer.html">PX4 and DataFlash logs</a
+            ><a href="diagnosis.html">Fault isolation</a><a href="validate.html">Compare runs</a>
+          </div>
+        </section>
+        <aside id="discussion" aria-label="Run discussion"></aside>
+      </div>
+    </main>
+  </body>
+</html>

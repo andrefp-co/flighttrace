@@ -78,7 +78,7 @@ void main(){
  float radius=length(vec2(local.x,z-5.34));
  float mask=smoothstep(2.15,2.55,radius);
  if(stripe<4.55)paint=mix(paint,vec3(.065,.093,.136),mask);
- if(abs(stripe-4.74)<.052) paint=vec3(.25,.43,.54);
+ if(abs(stripe-4.74)<.052) paint=vec3(.94,.64,.25);
  if(y>6.&&y<jet.x-12.){
  paint*=1.-.07*panel(y/3.2);
  float door=min(abs(y-9.8),min(abs(y-jet.y-.6),abs(y-jet.x+19.)));
@@ -108,8 +108,10 @@ void main(){
  }
  }
  paint*=max(.16,1.-seam);
- if(x>27.)paint=mix(paint,vec3(.06,.12,.18),smoothstep(27.,27.1,x));
- ao*=1.-.34*exp(-abs(x-2.9));
+ if(x>27.)paint=mix(paint,vec3(.045,.065,.09),smoothstep(27.,27.1,x));
+ if(x>26.6&&x<26.8)paint=vec3(.94,.64,.25);
+ ao*=1.-.44*exp(-abs(x-2.9));
+ ao*=1.-.23*exp(-abs(x-jet.z)*.75-abs(y-jet.y-5.)*.34);
  }
  if(id==6.||id==13.){
  float s=y-jet.y;
@@ -127,7 +129,7 @@ void main(){
  float s=y-jet.x+.62*z;
  paint=vec3(.04,.085,.145);
  if(abs(s-6.35)<.28)paint=vec3(.78,.88,.93);
- if(abs(s-7.)<.09)paint=vec3(.38,.68,.81);
+ if(abs(s-7.)<.09)paint=vec3(.94,.64,.25);
  vec2 badgeUV=vec2((y-jet.x+6.26)/3.42,(z-9.24)/3.93);
  if(all(greaterThan(badgeUV,vec2(0.)))&&all(lessThan(badgeUV,vec2(1.)))){
  vec4 badge=texture(mark,vec2((540.+badgeUV.x*444.)/1024.,1.-(1.-badgeUV.y)*510./512.));
@@ -154,11 +156,29 @@ void main(){
   float streak=pow(max(0.,dot(R,normalize(vec3(.45,.82,-.28)))),18.);
   env+=sky*streak*.84;
  }
- if(id==1.&&jet.x>50.){paint=vec3(.017,.023,.028);shine=.01;env*=2.4;}
+ if(id==1.&&jet.x>50.){
+  // Glossy flight deck glass, with an angular sky reflection and dark gasket.
+  float seal=min(min(abs(y-1.12),abs(y-2.13)),min(abs(y-3.15),abs(y-4.02)));
+  float glass=smoothstep(.02,.055+fwidth(y)*.4,seal);
+  paint=vec3(.012,.024,.033);
+  shine=.007;
+  env*=glass*(1.1+1.6*smoothstep(-.07,.28,R.y));
+  spec*=glass*.48;
+ }
  vec3 color=paint*(vec3(.38,.42,.49)+.17*N.y+sun*ndl*.84)*ao;
  color+=env*(.09+.34*fres)*gloss+sun*spec*gloss*1.3+vec3(.095,.105,.118)*fres;
+ // Smooth highlight shoulder preserves curved metal detail in direct sun.
+ vec3 hot=max(color-.85,0.);
+ color=min(color,vec3(.85))+.15*(1.-exp(-hot/.15));
  color*=mix(vec3(1.),vec3(.16,.25,.41),night);
  color+=shine*vec3(1.,.79,.48)*(.85+.15*sin(y*37.));
+ if(jet.x>50.){
+  if(id==16.)color+=vec3(.36,.37,.36)*smoothstep(.15,.6,paint.r);
+  if((id==3.||id==10.)&&x>29.35){
+    vec3 nav=local.x<0.?vec3(1.,.095,.025):vec3(.03,.94,.48);
+    color=mix(color,nav,smoothstep(29.35,29.95,x)*(.75+.2*night));
+  }
+ }
  frag=vec4(color,1.);
 }`
   const quad = `#version 300 es
@@ -182,7 +202,7 @@ void main(){
  float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
  for(int j=0;j<48;j++){
  if(float(j)>=sky.z)break;
- float f=(float(j)+jitter)/sky.z;
+ float f=(float(j)+mix(.5,jitter,.55))/sky.z;
  float z=(.5-f)*min(2.85,abs(delta)*1.8)*sign(delta);
  vec3 p=vec3(weather.xy+dir*((z-delta)/uv.y),z*1.8)/430.;
  float bulk=field(p);
@@ -194,13 +214,13 @@ void main(){
  float depth=max(0.,nearLight-weather.w+.035)+.65*max(0.,field(p+sun*.004)-weather.w+.02);
  float light=exp(-6.5*depth);
  float rim=pow(max(0.,dot(normalize(vec3(dir,uv.y)),normalize(sun))),8.);
- float shade=clamp(.28+(.62+.18*rim)*light-.18*f+1.7*(bulk-nearLight)+.35*(detail-.5),.07,1.);
- float a=(1.-alpha)*min(.96,density*68./sky.z);
+ float shade=clamp(.24+(.74+.16*rim)*light-.19*f+2.4*(bulk-nearLight)+.5*(detail-.5),.07,1.);
+ float a=(1.-alpha)*min(.96,density*86./sky.z);
  alpha+=a;lum+=a*shade;
  if(alpha>.985)break;
  }
  if(alpha<.001)discard;
- vec3 tint=mix(vec3(.32,.42,.56),vec3(1.,.993,.976),lum/alpha);
+ vec3 tint=mix(vec3(.29,.39,.50),vec3(1.,.993,.976),lum/alpha);
  tint=mix(tint,mix(vec3(.32,.32,.43),vec3(1.,.81,.61),lum/alpha),sky.x);
  tint*=1.-sky.y*.75;
  float haze=smoothstep(24.,165.,d);
@@ -229,6 +249,12 @@ void main(){
     }
     const plane = program(vertex, surface),
       deck = program(quad, clouds)
+    // Uniform locations are stable for a linked program. Do the WebGL
+    // lookups once, including for offline high-resolution exports.
+    const locations = (program, keys) =>
+      Object.fromEntries(keys.map((key) => [key, gl.getUniformLocation(program, key)]))
+    const jetLocations = locations(plane, ['pose', 'light', 'center', 'scale', 'jet', 'time'])
+    const cloudLocations = locations(deck, ['cam', 'weather', 'sky'])
     const buf = gl.createBuffer(),
       noise = gl.createTexture(),
       logo = gl.createTexture()
@@ -308,16 +334,16 @@ void main(){
         gl.disable(gl.DEPTH_TEST)
         gl.useProgram(deck)
         gl.bindTexture(gl.TEXTURE_3D, noise)
-        gl.uniform4f(gl.getUniformLocation(deck, 'cam'), W, H, -el * 0.49, angle)
+        gl.uniform4f(cloudLocations.cam, W, H, -el * 0.49, angle)
         gl.uniform4f(
-          gl.getUniformLocation(deck, 'weather'),
+          cloudLocations.weather,
           s.lon * 111.195 * Math.cos((s.lat * Math.PI) / 180) + s.time * 0.012,
           s.lat * 111.195,
           s.alt / 1000,
           cover
         )
         gl.uniform4f(
-          gl.getUniformLocation(deck, 'sky'),
+          cloudLocations.sky,
           +dusk,
           +night,
           full ? 48 : ultra ? 32 : quality < 0.85 ? 9 : 20,
@@ -328,28 +354,33 @@ void main(){
       gl.enable(gl.DEPTH_TEST)
       gl.useProgram(plane)
       gl.bindTexture(gl.TEXTURE_2D, logo)
-      const u = (k) => gl.getUniformLocation(plane, k),
-        a = 5.28 - angle
+      const a = 5.28 - angle
       gl.uniform4f(
-        u('pose'),
+        jetLocations.pose,
         az,
         el,
         (s.bank * Math.PI) / 180,
         ((s.pitch ?? s.path + (s.alpha || 0)) * Math.PI) / 180
       )
-      gl.uniform4f(u('light'), Math.sin(a), dusk ? 0.29 : 0.87, Math.cos(a), night ? 2 : +dusk)
-      gl.uniform3fv(u('center'), g.center)
+      gl.uniform4f(
+        jetLocations.light,
+        Math.sin(a),
+        dusk ? 0.29 : 0.87,
+        Math.cos(a),
+        night ? 2 : +dusk
+      )
+      gl.uniform3fv(jetLocations.center, g.center)
       const scale = Math.min(W * 0.74, H * 0.88) * zoom
-      gl.uniform3f(u('scale'), (2 * scale) / W, (2 * scale) / H, 1 / Math.max(...g.size))
+      gl.uniform3f(jetLocations.scale, (2 * scale) / W, (2 * scale) / H, 1 / Math.max(...g.size))
       const m = Fleet.models[g.vehicle]
       gl.uniform4f(
-        u('jet'),
+        jetLocations.jet,
         m?.kind === 'transport' ? m.length : 0,
         m?.intake || 0,
         m?.engineOffset || 0,
         m?.profile === 'drone' ? -1 : g.propId || 0
       )
-      gl.uniform1f(u('time'), s.time)
+      gl.uniform1f(jetLocations.time, s.time)
       gl.drawArrays(gl.TRIANGLES, 0, count)
       ctx.drawImage(canvas, 0, 0, w, h)
     }

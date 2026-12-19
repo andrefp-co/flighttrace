@@ -490,6 +490,46 @@
         : 'Revision saved on this device.'
     )
   })
+  $('lockFile').onclick = () =>
+    passwordForm(
+      $('passwordArea'),
+      true,
+      async (password) => {
+        const source = verify()
+        const sealed = await Revisions.lockedFile(password, source)
+        if (source !== verify()) throw Error('Project changed. Export again.')
+        file('FlightTrace.ftlock', sealed)
+      },
+      true
+    )
+  $('unlockFile').onclick = () => $('lockedInput').click()
+  $('lockedInput').onchange = task(async () => {
+    const f = $('lockedInput').files[0]
+    $('lockedInput').value = ''
+    if (!f) return
+    if (f.size > 17e6) throw Error('Choose a backup under 17 MB.')
+    passwordForm(
+      $('passwordArea'),
+      false,
+      async (password) => {
+        const p = check(await Revisions.unlockFile(password, await f.text()))
+        verify()
+        if (DeviceProfile.cloud) {
+          if (
+            confirm('Open the decrypted project in this signed-in tab? Cloud upload is separate.')
+          )
+            await restorePrivate(p)
+        } else if (
+          confirm(
+            'Save the decrypted project and revision in this browser? The working copy will be readable on this device.'
+          )
+        ) {
+          await open(await Revisions.add('Unlocked backup', JSON.stringify(p)))
+        }
+      },
+      true
+    )
+  })
   $('export').onclick = task(() => file('FlightTrace-project.json', JSON.stringify(verify())))
   $('import').onclick = () => $('file').click()
   $('file').onchange = task(async () => {
@@ -723,16 +763,20 @@
     await Revisions.restorePrivate(check(data))
     location.assign('index.html')
   }
-  function passwordForm(item, create, action) {
+  function passwordForm(item, create, action, portable = false) {
     item.querySelector('form')?.remove()
     const form = el(item, 'form')
     form.className = 'buttons'
     el(
       form,
       'p',
-      create
-        ? 'Trusted device only. This encrypted copy stays after sign-out. Use a unique passphrase of 12 to 256 characters. A lost passphrase cannot be recovered.'
-        : 'Enter your backup passphrase to open this copy in the current tab.'
+      portable
+        ? create
+          ? 'Use a unique passphrase of 12 to 256 characters. Recovery is unavailable. Anyone with this file and passphrase can open it.'
+          : 'Unlock locally. Opening the project requires a separate confirmation.'
+        : create
+          ? 'Trusted device only. This encrypted copy stays after sign-out. Use a unique passphrase of 12 to 256 characters. A lost passphrase cannot be recovered.'
+          : 'Enter your backup passphrase to open this copy in the current tab.'
     )
     const field = (label) => {
       const input = el(form, 'input')
@@ -747,7 +791,11 @@
     }
     const password = field('Backup passphrase')
     const repeat = create && field('Repeat passphrase')
-    const apply = el(form, 'button', create ? 'Encrypt and keep' : 'Unlock')
+    const apply = el(
+      form,
+      'button',
+      create ? (portable ? 'Encrypt and download' : 'Encrypt and keep') : 'Unlock'
+    )
     const cancel = el(form, 'button', 'Cancel')
     cancel.type = 'button'
     cancel.onclick = () => form.remove()
@@ -884,8 +932,7 @@
         }
       })
       action(item, 'Add revision', async () => {
-        if (confirm('Append the complete working copy of ' + title() + ' to ' + pr.name + '?'))
-          await upload(pr.id, pr.revision)
+        await upload(pr.id, pr.revision, pr.name)
       })
       action(item, 'Delete', async () => {
         if (kept)
@@ -899,8 +946,17 @@
       })
     }
   }
-  async function upload(id, base) {
+  async function upload(id, base, name) {
     const p = verify()
+    if (
+      !confirm(
+        (base
+          ? 'Append this revision to ' + name + '?'
+          : 'Upload ' + title() + ' as a new cloud project?') +
+          '\nThis includes source code, circuits and flight records. Authorized service operators can read cloud projects. Keep restricted information offline.'
+      )
+    )
+      return
     if (new Blob([JSON.stringify(p)]).size > session.limits.maxBytes)
       throw Error('This project exceeds the upload limit. Keep a local revision.')
     await api('projects/' + encodeURIComponent(id) + '/revisions', {
@@ -1102,6 +1158,13 @@
       rendered.quote = { project: project(), session }
     }
   }
+  // A presentation preference only, independent of project state.
+  $('drawingGrid').onclick = () => {
+    const control = $('drawingGrid')
+    const enabled = control.getAttribute('aria-pressed') !== 'true'
+    control.setAttribute('aria-pressed', String(enabled))
+    document.querySelector('.sheetGrid').hidden = !enabled
+  }
   const access = $('access')
   const localProfile = DeviceProfile.current
   let keyRequest,
@@ -1119,7 +1182,7 @@
     $('accessTitle').textContent = create ? 'Create a local profile' : 'Sign in locally'
     $('accessAbout').textContent = create
       ? 'Keep projects and course progress separate on this browser.'
-      : 'Enter a profile you created in this browser. Cloud projects stay separate.'
+      : 'Use the profile name and passphrase you saved in this browser.'
     $('enterLocal').textContent = create ? 'Create local profile' : 'Sign in locally'
     $('switchMode').textContent = create
       ? 'Already have a local profile? Sign in'
@@ -1187,7 +1250,7 @@
     } else if (unavailable) {
       $('accessTitle').textContent = 'Cloud sign-in unavailable'
       $('accessAbout').textContent =
-        'Work in this browser as a guest or use a local profile. Cloud projects need a connection.'
+        'You can still open projects on this device using a local profile or the guest workspace.'
       focusAccess($('checkCloud').hidden ? 'accessTitle' : 'checkCloud')
     } else if (local && localProfile) {
       $('accessTitle').textContent = localProfile.name
@@ -1202,10 +1265,10 @@
       mode(first)
       focusAccess('alias')
     } else {
-      $('accessTitle').textContent = newAccount ? 'Create an account' : 'Sign in to FlightTrace'
+      $('accessTitle').textContent = newAccount ? 'Create an account' : 'Sign in'
       $('accessAbout').textContent = newAccount
-        ? 'Create a new workspace. Sign in instead to keep using projects from an existing account.'
-        : 'Sync course progress, save revisions and track quote requests.'
+        ? 'Start a new workspace. If you already have projects, sign in to open them.'
+        : 'Open saved revisions, continue a course or check a quote request.'
       focusAccess(newAccount ? 'accessTitle' : hasKey ? 'useKey' : 'githubSign')
     }
   }
@@ -1407,6 +1470,12 @@
       'Verify',
       [
         ['Engineering checks', '#review', 'Review blockers and compare alternatives'],
+        [
+          'Telemetry review',
+          'telemetry.html',
+          'Compare channels, annotate runs and open group chat',
+        ],
+        ['Fault isolation', 'diagnosis.html', 'CSIA · distinguish pack and wiring losses'],
         ['Measurements', 'validate.html', 'Compare model and test data'],
         ['Cross-channel checks', '#home', 'CSIA · current, voltage and power evidence'],
         ['Log analysis', 'analyzer.html', 'Explore telemetry and events'],
@@ -1571,7 +1640,8 @@
     if (id === 'projects') task(history)()
     if (id === 'home') chart()
     if (['home', 'projects', 'review', 'explore', 'fabricate', 'process'].includes(id)) {
-      const view = $(id)
+      // A failed or slow example download must never block account access or sign-out.
+      const view = id === 'projects' ? $('revisionControls') : $(id)
       view.inert = true
       view.setAttribute('aria-busy', 'true')
       task(async () => {
@@ -1611,7 +1681,7 @@
   const offlineStatus = $('offlineStatus')
   if ('serviceWorker' in navigator && window.isSecureContext) {
     const workers = navigator.serviceWorker
-    const workerURL = new URL('desktop-worker.js?v=63', location.href).href
+    const workerURL = new URL('desktop-worker.js?v=64', location.href).href
     const registration = workers.register(workerURL).catch(() => workers.getRegistration())
     let saving = false
     async function offline(save) {

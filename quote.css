@@ -155,3 +155,75 @@
   margin-top: 6px;
   color: inherit;
 }
+
+#quotePanel .qReview {
+  border-block: 1px solid var(--rule, #34373c);
+  margin-block: 20px 8px;
+  padding-block: 14px;
+  overflow-wrap: anywhere;
+}
+#quotePanel .qTitle,
+#quotePanel .qFinding {
+  display: flex;
+  align-items: baseline;
+  gap: 8px 24px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+#quotePanel .qTitle h3 {
+  margin: 0;
+}
+#quotePanel .qTitle span {
+  font:
+    12px/1.6 Mono,
+    monospace;
+  color: #e7bd7d;
+}
+#quotePanel .qReview summary[data-mismatch],
+#quotePanel .qTitle span[data-level='block'] {
+  color: #ffafa8;
+}
+#quotePanel .qReview strong {
+  font-weight: 500;
+  color: var(--paper);
+}
+#quotePanel .qReview a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 14px;
+}
+#quotePanel .qReview p:last-child {
+  margin-bottom: 0;
+}
+#quotePanel .qReview details,
+#quotePanel .qFinding {
+  border-block-start: 1px solid var(--rule, #34373c);
+}
+#quotePanel .qFinding {
+  padding-block: 11px;
+  font-size: 14px;
+}
+#quotePanel .qFinding div {
+  flex: 1 1 425px;
+}
+#quotePanel .qFinding p {
+  margin-top: 4px;
+}
+#quotePanel .qReview input[type='file'] {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+#quotePanel .qReview summary {
+  min-height: 44px;
+}
+#quotePanel .qReview details[open] {
+  padding-bottom: 12px;
+}
+@container (max-width: 520px) {
+  #quotePanel .qFinding a {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+  }
+}

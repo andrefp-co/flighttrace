@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="theme-color" content="#101113" />
+    <title>Fault isolation | SWORT FlightTrace</title>
+    <link rel="icon" href="brand/favicon-32x32.png?v=64" />
+    <link rel="stylesheet" href="suite-detail.css?v=64" />
+    <link rel="stylesheet" href="diagnosis.css?v=64" />
+    <script defer src="identity.js?v=64"></script>
+    <script defer src="revisions.js?v=64"></script>
+    <script defer src="adapt-monitor.js?v=64"></script>
+    <script defer src="data/nasa-results.js?v=64"></script>
+    <script defer src="isolation.js?v=64"></script>
+    <script defer src="diagnosis.js?v=64"></script>
+    <script defer src="suite-detail.js?v=64"></script>
+  </head>
+  <body data-page="diagnosis">
+    <header class="suiteBar">
+      <a class="suiteIdentity" href="hub.html#home" aria-label="SWORT workspace"
+        ><img src="brand/emblem-small.webp?v=64" width="25" height="29" alt="" /><img
+          src="brand/wordmark-light-72h.png?v=64"
+          width="75"
+          height="14"
+          alt="SWORT"
+      /></a>
+      <details id="suiteSwitch">
+        <summary aria-label="Fault isolation, switch workspace">Fault isolation</summary>
+        <div id="suiteLinks"></div>
+      </details>
+      <div class="suiteQuick" role="navigation" aria-label="Workspace"></div>
+      <a href="index.html" id="suiteResume" aria-label="Open Studio"
+        ><span class="suiteProject"></span>Studio</a
+      >
+    </header>
+    <main>
+      <div class="mast">
+        <h1>Fault isolation</h1>
+        <a href="learn.html#csia">Take the guided lab ↗</a>
+      </div>
+      <nav aria-label="Investigations">
+        <a href="#power">Power path</a><a href="#trust">CSIA replay</a
+        ><a href="#tests">Benchmarks</a>
+      </nav>
+      <section id="power">
+        <div class="row">
+          <label
+            >Replay
+            <select id="source">
+              <option value="example">Teton example</option>
+              <option value="saved">Current project</option>
+            </select></label
+          ><output id="project">Loading replay…</output
+          ><a href="hub.html#review">Engineering checks ↗</a>
+        </div>
+        <div id="study" hidden>
+          <div class="desk">
+            <article>
+              <div class="line">
+                <h2>Battery or harness?</h2>
+                <button id="peak">Peak load</button>
+              </div>
+              <p id="model"></p>
+              <div class="schematic" aria-label="Select a voltage channel">
+                <span>Source</span><i></i><button id="tap">Pack terminals</button><i></i
+                ><button id="drop">Harness drop</button><i></i><button id="bus">Bus</button>
+              </div>
+              <div class="line"><b id="series"></b><output id="amps"></output></div>
+              <canvas
+                id="signal"
+                aria-label="Two simulated voltage traces over time. Scrub with Replay time to inspect the numeric readings."
+              ></canvas>
+              <div class="row scrub">
+                <label for="cursor">Replay time</label
+                ><input type="range" min="0" step="1" id="cursor" /><output id="at"></output>
+              </div>
+              <div class="readings">
+                <div><small>Model A</small><strong id="va"></strong></div>
+                <div><small>Model B</small><strong id="vb"></strong></div>
+                <div><small>Difference</small><strong id="gap"></strong></div>
+              </div>
+              <div class="finding" role="status">
+                <b id="decision"></b>
+                <p id="next"></p>
+              </div>
+            </article>
+            <aside>
+              <h2>Test conditions</h2>
+              <p>
+                Split the same series resistance two ways. Edit the harness share in each model.
+              </p>
+              <div class="pair">
+                <label>A · mΩ<input id="a" type="number" min="0" step="any" /></label
+                ><label>B · mΩ<input id="b" type="number" min="0" step="any" /></label>
+              </div>
+              <div class="pair">
+                <label
+                  >Terminal ± mV<input
+                    id="error"
+                    type="number"
+                    min="0"
+                    max="10000"
+                    value="20"
+                    step="any" /></label
+                ><label
+                  >Drop ± mV<input
+                    id="pathError"
+                    type="number"
+                    min="0"
+                    max="10000"
+                    value="20"
+                    step="any"
+                /></label>
+              </div>
+              <p>
+                Include instrument and model error. Select accessible taps and estimate setup time.
+              </p>
+              <div class="options">
+                <b>Available</b><b>Minutes</b
+                ><label><input type="checkbox" id="hasPack" checked /> Terminals</label
+                ><input
+                  aria-label="Terminal setup minutes"
+                  type="number"
+                  id="packTime"
+                  min="0.01"
+                  step="any"
+                  value="5"
+                /><label><input type="checkbox" id="hasPath" checked /> Harness</label
+                ><input
+                  aria-label="Harness setup minutes"
+                  id="pathTime"
+                  type="number"
+                  min="0.01"
+                  step="any"
+                  value="8"
+                />
+              </div>
+              <output id="rank"></output>
+              <details>
+                <summary>How tests are ranked</summary>
+                <p>
+                  Expected information per minute assumes two equally likely models, uniform errors
+                  inside each bound and a single observation. Overlap leaves some readings
+                  ambiguous. A ranking is conditional on these assumptions. The simulated supply has
+                  no backup transfer. Use existing recordings or approved bench tests only.
+                </p>
+              </details>
+            </aside>
+          </div>
+          <div class="desk sub">
+            <article>
+              <h2>Check a measured run</h2>
+              <p>
+                Use synchronized discharge samples. The test compares (pack voltage − bus voltage)
+                with current × modeled harness resistance, using the drop bound above.
+              </p>
+              <label class="pick"
+                >Load CSV<input type="file" id="csv" accept=".csv,text/csv"
+              /></label>
+              <button id="exampleCsv">Try synthetic readings</button
+              ><button id="clear">Clear</button>
+              <p class="mono">t,current_a,bus_v,pack_v</p>
+              <p id="fileInfo"></p>
+              <div class="pair">
+                <label
+                  >Reference · mΩ<input
+                    id="base"
+                    type="number"
+                    min="0"
+                    step="any"
+                    value="20" /></label
+                ><label
+                  >Drift limit · mΩ<input id="drift" type="number" min="0.001" step="any" value="5"
+                /></label>
+              </div>
+              <label class="inline"
+                ><input type="checkbox" id="linked" disabled /> Use the imported CSIA log from this
+                run and clock</label
+              >
+              <p id="linkNote">Load a native state log in CSIA replay to enable trust checks.</p>
+              <output id="measurement">No measured evidence loaded.</output>
+              <p id="trend"></p>
+              <details>
+                <summary>Reference and trust rules</summary>
+                <p>
+                  The five-sample median accepts only data inside both the reference and local
+                  tolerances. Current below 0.01 A provides no resistance estimate. A linked log
+                  requires a previous or simultaneous CSIA tick within 60 ms, battery trust of at
+                  least 0.70 and zero reported health errors. These exploratory thresholds need
+                  calibration. A held sample cannot eliminate a model.
+                </p>
+              </details>
+            </article>
+            <aside>
+              <h2>Revision check</h2>
+              <p>
+                Record the hardware and firmware build. Compare its ability to distinguish these two
+                models at the cursor.
+              </p>
+              <label
+                >Board / serial<input
+                  id="serial"
+                  maxlength="80"
+                  placeholder="Rev B / prototype 03" /></label
+              ><label
+                >Firmware revision<input
+                  id="firmware"
+                  maxlength="80"
+                  placeholder="Commit or build ID"
+              /></label>
+              <div class="actions">
+                <button id="saveRef">Pin as reference</button
+                ><button id="export">Export JSON</button
+                ><label class="pick"
+                  >Compare report<input id="compareFile" type="file" accept=".json"
+                /></label>
+              </div>
+              <output id="comparison"
+                >No reference pinned. Pins last until you leave this page.</output
+              >
+              <p id="identity"></p>
+              <a href="hub.html#fabricate">Check before ordering ↗</a>
+            </aside>
+          </div>
+        </div>
+        <p id="powerMessage" role="alert"></p>
+      </section>
+      <section id="trust" hidden>
+        <div class="row">
+          <label
+            >Run
+            <select id="scenario" aria-label="CSIA scenario">
+              <option>Loading…</option>
+            </select></label
+          ><label class="pick"
+            >Import CSIA JSONL<input type="file" id="log" accept=".jsonl,.ndjson,.txt" /></label
+          ><button id="forget">Remove log</button>
+        </div>
+        <p id="logMessage" role="alert"></p>
+        <div class="desk">
+          <article>
+            <div class="line">
+              <h2 id="trustName">Sensor trust</h2>
+              <output id="trustStatus"></output>
+            </div>
+            <p id="trustAbout"></p>
+            <label
+              >Channel
+              <select id="sensor"></select
+            ></label>
+            <canvas
+              id="coefficient"
+              aria-label="Trust coefficient over the selected recording"
+            ></canvas>
+            <div class="row scrub">
+              <label for="tick">Time</label><input type="range" min="0" id="tick" /><output
+                id="tickLabel"
+              ></output>
+            </div>
+            <output id="trustRead"></output>
+            <p id="attribution"></p>
+          </article>
+          <aside>
+            <h2>Monitor history</h2>
+            <p id="integrity"></p>
+            <div id="events"></div>
+            <p>
+              Choose a transition to inspect the recording. The original monitor chooses the state.
+              FlightTrace never executes actions from logs.
+            </p>
+            <a href="#power">Compare a linked power recording ↗</a>
+          </aside>
+        </div>
+        <details>
+          <summary>About CSIA and file handling</summary>
+          <p>
+            The tutorial uses artificial signals generated here. The proprietary CSIA runtime runs
+            separately. Open its state log for full-resolution review. Use one monotonic session, 2
+            to 100,000 ticks and up to 32 MiB. Imported files stay in this page. Do not associate a
+            scenario with a different vehicle or clock.
+          </p>
+        </details>
+      </section>
+      <section id="tests" hidden>
+        <div class="row">
+          <label
+            >Experiment
+            <select id="dataset">
+              <option value="competition">NASA ADAPT · competition</option>
+              <option value="sample">NASA ADAPT · development</option>
+              <option value="cells">CMU · battery aging</option>
+              <option value="dash">NASA DASHlink · flight approaches</option>
+            </select></label
+          ><label class="pick">Replay NASA .scn<input id="scn" type="file" accept=".scn" /></label
+          ><a href="research.html">Flight log research ↗</a>
+        </div>
+        <article>
+          <h2 id="testTitle">Loading results…</h2>
+          <p id="testBody"></p>
+          <div class="wrap">
+            <table>
+              <thead id="thead"></thead>
+              <tbody id="tbody"></tbody>
+            </table>
+          </div>
+          <p id="testStats"></p>
+          <canvas
+            id="score"
+            aria-label="Selected NASA trial, normalized anomaly score by time"
+          ></canvas>
+          <p id="testExample"></p>
+          <p>
+            <a id="methods" href="https://github.com/andrefp-co/flighttrace/tree/main/docs"
+              >Read the method ↗</a
+            >
+            ·
+            <a href="https://github.com/andrefp-co/flighttrace/blob/main/docs/ISOLATION-STUDY.md"
+              >Working paper ↗</a
+            >
+          </p>
+        </article>
+      </section>
+      <footer>
+        Post-test engineering review only. Measurements stay in this tab. No release authorization.
+      </footer>
+    </main>
+  </body>
+</html>
