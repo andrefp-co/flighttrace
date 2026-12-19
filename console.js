@@ -5,7 +5,7 @@ globalThis.ControlRoom = (() => {
   host.setAttribute('aria-label', 'Flight computer simulator')
   const desk = document.createElement('div')
   desk.id = 'fcDesk'
-  desk.innerHTML = `<header><img src="brand/emblem-small.webp?v=64" width="22" alt=""><img src="brand/wordmark-light-72h.png?v=64" width="78" alt="SWORT"><span> / Flight computer</span><strong id="fcMode">Simulation only</strong><div></div><button data-key="detach">Detach</button><button data-key="close">Close</button></header>
+  desk.innerHTML = `<header><img src="brand/emblem-small.webp?v=65" width="22" alt=""><img src="brand/wordmark-light-72h.png?v=65" width="78" alt="SWORT"><span> / Flight computer</span><strong id="fcMode">Simulation only</strong><div></div><button data-key="detach">Detach</button><button data-key="close">Close</button></header>
  <nav><button data-key="start">Run live</button><button data-key="pause">Pause</button><button data-key="step">Step 20 ms</button><button data-key="run 10">+10 s</button><button data-key="reset">Reset</button><i></i><button data-key="scope">Scope</button><button data-key="analyze">Log analysis</button><button data-key="export">CSV ↓</button><button data-key="record">Save run</button><button data-key="load">Open run</button><input type="file" hidden accept=".json" id="fcFile"><button data-key="save">Project ↓</button></nav>
  <div id="fcGrid">
  <aside><h3>Simulation targets</h3><div id="fcTargets"></div><button data-key="demo">Run 60 s example</button><h3>Project tools</h3><div id="fcTools"></div></aside>
@@ -238,7 +238,7 @@ globalThis.ControlRoom = (() => {
     setRunning(false)
     if (!host.open) host.showModal()
     if (!worker) {
-      worker = new Worker('console-worker.js?v=64')
+      worker = new Worker('console-worker.js?v=65')
       worker.onmessage = receive
       worker.onerror = () => print('Simulation worker unavailable. Reload the application.')
       print(
@@ -272,7 +272,7 @@ globalThis.ControlRoom = (() => {
     win.document.title = 'SWORT · Flight computer'
     const css = win.document.createElement('link')
     css.rel = 'stylesheet'
-    css.href = new URL('console.css?v=64', location.href).href
+    css.href = new URL('console.css?v=65', location.href).href
     win.document.head.append(css)
     win.document.body.style.margin = 0
     win.document.body.append(desk)

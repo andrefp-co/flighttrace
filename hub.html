@@ -9,36 +9,36 @@
       content="default-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'self'"
     />
     <title>FlightTrace | SWORT Engineering</title>
-    <link rel="icon" href="brand/favicon-32x32.png?v=64" />
-    <link rel="manifest" href="studio.webmanifest?v=64" />
-    <link rel="stylesheet" href="hub.css?v=64" />
-    <link rel="stylesheet" href="portal.css?v=64" />
-    <link rel="stylesheet" href="login.css?v=64" />
-    <link rel="stylesheet" href="review-board.css?v=64" />
-    <link rel="stylesheet" href="quote.css?v=64" />
-    <link rel="stylesheet" href="explore.css?v=64" />
-    <script defer src="identity.js?v=64"></script>
-    <script defer src="airframe.js?v=64"></script>
-    <script defer src="assembly.js?v=64"></script>
-    <script defer src="fleet.js?v=64"></script>
-    <script defer src="exhibit.js?v=64"></script>
-    <script defer src="revisions.js?v=64"></script>
-    <script defer src="process-lab.js?v=64"></script>
-    <script defer src="compute.js?v=64"></script>
-    <script defer src="engineering-guide.js?v=64"></script>
-    <script defer src="review-evidence.js?v=64"></script>
-    <script defer src="review-board.js?v=64"></script>
-    <script defer src="quote.js?v=64"></script>
-    <script defer src="explore.js?v=64"></script>
-    <script defer src="passkeys.js?v=64"></script>
-    <script defer src="hub.js?v=64"></script>
+    <link rel="icon" href="brand/favicon-32x32.png?v=65" />
+    <link rel="manifest" href="studio.webmanifest?v=65" />
+    <link rel="stylesheet" href="hub.css?v=65" />
+    <link rel="stylesheet" href="portal.css?v=65" />
+    <link rel="stylesheet" href="login.css?v=65" />
+    <link rel="stylesheet" href="review-board.css?v=65" />
+    <link rel="stylesheet" href="quote.css?v=65" />
+    <link rel="stylesheet" href="explore.css?v=65" />
+    <script defer src="identity.js?v=65"></script>
+    <script defer src="airframe.js?v=65"></script>
+    <script defer src="assembly.js?v=65"></script>
+    <script defer src="fleet.js?v=65"></script>
+    <script defer src="exhibit.js?v=65"></script>
+    <script defer src="revisions.js?v=65"></script>
+    <script defer src="process-lab.js?v=65"></script>
+    <script defer src="compute.js?v=65"></script>
+    <script defer src="engineering-guide.js?v=65"></script>
+    <script defer src="review-evidence.js?v=65"></script>
+    <script defer src="review-board.js?v=65"></script>
+    <script defer src="quote.js?v=65"></script>
+    <script defer src="explore.js?v=65"></script>
+    <script defer src="passkeys.js?v=65"></script>
+    <script defer src="hub.js?v=65"></script>
   </head>
   <body class="launching">
     <a class="skip" href="#content">Skip to workspace</a>
     <header>
       <a class="word" href="#start"
-        ><img src="brand/emblem-small.webp?v=64" height="33" alt="" /><img
-          src="brand/wordmark-light-72h.png?v=64"
+        ><img src="brand/emblem-small.webp?v=65" height="33" alt="" /><img
+          src="brand/wordmark-light-72h.png?v=65"
           width="83"
           alt="SWORT"
         /><span>FlightTrace</span></a
@@ -93,16 +93,39 @@
             <div class="launchSheet">
               <div class="launchIntro">
                 <h1 data-view-title>FlightTrace</h1>
-                <p id="welcome">
-                  Build an aircraft, replay a flight and trace electrical faults back to the design.
-                </p>
+                <p id="welcome">Design a vehicle, simulate a run or investigate a recording.</p>
               </div>
               <div class="launchPaths">
-                <a href="index.html" id="launchStudio"
-                  ><span>Open studio</span>
+                <div class="startPair">
+                  <a href="index.html" id="launchStudio"
+                    ><span>Open studio</span>
+                    <svg class="east" aria-hidden="true" viewBox="0 0 24 24">
+                      <path d="M3 12h17m-7-7 7 7-7 7" /></svg
+                  ></a>
+                  <button
+                    id="chooseWorkspace"
+                    type="button"
+                    aria-label="Choose a workspace"
+                    title="Choose a workspace"
+                    aria-haspopup="dialog"
+                  >
+                    <svg class="east" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </button>
+                </div>
+                <a id="launchData" href="telemetry.html">
                   <svg class="east" aria-hidden="true" viewBox="0 0 24 24">
-                    <path d="M3 12h17m-7-7 7 7-7 7" /></svg
-                ></a>
+                    <path d="M2 12h5l3-8 4 16 3-8h5 M2 21h20" />
+                  </svg>
+                  <span
+                    ><b>Review telemetry</b
+                    ><small>Plot a CSV or discuss a run with your team</small></span
+                  >
+                  <svg class="east" aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M5 12h14m-6-6 6 6-6 6" />
+                  </svg>
+                </a>
                 <a href="learn.html" id="launchLearn">
                   <svg aria-hidden="true" viewBox="0 0 28 28">
                     <path
@@ -212,7 +235,7 @@
             </div>
           </div>
           <footer class="startFoot">
-            <button type="button" data-tools="Project" data-mark="project">Project</button>
+            <a href="#home" data-mark="project">Project</a>
             <button type="button" data-tools="Design" data-mark="design">Design</button>
             <button type="button" data-tools="Simulate" data-mark="simulate">Simulate</button>
             <a href="#review" data-mark="verify">Verify</a>
@@ -273,14 +296,45 @@
                   disabled
                 />
                 <div class="timelineControls">
-                  <output id="sampleReadout" for="sampleSeek">Choose a sample</output
-                  ><button id="firstFailure" type="button" hidden>First excursion</button>
+                  <output id="sampleReadout" for="sampleSeek">Choose a sample</output>
+                  <div id="excursions" hidden>
+                    <button id="firstFailure" type="button" hidden>First excursion</button>
+                    <button
+                      id="prevFailure"
+                      type="button"
+                      aria-label="Previous excursion"
+                      title="Previous excursion"
+                    >
+                      <svg class="east" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m15 5-7 7 7 7" />
+                      </svg>
+                    </button>
+                    <button
+                      id="nextFailure"
+                      type="button"
+                      aria-label="Next excursion"
+                      title="Next excursion"
+                    >
+                      <svg class="east" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m9 5 7 7-7 7" />
+                      </svg>
+                    </button>
+                  </div>
                 </div>
               </figure>
               <div class="signalRow">
                 <div><span>Peak current</span><strong id="peakCurrent">…</strong></div>
                 <div><span>Lowest voltage</span><strong id="lowVoltage">…</strong></div>
                 <div><span>Outside limits</span><strong id="badFrames">…</strong></div>
+              </div>
+              <div class="sampleActions">
+                <span id="spanDetail"></span>
+                <button id="openSample" disabled type="button">
+                  Open sample in telemetry
+                  <svg class="east" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 12h16m-6-6 6 6-6 6" />
+                  </svg>
+                </button>
               </div>
               <p id="chartScope">Checking the saved replay with its linked loads.</p>
             </div>
@@ -318,8 +372,7 @@
             <button type="button" class="action" id="evidenceRoute" hidden>
               Compare measurements
             </button>
-            <a class="action" href="diagnosis.html">Fault isolation</a
-            ><a class="action" href="telemetry.html">Telemetry review</a>
+            <a class="action" href="diagnosis.html">Fault isolation</a>
             <a class="action" id="evidenceFallback" href="#review">Inspect evidence</a>
           </div>
           <div class="grid">
@@ -373,7 +426,7 @@
                 ><img
                   loading="lazy"
                   decoding="async"
-                  src="brand/deck.jpg?v=64"
+                  src="brand/deck.jpg?v=65"
                   alt="FlightTrace instrument panel overlooking Manhattan"
                 /><strong>Manhattan flight deck</strong></a
               >
@@ -391,70 +444,92 @@
         <section hidden id="projects">
           <div class="cap"><b>Workspace</b><a href="#plans">View plans</a></div>
           <h2 data-view-title>Projects and revisions</h2>
-          <div id="revisionControls">
-            <div class="line">
-              <h2 id="working">Working copy</h2>
-              <a class="action" href="index.html">Edit project</a>
-            </div>
-            <div class="buttons">
-              <input
-                id="label"
-                maxlength="70"
-                aria-label="Snapshot label"
-                placeholder="Revision name"
-              /><button class="primary" id="save">Save revision</button
-              ><button id="export">Export JSON</button><button id="import">Import JSON</button
-              ><input
-                type="file"
-                aria-label="Import project JSON"
-                accept=".json"
-                hidden
-                id="file"
-              />
-            </div>
-            <details id="lockedCopies">
-              <summary>Encrypted project files</summary>
-              <p>
-                Protect a downloaded copy with a unique passphrase. Only the file is encrypted. Your
-                open project and browser history keep their existing storage settings.
-              </p>
-              <div class="buttons">
-                <button id="lockFile">Save encrypted file</button
-                ><button id="unlockFile">Open encrypted file</button
-                ><input
-                  id="lockedInput"
-                  aria-label="Select encrypted project"
-                  type="file"
-                  hidden
-                  accept=".ftlock"
-                />
+          <div class="projectDesk">
+            <div id="revisionControls">
+              <div class="workingBlock">
+                <div class="line">
+                  <h2 id="working">Working copy</h2>
+                  <a class="action" href="index.html">Edit project</a>
+                </div>
+                <div id="workingSummary"></div>
+                <div class="buttons" id="saveBar">
+                  <input
+                    id="label"
+                    maxlength="70"
+                    aria-label="Snapshot label"
+                    placeholder="Revision name"
+                  /><button class="primary" id="save">Save revision</button>
+                </div>
+                <div class="buttons" id="fileBar">
+                  <button id="import">Import JSON</button><button id="export">Export JSON</button
+                  ><input
+                    type="file"
+                    aria-label="Import project JSON"
+                    accept=".json"
+                    hidden
+                    id="file"
+                  />
+                </div>
+                <details id="lockedCopies">
+                  <summary>Encrypted project files</summary>
+                  <p>
+                    Protect a downloaded copy with a unique passphrase. Only the file is encrypted.
+                    Your open project and browser history keep their existing storage settings.
+                  </p>
+                  <div class="buttons">
+                    <button id="lockFile">Save encrypted file</button
+                    ><button id="unlockFile">Open encrypted file</button
+                    ><input
+                      id="lockedInput"
+                      aria-label="Select encrypted project"
+                      type="file"
+                      hidden
+                      accept=".ftlock"
+                    />
+                  </div>
+                  <div id="passwordArea"></div>
+                </details>
               </div>
-              <div id="passwordArea"></div>
-            </details>
-            <p id="historyPolicy">
-              Opening a revision first saves the current copy. Named revisions stay in this browser
-              until removed. The studio also keeps the last ten automatic checkpoints. Export before
-              clearing site data.
-            </p>
-            <div id="versions"></div>
+              <div class="revisionHeading">
+                <h2>Saved revisions</h2>
+                <span id="versionCount"></span>
+              </div>
+              <input
+                hidden
+                type="search"
+                id="versionSearch"
+                aria-label="Filter saved revisions"
+                autocomplete="off"
+                placeholder="Filter by name or date"
+              />
+              <p id="versionEmpty" hidden></p>
+              <div id="versions"></div>
+              <p id="historyPolicy">
+                Opening a revision first saves the current copy. Named revisions stay in this
+                browser until removed. The studio also keeps the last ten automatic checkpoints.
+                Export before clearing site data.
+              </p>
+            </div>
+            <aside class="accountTools">
+              <h2>Account &amp; sync</h2>
+              <button id="profileBtn">Sign in</button>
+              <p id="status">Checking availability…</p>
+              <div class="buttons">
+                <a hidden class="primary" href="/api/login" id="login">Sign in with GitHub</a
+                ><button hidden id="logout">Sign out</button
+                ><button hidden id="upload">Upload as new project</button
+                ><button hidden id="sync">Sync course progress</button>
+              </div>
+              <div id="remote"></div>
+              <p>
+                <strong>Cloud projects are not end-to-end encrypted.</strong> Authorized database
+                operators can read uploads, including code, circuits and flight records. Keep
+                restricted data off this service. Cloud saves are explicit. Cloud working copies
+                stay in this tab by default. Save a cloud revision or export before signing out.
+                Other local projects remain on this device.
+              </p>
+            </aside>
           </div>
-          <h2>Account</h2>
-          <button id="profileBtn">Sign in</button>
-          <p id="status">Checking availability…</p>
-          <div class="buttons">
-            <a hidden class="primary" href="/api/login" id="login">Sign in with GitHub</a
-            ><button hidden id="logout">Sign out</button
-            ><button hidden id="upload">Upload as new project</button
-            ><button hidden id="sync">Sync course progress</button>
-          </div>
-          <div id="remote"></div>
-          <p>
-            <strong>Cloud projects are not end-to-end encrypted.</strong> Authorized database
-            operators can read uploads, including code, circuits and flight records. Keep restricted
-            data off this service. Cloud saves are explicit. Cloud working copies stay in this tab
-            by default. Save a cloud revision or export before signing out. Other local projects
-            remain on this device.
-          </p>
         </section>
         <section hidden id="plans">
           <div class="cap"><b>Account</b><a href="#projects">View projects</a></div>
@@ -707,8 +782,8 @@
     </div>
     <dialog id="access" aria-labelledby="accessTitle" aria-describedby="accessAbout">
       <div class="accessBrand">
-        <img src="brand/emblem-small.webp?v=64" alt="" width="25" height="29" />
-        <img src="brand/wordmark-light-72h.png?v=64" alt="SWORT" width="74" height="14" />
+        <img src="brand/emblem-small.webp?v=65" alt="" width="25" height="29" />
+        <img src="brand/wordmark-light-72h.png?v=65" alt="SWORT" width="74" height="14" />
         <span>FlightTrace</span>
         <svg
           class="planView"
@@ -874,9 +949,10 @@
         type="search"
         autocomplete="off"
         id="toolQuery"
-        placeholder="Search tools and tasks"
+        placeholder="Find a tool or task, e.g. plot CSV"
         aria-label="Search tools and tasks"
       />
+      <div id="toolGroups" role="group" aria-label="Tool category"></div>
       <div id="toolChoices"></div>
     </dialog>
   </body>

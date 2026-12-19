@@ -1467,3 +1467,495 @@ main > section[aria-busy='true'] {
     width: 73px;
   }
 }
+/* Entry points and the current project share the same action styles. */
+.startPair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 52px;
+  border-radius: 3px;
+  background: var(--paper);
+}
+#launchStudio {
+  border-radius: 3px 0 0 3px;
+  margin: 0;
+}
+#chooseWorkspace {
+  border-radius: 0 3px 3px 0;
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  border-left: 1px solid #c2c4c1;
+  padding: 0;
+}
+#chooseWorkspace:hover {
+  background: #dcdedb;
+}
+#chooseWorkspace:focus-visible,
+#launchStudio:focus-visible {
+  outline-offset: -4px;
+  outline-color: #363c3a;
+}
+#launchData {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  padding-block: 16px;
+  border-bottom: 1px solid var(--rule);
+}
+#launchData span {
+  flex: 1;
+}
+#launchData b {
+  font-size: 17px;
+  font-weight: 500;
+}
+#launchData small {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+#launchData .east:first-child {
+  width: 25px;
+  height: 25px;
+}
+#launchData .east:last-child {
+  color: var(--muted);
+}
+#launchData:hover b,
+#launchLearn:hover b,
+#launchFault:hover {
+  text-decoration: underline;
+}
+#viewTools {
+  flex-wrap: wrap;
+}
+#exhibitCaption {
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: #707478;
+}
+.launchSheet {
+  padding-block: clamp(18px, 3.2vh, 46px);
+  gap: clamp(15px, 2.6vh, 32px);
+}
+#launchLearn {
+  padding-top: 14px;
+}
+#start .launchIntro h1 {
+  font-size: clamp(46px, 4.2vw, 68px);
+}
+#start .launchIntro p {
+  max-width: 36ch;
+}
+#launchFault {
+  min-height: 40px;
+  padding-block: 10px 0;
+}
+#toolGroups {
+  display: flex;
+  gap: 3px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  flex-shrink: 0;
+  padding-bottom: 4px;
+}
+#toolGroups button {
+  flex: none;
+  padding: 6px 11px;
+  min-height: 36px;
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--muted);
+  font-size: 14px;
+}
+#toolGroups button[aria-pressed='true'] {
+  background: #303438;
+  color: var(--paper);
+  border-color: #484c50;
+}
+#toolGroups button:is(:hover, :focus-visible) {
+  background: #272a2d;
+  outline-offset: -3px;
+}
+#toolFinder[open] {
+  gap: 11px;
+}
+#toolChoices {
+  min-height: 80px;
+}
+#toolChoices a {
+  min-height: 52px;
+}
+#toolChoices a:focus-visible {
+  outline-offset: -2px;
+}
+body:has(#toolFinder[open]) {
+  overflow: hidden;
+}
+#toolChoices p {
+  margin-top: 6px;
+}
+.timelineControls,
+.sampleActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+}
+#excursions {
+  display: flex;
+  gap: 4px;
+}
+#excursions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 34px;
+  background: none;
+  font-size: 13px;
+}
+#prevFailure,
+#nextFailure {
+  padding: 4px;
+}
+#excursions button:enabled:hover,
+#openSample:enabled:hover {
+  background: #2a302f;
+}
+#openSample {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 500;
+  font-size: 14px;
+  background: transparent;
+  padding: 8px 11px;
+  color: var(--paper);
+}
+#spanDetail {
+  font:
+    12px/1.5 Mono,
+    monospace;
+  color: #c5c9c8;
+}
+#chartScope {
+  margin-bottom: 0;
+}
+#trace {
+  cursor: crosshair;
+}
+#projects h1 {
+  font-size: clamp(26px, 2.5vw, 36px);
+  margin-bottom: 24px;
+}
+.projectDesk {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(305px, 1fr);
+  gap: clamp(20px, 3vw, 42px);
+  align-items: start;
+}
+.workingBlock {
+  padding: 18px;
+  background: var(--well);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+}
+.workingBlock h2,
+.accountTools h2,
+.revisionHeading h2 {
+  margin: 0;
+}
+.workingBlock .line,
+.revisionHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+#workingSummary,
+#versionCount {
+  font:
+    12px/1.5 Mono,
+    monospace;
+  color: var(--dim);
+}
+#workingSummary {
+  margin: 4px 0 15px;
+}
+#saveBar,
+#fileBar {
+  gap: 7px;
+  margin: 0;
+}
+#saveBar input {
+  flex: 1;
+  min-width: 110px;
+}
+#fileBar {
+  margin-top: 12px;
+}
+#lockedCopies {
+  border-top: 1px solid var(--rule);
+  margin-top: 14px;
+  padding-top: 10px;
+}
+#lockedCopies summary {
+  min-height: 34px;
+  line-height: 34px;
+}
+.accountTools {
+  border-left: 1px solid var(--rule);
+  padding-left: clamp(16px, 2vw, 28px);
+}
+.accountTools h2 {
+  margin: 6px 0 16px;
+}
+.accountTools > p:last-child,
+#historyPolicy {
+  color: #aeb4ba;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.accountTools > p:last-child {
+  border-top: 1px solid var(--rule);
+  padding-top: 17px;
+  margin-top: 20px;
+}
+.revisionHeading {
+  margin: 25px 0 13px;
+}
+#versionSearch {
+  width: 100%;
+  margin-bottom: 14px;
+}
+#versions .row {
+  gap: 7px;
+}
+#versions .row button {
+  padding: 7px 10px;
+}
+#versions .row button[aria-expanded='true'] {
+  border-color: var(--ok);
+}
+#versions .row > .versionDiff {
+  flex: 0 0 100%;
+  margin: 6px 0;
+}
+.versionDiff table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: right;
+}
+.versionDiff th,
+.versionDiff td {
+  border-bottom: 1px solid var(--rule);
+  padding: 6px 5px;
+  font:
+    13px Mono,
+    monospace;
+}
+.versionDiff th {
+  font:
+    14px Plex,
+    sans-serif;
+  color: var(--muted);
+}
+.versionDiff th:first-child,
+.versionDiff caption {
+  text-align: left;
+}
+.versionDiff th:first-child {
+  width: 40%;
+}
+.versionDiff caption {
+  background: #212428;
+  font-size: 14px;
+  padding: 8px;
+}
+.versionDiff td[data-changed] {
+  color: var(--amber);
+  font-weight: bold;
+}
+.versionDiff td[data-changed]::before {
+  content: '≠ ';
+  font-weight: 400;
+}
+.versionDiff p {
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+@media (min-width: 991px) {
+  body:not(.launching) > header {
+    position: sticky;
+    top: 0;
+    z-index: 12;
+  }
+  .hubNav {
+    top: 64px;
+    height: calc(100dvh - 64px);
+  }
+  html:has(body:not(.launching)) {
+    scroll-padding-top: 78px;
+  }
+  #notice {
+    top: 70px;
+  }
+}
+@media (max-width: 1100px) {
+  .projectDesk {
+    grid-template-columns: 1fr;
+  }
+  .accountTools {
+    border: 0;
+    border-top: 1px solid var(--rule);
+    padding: 15px 0 0;
+  }
+}
+@media (max-width: 860px) {
+  #start .launchIntro h1 {
+    font-size: clamp(36px, 8vw, 49px);
+  }
+  #start .launchIntro p {
+    max-width: 52ch;
+  }
+  .startPair,
+  #launchData {
+    margin-inline: var(--edge);
+  }
+  #launchData,
+  #launchLearn {
+    min-height: 65px;
+    padding-block: 11px;
+  }
+  .launchIntro {
+    padding: 16px 0 15px;
+  }
+  #launchFault {
+    margin-bottom: 10px;
+  }
+  .launchGrid .viewPanel {
+    order: 1;
+  }
+  .launchGrid .runLabel,
+  .launchGrid #startDetail,
+  .launchGrid .startHub,
+  .launchGrid #launchFault {
+    order: 2;
+  }
+  .launchGrid .runLabel {
+    border-top: 0;
+  }
+  .startFoot {
+    background: #141619;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    padding-top: 6px;
+  }
+  .startFoot [data-mark] {
+    min-height: 46px;
+  }
+  #start {
+    padding-bottom: calc(70px + env(safe-area-inset-bottom));
+  }
+  #start .logLink {
+    display: none;
+  }
+  #excursions button {
+    min-height: 41px;
+    min-width: 41px;
+  }
+  #openSample {
+    min-height: 43px;
+  }
+  #toolGroups button {
+    min-height: 40px;
+  }
+}
+@media (max-width: 620px) {
+  .projectDesk {
+    gap: 14px;
+  }
+  .workingBlock {
+    padding: 13px;
+  }
+  #working {
+    font-size: 16px;
+  }
+  #workingSummary {
+    margin-top: 8px;
+  }
+  #versions .row button {
+    padding: 8px 9px;
+    font-size: 13px;
+    min-height: 42px;
+  }
+  #versionSearch,
+  #saveBar input {
+    font-size: 16px;
+  }
+  #saveBar input {
+    width: 100%;
+  }
+  #versions .row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+  #versions .row > div {
+    grid-column: 1/-1;
+  }
+  #versions .row button {
+    padding-inline: 1px;
+  }
+  #excursions {
+    width: 100%;
+    margin: 2px 0;
+    justify-content: end;
+  }
+  #excursions #firstFailure {
+    margin-right: auto;
+  }
+  #openSample {
+    width: 100%;
+    justify-content: center;
+  }
+  .sampleActions {
+    gap: 10px;
+  }
+}
+@media (max-width: 375px) {
+  #versions .row {
+    grid-template-columns: 1fr 1fr;
+  }
+  #viewTools button {
+    padding-inline: 4px;
+  }
+  .startPair {
+    grid-template-columns: minmax(0, 1fr) 46px;
+  }
+}
+@media (max-width: 620px) {
+  #toolGroups {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.2fr;
+    overflow: visible;
+  }
+  #toolGroups button {
+    font-size: 13px;
+    padding-inline: 3px;
+    min-height: 36px;
+  }
+  #toolFinder[open] {
+    gap: 7px;
+  }
+  .traceChannels button {
+    padding-inline: 7px;
+  }
+}

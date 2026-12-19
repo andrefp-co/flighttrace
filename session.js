@@ -19,6 +19,44 @@
     warning = false,
     conflict = false
   const status = $('saved')
+  // Share the active document with the hub and review pages in this tab.
+  // Reconstruct from the visible editors. Never persist arbitrary hashes or URL parameters.
+  function rememberView() {
+    if (!active || DeviceProfile.locked) return
+    const view = $('worldLab').open
+      ? '#world'
+      : $('mlDesk').open
+        ? $('mlDesk').querySelector('[data-doc="circuitTab"][aria-pressed="true"]')
+          ? '#circuit'
+          : '#layout'
+        : $('sheetDesk').open
+          ? '#wiring'
+          : $('pcb').open
+            ? '#pcb'
+            : mode === 'power' && $('dcFirmware').getAttribute('aria-pressed') === 'true'
+              ? '#firmware'
+              : {
+                  drawing: '#drawing',
+                  model: '#cad',
+                  power: '#electrical',
+                  lab: '#bench',
+                  code: '#code',
+                  fly: '#flight',
+                }[mode]
+    if (!view) return
+    try {
+      const key = DeviceProfile.scope('swort.studio.last-view.v1')
+      if (sessionStorage.getItem(key) !== view) sessionStorage.setItem(key, view)
+    } catch {}
+  }
+  addEventListener('pagehide', rememberView)
+  addEventListener('pageshow', rememberView)
+  addEventListener('hashchange', () => requestAnimationFrame(rememberView))
+  const watchView = new MutationObserver(rememberView)
+  for (const rail of document.querySelectorAll('nav.suite, nav.docRail'))
+    watchView.observe(rail, { subtree: true, attributes: true, attributeFilter: ['aria-pressed'] })
+  for (const name of ['worldLab', 'mlDesk', 'sheetDesk', 'pcb'])
+    watchView.observe($(name), { attributes: true, attributeFilter: ['open'] })
   function persist(reopening = false) {
     if (!active || DeviceProfile.locked) return true
     try {
@@ -108,7 +146,7 @@
         DeviceProfile.scope('swort.flighttrace.validation'),
         JSON.stringify({ name: $('projectName').value, csv: telemetryText() })
       )
-      if (persist()) location.assign('validate.html?v=64#run')
+      if (persist()) location.assign('validate.html?v=65#run')
     } catch {
       alert('No room for this run. Export Telemetry CSV and open it in Validation.')
     }
@@ -140,8 +178,8 @@
         DeviceProfile.scope('swort.flighttrace.review'),
         JSON.stringify({ name: $('projectName').value, csv: reviewCSV() })
       )
-      persist()
-      location.assign('analyzer.html#run')
+      if (window.flushWorkspace()) location.assign('analyzer.html#run')
+      else alert('Export a project copy before leaving Studio.')
     } catch {
       alert('No space for the run in this tab. Export Telemetry CSV and open it in Log analysis.')
     }
@@ -209,6 +247,12 @@
       desk('fly')
       $('worldOpen').click()
     } else if (location.hash === '#fleet') {
+      const url = new URL(location.href)
+      $('fleetOpen').dataset.preview = url.searchParams.get('vehicle') || ''
+      if (location.protocol !== 'file:' && url.searchParams.has('vehicle')) {
+        url.searchParams.delete('vehicle')
+        history.replaceState(history.state, '', url)
+      }
       $('modelTab').click()
       $('fleetOpen').click()
     } else if (location.hash === '#schematic') {
@@ -313,6 +357,7 @@
     window.MoveCoach?.flight()
     active = true
     activeStudio = true
+    rememberView()
     persist(restored && !openedRevision)
     window.addEventListener('hashchange', () =>
       globalThis.StudioModules ? StudioModules.navigate(navigate) : navigate()

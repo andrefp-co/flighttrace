@@ -1,11 +1,11 @@
 @font-face {
   font-family: Plex;
-  src: url(brand/plex-sans.woff2?v=64) format('woff2');
+  src: url(brand/plex-sans.woff2?v=65) format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: PlexMono;
-  src: url(brand/plex-mono.woff2?v=64) format('woff2');
+  src: url(brand/plex-mono.woff2?v=65) format('woff2');
   font-display: swap;
 }
 :root {
@@ -116,6 +116,14 @@
     gap: 10px;
     list-style: none;
   }
+  #suiteSwitch summary::before {
+    content: '';
+    height: 14px;
+    width: 14px;
+    color: #b5babd;
+    background: linear-gradient(90deg, currentColor 40%, transparent 40% 60%, currentColor 60%);
+    mask: linear-gradient(currentColor 40%, transparent 40% 60%, currentColor 60%);
+  }
   #suiteSwitch summary::-webkit-details-marker {
     display: none;
   }
@@ -146,20 +154,110 @@
     z-index: 250;
     display: grid;
     grid-template-columns: 1fr 1fr;
+    align-items: start;
     background: #191b1d;
     color: #e6e6e1;
     box-sizing: border-box;
-    padding: 16px 8px 9px;
+    padding: 0 8px 9px;
     border: 1px solid #40464c;
     box-shadow: 0 12px 36px #0008;
-    width: 374px;
+    width: 432px;
     max-height: calc(100dvh - 72px);
     overflow: auto;
     overscroll-behavior: contain;
   }
-  #suiteLinks > div + div {
+  #suiteLinks [hidden] {
+    display: none !important;
+  }
+  #suiteLinks .suiteFilter {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    background: #191b1d;
+    padding: 0 10px;
+    border-bottom: 1px solid #393d42;
+  }
+  #suiteLinks .suiteFilter::before {
+    content: '';
+    display: block;
+    width: 16px;
+    height: 16px;
+    background:
+      radial-gradient(circle at 40% 40%, transparent 0 4px, #b9bdc1 4.5px 5.6px, transparent 6px),
+      linear-gradient(45deg, transparent 39%, #b9bdc1 40% 60%, transparent 61%) bottom right / 6px
+        6px no-repeat;
+  }
+  #suiteLinks input {
+    outline: 0;
+    padding: 0;
+    min-width: 0;
+    min-height: 48px;
+    flex: 1;
+    color: #f3f4f4;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    font:
+      14px/1.3 Plex,
+      system-ui,
+      sans-serif;
+    color-scheme: dark;
+  }
+  #suiteLinks input::placeholder {
+    color: #adb3b6;
+  }
+  #suiteLinks .suiteFilter:focus-within {
+    border-bottom-color: var(--suite-accent);
+  }
+  #suiteLinks .suiteFilter :is(span, kbd) {
+    flex: none;
+    color: #c4c9ca;
+    font: 12px var(--suite-mono);
+  }
+  #suiteLinks .suiteFilter kbd {
+    border: 1px solid #52565b;
+    padding: 2px 6px;
+    border-radius: 3px;
+    background: #24272a;
+  }
+  #suiteLinks p {
+    grid-column: 1/-1;
+    margin: 12px 10px 5px;
+    color: #c3c8ca;
+    font:
+      14px/1.5 Plex,
+      system-ui,
+      sans-serif;
+  }
+  #suiteLinks .suiteColumn {
+    margin-top: 12px;
+    min-width: 0;
+  }
+  #suiteLinks .suiteColumn + .suiteColumn {
     border-left: 1px solid var(--suite-edge);
     padding-left: 7px;
+  }
+  #suiteLinks .suiteColumn:nth-child(2) {
+    padding-right: 7px;
+  }
+  #suiteLinks.suiteSingle .suiteColumn {
+    grid-column: 1/-1;
+    border: 0;
+    padding: 0;
+  }
+  #suiteLinks [role='group'] + [role='group'] {
+    margin-top: 10px;
+    border-top: 1px solid var(--suite-edge);
+    padding-top: 10px;
+  }
+  #suiteLinks [role='group'][hidden] + [role='group'] {
+    margin-top: 0;
+    border: 0;
+    padding-top: 0;
   }
   #suiteLinks b {
     display: block;
@@ -167,11 +265,15 @@
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: #b5b6b8;
-    margin: 0 0 9px 12px;
+    margin: 0 0 5px 12px;
   }
   #suiteLinks a {
     padding: 0 10px;
     border-left: 2px solid transparent;
+    min-height: 36px;
+    white-space: normal;
+    line-height: 1.3;
+    scroll-margin-top: 52px;
   }
   #suiteLinks a[aria-current] {
     background: #28292a;
@@ -220,6 +322,20 @@
     text-overflow: ellipsis;
     border: 0;
     border-right: 1px solid #4a4c4f;
+  }
+  #suiteResume .suiteLast {
+    border-left: 1px solid #4a4c4f;
+    padding: 0 0 0 9px;
+    border-right: 0;
+    font:
+      13px Plex,
+      system-ui,
+      sans-serif;
+  }
+  @media (max-width: 1199px) {
+    #suiteResume .suiteLast {
+      display: none;
+    }
   }
   #suiteResume span:empty {
     display: none;
@@ -497,7 +613,7 @@
     #suiteLinks {
       left: 8px;
       top: 100%;
-      width: min(366px, 100% - 16px);
+      width: min(432px, 100% - 16px);
     }
     .suiteBar {
       padding: 0 12px;
@@ -512,6 +628,16 @@
     }
     #suiteLinks a {
       min-height: 44px;
+      padding-inline: 7px;
+    }
+    #suiteLinks .suiteFilter kbd {
+      display: none;
+    }
+    #suiteLinks input {
+      font-size: 16px;
+    }
+    #suiteLinks b {
+      margin-left: 9px;
     }
     #suiteSwitch summary {
       font-size: 14px;
@@ -622,6 +748,14 @@
     }
     body[data-page='analyzer'] .logActions #find span {
       display: inline;
+    }
+  }
+  @media (max-width: 389px) {
+    #suiteSwitch summary::before {
+      display: none;
+    }
+    #suiteLinks a {
+      font-size: 13px;
     }
   }
   @media (max-width: 359px) {

@@ -69,21 +69,6 @@ window.Shell = (() => {
       { label: 'Restore supply defaults', disabled: mode !== 'power', run: click('resetBus') },
     ],
     View: () => [
-      { label: 'Project explorer', run: click('treeTab') },
-      { label: 'Circuit schematic', run: click('circuitTab') },
-      { label: 'Prototype PCB', run: click('pcOpen') },
-      { label: 'Multilayer PCB', run: click('layoutTab') },
-      { label: 'Firmware monitor', run: click('monitorTab') },
-      null,
-      { label: 'Assembly drawing', run: click('drawingTab') },
-      ...Object.values(desks).map((label, i) => ({
-        label,
-        key: String(i + 1),
-        run: click(Object.keys(desks)[i] + 'Tab'),
-      })),
-      { label: 'Log analysis', run: () => (location.href = 'analyzer.html') },
-      { label: 'Research', run: () => (location.href = 'research.html') },
-      null,
       ...(mode === 'fly' || mode === 'model'
         ? Array.from($('views').children, (b) => ({
             label: b.textContent + ' view',
@@ -115,7 +100,6 @@ window.Shell = (() => {
       { label: 'Project assistant', key: 'Ctrl K', run: click('assistant') },
       { label: 'Trade study…', run: () => ($('flyTab').click(), $('study').click()) },
       { label: 'Use assembly mass in Bench', disabled: !cad(), run: click('toLab') },
-      { label: 'Open run in Log analysis', disabled: off('reviewRun'), run: click('reviewRun') },
       { label: 'Send Bench solution to Code', disabled: off('analyze'), run: click('analyze') },
       null,
       {
@@ -142,7 +126,7 @@ window.Shell = (() => {
   const workspaces = {
     Project: () => [
       { label: 'Project overview', run: () => document.querySelector('header .logo').click() },
-      { label: 'Find a tool', run: click('ftSteps') },
+      { label: 'Find a tool', key: '/', run: click('ftSteps') },
       { label: 'Workspace and account', run: () => location.assign('hub.html') },
       { label: 'Engineering courses', run: () => location.assign('learn.html') },
       { label: 'Process lab', run: () => location.assign('hub.html#process') },
@@ -188,15 +172,30 @@ window.Shell = (() => {
       ...commands({ Flight: 'flyTab', 'World and replay': 'worldOpen' }),
       null,
       ...menus.Simulate(),
+      null,
+      ...menus.View(),
     ],
     Verify: () => [
       {
         label: 'Engineering checks',
         run: () => document.querySelector('#toolPanel a[href="hub.html#review"]').click(),
       },
+      { label: 'Telemetry review', run: click('telemetryRun') },
+      {
+        label: 'Fault isolation',
+        run: () => document.querySelector('#toolPanel a[href="diagnosis.html"]').click(),
+      },
       ...commands({ 'Compare measurements': 'validateRun', 'Bench design review': 'openReview' }),
+      { label: 'Open run in Log analysis', disabled: off('reviewRun'), run: click('reviewRun') },
       null,
-      ...menus.View(),
+      {
+        label: 'Log analysis',
+        run: () => document.querySelector('#toolPanel a[href="analyzer.html"]').click(),
+      },
+      {
+        label: 'Research',
+        run: () => document.querySelector('#toolPanel a[href="research.html"]').click(),
+      },
     ],
     Manufacture: () => [
       {
@@ -229,10 +228,22 @@ window.Shell = (() => {
     const b = add(bar, 'button', name)
     b.setAttribute('role', 'menuitem')
     b.setAttribute('aria-haspopup', 'true')
+    b.setAttribute('aria-expanded', 'false')
     const show = () => {
       const box = b.getBoundingClientRect()
       current = name
-      ContextMenu.show(box.left, box.bottom + 2, workspaces[name]())
+      ContextMenu.show(box.left, box.bottom + 2, workspaces[name](), b)
+    }
+    b.onkeydown = (event) => {
+      if (!['ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return
+      event.preventDefault()
+      event.stopPropagation()
+      if (event.key === 'ArrowDown') show()
+      else
+        (event.key === 'ArrowRight'
+          ? b.nextElementSibling || bar.firstElementChild
+          : b.previousElementSibling || bar.lastElementChild
+        ).focus()
     }
     // The press that closes an open menu must not reopen the same one.
     b.onclick = () =>

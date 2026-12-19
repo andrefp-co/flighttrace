@@ -342,7 +342,7 @@ globalThis.SwortQuotes = (() => {
         stale()
         return
       }
-      worker = new Worker('review-board.js?v=64')
+      worker = new Worker('review-board.js?v=65')
       worker.onmessage = ({ data }) => show(data)
       worker.onerror = () => fail('Check the connection or reopen the editor.')
       timer = setTimeout(

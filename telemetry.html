@@ -9,22 +9,22 @@
     />
     <meta name="theme-color" content="#101113" />
     <title>Telemetry review | SWORT FlightTrace</title>
-    <link rel="icon" href="brand/favicon-32x32.png?v=64" />
-    <link rel="stylesheet" href="suite-detail.css?v=64" />
-    <link rel="stylesheet" href="telemetry.css?v=64" />
-    <script defer src="identity.js?v=64"></script>
-    <script defer src="revisions.js?v=64"></script>
-    <link rel="stylesheet" href="team-relay.css?v=64" />
-    <script defer src="team-relay.js?v=64"></script>
+    <link rel="icon" href="brand/favicon-32x32.png?v=65" />
+    <link rel="stylesheet" href="suite-detail.css?v=65" />
+    <link rel="stylesheet" href="telemetry.css?v=65" />
+    <script defer src="identity.js?v=65"></script>
+    <script defer src="revisions.js?v=65"></script>
+    <link rel="stylesheet" href="team-relay.css?v=65" />
+    <script defer src="team-relay.js?v=65"></script>
 
-    <script defer src="telemetry.js?v=64"></script>
-    <script defer src="suite-detail.js?v=64"></script>
+    <script defer src="telemetry.js?v=65"></script>
+    <script defer src="suite-detail.js?v=65"></script>
   </head>
   <body data-page="telemetry">
     <header class="suiteBar">
       <a class="suiteIdentity" href="hub.html#home" aria-label="SWORT workspace"
-        ><img src="brand/emblem-small.webp?v=64" width="25" height="29" alt="" /><img
-          src="brand/wordmark-light-72h.png?v=64"
+        ><img src="brand/emblem-small.webp?v=65" width="25" height="29" alt="" /><img
+          src="brand/wordmark-light-72h.png?v=65"
           width="75"
           height="14"
           alt="SWORT"
@@ -41,17 +41,20 @@
     <main>
       <div class="toolrow">
         <h1>Telemetry review</h1>
-        <button id="demo">Teton example</button><button id="mine">Current project</button>
+        <a id="returnReplay" hidden href="hub.html#home">Return to replay</a>
+        <button id="demo" aria-label="Teton example">Example</button
+        ><button id="mine" aria-label="Current project">Project</button>
         <label class="openRun"
           >Open CSV<input
             type="file"
             aria-label="Load telemetry CSV"
             id="recording"
-            accept=".csv,text/csv" /></label
-        ><a href="#discussion">Team notes ↓</a>
+            accept=".csv,text/csv"
+        /></label>
+        <a class="jumpNotes" href="#discussion">Team notes</a>
       </div>
       <div class="subline">
-        <output id="readout" role="status">Opening Teton example…</output><span id="digest"></span>
+        <output id="readout" role="status">Opening Teton example…</output>
       </div>
       <div id="rack">
         <section id="workspace" aria-label="Telemetry plots">
@@ -70,25 +73,40 @@
                 aria-label="Crossing threshold for selected channel" /></label
             ><button id="applyLimit">Find crossings</button>
           </div>
-          <div class="scale">
-            <button id="smaller" aria-label="Zoom out">−</button
-            ><button id="larger" aria-label="Zoom in">+</button><button id="all">Fit</button
-            ><label for="scrubber">Cursor</label
-            ><input id="scrubber" type="range" min="0" max="100000" step="1" value="0" /><output
-              id="stamp"
-            ></output>
+          <div id="timeline">
+            <div class="scale">
+              <button id="smaller" aria-label="Zoom out">−</button
+              ><button id="larger" aria-label="Zoom in">+</button><button id="all">Fit</button
+              ><label for="scrubber">Cursor</label
+              ><input
+                id="scrubber"
+                aria-label="Cursor time"
+                type="range"
+                min="0"
+                max="100000"
+                step="1"
+                value="0"
+              /><output id="stamp"></output>
+              <button id="capture" disabled>Private note</button>
+            </div>
+            <div id="eventBox" hidden>
+              <div class="eventhead">
+                <h2>Crossings</h2>
+                <output id="eventCount"></output>
+              </div>
+              <div id="events" aria-label="Threshold crossings" role="group"></div>
+            </div>
           </div>
           <div id="traces"></div>
           <p id="selection"></p>
-          <div id="eventBox" hidden>
-            <div class="eventhead">
-              <h2>Threshold crossings</h2>
-              <output id="eventCount"></output>
-            </div>
-            <div id="events"></div>
-          </div>
           <details>
-            <summary>Data format and sharing</summary>
+            <summary>Recording details and sharing</summary>
+            <p id="digest"></p>
+            <p>
+              Choose Private note to attach the selected sample to a local draft. A note stays in
+              this tab. Select its timestamp to return to the trace. Group messages use a separate
+              draft.
+            </p>
             <p>
               Open a UTF-8 CSV with t or time_s in seconds, followed by numeric channels. Use
               increasing times, include units in names and leave missing samples empty. Up to 256
@@ -111,7 +129,9 @@
             ><a href="diagnosis.html">Fault isolation</a><a href="validate.html">Compare runs</a>
           </div>
         </section>
-        <aside id="discussion" aria-label="Run discussion"></aside>
+        <aside id="discussion" aria-label="Run discussion">
+          <button id="backToPlot">Return to chart</button>
+        </aside>
       </div>
     </main>
   </body>

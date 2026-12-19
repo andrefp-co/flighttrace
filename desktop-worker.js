@@ -1,7 +1,7 @@
 // Only explicitly saved, public application files belong to this cache.
 // URLs are defined by the release, never by messages or user-supplied documents.
 const scope = new URL(self.registration.scope)
-const version = new URL(self.location.href).searchParams.get('v') || '64'
+const version = new URL(self.location.href).searchParams.get('v') || '65'
 const prefix = 'swort-public:' + encodeURIComponent(scope.pathname) + ':installed:'
 const cacheName = prefix + version
 const absolute = (name) => new URL(name, scope).href

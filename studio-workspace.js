@@ -120,11 +120,12 @@
   workflow.setAttribute('aria-labelledby', 'ftProjectTitle')
   workflow.innerHTML = `
     <div class="ftFlowHead">
-      <div><small>Project workflow</small><h2 id="ftProjectTitle"></h2></div>
+      <div><small id="ftContext">Project tools</small><h2 id="ftProjectTitle"></h2></div>
       <button type="button" id="ftReturn" aria-label="Close workflow" autofocus>×</button>
     </div>
     <div class="ftPrompt"><p id="ftNext"></p><button type="button" id="ftContinue"></button></div>
     <div class="ftSearch"><input id="ftFind" type="search" aria-label="Find a tool" autocomplete="off" enterkeyhint="go" placeholder="Find a tool or task" aria-controls="ftResults" /><output id="ftCount" role="status"></output></div>
+    <div class="ftStages" role="group" aria-label="Filter by stage"></div>
     <div id="ftResults" class="ftFlowList"></div>
     <div id="ftEmpty" hidden><strong>No tools found</strong><p>Try a task like “sketch”, “route” or “test flight”.</p><button type="button">Show all tools</button></div>
     <div class="ftFlowFoot">
@@ -189,14 +190,28 @@
     flyTab: 'test flight simulation replay run',
     worldOpen: 'terrain environment simulator',
     'validate.html': 'simulation compare measured validation',
-    'analyzer.html': 'telemetry logs csv ulog events',
+    'telemetry.html#current':
+      'signals review channels group chat team notes thresholds graphs csv current recording',
+    'diagnosis.html': 'fault isolation csia sensor trust nasa battery wiring replay',
+    'analyzer.html': 'flight logs csv ulog events px4 dataflash ardupilot',
+    fleetOpen: 'airplane drone vehicle library quadcopter uav models aircraft',
+    pcOpen: 'prototype board',
+    fcOpen: 'flight computer console',
     'hub.html#review': 'design review limits',
-    'hub.html#fabricate': 'fabrication board order price',
+    'hub.html#fabricate': 'fabrication board order price quote build',
   }
   const empty = get('ftEmpty')
+  const stageBar = workflow.querySelector('.ftStages')
+  let stage = ''
+  function chooseStage(name = '') {
+    stage = name
+    for (const button of stageBar.children)
+      button.setAttribute('aria-pressed', String(button.dataset.name === stage))
+    filterCommands()
+  }
   empty.querySelector('button').onclick = () => {
     query.value = ''
-    filterCommands()
+    chooseStage()
     query.focus()
   }
   function filterCommands() {
@@ -206,7 +221,9 @@
     for (const section of list.children) {
       let show = false
       for (const action of section.querySelector('.ftActions').children) {
-        action.hidden = !terms.every((term) => action.dataset.search.includes(term))
+        action.hidden =
+          (stage !== '' && stage !== section.dataset.stage) ||
+          !terms.every((term) => action.dataset.search.includes(term))
         if (!action.hidden) {
           show = true
           n++
@@ -225,13 +242,15 @@
           ? '1 match'
           : n + ' matches'
   }
-  query.oninput = filterCommands
+  // A new search always reaches tools in other disciplines.
+  query.oninput = () => chooseStage()
   const results = () => Array.from(list.querySelectorAll('.ftActions > :not([hidden])'))
   query.onkeydown = (e) => {
     if (e.isComposing || !['Enter', 'ArrowDown', 'ArrowUp'].includes(e.key)) return
     e.preventDefault()
     const visible = results()
     if (e.key === 'Enter') {
+      if (!query.value.trim()) return
       const exact = visible.find(
         (a) => a.textContent.toLowerCase() === query.value.trim().toLowerCase()
       )
@@ -261,7 +280,10 @@
       .value.split('\n')
       .filter((s) => s.trim()).length
     const active = rail.querySelector('[aria-pressed="true"]')
-    const suggestion = nextCheck(report, get('mlDesk').open, active?.dataset.doc || active?.id)
+    const currentId = active?.dataset.doc || active?.id
+    const suggestion = nextCheck(report, get('mlDesk').open, currentId)
+    const currentLabel = labels[currentId] || active?.textContent.trim()
+    get('ftContext').textContent = currentLabel ? 'Studio / ' + currentLabel : 'Studio tools'
     get('ftNext').textContent = suggestion[0]
     get('ftContinue').textContent = suggestion[1]
     get('ftContinue').onclick = () => {
@@ -275,8 +297,7 @@
     const stages = [
       [
         'Project',
-        parts.length +
-          ' assembly parts · ' +
+        (parts.length ? parts.length + ' assembly parts · ' : '') +
           lines +
           ' monitor lines · ' +
           rows.length.toLocaleString() +
@@ -301,8 +322,10 @@
         [
           ['CAD assembly', 'modelTab'],
           ['Drawing', 'drawingTab'],
+          ['Vehicle library', 'fleetOpen'],
           ['Schematic', 'circuitTab'],
           ['PCB layout', 'layoutTab'],
+          ['Prototype PCB', 'pcOpen'],
           ['Board link', 'mainBoard'],
           ['Power system', 'powerTab'],
           ['Firmware', 'monitorTab'],
@@ -317,6 +340,7 @@
           ['Process lab', 'hub.html#process'],
           ['Flight', 'flyTab'],
           ['World', 'worldOpen'],
+          ['Flight computer', 'fcOpen'],
           ['Flight deck', 'deck.html'],
         ],
       ],
@@ -329,6 +353,8 @@
             ' unrouted connections. Review before release.'
           : 'Check limits and compare predictions with measurements.',
         [
+          ['Telemetry review', 'telemetry.html#current'],
+          ['Fault isolation', 'diagnosis.html'],
           ['Engineering checks', 'hub.html#review'],
           ['Measurements', 'validate.html'],
           ['Log analysis', 'analyzer.html'],
@@ -339,15 +365,29 @@
       [
         'Manufacture',
         'Check the saved revision and prepare a PCB quote request.',
-        [['Request a quote', 'hub.html#fabricate']],
+        [['Before ordering', 'hub.html#fabricate']],
       ],
     ]
     checkpoint()
     get('ftProjectTitle').textContent = get('projectName').value.trim() || 'Untitled project'
     list.replaceChildren()
+    stageBar.replaceChildren()
+    for (const [title] of [[''], ...stages]) {
+      const tab = document.createElement('button')
+      tab.type = 'button'
+      tab.textContent = title === 'Manufacture' ? 'Build' : title || 'All'
+      tab.dataset.name = title
+      tab.setAttribute('aria-controls', 'ftResults')
+      tab.onclick = () => {
+        query.value = ''
+        chooseStage(title)
+      }
+      stageBar.append(tab)
+    }
     for (const [i, [title, detail, actions]] of stages.entries()) {
       const row = document.createElement('section')
       row.innerHTML = '<small></small><div><h3></h3><p></p></div><div class="ftActions"></div>'
+      row.dataset.stage = title
       row.querySelector('small').textContent = String(i + 1).padStart(2, '0')
       row.querySelector('h3').textContent = title
       row.querySelector('p').textContent = detail
@@ -361,7 +401,7 @@
         if (link) action.href = id
         else {
           action.type = 'button'
-          if (command(id)?.getAttribute('aria-pressed') === 'true') {
+          if (id === currentId) {
             action.setAttribute('aria-current', 'step')
             row.className = 'ftCurrent'
           }
@@ -375,14 +415,11 @@
       list.append(row)
     }
     query.value = ''
-    filterCommands()
+    chooseStage()
     workflow.showModal()
     if (matchMedia('(pointer:fine)').matches) query.focus()
-    const current = list.querySelector('.ftCurrent')
-    list.scrollTop =
-      current && current.offsetTop + current.offsetHeight > list.clientHeight
-        ? current.offsetTop - 48
-        : 0
+    list.scrollTop = 0
+    workflow.scrollTop = 0
   }
 
   // The project menu and the workflow drawer follow the same save policy.
@@ -401,13 +438,18 @@
       leave(a.href)
     })
   }
+  get('telemetryRun').onclick = () => {
+    setRunning(false)
+    leave('telemetry.html#current')
+  }
   document.body.classList.add('ftStudio')
   for (const rail of [primary, ...document.querySelectorAll('nav.docRail')]) {
     const button = document.createElement('button')
     button.type = 'button'
     button.className = 'ftSteps'
     if (rail === primary) button.id = 'ftSteps'
-    button.title = 'Find tools and view project workflow'
+    button.title = 'Find tools and view project workflow (/)'
+    button.setAttribute('aria-keyshortcuts', '/')
     button.setAttribute('aria-label', button.title)
     button.innerHTML =
       '<svg class="frameIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.75"/><path d="m15 15 6 6"/></svg><span>Tools</span>'

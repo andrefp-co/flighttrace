@@ -6,13 +6,18 @@ const ContextMenu = (() => {
   el.setAttribute('role', 'menu')
   el.hidden = true
   document.body.append(el)
-  let closedAt = 0
+  let closedAt = 0,
+    owner = null
   function close() {
     if (!el.hidden) closedAt = performance.now()
     el.hidden = true
+    owner?.setAttribute('aria-expanded', 'false')
+    owner = null
   }
   // items: { label, key, run, disabled }, or a falsy value for a separator.
-  function show(x, y, items) {
+  function show(x, y, items, anchor = null) {
+    owner?.setAttribute('aria-expanded', 'false')
+    owner = anchor
     el.replaceChildren()
     let rule = false
     for (const item of items) {
@@ -34,6 +39,8 @@ const ContextMenu = (() => {
     }
     if (!el.children.length) return
     el.hidden = false
+    owner?.setAttribute('aria-expanded', 'true')
+    el.scrollTop = 0
     el.style.left = Math.max(4, Math.min(x, innerWidth - el.offsetWidth - 6)) + 'px'
     el.style.top = Math.max(4, Math.min(y, innerHeight - el.offsetHeight - 6)) + 'px'
     el.querySelector('button:not(:disabled)')?.focus({ preventScroll: true })
@@ -41,12 +48,30 @@ const ContextMenu = (() => {
   addEventListener('pointerdown', (e) => el.hidden || el.contains(e.target) || close(), true)
   addEventListener('blur', close)
   addEventListener('resize', close)
-  addEventListener('wheel', close, { passive: true })
+  addEventListener(
+    'wheel',
+    (e) => {
+      if (!el.contains(e.target)) close()
+    },
+    { passive: true }
+  )
   el.onkeydown = (e) => {
     const list = [...el.querySelectorAll('button:not(:disabled)')],
       i = list.indexOf(document.activeElement)
-    if (e.key === 'Escape') close()
-    else if (e.key === 'ArrowDown') list[(i + 1) % list.length].focus()
+    if (e.key === 'Escape') {
+      const anchor = owner
+      close()
+      anchor?.focus()
+    } else if (owner && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      const next =
+        e.key === 'ArrowLeft'
+          ? owner.previousElementSibling || owner.parentElement.lastElementChild
+          : owner.nextElementSibling || owner.parentElement.firstElementChild
+      next.click()
+    } else if (e.key === 'Tab') {
+      close()
+      return
+    } else if (e.key === 'ArrowDown') list[(i + 1) % list.length].focus()
     else if (e.key === 'ArrowUp') list[(i - 1 + list.length) % list.length].focus()
     else return
     e.preventDefault()
@@ -69,6 +94,13 @@ const ContextMenu = (() => {
   const run = () => $({ power: 'build', lab: 'solve', code: 'execute' }[mode])?.click()
   // One table drives the handler, the button hints and the list in the guide.
   const keys = [
+    [
+      'Everywhere',
+      '/',
+      'Find a Studio tool',
+      (e) => e.plain && e.key === '/',
+      () => $('ftSteps').click(),
+    ],
     [
       'Everywhere',
       mod + ' S',

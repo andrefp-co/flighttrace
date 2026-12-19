@@ -11,37 +11,37 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; frame-src https://freecad.virtastic.app https://demo.pcbjam.com; connect-src 'self' http://127.0.0.1:8790 https://api.weather.gov https://gibs.earthdata.nasa.gov https://raw.githubusercontent.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; worker-src 'self' blob:"
     />
-    <script src="entry.js?v=64"></script>
+    <script src="entry.js?v=65"></script>
     <title>SWORT FlightTrace | Engineering studio</title>
-    <link rel="manifest" href="studio.webmanifest?v=64" />
+    <link rel="manifest" href="studio.webmanifest?v=65" />
     <meta name="theme-color" content="#101113" />
-    <link rel="icon" href="brand/favicon-32x32.png?v=64" />
-    <link rel="stylesheet" href="studio.css?v=64" />
-    <link rel="stylesheet" href="designer.css?v=64" />
-    <link rel="stylesheet" href="bench.css?v=64" />
-    <link rel="stylesheet" href="suite.css?v=64" />
-    <link rel="stylesheet" href="shell.css?v=64" />
-    <link rel="stylesheet" href="review.css?v=64" />
-    <link rel="stylesheet" href="systems.css?v=64" />
-    <link rel="stylesheet" href="world.css?v=64" />
-    <link rel="stylesheet" href="pcb.css?v=64" />
-    <link rel="stylesheet" href="studio27.css?v=64" />
-    <link rel="stylesheet" href="brand.css?v=64" />
+    <link rel="icon" href="brand/favicon-32x32.png?v=65" />
+    <link rel="stylesheet" href="studio.css?v=65" />
+    <link rel="stylesheet" href="designer.css?v=65" />
+    <link rel="stylesheet" href="bench.css?v=65" />
+    <link rel="stylesheet" href="suite.css?v=65" />
+    <link rel="stylesheet" href="shell.css?v=65" />
+    <link rel="stylesheet" href="review.css?v=65" />
+    <link rel="stylesheet" href="systems.css?v=65" />
+    <link rel="stylesheet" href="world.css?v=65" />
+    <link rel="stylesheet" href="pcb.css?v=65" />
+    <link rel="stylesheet" href="studio27.css?v=65" />
+    <link rel="stylesheet" href="brand.css?v=65" />
   </head>
   <body>
-    <img hidden id="swPaper" alt="" src="brand/emblem-sheet.webp?v=64" /><img
+    <img hidden id="swPaper" alt="" src="brand/emblem-sheet.webp?v=65" /><img
       hidden
       id="swPrint"
       alt=""
-      src="brand/wordmark-light-72h.png?v=64"
+      src="brand/wordmark-light-72h.png?v=65"
     />
     <output id="chartTip" hidden></output>
     <header>
       <a class="logo" href="hub.html#home" title="Project overview"
-        ><img id="swEmblem" class="swEmblem" src="brand/emblem-small.webp?v=64" alt="" /><img
+        ><img id="swEmblem" class="swEmblem" src="brand/emblem-small.webp?v=65" alt="" /><img
           class="swWord"
-          src="brand/wordmark.png?v=64"
-          srcset="brand/wordmark-light-72h.png?v=64 3x"
+          src="brand/wordmark.png?v=65"
+          srcset="brand/wordmark-light-72h.png?v=65 3x"
           alt="SWORT" /></a
       ><span class="product">FlightTrace</span>
       <nav class="suite">
@@ -61,9 +61,10 @@
           ><strong>Simulation</strong><button id="fcOpen">Flight computer</button
           ><button id="worldOpen">World</button><a href="deck.html">Flight deck</a
           ><strong>Verify</strong><a href="hub.html#review">Engineering checks</a
-          ><a href="telemetry.html">Telemetry review</a><a href="diagnosis.html">Fault isolation</a
-          ><a href="analyzer.html">Log analysis</a><a href="research.html">Research</a
-          ><strong>Manufacture</strong><a href="hub.html#fabricate">Request a quote</a>
+          ><a href="telemetry.html#current">Telemetry review</a
+          ><a href="diagnosis.html">Fault isolation</a><a href="analyzer.html">Log analysis</a
+          ><a href="research.html">Research</a><strong>Manufacture</strong
+          ><a href="hub.html#fabricate">Request a quote</a>
         </div>
       </nav>
       <div class="right">
@@ -754,8 +755,11 @@ speed_kmh = v * 3.6</pre
           </div>
           <div class="plots">
             <div class="title">
-              <button id="validateRun">Compare measurements</button
-              ><button id="reviewRun">Open run in Log analysis ↗</button><span id="ref"></span
+              <button id="telemetryRun" title="Review the current flight and share time links">
+                Telemetry ↗</button
+              ><button id="validateRun" aria-label="Compare measurements">Compare</button
+              ><button id="reviewRun" aria-label="Open run in Log analysis">Log analysis</button
+              ><span id="ref"></span
               ><select aria-label="Telemetry channel" id="channel"></select>
             </div>
             <canvas id="plot" aria-label="Telemetry history"></canvas>
@@ -846,24 +850,24 @@ speed_kmh = v * 3.6</pre
       </p>
       <div id="formats"></div>
     </dialog>
-    <script src="engine.js?v=64"></script>
-    <script src="data/fixture.js?v=64"></script>
-    <script src="compute.js?v=64"></script>
-    <script src="dynamics.js?v=64"></script>
-    <script src="airframe.js?v=64"></script>
-    <script src="assembly.js?v=64"></script>
-    <script src="data/overview.js?v=64"></script>
-    <script src="earth.js?v=64"></script>
-    <script src="scenery.js?v=64"></script>
-    <script src="charts.js?v=64"></script>
-    <script src="studio.js?v=64"></script>
-    <script src="study.js?v=64"></script>
-    <script src="process-lab.js?v=64"></script>
-    <script src="identity.js?v=64"></script>
-    <script src="revisions.js?v=64"></script>
-    <script src="workbench.js?v=64"></script>
-    <script src="bundle.js?v=64"></script>
-    <script src="components.js?v=64"></script>
+    <script src="engine.js?v=65"></script>
+    <script src="data/fixture.js?v=65"></script>
+    <script src="compute.js?v=65"></script>
+    <script src="dynamics.js?v=65"></script>
+    <script src="airframe.js?v=65"></script>
+    <script src="assembly.js?v=65"></script>
+    <script src="data/overview.js?v=65"></script>
+    <script src="earth.js?v=65"></script>
+    <script src="scenery.js?v=65"></script>
+    <script src="charts.js?v=65"></script>
+    <script src="studio.js?v=65"></script>
+    <script src="study.js?v=65"></script>
+    <script src="process-lab.js?v=65"></script>
+    <script src="identity.js?v=65"></script>
+    <script src="revisions.js?v=65"></script>
+    <script src="workbench.js?v=65"></script>
+    <script src="bundle.js?v=65"></script>
+    <script src="components.js?v=65"></script>
     <dialog id="features">
       <div class="pcLine"><strong>Part features</strong><button id="ftClose">Close</button></div>
       <label
@@ -882,13 +886,13 @@ speed_kmh = v * 3.6</pre
       <p id="ftNote"></p>
       <button class="white" id="ftMake">Apply feature</button>
     </dialog>
-    <script src="vendor/earcut.js?v=64"></script>
-    <script src="profiles.js?v=64"></script>
-    <script src="data/sections.js?v=64"></script>
-    <script src="native.js?v=64"></script>
-    <link rel="stylesheet" href="live.css?v=64" />
-    <script src="live.js?v=64"></script>
-    <script src="designer.js?v=64"></script>
+    <script src="vendor/earcut.js?v=65"></script>
+    <script src="profiles.js?v=65"></script>
+    <script src="data/sections.js?v=65"></script>
+    <script src="native.js?v=65"></script>
+    <link rel="stylesheet" href="live.css?v=65" />
+    <script src="live.js?v=65"></script>
+    <script src="designer.js?v=65"></script>
     <dialog id="copilot">
       <form method="dialog"><button style="float: right">Close</button></form>
       <h2>Project assistant</h2>
@@ -906,22 +910,22 @@ speed_kmh = v * 3.6</pre
         /><button class="white">Ask</button>
       </form>
     </dialog>
-    <script src="circuit.js?v=64"></script>
-    <script src="ecad.js?v=64"></script>
-    <script src="instruments.js?v=64"></script>
-    <script src="assistant.js?v=64"></script>
-    <script src="navigation.js?v=64"></script>
-    <script src="commands.js?v=64"></script>
-    <script src="editor.js?v=64"></script>
-    <script src="shell.js?v=64"></script>
-    <script src="frame.js?v=64"></script>
+    <script src="circuit.js?v=65"></script>
+    <script src="ecad.js?v=65"></script>
+    <script src="instruments.js?v=65"></script>
+    <script src="assistant.js?v=65"></script>
+    <script src="navigation.js?v=65"></script>
+    <script src="commands.js?v=65"></script>
+    <script src="editor.js?v=65"></script>
+    <script src="shell.js?v=65"></script>
+    <script src="frame.js?v=65"></script>
     <dialog id="reviewWindow" aria-labelledby="reviewTitle">
       <div class="revRow">
         <small
           ><img
             class="swWord"
-            src="brand/wordmark.png?v=64"
-            srcset="brand/wordmark-light-72h.png?v=64 3x"
+            src="brand/wordmark.png?v=65"
+            srcset="brand/wordmark-light-72h.png?v=65 3x"
             alt="SWORT"
           />
           &nbsp; / &nbsp; BENCH &nbsp; / &nbsp; SIMULATION</small
@@ -1003,8 +1007,8 @@ speed_kmh = v * 3.6</pre
         >
       </div>
     </dialog>
-    <script src="review.js?v=64"></script>
-    <script src="review-ui.js?v=64"></script>
+    <script src="review.js?v=65"></script>
+    <script src="review-ui.js?v=65"></script>
 
     <dialog class="labModal" id="projectHub">
       <div class="sysbar">
@@ -1056,15 +1060,15 @@ speed_kmh = v * 3.6</pre
       </div>
       <p id="wireMessage" role="status"></p>
     </dialog>
-    <script src="diagnostics.js?v=64"></script>
-    <script src="systems.js?v=64"></script>
+    <script src="diagnostics.js?v=65"></script>
+    <script src="systems.js?v=65"></script>
     <dialog id="worldLab" aria-label="World exploration">
       <div class="worldTop">
         <strong
           ><img
             class="swWord"
-            src="brand/wordmark.png?v=64"
-            srcset="brand/wordmark-light-72h.png?v=64 3x"
+            src="brand/wordmark.png?v=65"
+            srcset="brand/wordmark-light-72h.png?v=65 3x"
             alt="SWORT"
           />
           <span> / WORLD</span></strong
@@ -1266,6 +1270,7 @@ speed_kmh = v * 3.6</pre
         <button id="fleetClose">Close</button>
       </div>
       <div id="fleetLayout">
+        <select id="fleetChoice" aria-label="Preview a vehicle"></select>
         <div id="fleetOptions"></div>
         <div>
           <canvas id="fleetPreview" width="900" height="510"></canvas>
@@ -1280,20 +1285,19 @@ speed_kmh = v * 3.6</pre
         </div>
       </div>
       <p>
-        Reference surfaces are reconstructed for sizing. Unspecified masses start at zero.
-        Manufacturer materials describe the aircraft overall. They do not establish laminate
-        thicknesses, fasteners or individual part properties. Loading replaces the CAD assembly and
-        supports Undo.
+        <strong>Load in CAD</strong> replaces the current assembly. Undo restores it. These
+        reference surfaces are for sizing. Unspecified masses start at zero. Aircraft-level material
+        estimates cannot establish individual part properties, thicknesses or fasteners.
       </p>
     </dialog>
-    <script src="atmosphere.js?v=64"></script>
+    <script src="atmosphere.js?v=65"></script>
     <dialog id="pcb" aria-label="Hardware editor">
       <div class="pcTop">
         <b
           ><img
             class="swWord"
-            src="brand/wordmark.png?v=64"
-            srcset="brand/wordmark-light-72h.png?v=64 3x"
+            src="brand/wordmark.png?v=65"
+            srcset="brand/wordmark-light-72h.png?v=65 3x"
             alt="SWORT"
           />
           <span id="boardProject">Project boards</span></b
@@ -1532,9 +1536,9 @@ speed_kmh = v * 3.6</pre
         </aside>
       </div>
     </dialog>
-    <script src="hardware.js?v=64"></script>
-    <script src="scope.js?v=64"></script>
-    <script src="distribution.js?v=64"></script>
+    <script src="hardware.js?v=65"></script>
+    <script src="scope.js?v=65"></script>
+    <script src="distribution.js?v=65"></script>
     <dialog id="engineSetup">
       <form method="dialog"><button>Close</button></form>
       <h2>Local engines</h2>
@@ -1568,9 +1572,9 @@ speed_kmh = v * 3.6</pre
         >
       </p>
     </dialog>
-    <script src="schematic-core.js?v=64"></script>
-    <script src="board-checks.js?v=64"></script>
-    <script src="pcb.js?v=64"></script>
+    <script src="schematic-core.js?v=65"></script>
+    <script src="board-checks.js?v=65"></script>
+    <script src="pcb.js?v=65"></script>
     <dialog id="studyPanel">
       <div class="pcLine"><b>Verification studies</b><button id="sClose">Close</button></div>
       <label
@@ -1589,11 +1593,11 @@ speed_kmh = v * 3.6</pre
       <p id="residuals"></p>
       <button id="sFoam">OpenFOAM case ZIP ↓</button><button id="sCsv">Profile CSV ↓</button>
     </dialog>
-    <script src="external-flow.js?v=64"></script>
-    <script src="foam.js?v=64"></script>
-    <script src="studies.js?v=64"></script>
-    <script src="study-panel.js?v=64"></script>
-    <link rel="stylesheet" href="desktop.css?v=64" />
+    <script src="external-flow.js?v=65"></script>
+    <script src="foam.js?v=65"></script>
+    <script src="studies.js?v=65"></script>
+    <script src="study-panel.js?v=65"></script>
+    <link rel="stylesheet" href="desktop.css?v=65" />
     <dialog id="desktop">
       <header class="dtHead">
         <button id="dtBack">← Studio</button>
@@ -1698,17 +1702,17 @@ speed_kmh = v * 3.6</pre
       </div>
       <footer id="dtStatus" role="status"></footer>
     </dialog>
-    <script src="document-bridge.js?v=64"></script>
-    <script src="data/packages.js?v=64"></script>
-    <script src="packaging.js?v=64"></script>
-    <script src="board-review.js?v=64"></script>
-    <script src="board-link.js?v=64"></script>
-    <script src="desktop.js?v=64"></script>
-    <link rel="stylesheet" href="frame.css?v=64" />
-    <script src="studio-rail.js?v=64"></script>
-    <link rel="stylesheet" href="drawing.css?v=64" />
-    <script src="drawing.js?v=64"></script>
-    <link rel="stylesheet" href="dc-study.css?v=64" />
+    <script src="document-bridge.js?v=65"></script>
+    <script src="data/packages.js?v=65"></script>
+    <script src="packaging.js?v=65"></script>
+    <script src="board-review.js?v=65"></script>
+    <script src="board-link.js?v=65"></script>
+    <script src="desktop.js?v=65"></script>
+    <link rel="stylesheet" href="frame.css?v=65" />
+    <script src="studio-rail.js?v=65"></script>
+    <link rel="stylesheet" href="drawing.css?v=65" />
+    <script src="drawing.js?v=65"></script>
+    <link rel="stylesheet" href="dc-study.css?v=65" />
     <dialog id="dcCable" aria-labelledby="dcCableTitle">
       <form method="dialog">
         <div>
@@ -1761,11 +1765,11 @@ speed_kmh = v * 3.6</pre
         <div><button type="button" id="dcApply">Apply loop resistance</button></div>
       </form>
     </dialog>
-    <script src="dc-study.js?v=64"></script>
+    <script src="dc-study.js?v=65"></script>
     <dialog id="sheetDesk" aria-label="Schematic editor">
       <div class="seheader">
-        <img alt="" src="brand/emblem-small.webp?v=64" height="28" /><img
-          src="brand/wordmark-light-72h.png?v=64"
+        <img alt="" src="brand/emblem-small.webp?v=65" height="28" /><img
+          src="brand/wordmark-light-72h.png?v=65"
           alt="SWORT"
           width="74"
         /><strong>&nbsp; / &nbsp; Schematic</strong><span id="seBoard"></span>
@@ -1830,12 +1834,12 @@ speed_kmh = v * 3.6</pre
       </aside>
       <div class="sefooter" id="seStatus" role="status"></div>
     </dialog>
-    <link rel="stylesheet" href="sheet-editor.css?v=64" />
-    <script src="sheet-editor.js?v=64"></script>
+    <link rel="stylesheet" href="sheet-editor.css?v=65" />
+    <script src="sheet-editor.js?v=65"></script>
     <dialog id="arDesk" aria-label="Board review">
       <div class="arBar">
-        <img src="brand/emblem-small.webp?v=64" height="28" alt="" /><img
-          src="brand/wordmark-light-72h.png?v=64"
+        <img src="brand/emblem-small.webp?v=65" height="28" alt="" /><img
+          src="brand/wordmark-light-72h.png?v=65"
           alt="SWORT"
           width="72"
         />
@@ -1889,12 +1893,12 @@ speed_kmh = v * 3.6</pre
       </div>
       <div id="arStatus" role="status"></div>
     </dialog>
-    <link rel="stylesheet" href="assembly-review.css?v=64" />
-    <script src="assembly-review.js?v=64"></script>
+    <link rel="stylesheet" href="assembly-review.css?v=65" />
+    <script src="assembly-review.js?v=65"></script>
     <dialog id="mlDesk" aria-label="Multilayer PCB">
       <div class="mlBar">
-        <img src="brand/emblem-small.webp?v=64" height="27" alt="" /><img
-          src="brand/wordmark-light-72h.png?v=64"
+        <img src="brand/emblem-small.webp?v=65" height="27" alt="" /><img
+          src="brand/wordmark-light-72h.png?v=65"
           width="76"
           alt="SWORT"
         /><b>Electronics</b>
@@ -2128,18 +2132,18 @@ speed_kmh = v * 3.6</pre
       </div>
       <div id="mlStatus"><span id="mlMessage" role="status"></span><span id="mlXY"></span></div>
     </dialog>
-    <link rel="stylesheet" href="layout.css?v=64" />
-    <script src="vendor/clipper.js?v=64"></script>
-    <script src="data/layout-parts.js?v=64"></script>
-    <script src="data/controller-routes.js?v=64"></script>
-    <script src="board-data.js?v=64"></script>
-    <script src="data/package-meshes.js?v=64"></script>
-    <script src="layout.js?v=64"></script>
-    <script src="net-sheet.js?v=64"></script>
-    <script src="router.js?v=64"></script>
-    <script src="layout-desk.js?v=64"></script>
-    <link rel="stylesheet" href="documents.css?v=64" />
-    <link rel="stylesheet" href="electronics.css?v=64" />
+    <link rel="stylesheet" href="layout.css?v=65" />
+    <script src="vendor/clipper.js?v=65"></script>
+    <script src="data/layout-parts.js?v=65"></script>
+    <script src="data/controller-routes.js?v=65"></script>
+    <script src="board-data.js?v=65"></script>
+    <script src="data/package-meshes.js?v=65"></script>
+    <script src="layout.js?v=65"></script>
+    <script src="net-sheet.js?v=65"></script>
+    <script src="router.js?v=65"></script>
+    <script src="layout-desk.js?v=65"></script>
+    <link rel="stylesheet" href="documents.css?v=65" />
+    <link rel="stylesheet" href="electronics.css?v=65" />
     <dialog id="docTree" aria-label="Project explorer">
       <div class="docHead"><b id="docName"></b><button id="docClose">Close</button></div>
       <input
@@ -2153,7 +2157,7 @@ speed_kmh = v * 3.6</pre
       <div id="docList"></div>
       <div id="docFoot"></div>
     </dialog>
-    <script src="documents.js?v=64"></script>
+    <script src="documents.js?v=65"></script>
     <dialog id="moveCoach" aria-labelledby="moveTitle">
       <div class="moveTop">
         <h2 id="moveTitle">Move coach</h2>
@@ -2225,17 +2229,17 @@ speed_kmh = v * 3.6</pre
       </div>
       <small>Local checks · Last 40 results in this session · Simulation only</small>
     </dialog>
-    <link rel="stylesheet" href="coach.css?v=64" />
-    <script src="coach.js?v=64"></script>
-    <script src="move-search.js?v=64"></script>
-    <script src="move-ui.js?v=64"></script>
-    <script src="session.js?v=64"></script>
-    <link rel="stylesheet" href="station.css?v=64" />
-    <script src="station.js?v=64"></script>
-    <link rel="stylesheet" href="console.css?v=64" />
-    <script src="console.js?v=64"></script>
-    <script src="solid-kernel.js?v=64"></script>
-    <link rel="stylesheet" href="studio-workspace.css?v=64" />
-    <script src="studio-workspace.js?v=64"></script>
+    <link rel="stylesheet" href="coach.css?v=65" />
+    <script src="coach.js?v=65"></script>
+    <script src="move-search.js?v=65"></script>
+    <script src="move-ui.js?v=65"></script>
+    <script src="session.js?v=65"></script>
+    <link rel="stylesheet" href="station.css?v=65" />
+    <script src="station.js?v=65"></script>
+    <link rel="stylesheet" href="console.css?v=65" />
+    <script src="console.js?v=65"></script>
+    <script src="solid-kernel.js?v=65"></script>
+    <link rel="stylesheet" href="studio-workspace.css?v=65" />
+    <script src="studio-workspace.js?v=65"></script>
   </body>
 </html>

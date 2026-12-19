@@ -1,0 +1,38 @@
+'use strict'
+const assert = require('node:assert/strict')
+module.exports = ({ test, visit, phone }) => {
+  test('Studio remembers the active editor, filters tools and opens the saved telemetry', async () => {
+    const p = await visit('index.html#cad')
+    const current = () =>
+      p.evaluate(() => sessionStorage.getItem(DeviceProfile.scope('swort.studio.last-view.v1')))
+    assert.equal(await current(), '#cad')
+    await p.keyboard.press('/')
+    await p.waitForSelector('#ftWorkflow[open]')
+    await p.click('.ftStages [data-name="Verify"]')
+    assert.equal(await p.locator('#ftResults section:visible').count(), 1)
+    await p.fill('#ftFind', 'flight')
+    await p.press('#ftFind', 'Enter')
+    await p.waitForSelector('#sim:not([hidden])')
+    assert.equal(await current(), '#flight')
+    await p.fill('#projectName', 'Review handoff')
+    await p.click('#telemetryRun')
+    await p.waitForURL('**/telemetry.html#current')
+    assert.equal(await current(), '#flight')
+    assert.deepEqual(p.problems, [])
+  })
+  test('The vehicle preview selects a requested model without replacing CAD on a phone', async () => {
+    const p = await visit('index.html?vehicle=7#fleet', { viewport: phone })
+    await p.waitForSelector('#fleetBox[open] #fleetChoice')
+    await p.waitForFunction(() => document.getElementById('fleetChoice').value === '7')
+    assert.match(await p.innerText('#fleetTitle'), /Quadcopter/)
+    const geometry = () => p.evaluate(() => JSON.stringify(Designer.save()?.parts))
+    const before = await geometry()
+    assert.ok(JSON.parse(before).length)
+    await p.selectOption('#fleetChoice', '3')
+    assert.match(await p.innerText('#fleetTitle'), /Skyhawk/)
+    await p.click('#fleetClose')
+    assert.equal(await geometry(), before)
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+    assert.deepEqual(p.problems, [])
+  })
+}

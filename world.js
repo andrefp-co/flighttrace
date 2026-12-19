@@ -58,6 +58,7 @@
   }
   function select(i) {
     chosen = i
+    $('fleetChoice').value = String(i)
     const m = Fleet.models[i],
       g = build(i, true),
       c = document.createElement('canvas').getContext('2d')
@@ -107,16 +108,22 @@
   }
   Fleet.models.forEach((m, i) => {
     $('vehicle').add(new Option(m.name, i))
+    $('fleetChoice').add(new Option(m.name, i))
     add($('fleetOptions'), 'button', m.name).onclick = () => select(i)
   })
   $('vehicle').add(new Option('Current CAD geometry', -1))
   places.forEach(([title], i) => $('region').add(new Option(title, i)))
   $('region').value = '1'
   function catalog() {
+    // A link from the hub changes the preview only. Loading into CAD remains a user action.
+    const index = $('fleetOpen').dataset.preview
+    delete $('fleetOpen').dataset.preview
+    if (/^(0|[1-9]\d?)$/.test(index) && Fleet.models[+index]) chosen = +index
     setRunning(false)
     if (!box.open) box.showModal()
     select(chosen)
   }
+  $('fleetChoice').onchange = () => select(+$('fleetChoice').value)
   $('fleetOpen').onclick = catalog
   $('fleetClose').onclick = () => box.close()
   $('fleetCad').onclick = () => {

@@ -11,7 +11,7 @@
     if (!r.ok) throw Error('Unable to open ' + name)
     return r.json()
   }
-  const research = (name) => get('data/' + name + '.json?v=64')
+  const research = (name) => get('data/' + name + '.json?v=65')
   const option = (el, title, key) => el.add(new Option(title, key))
   const choice = (node, list) => {
     node.replaceChildren()
@@ -183,7 +183,7 @@
       const resistance = supply.resistance + (supply.harness ?? 0)
       Isolation.hypotheses({ total: resistance })
       const data = await new Promise((resolve, reject) => {
-        const w = (worker = new Worker('review-board.js?v=64'))
+        const w = (worker = new Worker('review-board.js?v=65'))
         const end = setTimeout(() => {
           w.terminate()
           reject(Error('Project review timed out.'))

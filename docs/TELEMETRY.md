@@ -2,6 +2,12 @@
 
 Open [Telemetry review](https://andrefp-co.github.io/flighttrace/telemetry.html). The Teton example opens at the first crossing of an illustrative 20° bank threshold. Select **Min** or **Max** on a trace to jump to the corresponding reading in view. This workspace reads completed recordings. It has no command link to equipment.
 
+## Continue a project review
+
+From the project overview, choose a replay sample and open it in Telemetry review. The selected channel and timestamp carry over with calculated current, bus voltage and recorded height. Choose **power_W** and **Add trace** for electrical power, calculated as current times bus voltage. Missing inputs leave a gap. **Return to replay** restores the original overview sample when the recording still matches.
+
+The handoff uses a one-time reference in this browser tab. It expires after two minutes and checks the project fingerprint, selected row and calculated channel lengths before opening. The electrical replay has a distinct fingerprint that includes the added values. A plain project copy cannot open electrical replay notes.
+
 ## A two-person exercise
 
 1. Save this as a UTF-8 file named `review.csv`. Give your teammate a copy through an approved channel. Preserve the exact bytes, including line endings.
@@ -16,7 +22,7 @@ Open [Telemetry review](https://andrefp-co.github.io/flighttrace/telemetry.html)
    ```
 
 2. Both reviewers select **Open CSV**. Choose **current_A**, enter **2** under **Limit** and click **Find crossings**. Expect a rise at 0.020 seconds and a fall at 0.030 seconds. Select the first event to inspect the simultaneous 4.73 V reading. The example shows coincidence. Additional evidence would be needed to identify the cause.
-3. In **Team notes**, leave a local note and attach the current sample. Click the timestamp to return to the same reading. Switching to another recording should prevent the jump.
+3. Select **Private note** beside the cursor. This opens the local draft with that sample attached, even if you were viewing group chat. Write the observation and choose **Add note**. Click the timestamp to return to the same reading. Switching to another recording should prevent the jump.
 4. For an optional shared session on a compatible network, select **Group chat**. The host chooses **Invite a guest** and shares the invitation privately. The other reviewer chooses **Join a host**, pastes the invitation and returns the reply code privately. The host completes pairing with that reply. Repeat with a new code for each additional guest.
 5. Attach the sample to a new group message. Each reviewer can open it against a matching recording. End the session when finished. Notes are temporary. Record any approved decisions in your usual review system.
 

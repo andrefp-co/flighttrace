@@ -9,8 +9,8 @@ body {
     sans-serif;
 }
 main {
-  width: min(96%, 1680px);
-  margin: 17px auto 32px;
+  width: min(95%, 1680px);
+  margin: 16px auto 36px;
   --edge: #373a3e;
   --accent: #ecbf77;
 }
@@ -49,6 +49,14 @@ main :is(button, .openRun):hover {
 main button:disabled {
   opacity: 0.5;
   cursor: default;
+}
+.toolrow button[aria-pressed='true'] {
+  color: white;
+  background: #2e3236;
+  border-color: #798086;
+}
+#returnReplay::before {
+  content: '← ';
 }
 .toolrow,
 .subline,
@@ -108,10 +116,32 @@ main .openRun {
   border: 1px solid var(--edge);
   background: #17191c;
 }
+#timeline {
+  background: #191c1f;
+  position: sticky;
+  z-index: 2;
+  top: 0;
+}
+#discussion {
+  position: sticky;
+  top: 10px;
+  max-height: calc(100dvh - 20px);
+  overflow: auto;
+}
+#backToPlot,
+.jumpNotes {
+  display: none;
+}
+#returnReplay {
+  margin-right: 10px;
+}
 .control,
 .scale {
   border-bottom: 1px solid var(--edge);
   padding: 9px 14px;
+}
+.control label:nth-child(3) {
+  margin-left: auto;
 }
 .control label {
   font-size: 14px;
@@ -148,8 +178,16 @@ main .openRun {
   font-size: 16px;
   min-width: 36px;
 }
+#capture {
+  font:
+    500 14px Plex,
+    system-ui,
+    sans-serif;
+  margin-left: 4px;
+  color: #e1e7e5;
+}
 .graphhead {
-  padding: 6px 13px;
+  padding: 4px 13px;
   gap: 10px;
 }
 .graphhead > button:first-child {
@@ -192,16 +230,37 @@ main .openRun {
 .track.active {
   box-shadow: inset 3px 0 0 var(--accent);
 }
+.surface {
+  position: relative;
+  overflow: hidden;
+}
+.cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 25px;
+  width: 1px;
+  pointer-events: none;
+  background: linear-gradient(transparent 7px, #d3d7d7 7px);
+}
+.cursor span {
+  position: absolute;
+  left: -3px;
+  top: -3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #141719;
+}
 #workspace canvas {
   width: 100%;
-  height: 146px;
+  height: clamp(128px, 16vh, 180px);
   display: block;
   cursor: crosshair;
   touch-action: pan-y;
 }
 #selection,
 #workspace details,
-#eventBox,
 .links {
   padding: 13px 16px;
   color: #b4baba;
@@ -213,70 +272,192 @@ main .openRun {
   cursor: pointer;
   color: white;
 }
-#events {
+#eventBox:not([hidden]) {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  max-height: 142px;
-  overflow: auto;
-  padding-top: 10px;
+  align-items: center;
+  gap: 15px;
+  padding: 5px 14px;
+  border-bottom: 1px solid var(--edge);
+}
+.eventhead {
+  flex: none;
+}
+.eventhead h2 {
+  font-size: 14px;
+}
+#eventCount {
+  color: #afb7bd;
+}
+#events {
+  position: relative;
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  overscroll-behavior-inline: contain;
 }
 #events button {
   font: 12px var(--suite-mono);
+  white-space: nowrap;
+  background: #17191c;
 }
-#eventBox,
-.links {
-  border-top: 1px solid var(--edge);
+#events button:focus-visible {
+  outline-offset: -3px;
+}
+#events button[aria-current] {
+  color: #f2c986;
+  border-color: #926e44;
+  background: #33291d;
 }
 .links {
   gap: 20px;
+  border-top: 1px solid var(--edge);
+}
+#digest {
+  color: #cdd1d3;
+  font: 13px var(--suite-mono);
+}
+@media (max-height: 530px) {
+  #timeline {
+    position: relative;
+  }
 }
 @media (max-width: 1050px) {
   #rack {
     grid-template-columns: minmax(0, 1fr);
   }
-  .toolrow h1 {
+  #discussion {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+  .jumpNotes {
+    display: inline-flex;
+    align-items: center;
+    min-height: 38px;
+    padding-inline: 6px;
+  }
+  #backToPlot {
+    display: block;
+    width: 100%;
+    margin-bottom: 6px;
+  }
+  #channel {
+    width: min(220px, 23vw);
+  }
+}
+@media (max-width: 760px) {
+  main h1 {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  #returnReplay:not([hidden]) {
     width: 100%;
   }
-  .toolrow a {
-    margin-left: auto;
+  .toolrow {
+    justify-content: space-between;
+    gap: 4px;
+  }
+  .control label:nth-child(3) {
+    margin-left: 0;
+  }
+  .control {
+    gap: 6px;
+  }
+  #workspace .nums {
+    font-size: 12px;
+  }
+  .eventhead {
+    flex-direction: column;
+    align-items: start;
+    gap: 0;
+  }
+  #eventBox:not([hidden]) {
+    padding: 4px 10px;
+    gap: 8px;
+  }
+  #workspace #eventCount {
+    font-size: 12px;
+  }
+  .eventhead h2 {
+    font-size: 13px;
+  }
+  #capture {
+    margin-left: 0;
+    font-size: 13px;
+  }
+  .scale label {
+    display: none;
+  }
+  .scale {
+    gap: 5px;
   }
 }
 @media (max-width: 600px) {
   main {
-    width: 94%;
+    width: calc(100% - 20px);
+    margin-top: 6px;
   }
   main :is(button, input:not([type='range']), select, .openRun) {
     min-height: 42px;
     font-size: 14px;
     padding: 7px 9px;
   }
-  .toolrow a {
+  .toolrow {
+    gap: 4px;
+  }
+  .subline {
+    margin: 6px 2px 10px;
+  }
+  .control {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(95px, auto);
+  }
+  .control label {
+    display: grid;
+    grid-template-columns: 54px minmax(0, 1fr);
+    gap: 5px;
+  }
+  #workspace .control :is(input#limit, select#channel) {
+    max-width: 100%;
+    width: 100%;
+    font-size: 16px;
+  }
+  #workspace .control button {
+    font-size: 13px;
+  }
+  #workspace #stamp {
+    min-width: 0;
+    text-align: center;
+  }
+  .scale button {
+    min-width: 32px;
+  }
+  .scale #capture {
+    padding: 5px;
+    font-size: 13px;
+  }
+  #workspace .scale {
+    gap: 4px;
+    justify-content: space-between;
+    padding: 4px 8px;
+  }
+  .scale input {
     margin: 0;
   }
-  .toolrow {
-    gap: 6px;
+  #workspace .graphhead .nums {
+    column-gap: 10px;
+    row-gap: 4px;
+    font-size: 11.5px;
+    padding-bottom: 4px;
   }
   .control,
   .scale {
     padding: 9px;
-  }
-  .control label:first-child {
-    flex: 1;
-    min-width: 60%;
-  }
-  #channel {
-    width: 100%;
-  }
-  .control input#limit {
-    font-size: 16px;
-    width: 105px;
-  }
-  .scale {
-    gap: 6px;
-  }
-  .scale label {
-    display: none;
   }
   .scale input {
     height: 42px;
@@ -308,4 +489,30 @@ main .openRun {
   .links {
     gap: 12px;
   }
+}
+@media (max-width: 375px) {
+  .toolrow :is(button, .openRun, .jumpNotes) {
+    padding: 5px;
+    font-size: 13px;
+  }
+  #workspace .scale {
+    padding-inline: 5px;
+  }
+  #workspace .scale button {
+    min-width: 25px;
+    padding: 5px;
+  }
+  #workspace #stamp {
+    font-size: 12px;
+  }
+}
+
+#rack:has(#workspace[hidden]) {
+  display: block;
+}
+#workspace[hidden] + #discussion {
+  max-width: 510px;
+}
+#workspace[hidden] + #discussion #backToPlot {
+  display: none;
 }

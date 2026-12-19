@@ -139,8 +139,12 @@
     mesh = null
     picker.value = key
     scope.textContent = local ? 'Saved assembly' : 'Reference model'
-    partsLabel.href = local ? 'index.html#cad' : 'index.html#fleet'
-    partsLabel.textContent = local ? 'Open CAD' : 'Fleet library'
+    partsLabel.href = local ? 'index.html#cad' : 'index.html?vehicle=' + key + '#fleet'
+    partsLabel.textContent = local ? 'Open CAD' : 'Open in Fleet'
+    partsLabel.setAttribute(
+      'aria-label',
+      (local ? 'Edit assembly in CAD' : 'Preview in Fleet') + ' · ' + model.name
+    )
     const dimension = (v) => v.toFixed(v >= 2 ? 2 : 3) + ' m'
     n.textContent =
       (local

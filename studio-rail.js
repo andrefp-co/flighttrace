@@ -99,7 +99,7 @@
   group('cadPresets', 'Templates', ['fleetOpen', 'factory', 'fromFlight'])
   group('cadExports', 'Export', ['sheet', 'wingDxf', 'stlOut', 'surface'])
   byId('factory').textContent = 'Touring aircraft'
-  byId('fleetOpen').textContent = 'Aircraft library'
+  byId('fleetOpen').textContent = 'Vehicle library'
   byId('fromFlight').textContent = 'Copy active flight'
   byId('ribbon').prepend(
     byId('blank'),

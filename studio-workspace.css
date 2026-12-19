@@ -1016,3 +1016,202 @@ body.ftStudio > header :is(#toolPanel, #menubar) :is(a, button):focus-visible {
     overflow: visible;
   }
 }
+
+/* The mobile catalog uses a native picker so vehicle names stay readable. */
+#fleetChoice {
+  display: none;
+}
+#fleetBox #fleetPreview {
+  border-radius: 2px;
+  background: #202327;
+}
+#fleetBox #fleetFacts strong {
+  font:
+    14px/1.65 PlexMono,
+    monospace;
+}
+#fleetBox #fleetOptions button {
+  flex-shrink: 0;
+}
+@media (max-width: 780px) {
+  #fleetBox #fleetOptions {
+    display: none;
+  }
+  #fleetBox #fleetChoice {
+    display: block;
+    min-height: 44px;
+    font-size: 16px;
+    width: 100%;
+    min-width: 0;
+    border-radius: 3px;
+  }
+  #fleetBox #fleetPreview {
+    max-height: 27dvh;
+    object-fit: contain;
+  }
+  #fleetBox #fleetTitle {
+    margin: 10px 0;
+  }
+  #fleetBox #fleetFacts {
+    gap: 6px;
+  }
+  #fleetBox #fleetFacts strong {
+    font-size: 13px;
+  }
+}
+
+/* Keep workflow navigation available above the scrollable document list. */
+#ftWorkflow .ftStages {
+  flex: none;
+  display: flex;
+  gap: 3px;
+  align-items: stretch;
+  padding: 0 var(--gutter);
+  border-bottom: 1px solid #414347;
+  background: #18191b;
+}
+#ftWorkflow .ftStages button {
+  min-height: 38px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding-inline: 13px;
+  color: #bbbfc5;
+}
+#ftWorkflow .ftStages button[aria-pressed='true'] {
+  color: #fff;
+  box-shadow: inset 0 -2px var(--ft-accent);
+}
+#ftWorkflow .ftStages button:hover {
+  color: white;
+  background: #242629;
+}
+#ftWorkflow .ftSearch {
+  padding-bottom: 6px;
+  border: 0;
+  background: #18191b;
+}
+#ftWorkflow .ftFlowHead,
+#ftWorkflow .ftPrompt {
+  padding-block: 10px;
+}
+#ftWorkflow .ftActions [aria-current] {
+  color: #fff;
+}
+@media (min-width: 1350px) {
+  body.ftStudio :is(nav.suite, nav.docRail) > button.ftSteps::after {
+    content: '/';
+    border: 1px solid #4a4e52;
+    border-radius: 3px;
+    padding: 1px 5px;
+    color: #cbcdcf;
+    font:
+      12px/1.25 PlexMono,
+      monospace;
+    margin-left: auto;
+  }
+}
+@media (max-width: 689px) {
+  #ftWorkflow .ftStages {
+    gap: 0;
+    padding: 0 7px;
+  }
+  #ftWorkflow .ftStages button {
+    min-height: 42px;
+    padding-inline: 3px;
+    flex: 1 0 auto;
+    font-size: 12px;
+  }
+  #ftWorkflow section {
+    grid-template-columns: 23px minmax(0, 1fr);
+    padding-block: 10px;
+  }
+  #ftWorkflow .ftFlowList h3 {
+    font-size: 15px;
+  }
+  #ftWorkflow section small {
+    font-size: 10px;
+    padding-top: 3px;
+  }
+  #ftWorkflow section p {
+    font-size: 12px;
+    margin: 1px 0 0;
+  }
+  #ftWorkflow .ftFlowFoot {
+    padding-block: 8px max(8px, env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 359px) {
+  #ftWorkflow .ftStages button {
+    font-size: 11px;
+    padding-inline: 1px;
+  }
+  #ftWorkflow .ftFlowFoot #ftPersistence {
+    width: 100%;
+  }
+  #ftWorkflow .ftFlowFoot {
+    gap: 5px;
+  }
+}
+#sim .plots .title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  justify-content: flex-start;
+}
+#sim .plots .title button {
+  font-size: 12px;
+  padding: 4px 1px;
+  min-height: 28px;
+  white-space: nowrap;
+  color: #c6cace;
+  border: 0;
+  background: transparent;
+}
+#sim .plots .title #telemetryRun {
+  color: #f5f6f7;
+}
+#sim .plots .title button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: white;
+}
+#sim .plots .title #ref:empty {
+  display: none;
+}
+#sim .plots .title #channel {
+  margin-left: auto;
+  max-width: min(160px, 100%);
+}
+@media (max-width: 690px) {
+  #sim .plots .title button {
+    min-height: 40px;
+    font-size: 13px;
+  }
+  #sim .plots .title #channel {
+    max-width: none;
+    width: 100%;
+    min-height: 40px;
+  }
+}
+
+/* A menu must stay reachable on short laptops, including browser zoom. */
+body.ftStudio > .menu {
+  max-height: calc(100dvh - 14px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  border-radius: 3px;
+  background: #1c1e21;
+}
+body.ftStudio > .menu button {
+  font: 13px var(--ui-font);
+  border-radius: 2px;
+}
+body.ftStudio > .menu button:not(:disabled):is(:hover, :focus-visible) {
+  color: #fff;
+  background: #383b3f;
+}
+body.ftStudio > .menu button:not(:disabled):is(:hover, :focus-visible) kbd {
+  color: #eee;
+}
