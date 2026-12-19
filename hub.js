@@ -35,6 +35,7 @@
     example,
     session,
     raw,
+    damaged = false,
     dirty = false,
     install
   const project = () => current || example
@@ -51,9 +52,13 @@
       throw Error('Choose a FlightTrace SWORT-1 project with a recorded run.')
     return data
   }
-  function verify() {
+  function unchanged() {
     if (raw !== DeviceProfile.storage().getItem(Revisions.key))
       throw Error('The project changed in another tab. Refresh before continuing.')
+  }
+  function verify() {
+    unchanged()
+    if (damaged) throw Error('Recover the working copy in Projects before continuing.')
     return check(project())
   }
   // One calculation drives the report and the project screen. Do not estimate
@@ -647,10 +652,13 @@
   const stamp = (t, bytes) =>
     new Date(t).toLocaleString() + (bytes ? ' · ' + (bytes / 1024).toFixed(1) + ' KiB' : '')
   async function open(id) {
-    verify()
-    await Revisions.stage(id)
-    location.assign('index.html')
+    unchanged()
+    if (await Revisions.stage(id, { expected: raw, damaged })) location.assign('index.html')
   }
+  $('downloadOriginal').onclick = task(() => {
+    unchanged()
+    if (damaged) file('FlightTrace-unreadable-original.txt', raw)
+  })
   const revisionMetrics = [
     ['Flight samples', (p) => p.rows.length],
     ['CAD parts', (p) => p.workspace?.design?.parts?.length],
@@ -725,15 +733,22 @@
     list.replaceChildren()
     for (const entry of entries.reverse()) {
       const item = row(list, entry.name, stamp(entry.time, new Blob([entry.json]).size))
-      action(item, 'Restore', () => open(entry.id))
-      const compare = action(item, 'Compare', () => compareRevision(item, compare, entry))
-      compare.setAttribute('aria-expanded', 'false')
-      action(item, 'Download', () =>
-        file(
-          'revision-' + entry.id + '.json',
-          JSON.stringify(DeviceProfile.portable(JSON.parse(entry.json)))
-        )
-      )
+      if (!entry.damaged) {
+        action(item, 'Restore', () => open(entry.id))
+        if (!damaged) {
+          const compare = action(item, 'Compare', () => compareRevision(item, compare, entry))
+          compare.setAttribute('aria-expanded', 'false')
+        }
+      }
+      action(item, entry.damaged ? 'Download original' : 'Download', () => {
+        DeviceProfile.storage()
+        if (entry.damaged) file('unreadable-' + entry.id + '.txt', entry.json)
+        else
+          file(
+            'revision-' + entry.id + '.json',
+            JSON.stringify(DeviceProfile.portable(JSON.parse(entry.json)))
+          )
+      })
       action(item, 'Remove', async () => {
         if (confirm('Delete this local revision?')) {
           await Revisions.store('readwrite', (s) => s.delete(entry.id))
@@ -777,7 +792,7 @@
       false,
       async (password) => {
         const p = check(await Revisions.unlockFile(password, await f.text()))
-        verify()
+        unchanged()
         if (DeviceProfile.cloud) {
           if (
             confirm('Open the decrypted project in this signed-in tab? Cloud upload is separate.')
@@ -1023,8 +1038,18 @@
     return result
   }
   async function restorePrivate(data) {
-    verify()
-    await Revisions.restorePrivate(check(data))
+    unchanged()
+    check(data)
+    if (damaged) {
+      const portable = DeviceProfile.portable(data)
+      return open(
+        await Revisions.add(
+          'Recovery · ' + (portable.workspace?.name || 'project'),
+          JSON.stringify(portable)
+        )
+      )
+    }
+    await Revisions.restorePrivate(data)
     location.assign('index.html')
   }
   function passwordForm(item, create, action, portable = false) {
@@ -1090,7 +1115,10 @@
     const name = user ? '@' + user.login : local?.name
     $('account').textContent = name || 'Sign in'
     $('account').toggleAttribute('data-signed', !!name)
-    $('launchFlag').textContent = [name, current ? 'Working copy' : 'Example project']
+    $('launchFlag').textContent = [
+      name,
+      damaged ? 'Recovery available' : current ? 'Working copy' : 'Example project',
+    ]
       .filter(Boolean)
       .join(' · ')
     $('profileBtn').textContent = local ? 'Device profile' : 'Sign in'
@@ -1108,6 +1136,7 @@
           : ''
     if (access.open) renderAccess(access.dataset.view)
     for (const id of ['logout', 'upload', 'sync']) $(id).hidden = !user
+    if (damaged) $('upload').hidden = true
     $('status').textContent = !session?.configured
       ? (local ? 'Local profile · ' + local.name + '. ' : 'Guest workspace. ') +
         'Projects stay in this browser. Cloud sync is unavailable on this site.'
@@ -1911,6 +1940,10 @@
     const id =
       [...document.querySelectorAll('main > section')].find((n) => n.id === location.hash.slice(1))
         ?.id || 'start'
+    if (damaged && ['home', 'review', 'explore', 'fabricate', 'process'].includes(id)) {
+      location.replace('#projects')
+      return
+    }
     document.body.classList.toggle('launching', id === 'start')
     // Only the active view owns a top-level heading. Its title may be updated
     // asynchronously when a local copy is restored.
@@ -1956,9 +1989,29 @@
       chart()
       if (data) restoreCursor(data)
     }
-    if (['home', 'projects', 'review', 'explore', 'fabricate', 'process'].includes(id)) {
-      // A failed or slow example download must never block account access or sign-out.
-      const view = id === 'projects' ? $('revisionControls') : $(id)
+    if (id === 'projects') {
+      // History remains available even when the example cannot be fetched.
+      // Hide the input until it accepts keystrokes, including on slow phones.
+      const panel = $('workingPanel')
+      const progress = $('revisionLoading')
+      progress.hidden = false
+      progress.textContent = 'Opening the working copy…'
+      panel.hidden = true
+      panel.setAttribute('aria-busy', 'true')
+      task(async () => {
+        try {
+          if (!damaged) await loadProject()
+          if (DeviceProfile.locked) return
+          panel.hidden = false
+          progress.hidden = true
+        } catch (err) {
+          progress.textContent = err.message
+        } finally {
+          panel.removeAttribute('aria-busy')
+        }
+      })()
+    } else if (['home', 'review', 'explore', 'fabricate', 'process'].includes(id)) {
+      const view = $(id)
       view.inert = true
       view.setAttribute('aria-busy', 'true')
       task(async () => {
@@ -1998,7 +2051,7 @@
   const offlineStatus = $('offlineStatus')
   if ('serviceWorker' in navigator && window.isSecureContext) {
     const workers = navigator.serviceWorker
-    const workerURL = new URL('desktop-worker.js?v=65', location.href).href
+    const workerURL = new URL('desktop-worker.js?v=66', location.href).href
     const registration = workers.register(workerURL).catch(() => workers.getRegistration())
     let saving = false
     async function offline(save) {
@@ -2106,9 +2159,17 @@
     clearHandoffs()
     try {
       raw = DeviceProfile.storage().getItem(Revisions.key)
-      if (raw) current = DeviceProfile.portable(check(JSON.parse(raw)))
+      if (raw !== null) current = DeviceProfile.portable(check(JSON.parse(raw)))
     } catch {
-      notify('Could not read the saved project. Check site storage before editing.', true)
+      damaged = typeof raw === 'string'
+      if (damaged) {
+        $('workingPanel').toggleAttribute('data-recovery', true)
+        for (const id of ['workingHeading', 'workingSummary', 'saveBar', 'export', 'lockFile'])
+          $(id).hidden = true
+        $('recoverProject').hidden = false
+        $('launchStudio').href = '#projects'
+        $('launchStudio').querySelector('span').textContent = 'Recover project'
+      } else notify('Could not read site storage. Check permissions before editing.', true)
     }
     if (current) {
       $('launchFlag').textContent = 'Working copy'

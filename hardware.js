@@ -115,7 +115,7 @@ const Hardware = (() => {
     )
       throw Error('D2 to D12, 1 to 1000 ms per phase')
     const { parts, nodes } = C.parse(p.net)
-    const fixed = p.net.startsWith('* FT-DC\n')
+    const fixed = C.isDC(p.net)
     const rails = parts.filter((d) => d.type === 'V')
     if (
       parts.length > 24 ||

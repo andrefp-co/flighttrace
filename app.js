@@ -91,6 +91,9 @@ let reference = null,
 
 function show(log, name, demo = false) {
   pause()
+  $('recordingDetails').hidden = true
+  $('originalCSV').onclick = null
+  $('terminalEvent').onclick = null
   data = log
   drag = null
   Atlas.reset(log, demo)
@@ -823,19 +826,20 @@ function demo() {
   }))
   show(log, 'Kitty Hawk survey', true)
 }
-function loadFile(file) {
+function loadFile(file, transfer = null) {
   if (!file || document.querySelector('dialog[open]')) return
   const id = ++job
   worker?.terminate()
   pause()
   const binary = /\.(ulg|ulog|bin)$/i.test(file.name)
   const fail = (msg) => {
+    if (id === job && transfer) return transferError(msg)
     if (id === job) $('notice').textContent = 'Log not loaded. ' + msg + ' Previous view retained.'
   }
   if (!binary && !/\.(csv|tsv)$/i.test(file.name))
     return fail('Choose CSV, PX4 ULog or ArduPilot BIN.')
-  if (file.size > (binary ? 128 : 24) * 1024 * 1024)
-    return fail('Limit is 128 MiB for binary logs or 24 MiB for CSV.')
+  if (file.size > (binary ? 128 : 48) * 1024 * 1024)
+    return fail('Limit is 128 MiB for binary logs or 48 MiB for CSV.')
   $('notice').textContent = 'Reading locally…'
   function done(result) {
     if (id !== job) return
@@ -843,7 +847,12 @@ function loadFile(file) {
     if (result.error) fail(result.error)
     else {
       for (const dlg of document.querySelectorAll('dialog[open]')) if (dlg.id !== 'lab') dlg.close()
-      show(result, file.name)
+      if (transfer) {
+        if (DeviceProfile.locked) return
+        document.querySelector('main').inert = false
+        document.querySelector('main').removeAttribute('aria-busy')
+        showTransfer(result, transfer)
+      } else show(result, file.name)
     }
   }
   if (location.protocol === 'file:' || !window.Worker) {
@@ -852,7 +861,7 @@ function loadFile(file) {
       .then((buf) => done(binary ? Flight.binary(buf) : Flight.csv(new TextDecoder().decode(buf))))
       .catch((e) => fail(e.message))
   } else {
-    worker = new Worker('reader.js?v=65')
+    worker = new Worker('reader.js?v=66')
     worker.onmessage = (e) => done(e.data)
     worker.onerror = () => {
       if (id === job) worker.terminate()
@@ -968,15 +977,65 @@ $('print').onclick = () => {
   window.print()
 }
 window.onbeforeprint = window.onafterprint = window.onresize
-function initialLog() {
+function transferError(message) {
+  const main = document.querySelector('main')
+  main.inert = false
+  main.removeAttribute('aria-busy')
+  demo()
+  $('notice').textContent =
+    'Recording could not open. ' +
+    message +
+    ' Showing the demo. Return to World or open the original CSV.'
+}
+function showTransfer(log, run) {
+  show(log, run.name + ' · Simulated flight')
+  $('type').textContent =
+    'FlightTrace simulation / ' + Object.keys(log.signals).length + ' channels'
+  const stop = log.events.findLast((e) =>
+    /failure|surface|recorder full|atmosphere (?:speed limit|ceiling)|trainer limit/i.test(e.label)
+  )
+  const rows = Object.values(log.signals).reduce((best, s) => Math.max(best, s.t.length), 0)
+  $('recordingDetails').hidden = false
+  $('recordingRange').textContent =
+    rows.toLocaleString() +
+    ' samples · ' +
+    stamp(0) +
+    ' to ' +
+    stamp(log.duration) +
+    (run.file ? ' · Temporary copy, 2 h from transfer' : ' · This tab')
+  $('terminalEvent').hidden = !stop
+  if (stop) {
+    $('terminalEvent').textContent = stop.label + ' · ' + stamp(stop.t)
+    $('terminalEvent').onclick = () => goEvent(stop)
+  }
+  $('originalCSV').onclick = () =>
+    download([run.file || run.csv], 'csv', 'text/csv', 'flighttrace-full-run.csv')
+}
+async function initialLog() {
+  if (location.hash.startsWith('#recording=')) {
+    // Initialize chart handlers under a disabled workspace. Never show a
+    // successful handoff until the complete transfer has been decoded.
+    const main = document.querySelector('main')
+    main.inert = true
+    main.setAttribute('aria-busy', 'true')
+    demo()
+    $('notice').textContent = 'Opening World recording on this device…'
+    const requested = job
+    try {
+      const run = await FlightRecording.loadCSV(location.hash.slice('#recording='.length))
+      if (requested === job && !DeviceProfile.locked) loadFile(run.file, run)
+    } catch {
+      if (requested === job && !DeviceProfile.locked)
+        transferError('The temporary copy is unavailable in this tab.')
+    }
+    return
+  }
   if (location.hash !== '#run') return demo()
   try {
     const run = JSON.parse(sessionStorage.getItem(DeviceProfile.scope('swort.flighttrace.review')))
     if (!run?.csv) throw Error('Run unavailable in this tab')
     const recording = Flight.csv(run.csv)
-    show(recording, run.name + ' · Simulated flight')
-    $('type').textContent =
-      'FlightTrace simulation / ' + Object.keys(recording.signals).length + ' channels'
+    showTransfer(recording, run)
   } catch (err) {
     demo()
     $('notice').textContent =

@@ -54,8 +54,19 @@ const Envelope = (() => {
       -90,
       Math.min(90, s.path + (dt * g * (s.load * bank - Math.cos(path))) / v / rad)
     )
-    const thrust = Math.max(-3, Math.min(type === 'transport' ? 2 : 5, 0.5 * (speedTarget - v)))
-    s.speed = Math.max(1, s.speed + dt * (thrust - g * Math.sin(path)))
+    if (type === 'glider') {
+      // Illustrative parabolic drag polar. At n=1, best L/D is 35 at 30 m/s EAS.
+      // World integrates altitude with the end-of-step velocity. Solve its energy
+      // balance so a pitch or speed command cannot create mechanical energy.
+      const qRatio = Math.max(0.01, (density / 1.225) * (v / 30) ** 2)
+      const drag = (g * (qRatio + (s.load * s.load) / qRatio)) / 70
+      const rise = dt * g * Math.sin(s.path * rad)
+      const retained = Math.max(0, s.speed ** 2 - 2 * drag * dt * s.speed)
+      s.speed = Math.sqrt(rise ** 2 + retained) - rise
+    } else {
+      const thrust = Math.max(-3, Math.min(type === 'transport' ? 2 : 5, 0.5 * (speedTarget - v)))
+      s.speed = Math.max(1, s.speed + dt * (thrust - g * Math.sin(path)))
+    }
     return s
   }
   return { assess, limits, turn }

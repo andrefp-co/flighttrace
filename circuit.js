@@ -473,6 +473,7 @@ const Circuit = (() => {
       url: 'https://www.diodes.com/spice/download/395/1N4001G.spice.txt',
     },
   }
-  return { parse, run, presets, ports, number, spice, vendorCards }
+  const isDC = (net) => /^\* FT-DC\r?\n/.test(net)
+  return { parse, run, presets, ports, number, spice, vendorCards, isDC }
 })()
 if (typeof module !== 'undefined') module.exports = Circuit

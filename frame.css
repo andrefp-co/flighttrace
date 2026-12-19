@@ -504,8 +504,10 @@ body > header #toolPanel :is(button, a) {
   body > header .right #assistant,
   body > header .right #versions,
   body > header .right #open {
-    font-size: 0;
     gap: 0;
+  }
+  body > header .right .actionLabel {
+    display: none;
   }
   body > header .right :is(#assistant, #versions, #open) svg.frameIcon {
     display: block !important;
@@ -689,7 +691,6 @@ body > header [hidden],
 }
 @media (max-width: 650px) {
   body > header .right :is(#assistant, #versions, #open):not(#menubar button) {
-    font-size: 0;
     gap: 0;
     padding: 7px;
   }

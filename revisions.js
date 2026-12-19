@@ -45,9 +45,9 @@ globalThis.Revisions = (() => {
     })
   }
   const get = (id) => store('readonly', (s) => s.get(id))
-  const add = (name, json, auto = false) =>
+  const add = (name, json, auto = false, damaged = false) =>
     store('readwrite', (s) => {
-      const r = s.add({ name, time: Date.now(), json, auto })
+      const r = s.add({ name, time: Date.now(), json, auto, ...(damaged && { damaged }) })
       if (auto && !DeviceProfile.cloud) {
         let remaining = 10
         const c = s.openCursor(null, 'prev')
@@ -60,13 +60,63 @@ globalThis.Revisions = (() => {
       }
       return r
     })
+  // A damaged working copy is evidence. Keep its original string in a
+  // non-expiring, download-only revision. Never send it through JSON.parse
+  // again as part of a restore or slip it into a different user's history.
+  function project(text) {
+    const data = JSON.parse(text)
+    if (data?.version !== 'SWORT-1' || !Array.isArray(data.rows) || !data.rows.length || !data.p)
+      throw Error('This revision does not contain a FlightTrace recording.')
+    return data
+  }
+  function selectedProject(entry) {
+    if (!entry || entry.damaged) throw Error('Choose an intact revision.')
+    try {
+      return project(entry.json)
+    } catch {
+      throw Error('The selected revision is unreadable. Your working copy is unchanged.')
+    }
+  }
+  function unchanged(expected) {
+    if (DeviceProfile.storage().getItem(key) !== expected)
+      throw Error('The workspace changed in another tab. Please choose the revision again.')
+  }
   // Do not pass project data or restoration commands in a URL.
-  async function stage(id) {
+  async function stage(id, { expected, damaged = false } = {}) {
     const current = DeviceProfile.storage().getItem(key)
-    const backup = current
-      ? await add('Before restore · ' + (JSON.parse(current).workspace?.name || 'project'), current)
-      : null
+    if (expected !== undefined) unchanged(expected)
+    const selected = await get(id)
+    selectedProject(selected)
+    let backup = null
+    if (current !== null) {
+      let name
+      try {
+        name = project(current).workspace?.name || 'project'
+      } catch {
+        damaged = true
+      }
+      if (
+        damaged &&
+        !confirm(
+          'Restore “' +
+            selected.name +
+            '”? The unreadable working copy will be kept as a download-only backup ' +
+            (DeviceProfile.cloud ? 'in this tab until sign-out.' : 'on this device.') +
+            ' Export any unsaved edits before proceeding.'
+        )
+      )
+        return false
+      unchanged(current)
+      backup = await add(
+        damaged ? 'Unreadable working copy' : 'Before restore · ' + name,
+        current,
+        false,
+        damaged
+      )
+    }
+    unchanged(current)
     sessionStorage.setItem(pending, JSON.stringify({ id, backup }))
+    return true
   }
   async function take(current) {
     const raw = sessionStorage.getItem(pending)
@@ -76,8 +126,8 @@ globalThis.Revisions = (() => {
     if ((backup ? (await get(backup))?.json : null) !== current)
       throw Error('The workspace changed in another tab. Please choose the revision again.')
     const selected = await get(id)
-    if (!selected) throw Error('That revision is no longer available.')
-    return JSON.parse(selected.json)
+    unchanged(current)
+    return selectedProject(selected)
   }
   // No automatic migration from anonymous or legacy stores. A deliberate
   // restore swaps only this tab's copy and backs up existing work first.

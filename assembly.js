@@ -147,8 +147,7 @@ const Assembly = (() => {
     }
     return faces
   }
-  function transform(part, base, id) {
-    const pivot = bounds(base).center
+  function frame(part, pivot) {
     const [a, b, c] = part.rot.map((v) => v * rad),
       { cos, sin } = Math
     const spin = ([x, y, z]) => {
@@ -174,8 +173,13 @@ const Assembly = (() => {
       if (!N.has(v)) N.set(v, unit(spin(v.map((x, j) => x / part.scale[j]))))
       return N.get(v)
     }
+    return { point, norm }
+  }
+  function transform(part, base, id) {
+    const pivot = bounds(base).center
+    const { point, norm } = frame(part, pivot)
     const hub = part.type === 5 && part.rot.every((x) => x === 0) ? point([0, 2.5, 0]) : null
-    return base.map((f) => ({
+    const mesh = base.map((f) => ({
       chip: part.layoutLink ? f.chip : undefined,
       spin: hub,
       v: f.v.map(point),
@@ -185,6 +189,21 @@ const Assembly = (() => {
       id,
       label: part.name,
     }))
+    // Keep bounding planes and their pivot independent of the physical CG.
+    // Manual masses retain their original bounds-relative offset convention.
+    if (
+      part.material &&
+      part.shape &&
+      (typeof module !== 'undefined' || typeof Components !== 'undefined')
+    ) {
+      const solids = typeof module === 'undefined' ? Components : require('./components')
+      const local = solids.centroid(part)
+      const kg = solids.mass(part, part.material)
+      if (!local || !(kg > 0 && kg <= 10000))
+        throw Error('Invalid material mass. Rebuild the solid or enter a manual mass.')
+      return { mesh, pivot, massCenter: point(local), massKg: kg }
+    }
+    return { mesh, pivot }
   }
   function build(parts, p) {
     check(parts)
@@ -199,10 +218,10 @@ const Assembly = (() => {
               : source
             ).filter((f) => f.part === part.type)
           : fromTriangles(part.shape)
-      const mesh = transform(part, base, id),
-        box = bounds(mesh)
-      components.push({ ...box, mesh, part })
-      for (const f of mesh) faces.push(f)
+      const result = transform(part, base, id),
+        box = bounds(result.mesh)
+      components.push({ ...box, ...result, part })
+      for (const f of result.mesh) faces.push(f)
     }
     return { components, faces }
   }
@@ -270,14 +289,15 @@ const Assembly = (() => {
     let mass = 0,
       cg = 0,
       skin = 0
-    for (const { part, center, mesh } of components) {
+    for (const { part, center, mesh, massCenter, massKg } of components) {
       // The offset belongs to the part, so it turns and mirrors with it.
       const [a, b, c] = part.rot.map((v) => v * rad)
       const forward =
         Math.sign(part.scale[1]) *
         (Math.cos(a) * Math.cos(c) + Math.sin(a) * Math.sin(b) * Math.sin(c))
-      mass += part.mass
-      cg += part.mass * (center[1] + part.offset * forward)
+      const kg = massKg ?? part.mass
+      mass += kg
+      cg += kg * ((massCenter || center)[1] + part.offset * forward)
       if (part.role === 3) continue
       for (const f of mesh)
         for (let i = 1; i <= 2; i++)
@@ -310,17 +330,60 @@ const Assembly = (() => {
     if (cd0 <= 0 || max < 0.1) throw Error('Invalid lifting surface or drag estimate.')
     return { area, span, k, cd0, max, mass, cg, share }
   }
+  // The denser mesh must rotate about the original viewport pivot. An odd
+  // number of preview steps makes its bounds slightly asymmetric.
+  function* exportFaces({ part, mesh, pivot }, remaining) {
+    if (
+      pivot &&
+      part.type === 7 &&
+      part.profile?.feature === 'revolve' &&
+      (!part.kernel || part.kernel === 'Browser') &&
+      !part.shape.kernelMass
+    ) {
+      const engine = typeof module === 'undefined' ? Profiles : require('./profiles')
+      const refined = engine.exportRevolution(part.shape, part.profile)
+      if (refined) {
+        const { points, index } = refined
+        if (index.length / 3 > remaining)
+          throw Error('Refined STL exceeds 200,000 triangles. Export the selected part separately.')
+        const { point } = frame(part, pivot)
+        const vertices = []
+        for (let j = 0; j < points.length; j += 3) vertices.push(point(points.slice(j, j + 3)))
+        for (let j = 0; j < index.length; j += 3)
+          yield { v: [vertices[index[j]], vertices[index[j + 1]], vertices[index[j + 2]]] }
+        return
+      }
+    }
+    yield* mesh
+  }
   // STL is unitless. Keep the model in metres for external CFD pre-processing.
   function stl(components) {
+    if (components.some((c) => c.part?.shape?.previewNote))
+      throw Error(
+        'Reduced board preview. Select a complete CAD part or export the board from PCB layout.'
+      )
     const lines = []
     let count = 0,
       badEdges = 0
-    components.forEach(({ part, mesh }, i) => {
+    components.forEach((component, i) => {
+      const { part } = component
       const name = 'part_' + i + '_' + part.name.replace(/[^a-zA-Z0-9_]/g, '_')
       const edges = new Map(),
         triangles = []
+      // Weld at the same tolerance as before, caching repeated vertices
+      // instead of allocating six long coordinate strings per triangle.
+      const ids = new Map(),
+        vertices = new WeakMap()
+      function vertex(p) {
+        if (!vertices.has(p)) {
+          const key = p.map((d) => d.toFixed(7)).join(',')
+          if (!ids.has(key)) ids.set(key, ids.size)
+          vertices.set(p, { id: ids.get(key), line: 'vertex ' + p.join(' ') })
+        }
+        return vertices.get(p)
+      }
       let volume = 0
-      for (const { v } of mesh)
+      for (const { v } of exportFaces(component, 200000 - count))
         for (let k = 1; k < v.length - 1; k++) {
           const a = v[0],
             b = v[k],
@@ -334,8 +397,8 @@ const Assembly = (() => {
             [b, c],
             [c, a],
           ]) {
-            const x = u.map((d) => d.toFixed(7)).join(','),
-              y = w.map((d) => d.toFixed(7)).join(',')
+            const x = vertex(u).id,
+              y = vertex(w).id
             const key = x < y ? x + '/' + y : y + '/' + x
             const e = edges.get(key) || [0, 0]
             e[0]++
@@ -348,7 +411,7 @@ const Assembly = (() => {
       lines.push('solid ' + name)
       for (const [a, b, c, n] of triangles) {
         lines.push('facet normal ' + (volume < 0 ? n.map((x) => -x) : n).join(' '), 'outer loop')
-        for (const p of volume < 0 ? [a, c, b] : [a, b, c]) lines.push('vertex ' + p.join(' '))
+        for (const p of volume < 0 ? [a, c, b] : [a, b, c]) lines.push(vertex(p).line)
         lines.push('endloop', 'endfacet')
         count++
       }

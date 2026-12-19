@@ -124,7 +124,7 @@ The reader takes each record layout from the FMT packets in the file and reads B
 ## Scope and limits
 
 - The interval is elapsed log time, including ground time. Statistics are sample-weighted over the inclusive window, with no interpolation. Peak time is the first maximum. Cursor values show nearby samples. A gap over five typical sample periods or 0.5 seconds, whichever is larger, breaks a trace.
-- Up to 128 MiB ULog or 24 MiB CSV, 500,000 CSV rows, 128 columns and 6 million numeric readings. Search covers all retained events, displayed in batches of 100. Reports include up to 50,000. Large files may need a desktop browser.
+- Up to 128 MiB ULog or 48 MiB CSV, 500,000 CSV rows, 128 columns and 6 million numeric readings. Search covers all retained events, displayed in batches of 100. Reports include up to 50,000. Large files may need a desktop browser.
 - No DJI proprietary formats, appended ULogs, nested message schemas or multi-instance comparisons. Missing data stays missing. Validate findings against the original log before making operational decisions.
 
 ## Development
@@ -151,3 +151,11 @@ Built by [Andres Peña](https://github.com/andrefp-co).
 ### DataFlash recovery
 
 When synchronization fails or the record type is unknown, the reader searches for a known complete record followed by a plausible header or exact end of file. It reports the skipped byte count and resume offset. A candidate FMT must have a consistent length. This cannot detect silent payload damage, authenticate a recovered record or repair the missing interval. Inspect the original before drawing conclusions across a gap.
+
+## Measurement coverage and simulated recordings
+
+Net watt-hours and amp-hours use one-to-one voltage and current pairs. The report lists elapsed time covered by the integration and unpaired samples of each channel. Long gaps are excluded. The peak is the largest absolute reading from the original current channel, including readings without a matching voltage. Check the coverage before comparing runs with different clocks or outages.
+
+World samples at 5 Hz plus transitions and retains the initial and terminal states. At 90% capacity the recorder warns. It pauses at 100,000 samples, keeping the beginning of the flight. The event column carries the reason for a stop. State channels include stress, overspeed, load limit, failure, stopped and stall flags. Use **Save full CSV** to retain the original, including samples outside the plotted selection.
+
+Large transfers to Log analysis are temporary. Blocks of up to 1 MiB are protected with Web Crypto AES-GCM and stored in IndexedDB. The decryption key is scoped to the sending browser session and profile. A fragment identifier alone does not grant access. The transfer expires after two hours. Expired blocks are pruned on the next transfer or read. Same-origin scripts can still access the active tab. Export before closing the tab. A storage failure leaves the recording open in World for direct CSV export.

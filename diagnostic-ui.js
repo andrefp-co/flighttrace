@@ -33,6 +33,10 @@
       maxA: $('ceilA').value ? +$('ceilA').value : null,
     }
   }
+  function peak(report) {
+    const current = report.stats['Current · A']
+    return current && Math.max(Math.abs(current.min), Math.abs(current.max))
+  }
   function display() {
     root.replaceChildren()
     reports = []
@@ -51,7 +55,7 @@
       cards.className = 'sysCards'
       for (const [label, value] of [
         ['Minimum V', base.stats[base.voltage]?.min],
-        ['Peak |A|', base.power?.peak_abs_A],
+        ['Peak |A|', peak(base)],
         ['Apparent mΩ', base.power?.apparent_mohm],
         ['Net Wh', base.power?.net_Wh],
       ]) {
@@ -84,7 +88,7 @@
           r.name,
           r.duration_s,
           r.stats[r.voltage]?.min,
-          r.power?.peak_abs_A,
+          peak(r),
           r.power?.net_Wh,
           r.power?.apparent_mohm,
           r.low?.count,
@@ -101,7 +105,9 @@
               ? r.power.pairs +
                 ' aligned readings · ' +
                 fmt(r.power.covered_s) +
-                ' s integrated · ' +
+                ' s integrated (' +
+                fmt(r.power.coverage_pct) +
+                '% of run) · ' +
                 r.power.steps +
                 ' current steps'
               : 'No paired voltage and current') +

@@ -15,7 +15,7 @@ const Earth = (() => {
     if (coastWork) return coastWork
     coastWork = new Promise((resolve) => {
       const script = document.createElement('script')
-      script.src = 'data/coast.js?v=65'
+      script.src = 'data/coast.js?v=66'
       script.onerror = () => {
         script.remove()
         resolve()
@@ -85,7 +85,7 @@ const Earth = (() => {
     if (pending) return pending
     pending = new Promise((ok, fail) => {
       const script = document.createElement('script')
-      script.src = 'data/relief.js?v=65'
+      script.src = 'data/relief.js?v=66'
       script.onerror = () => {
         script.remove()
         fail(Error('Elevation download failed. Retry when online.'))
@@ -495,14 +495,14 @@ const Earth = (() => {
     if (globalThis.FTModules?.world) return script(globalThis.FTModules.world)
     await Promise.all(
       [
-        'fleet.js?v=65',
-        'render.js?v=65',
-        'trainer.js?v=65',
-        'envelope.js?v=65',
-        'replay.js?v=65',
+        'fleet.js?v=66',
+        'render.js?v=66',
+        'trainer.js?v=66',
+        'envelope.js?v=66',
+        'replay.js?v=66',
       ].map(script)
     )
-    await script('world.js?v=65')
+    await script('world.js?v=66')
   }
 
   let turn = 0

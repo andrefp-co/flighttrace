@@ -612,7 +612,7 @@ globalThis.LayoutDesk = (() => {
     b = saved = next
     check = test
     try {
-      Designer.syncLayout(L.mesh(next))
+      Designer.syncLayout(next)
       update?.()
     } catch (e) {
       ;[b, saved, check] = previous
@@ -629,7 +629,7 @@ globalThis.LayoutDesk = (() => {
     check = test
     window.MoveCoach?.board(b, check, openCount(b))
     queueOutput()
-    message('Layout updated · CAD linked' + note)
+    message(Designer.layoutPreview() || 'Layout updated · CAD linked' + note)
     render()
   }
   function edit(fn) {
@@ -805,7 +805,7 @@ globalThis.LayoutDesk = (() => {
     if (!estimate()) return
     const pair = !!$('Negative').value
     const options = { ...setting(), pair, inner: buried(), fit, target: $('TargetZ').valueAsNumber }
-    const job = (worker = new Worker('field.js?v=65'))
+    const job = (worker = new Worker('field.js?v=66'))
     job.postMessage(options)
     $('FieldRun').disabled = true
     $('FieldFit').disabled = true
@@ -1105,6 +1105,9 @@ globalThis.LayoutDesk = (() => {
       : saved
         ? 'Project · CAD linked'
         : 'Example preview'
+    const reduced = saved && Designer.layoutPreview?.()
+    if (reduced) $('Sync').textContent = 'Reduced CAD preview'
+    $('Sync').title = reduced || ''
     $('Layers').value = b.layers
     $('Thick').value = b.thickness
     $('Gap').value = b.clearance
@@ -1939,7 +1942,7 @@ globalThis.LayoutDesk = (() => {
     if (e.key === 'v' && path.length) finish(cursor, true)
   }
   async function data(name) {
-    const a = await (await fetch('data/' + name + '.gz?v=65')).arrayBuffer()
+    const a = await (await fetch('data/' + name + '.gz?v=66')).arrayBuffer()
     return new Response(
       new Uint8Array(a)[0] === 31
         ? new Blob([a]).stream().pipeThrough(new DecompressionStream('gzip'))
@@ -2307,7 +2310,7 @@ globalThis.LayoutDesk = (() => {
       desk.close()
       for (const id of ['sheetDesk', 'pcb']) document.getElementById(id).close()
       document.getElementById('modelTab').click()
-      Designer.syncLayout(L.mesh(b), true)
+      Designer.syncLayout(b, true)
     })
   $('Close').onclick = () => desk.close()
   for (const name of ['Power', 'Pcb', 'Sheet']) $(name).onclick = open

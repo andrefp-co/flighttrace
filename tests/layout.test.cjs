@@ -78,3 +78,32 @@ test('24 branch prototype no longer rejects part 13', () => {
   })
   assert.equal(b.devices.length, 24)
 })
+test('mounting cutouts use edge clearance on both axes, including in the broad phase', () => {
+  for (const vertical of [false, true]) {
+    for (const clearance of [0.15, 0.65]) {
+      const required = Math.max(0.5, clearance)
+      for (const gap of [0.1, 0.15, 0.3, required - 0.001, required, required + 0.001]) {
+        const b = L.blank()
+        b.clearance = clearance
+        const xy = (x, y) => (vertical ? [40 - y, x] : [x, y])
+        L.place(b, 'R 0603', ...xy(8, 10), { 2: 'SIG' }, '1k', +vertical)
+        L.place(b, 'R 0603', ...xy(32, 10), { 1: 'SIG' }, '1k', +vertical)
+        b.routes.push({
+          net: 'SIG',
+          layer: 'F.Cu',
+          width: 0.15,
+          path: [xy(8.825, 10), xy(31.175, 10)],
+        })
+        const [x, y] = xy(20, 10 + 1 + 0.075 + gap)
+        b.holes.push({ x, y, diameter: 2 })
+        const check = L.inspect(b)
+        assert.equal(check.air.length, 0)
+        assert.equal(
+          check.errors.some((s) => s.includes('Hole') && s.includes('SIG')),
+          gap < required,
+          JSON.stringify({ gap, clearance, vertical })
+        )
+      }
+    }
+  }
+})

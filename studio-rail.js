@@ -40,6 +40,14 @@
     svg.append(d)
     node.prepend(svg)
   }
+  // Use vector controls consistently on platforms without the symbol glyphs.
+  for (const [id, path] of [
+    ['restart', 'M3 11a9 9 0 1 1 2.8 7.5 M3 4v7h7'],
+    ['full', 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6'],
+  ]) {
+    byId(id).replaceChildren()
+    icon(byId(id), path)
+  }
   const header = document.querySelector('body>header'),
     project = document.querySelector('.project'),
     nav = header.querySelector('nav')
@@ -72,6 +80,14 @@
   byId('assistant').setAttribute('aria-label', 'Assistant')
   byId('open').setAttribute('aria-label', 'Open project')
 
+  // Keep the native button's font metrics intact in compact layouts.
+  for (const id of ['open', 'assistant', 'versions']) {
+    const action = byId(id)
+    const label = document.createElement('span')
+    label.className = 'actionLabel'
+    label.textContent = action.textContent
+    action.replaceChildren(label)
+  }
   for (const [id, path] of Object.entries(icons)) icon(byId(id), path)
   const rail = nav.querySelectorAll(':scope > button')
   for (const item of rail) item.title = item.textContent.trim()

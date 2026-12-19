@@ -60,19 +60,16 @@ const BoardReview = (() => {
       triangle(a, e, f, color)
     }
     // A thin board with separate front and back faces. Draw the far side first.
-    const slab = (z) =>
-      [
-        [0, 0],
-        [b.w, 0],
-        [b.w, b.h],
-        [0, b.h],
-      ].map(([x, y]) => project(x, y, z))
+    const contours = BoardLink.rings(b)
+    const slab = (z) => contours.map((loop) => loop.map(([x, y]) => project(x, y, z)))
     const top = slab(b.thickness),
       bottom = slab(0)
-    for (let j = 0; j < 4; j++) {
-      const k = (j + 1) % 4
-      quad(top[j], top[k], bottom[k], bottom[j], [183, 163, 108])
-    }
+    top.forEach((path, i) => {
+      for (let j = 0; j < path.length; j++) {
+        const k = (j + 1) % path.length
+        quad(path[j], path[k], bottom[i][k], bottom[i][j], [183, 163, 108])
+      }
+    })
     function paint() {
       faces.sort((a, b) => a.depth - b.depth)
       for (const { a, d, e, color } of faces) {
@@ -90,8 +87,14 @@ const BoardReview = (() => {
     }
     paint()
     const back = pitch < 0
-    quad(...(back ? bottom : top), [48, 90, 78])
-    paint()
+    ctx.beginPath()
+    for (const path of back ? bottom : top) {
+      ctx.moveTo(path[0][0], path[0][1])
+      for (let i = 1; i < path.length; i++) ctx.lineTo(path[i][0], path[i][1])
+      ctx.closePath()
+    }
+    ctx.fillStyle = '#305a4e'
+    ctx.fill('evenodd')
     const z = back ? 0 : b.thickness
     ctx.lineCap = 'round'
     for (const [x, y, X, Y, width, layer] of b.tracks) {
@@ -207,7 +210,9 @@ const BoardReview = (() => {
     el(
       summary,
       'p',
-      'Rectangular board and axis-aligned package bounds. Verify actual clearances separately.'
+      b.outline
+        ? 'Edge.Cuts and axis-aligned package bounds. Verify actual clearances separately.'
+        : 'Legacy bounds only. Reimport the PCB to check the outline.'
     )
     for (const a of warns.slice(0, 60)) el(summary, 'p', a.f.ref + ' · ' + a.issues.join(', '))
     if (!item) return
@@ -276,7 +281,7 @@ const BoardReview = (() => {
         if (!file) return
         if (file.size > 20000000) return fail('Select a STEP file under 20 MB')
         const revision = current,
-          worker = new Worker('step-worker.js?v=65')
+          worker = new Worker('step-worker.js?v=66')
         const timeout = setTimeout(() => {
           worker.terminate()
           fail('STEP preview timed out')

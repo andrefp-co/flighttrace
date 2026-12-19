@@ -295,7 +295,7 @@
           k === 'cad' ? MoveSearch.cad(input, Components) : MoveSearch.pcb(input, TraceRouter)
         done({ result })
       } else {
-        worker = new Worker('study-worker.js?v=65')
+        worker = new Worker('study-worker.js?v=66')
         worker.onmessage = ({ data }) => {
           if (token !== epoch) return
           if (data.total)

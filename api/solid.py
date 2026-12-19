@@ -37,7 +37,9 @@ def build(job):
     if len(faces)>35000:
         raise ValueError("Simplify the profile before meshing")
     return dict(version=".".join(App.Version()[:3]), volume=solid.Volume, area=solid.Area,
-        shape=dict(points=[round(c/1000,11) for p in vertices for c in p],
+        shape=dict(kernelMass=dict(volume=solid.Volume/1e9,
+                                  centroid=[c/1000 for c in solid.Solids[0].CenterOfMass]),
+                   points=[round(c/1000,11) for p in vertices for c in p],
                    index=[i for f in faces for i in f]))
 
 if __name__ == "__main__":

@@ -46,7 +46,7 @@ Pick a part. **Mount in CAD** commits the preview. Once mounted, edits in the in
 | Open PCB / ZIP | One snapshot, including downloaded PCBJam projects. |
 | KiCad Web | PCBJam has a separate session. Unsaved edits do not stream into Board Link. Back up the ZIP before leaving. |
 
-Use **Review changes** in the inspector to compare dimensions, package position, fit and thermal warnings, and individual pad nets. The comparison covers only the supported geometry, straight segments and pads. Verify the original in KiCad before manufacture. **Approve update** saves a **Before PCB update** revision, then replaces the mounted board. If you need to roll back, open Revisions and restore that snapshot. If the backup fails, the update stops. The digest identifies the downloaded bytes. It does not prove the designer's identity or establish release approval.
+Use **Review changes** in the inspector to compare dimensions, outline, cutouts, package position, fit and thermal warnings, and individual pad nets. The comparison covers only the supported geometry, straight segments and pads. Verify the original in KiCad before manufacture. **Approve update** saves a **Before PCB update** revision, then replaces the mounted board. If you need to roll back, open Revisions and restore that snapshot. If the backup fails, the update stops. The digest identifies the downloaded bytes. It does not prove the designer's identity or establish release approval.
 
 File and GitHub watches end on reload or project change. The GitHub reader enforces 12 MiB as data arrives, including when the response omits its length. Reselect the source to resume. A failed read pauses the watch. The last mounted snapshot stays in CAD. Revisions carry assignments forward by reference, footprint and value. Recheck assignments when packages change. Board Link never pushes edits back to a repository or rewrites routed copper.
 
@@ -56,7 +56,9 @@ Select a pad, or filter by reference, value, footprint or net. Coordinates use m
 
 The six meshes come from [Adafruit CAD Parts](https://github.com/adafruit/Adafruit_CAD_Parts/tree/0be074c1c4855bdb660f1d18809d5897756d6f3c), [MIT notice](ADAFRUIT-LICENSE.txt). They cover the 610 panel jack, 805 slide switch, 1092 tactile switch, 1426 NeoPixel stick and both 5413 magnetic connector halves. The STEP files were tessellated with occt-import-js 0.0.23, using 0.05 mm linear and 0.4 radian angular deflection. Vertices are stored in integer micrometres. The 805 has been rotated about X. Supplier STEP import uses the existing verified kernel and the project retains the mesh. Assign models manually. A library selection does not confirm electrical compatibility.
 
-**Fit** checks same-face axis-aligned package bounds for positive overlap, board overhang and top or bottom enclosure gaps measured from the substrate faces. Default estimates use the pad bounds and a 1 mm height. Attached models use the center of their XY bounds and place their lowest point on the seating plane. Leads or overhangs can make that assumption inaccurate. Missing geometry, cutouts, curved outlines, exact surfaces and arbitrary CAD enclosures are outside these checks.
+Board Link reads a single closed outer loop from straight Edge.Cuts segments, a rectangle or a polygon. Separate internal loops and circles remove substrate. Circular cutouts use 48 segments in the 3D preview and the recorded radius for fit. Open, intersecting, touching or nested cutouts and curved outlines require correction in KiCad. Reimport older snapshots to replace their rectangular bounds. The editable PCB can refresh straight outlines and circular holes from matching KiCad boards. Use Board Link to inspect polygonal cutouts.
+
+**Fit** checks same-face axis-aligned package bounds for positive overlap, board overhang, cutout intersection and top or bottom enclosure gaps measured from the substrate faces. Default estimates use the pad bounds and a 1 mm height. Attached models use the center of their XY bounds and place their lowest point on the seating plane. Leads or overhangs can make that assumption inaccurate. Missing geometry, curved outlines, exact surfaces and arbitrary CAD enclosures are outside these checks.
 
 **Check connector center** compares the footprint origin plus model offsets against an XY target. Error is the Euclidean distance in the board plane. **Align model to target** adjusts model offsets only. Check pin registration, Z, rotation and mating clearance separately. Assign measured mass in CAD.
 
@@ -66,7 +68,7 @@ The six meshes come from [Adafruit CAD Parts](https://github.com/adafruit/Adafru
 
 Project resistors use the simulated pulse-average dissipation when available. Other components require a loss input. Replace the illustrative 80 K/W, 1 J/K and 85 °C parameters with applicable measured or datasheet values. This model omits mutual heating, airflow, copper spreading, temperature-dependent loss and junction-to-case gradients. Use for screening only.
 
-The preview limits are 12 MiB per board, 64 MB per archive, 1,500 footprints, 12,000 pads, 20,000 straight tracks and 40,000 imported triangles per assembly. Large projects can exceed browser autosave capacity. Export JSON if saving fails.
+The Board Link preview limits are 12 MiB per board, 64 MB per archive, 1,500 footprints, 12,000 pads, 20,000 straight tracks and 40,000 imported triangles per assembly. The editable PCB supports up to 12,000 pads. When CAD capacity is tight, a visible notice identifies simplified packages, top faces or a substrate-only preview. This preserves the electrical design, routing and PCB files. STL export of reduced previews is blocked. Large projects can exceed browser autosave capacity. Export JSON if saving fails.
 
 ## Data and credits
 

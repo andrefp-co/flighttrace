@@ -4,7 +4,7 @@
   const anchor = $('revolve')
   if (!anchor) return
   const css = document.createElement('link')
-  css.href = 'solid-kernel.css?v=65'
+  css.href = 'solid-kernel.css?v=66'
   css.rel = 'stylesheet'
   document.head.append(css)
   const open = document.createElement('button')
@@ -257,7 +257,7 @@
     reset()
     try {
       const data = request()
-      worker = new Worker('solid-worker.js?v=65')
+      worker = new Worker('solid-worker.js?v=66')
       const fail = (msg) => {
         stop()
         status(msg, true)

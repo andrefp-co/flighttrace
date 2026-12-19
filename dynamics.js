@@ -183,14 +183,15 @@ const Aero = (() => {
       gamma: ((a.lift * Math.cos(s.bank * rad)) / p.mass - g * cos) / Math.max(1, s.v),
     }
   }
-  function step(p, s, input) {
-    const next = { ...s, t: s.t + dt }
+  // A scheduled control change, contact or final sample may split a 20 ms tick.
+  function step(p, s, input, seconds = dt) {
+    const next = { ...s, t: s.t + seconds }
     for (const [key, limit] of [
       ['alpha', 8],
       ['bank', 38],
       ['throttle', 0.7],
     ])
-      next[key] += clamp(input[key] - s[key], -limit * dt, limit * dt)
+      next[key] += clamp(input[key] - s[key], -limit * seconds, limit * seconds)
     // Resolve the vertical plane in Cartesian components near a speed
     // reversal. This avoids dividing by vanishing airspeed during recovery.
     if (s.v < 12) {
@@ -199,13 +200,13 @@ const Aero = (() => {
         sn = Math.sin(s.gamma)
       const along = (force.thrust - force.drag) / p.mass
       const normal = (force.lift * Math.cos(next.bank * rad)) / p.mass
-      const u = s.v * c + (along * c - normal * sn) * dt
-      const w = s.v * sn + (along * sn + normal * c - g) * dt
+      const u = s.v * c + (along * c - normal * sn) * seconds
+      const w = s.v * sn + (along * sn + normal * c - g) * seconds
       const meanU = (s.v * c + u) / 2
-      next.psi += rate(p, next).psi * dt
-      next.x += dt * (meanU * Math.sin(s.psi) + p.east)
-      next.y += dt * (meanU * Math.cos(s.psi) + p.north)
-      next.h += (dt * (s.v * sn + w)) / 2
+      next.psi += rate(p, next).psi * seconds
+      next.x += seconds * (meanU * Math.sin(s.psi) + p.east)
+      next.y += seconds * (meanU * Math.cos(s.psi) + p.north)
+      next.h += (seconds * (s.v * sn + w)) / 2
       next.gamma = Math.atan2(w, u)
       next.v = Math.hypot(u, w)
     } else {
@@ -213,9 +214,9 @@ const Aero = (() => {
       const half = { ...next },
         r = rate(p, s)
       for (const key of ['alpha', 'bank', 'throttle']) half[key] = (s[key] + next[key]) / 2
-      for (const key in r) half[key] += (r[key] * dt) / 2
+      for (const key in r) half[key] += (r[key] * seconds) / 2
       const mid = rate(p, half)
-      for (const key in mid) next[key] += mid[key] * dt
+      for (const key in mid) next[key] += mid[key] * seconds
     }
     if (Math.abs(next.gamma) > Math.PI)
       next.gamma = Math.atan2(Math.sin(next.gamma), Math.cos(next.gamma))

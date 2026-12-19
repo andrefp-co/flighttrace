@@ -52,3 +52,16 @@ test('sheet validation rejects open pins, invalid rails, unsafe labels and inval
   assert.throws(() => S.validate({ ...S.blank(), boardC: 0 }))
   assert.throws(() => H.compile({ ...cfg, net: net.replace('V2 v12 0 12', 'V2 v12 0 60') }))
 })
+
+test('Windows line endings preserve DC rail mode, dissipation and exported drive type', () => {
+  const lf = '* FT-DC\nV1 vin 0 5\nR1 vin 0 1k'
+  const crlf = lf.replaceAll('\n', '\r\n')
+  assert.equal(S.netlist(S.fromNet(crlf)), lf)
+  const b = H.compile({ ...cfg, net: crlf })
+  assert.equal(b.fixed, true)
+  assert.ok(b.rows.every((r) => r.v_vin === 5))
+  assert.ok(Math.abs(b.devices[1].part.stress.averageW - 0.025) < 1e-10)
+  assert.doesNotMatch(b.deck, /PULSE/)
+  assert.equal(b.sketch, null)
+  assert.equal(S.fromNet('V1 vin 0 5\r\nR1 vin 0 1k').dc, false)
+})

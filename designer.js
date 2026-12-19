@@ -44,11 +44,13 @@ globalThis.Designer = (() => {
   }
   function validate(state) {
     A.check(state.parts)
-    for (const part of state.parts)
+    for (const part of state.parts) {
+      if (part.shape?.kernelMass) Components.properties(part)
       if (part.profile) {
         checkDrawing(part.profile)
         Profiles.extrude(part.profile)
       }
+    }
     if (state.drawing) {
       checkDrawing(state.drawing)
       const i = state.drawing.editId
@@ -589,11 +591,11 @@ globalThis.Designer = (() => {
           ' · ' +
           (a.profile.feature === 'revolve'
             ? 'Revolve ' + a.profile.angle + '°'
-            : (a.profile.feature || 'Extrude') + ' ' + a.profile.depth + ' mm') +
-          (a.solidVolume ? ' · ' + (a.solidVolume / 1000).toFixed(3) + ' cm³' : '')
+            : (a.profile.feature || 'Extrude') + ' ' + a.profile.depth + ' mm')
       )
       note.style.color = 'inherit'
     }
+    if (a?.shape?.previewNote) add(pick, 'p', a.shape.previewNote)
     if (a?.layoutLink) {
       $('kind').textContent = 'Linked PCB'
       globalThis.LayoutDesk?.inspector(pick, () => {
@@ -695,9 +697,28 @@ globalThis.Designer = (() => {
             ((a.plies ?? 1) * Components.plyMm[a.material]).toFixed(3) +
             ' mm · ' +
             a.mass.toFixed(3) +
-            ' kg. All triangles included. Skin estimate only.'
+            ' kg. Skin estimate from all triangles. CG uses surface area.'
         )
+      } else if (a.material || a.profile || a.shape.kernelMass) {
+        const solid = Components.properties(a)
+        if (solid) {
+          const cm3 = solid.volume * 1e6 * Math.abs(a.scale[0] * a.scale[1] * a.scale[2])
+          const difference = (solid.meshVolume / solid.volume - 1) * 100
+          add(
+            pick,
+            'p',
+            solid.method +
+              ' · ' +
+              Number(cm3.toPrecision(7)) +
+              ' cm³' +
+              (Math.abs(difference) >= 0.01
+                ? ' · Display mesh ' + (difference > 0 ? '+' : '') + difference.toFixed(2) + '%'
+                : '')
+          )
+          if (a.material) add(pick, 'p', 'CG uses the uniform solid centroid plus the Y offset.')
+        }
       }
+      if (!a.material) add(pick, 'p', 'Manual CG uses the bounds center plus the Y offset.')
       mat.onchange = () => {
         remember()
         a.material = mat.value
@@ -1140,7 +1161,12 @@ globalThis.Designer = (() => {
   $('editActive').onclick = $('fromFlight').onclick = () => loadSettings(p)
   $('stlOut').onclick = () => {
     try {
-      const result = A.stl(selected < 0 ? built.components : [built.components[selected]])
+      const exporting = selected < 0 ? built.components : [built.components[selected]]
+      if (exporting.some((c) => c.part.shape?.previewNote))
+        throw Error(
+          'Reduced board preview. Select a complete CAD part or export the board from PCB layout.'
+        )
+      const result = A.stl(exporting)
       downloadText(selected < 0 ? 'assembly-m.stl' : 'part-m.stl', result.text)
       message(
         result.count +
@@ -1824,15 +1850,16 @@ globalThis.Designer = (() => {
         Profiles.extrude(q)
         if (q.feature !== 'extrude' || !Live.connected()) {
           const mesh = Live.preview(q)
-          const volume = Components.volume(mesh)
-          if (!volume) throw Error('Open mesh. Adjust the profile or axis.')
+          const solid = Components.properties({ shape: mesh, profile: q })
+          if (!solid) throw Error('Open mesh. Adjust the profile or axis.')
+          const { volume } = solid
           previewMesh(mesh)
           window.MoveCoach?.queue('Sketch', {
             operation: q.feature,
             vertices: q.loops.flat().length,
             volume: volume * 1e6,
           })
-          note.textContent = 'Mesh · ' + (volume * 1e6).toFixed(3) + ' cm³'
+          note.textContent = solid.method + ' · ' + (volume * 1e6).toFixed(3) + ' cm³'
           return
         }
         note.textContent = 'FreeCAD · rebuilding…'
@@ -2268,7 +2295,7 @@ globalThis.Designer = (() => {
     let worker, timer
     try {
       const buffer = await file.arrayBuffer()
-      worker = new Worker('step-worker.js?v=65')
+      worker = new Worker('step-worker.js?v=66')
       return await new Promise((resolve, reject) => {
         worker.onerror = () => reject(Error('STEP worker unavailable'))
         worker.onmessage = (e) =>
@@ -2431,7 +2458,11 @@ globalThis.Designer = (() => {
         throw Error('Remove the other linked board first.')
       if (target >= 0) at = target
       const source = { boardId: linkedPCB.projectId, boardStamp: linkedPCB.stamp }
-      const shape = BoardLink.mesh(linkedPCB)
+      const other = parts.reduce(
+        (sum, p, i) => sum + (i !== at && p.type >= 6 ? p.shape.index.length / 3 : 0),
+        0
+      )
+      const shape = BoardLink.mesh(linkedPCB, 40000 - other)
       if (at < 0) {
         if (!manual) throw Error('Board no longer mounted.')
         insert([
@@ -2446,9 +2477,13 @@ globalThis.Designer = (() => {
         refresh()
       }
     },
-    syncLayout(shape, focus = false) {
+    layoutPreview() {
+      return parts?.find((p) => p.layoutLink)?.shape?.previewNote || ''
+    },
+    syncLayout(board, focus = false) {
       if (sketch) throw Error('Finish the active CAD sketch before updating the board.')
       if (!parts) restore(null)
+      const shape = Layout.mesh(board, Layout.capacity(parts))
       let i = parts.findIndex((a) => a.layoutLink)
       const next = parts.slice()
       if (i < 0) {

@@ -20,7 +20,7 @@ globalThis.ProjectReview = (() => {
   }
   function load(names) {
     if (!node && typeof importScripts === 'function')
-      importScripts(...names.map((name) => name + '.js?v=65'))
+      importScripts(...names.map((name) => name + '.js?v=66'))
   }
   function boardLoads(ws, add) {
     const boards = ws.boards?.items || []
@@ -955,7 +955,7 @@ globalThis.ProjectReview = (() => {
       }
     }
     try {
-      worker = new Worker('review-board.js?v=65')
+      worker = new Worker('review-board.js?v=66')
       tasks.set(container, stop)
       worker.onmessage = ({ data }) =>
         data.report ? done(data.report, data.ref) : fail(data.error)
@@ -982,7 +982,7 @@ else if (typeof importScripts === 'function')
       let ref = null
       if ((report.metrics || manufacturing) && globalThis.crypto?.subtle) {
         try {
-          importScripts('review-evidence.js?v=65')
+          importScripts('review-evidence.js?v=66')
           ref = report.metrics
             ? await ReviewEvidence.reference(project, report.metrics.trace)
             : { revision: await ReviewEvidence.digest(JSON.stringify(project)) }

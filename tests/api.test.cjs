@@ -30,6 +30,138 @@ test('simulate matches the studio example flight', () => {
   assert.throws(() => ft.run('simulate', { maneuver: 'controls' }), /controls/)
 })
 
+test('controls enforce the Studio limits and a strictly increasing clock', () => {
+  const command = { t: 0, bank: 0, alpha: 3, throttle: 0.5 }
+  const fly = (controls) => ft.run('simulate', { duration: 1, maneuver: 'controls', controls })
+  for (const field of ['bank', 'alpha', 'throttle', 't'])
+    assert.throws(() => fly([{ ...command, [field]: NaN }]), /numeric/)
+  for (const invalid of [
+    { bank: -65.1 },
+    { bank: 95 },
+    { alpha: -8 },
+    { alpha: 24 },
+    { throttle: -0.01 },
+    { throttle: 2 },
+    { t: -0.1 },
+  ])
+    assert.throws(() => fly([{ ...command, ...invalid }]), /Control/)
+  for (const t of [0, 0.5])
+    assert.throws(
+      () =>
+        fly([
+          { ...command, t: 0.5 },
+          { ...command, t },
+        ]),
+      /strictly increasing/
+    )
+  for (const invalid of [
+    { duration: '2' },
+    { ground_m: '0' },
+    { bank_deg: 70 },
+    { bank_deg: Infinity },
+    { sample_hz: null },
+  ])
+    assert.throws(() => ft.run('simulate', invalid), /duration|ground_m|bank_deg|sample_hz/)
+  assert.doesNotThrow(() =>
+    fly([
+      { t: 0, bank: -65, alpha: -7, throttle: 0 },
+      { t: 0.25, bank: 65, alpha: 23, throttle: 1 },
+    ])
+  )
+})
+
+test('trim holds until the requested command time, including changes inside a tick', () => {
+  const cmd = { bank: 25, alpha: 3, throttle: 0.5 }
+  const run = (t) =>
+    ft.run('simulate', {
+      duration: 0.035,
+      sample_hz: 50,
+      maneuver: 'controls',
+      controls: [{ t, ...cmd }],
+    })
+  assert.deepEqual(
+    run(8),
+    ft.run('simulate', { duration: 0.035, sample_hz: 50, maneuver: 'level' })
+  )
+  const r = run(0.025)
+  assert.deepEqual(
+    r.rows.map((x) => x.t),
+    [0, 0.02, 0.035]
+  )
+  assert.equal(r.rows[1].bank, 0)
+  // The 38 deg/s bank actuator moves for only the last 10 ms.
+  assert.equal(r.rows[2].bank, 0.38)
+  assert.equal(r.duration_s, 0.035)
+  const small = ft.run('simulate', { duration: 0.001, sample_hz: 1 })
+  assert.deepEqual(
+    small.rows.map((x) => x.t),
+    [0, 0.001]
+  )
+})
+
+test('sample rate cannot alter extrema or lose the terminal state', () => {
+  const controls = [
+    { t: 0.125, bank: 15, alpha: 7, throttle: 0.7 },
+    { t: 0.45, bank: 0, alpha: 3, throttle: 0.6 },
+  ]
+  const flight = { duration: 2.981, maneuver: 'controls', controls }
+  const reference = ft.run('simulate', { ...flight, sample_hz: 50 })
+  for (const sample_hz of [1, 2, 5, 10, 25, 50]) {
+    const r = ft.run('simulate', { ...flight, sample_hz })
+    assert.equal(r.samples, Math.ceil(flight.duration * sample_hz) + 1)
+    assert.equal(r.duration_s, flight.duration)
+    assert.deepEqual(r.summary, reference.summary)
+    assert.deepEqual(r.rows.at(-1), reference.rows.at(-1))
+    assert.ok(r.rows.every((row, i) => !i || row.t > r.rows[i - 1].t))
+    assert.deepEqual(ft.run('simulate', { ...flight, sample_hz, rows_out: false }), {
+      ...r,
+      rows: undefined,
+    })
+  }
+  const sparse = ft.run('simulate', { ...flight, sample_hz: 1 })
+  assert.ok(sparse.summary.max_bank_deg > Math.max(...sparse.rows.map((r) => r.bank)))
+  for (const name of ['simulate', 'bus', 'worksheet']) {
+    const near = ft.run(name, { duration: 1.00000001, sample_hz: 1, script: 'twice = t * 2' })
+    assert.deepEqual(
+      near.rows.map((r) => r.t),
+      [0, 1, 1.00000001]
+    )
+  }
+})
+
+test('ground contact records the crossing once, including a starting contact', () => {
+  const controls = [{ t: 0, bank: 0, alpha: -3, throttle: 0.6 }]
+  const opts = { maneuver: 'controls', controls, duration: 5, ground_m: 3129 }
+  const slow = ft.run('simulate', { ...opts, sample_hz: 1 })
+  const fast = ft.run('simulate', { ...opts, sample_hz: 50 })
+  assert.equal(slow.ended, 'Ground contact')
+  assert.equal(slow.samples, 2)
+  assert.ok(slow.duration_s > 0 && slow.duration_s < 1)
+  assert.equal(slow.duration_s, slow.rows.at(-1).t)
+  assert.equal(slow.rows.at(-1).h, opts.ground_m)
+  assert.deepEqual(slow.rows.at(-1), fast.rows.at(-1))
+  assert.deepEqual(slow.summary, fast.summary)
+  assert.equal(slow.summary.height_change_m, -1)
+  const startup = ft.run('simulate', { ...opts, ground_m: 3130 })
+  assert.equal(startup.samples, 1)
+  assert.equal(startup.duration_s, 0)
+  assert.equal(startup.ended, 'Ground contact')
+})
+
+test('HTTP rejects invalid controls and can return a short flight immediately afterward', async () => {
+  await withAPI({}, async (post) => {
+    const control = { t: 0, bank: 0, alpha: 1, throttle: 2 }
+    const bad = await post('simulate', { maneuver: 'controls', controls: [control] })
+    assert.equal(bad.status, 400)
+    const good = await post('simulate', { duration: 0.8, sample_hz: 1 })
+    assert.equal(good.status, 200)
+    assert.deepEqual(
+      (await good.json()).rows.map((r) => r.t),
+      [0, 0.8]
+    )
+  })
+})
+
 test('bus reproduces the documented 2.2 A study', () => {
   const r = ft.run('bus', { bus: { limit: 2.2 }, rows_out: false })
   assert.equal(r.summary.frames, 601)

@@ -98,6 +98,51 @@ const Packaging = (() => {
       model: !!model,
     }
   }
+  // Check the whole package envelope. Testing only four corners misses
+  // narrow concavities, through-slots and cutouts under a component.
+  function crossesBox(g, loop) {
+    let a = loop.at(-1)
+    for (const b of loop) {
+      let low = 0,
+        high = 1
+      for (let i = 0; i < 2; i++) {
+        const d = b[i] - a[i],
+          min = i ? g.y : g.x,
+          max = i ? g.Y : g.X
+        if (d === 0) {
+          if (a[i] <= min || a[i] >= max) {
+            high = 0
+            break
+          }
+        } else {
+          const u = (min - a[i]) / d,
+            v = (max - a[i]) / d
+          low = Math.max(low, Math.min(u, v))
+          high = Math.min(high, Math.max(u, v))
+        }
+      }
+      if (high > low) return true
+      a = b
+    }
+    return false
+  }
+  function fitIssue(b, g) {
+    if (g.x < 0 || g.y < 0 || g.X > b.w || g.Y > b.h) return 'Extends past board bounds'
+    if (!b.outline) return 'Legacy bounds only · reimport the PCB to check fit'
+    const link = typeof module === 'undefined' ? BoardLink : require('./board-link')
+    const mid = [(g.x + g.X) / 2, (g.y + g.Y) / 2]
+    if (!link.contains(b.outline, mid) || crossesBox(g, b.outline))
+      return 'Extends past board outline'
+    if (b.cutouts?.some((loop) => link.contains(loop, mid) || crossesBox(g, loop)))
+      return 'Overlaps board cutout'
+    if (
+      b.holes?.some(
+        ({ x, y, diameter }) =>
+          Math.hypot(Math.max(g.x - x, x - g.X, 0), Math.max(g.y - y, y - g.Y, 0)) < diameter / 2
+      )
+    )
+      return 'Overlaps mounting hole'
+  }
   function analyze(b) {
     const env = { ...environment, ...b.study }
     let triangles = 12
@@ -107,12 +152,14 @@ const Packaging = (() => {
         issues = [],
         heat = thermal(q, env)
       triangles += (g?.index.length ?? 0) / 3
-      if (triangles > 40000) throw Error('Board exceeds 40,000 triangles. Simplify the models.')
+      if (triangles > 200000)
+        throw Error('Board review exceeds 200,000 triangles. Simplify detailed package models.')
       const clearance = g ? (f.back ? env.below : env.above) - g.h : null
       if (!g) issues.push('No geometry')
       else {
         if (clearance < 0) issues.push('Enclosure overlap ' + (-clearance).toFixed(2) + ' mm')
-        if (g.x < 0 || g.y < 0 || g.X > b.w || g.Y > b.h) issues.push('Extends past board bounds')
+        const issue = fitIssue(b, g)
+        if (issue) issues.push(issue)
       }
       const delta = q.align ? Math.hypot(f.x + q.dx - q.targetX, f.y + q.dy - q.targetY) : null
       if (delta !== null && delta > q.tolerance) issues.push('Alignment exceeds tolerance')

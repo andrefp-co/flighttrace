@@ -157,12 +157,40 @@
     $('wSource').textContent =
       'Optional surface observation via api.weather.gov. Only the station ID is sent. Manual inputs remain until updated.'
   }
+  // Stop before a recording exceeds the analyzer's tested mobile handoff budget.
+  // A full recording always starts at the first sample, including during scrub.
+  const capacity = 100000
   let reserve = 0
   let reading = -1,
     lastChart = -1,
     sequenceKey = '',
     lastCursor = -1
   const profile = () => Fleet.models[geometry?.vehicle]?.profile
+  // Keep all of the source samples for export and inspection. Once a chart is
+  // dense, reduce completed blocks to their time-ordered extrema for drawing.
+  let trace
+  function plotRows(k, width) {
+    if (frames.length <= 2 * width) return frames
+    const size = 2 ** Math.floor(Math.log2(frames.length / width))
+    if (trace?.source !== frames || trace.channel !== k || trace.size !== size)
+      trace = { source: frames, channel: k, size, index: 0, points: [] }
+    // The last frame may be replaced when a failure coincides with a sample.
+    while (trace.index + size < frames.length) {
+      const start = trace.index
+      let min = start,
+        max = start
+      for (let i = start + 1; i < start + size; i++) {
+        if (frames[i][k] < frames[min][k]) min = i
+        if (frames[i][k] > frames[max][k]) max = i
+      }
+      if (min > max) [min, max] = [max, min]
+      if (!start && min !== 0) trace.points.push(frames[0])
+      trace.points.push(frames[min])
+      if (min !== max) trace.points.push(frames[max])
+      trace.index += size
+    }
+    return trace.points.concat(frames.slice(trace.index))
+  }
   function timeline(force = false) {
     if (!frames.length || !dialog.open || dialog.classList.contains('cinema')) return
     const index = reading < 0 ? frames.length - 1 : Math.min(reading, frames.length - 1),
@@ -173,12 +201,13 @@
     const k = +$('runChannel').value,
       seq = MissionReplay.profiles[profile()]
     const phase = row[23] || 'Manual'
-    $('runPhase').textContent = phase
+    $('runPhase').textContent = row[29] || row[28] || row[27] || phase
     $('runTime').textContent = row[0].toFixed(1) + ' s'
     $('runValue').textContent = Number.isFinite(row[k])
       ? row[k].toFixed(k === 10 ? 3 : 2)
       : 'No sample'
-    $('runCount').textContent = frames.length + ' samples'
+    $('runCount').textContent =
+      frames.length + (frames.length >= capacity * 0.9 ? ' / ' + capacity + ' samples' : ' samples')
     $('runCursor').max = frames.length - 1
     $('runCursor').value = index
     $('runLive').disabled = reading < 0
@@ -202,9 +231,10 @@
     const start = frames[0][0],
       span = Math.max(0.2, lastChart - start),
       x = (t) => 57 + ((t - start) / span) * (w - 68)
+    const points = plotRows(k, w)
     let min = Infinity,
       max = -Infinity
-    for (const r of frames)
+    for (const r of points)
       if (Number.isFinite(r[k])) {
         min = Math.min(min, r[k])
         max = Math.max(max, r[k])
@@ -235,7 +265,7 @@
     g.strokeStyle = '#74dfc0'
     g.lineWidth = 1.6
     let pen = false
-    for (const r of frames) {
+    for (const r of points) {
       if (!Number.isFinite(r[k])) {
         pen = false
         continue
@@ -304,6 +334,9 @@
         : geometry.vehicle === -1
           ? 'CAD · prescribed motion'
           : 'Speed and path are targets. Stress accumulates beyond simulated limits.'
+    if (Fleet.models[geometry.vehicle]?.kind === 'glider')
+      $('trainerInfo').textContent =
+        'Unpowered glider · set starting speed before launch. Airspeed changes with drag and descent.'
     if (profile())
       $('trainerInfo').textContent =
         'Synthetic sequence · ' +
@@ -351,11 +384,17 @@
     $('worldPause').textContent = profile() ? (state?.done ? 'Replay' : 'Play') : 'Fly'
     keys.clear()
   }
-  function saveRow() {
-    const env = conditions(),
-      a = Atmosphere.at(state.alt, state.speed, env.offset),
+  function saveRow(env = conditions()) {
+    const a = Atmosphere.at(state.alt, state.speed, env.offset),
       v = Atmosphere.vectors(state, env)
     if (frames.at(-1)?.[0] === state.time) frames.pop()
+    if (frames.length + 1 === capacity && !state.stop) {
+      state.stop = 'Recorder full'
+      pause()
+      status('Recorder full · all samples retained. Export CSV before restarting.')
+    } else if (frames.length + 1 === capacity * 0.9) {
+      status('Recorder 90% full · pauses at ' + capacity + ' samples. Save CSV to keep this run.')
+    }
     frames.push([
       state.time,
       state.lat,
@@ -383,8 +422,12 @@
       state.phase || 'Manual',
       state.pitch ?? state.path + (state.alpha || 0),
       geometry.vehicle,
+      state.damage ?? '',
+      state.warning || '',
+      state.failure || '',
+      state.stop || '',
+      !!state.stall,
     ])
-    if (frames.length > 36000) frames.splice(0, 1000)
   }
   function reset() {
     pause()
@@ -415,6 +458,7 @@
     initial = next
     state = { ...initial }
     frames = []
+    trace = undefined
     saveRow()
     dirty = true
     status(
@@ -459,7 +503,13 @@
     reset()
   })
   $('worldPause').onclick = guarded(() => {
-    if (flying) return pause()
+    if (flying) {
+      pause()
+      if (state.time > frames.at(-1)[0]) saveRow()
+      return
+    }
+    if (state?.stop && !state.done && state.stop !== 'Surface')
+      return status(state.stop + ' · export CSV or reset to restart')
     if (state?.failure) return status(state.failure + ' · reset aircraft to restart')
     if (!state || !Earth.ready()) return
     conditions()
@@ -527,107 +577,139 @@
     const el = $(id)
     if (keys.has(key)) el.value = clamp(+el.value + delta, +el.min, +el.max).toFixed(2)
   }
-  function controls(dt) {
-    if (profile()) return
+  function adjustTargets(dt) {
     command('ArrowUp', dt * 25, 'wPath')
     command('ArrowDown', -dt * 25, 'wPath')
     command('ArrowRight', dt * 42, 'wBank')
     command('ArrowLeft', -dt * 42, 'wBank')
     command('KeyW', dt * 100, 'wSpeed')
     command('KeyS', -dt * 100, 'wSpeed')
-    if (geometry.vehicle === 3) return
-    for (const [k, id, limit] of [
-      ['bank', 'wBank', 45],
-      ['path', 'wPath', 28],
-      ['speed', 'wSpeed', 120],
-    ]) {
-      if (Fleet.models[geometry.vehicle] && (!flying || k !== 'bank')) continue
-      const delta = number(id) - state[k]
-      state[k] += flying ? clamp(delta * (1 - Math.exp(-dt * 5)), -limit * dt, limit * dt) : delta
-    }
+  }
+  function controls(dt) {
+    // A paused edit changes only the targets, never the recorded aircraft state.
+    if (!flying && !profile() && keys.size) adjustTargets(dt)
+  }
+  function stop(reason, env, message) {
+    state.stop = reason
+    saveRow(env)
+    pause()
+    status(message)
   }
   function fly(dt) {
-    if (profile()) {
-      const env = conditions()
-      reserve += dt
-      while (reserve >= 0.02) {
-        reserve -= 0.02
-        const t = Math.round((state.time + 0.02) * 50) / 50
-        state = MissionReplay.advance(profile(), state, initial, env, t - state.time)
+    const env = conditions(),
+      kind = Fleet.models[geometry.vehicle]?.kind,
+      trainer = geometry.vehicle === 3,
+      sequence = profile(),
+      step = Aero.dt
+    const demand = sequence
+      ? null
+      : { path: number('wPath'), speed: number('wSpeed'), bank: number('wBank') }
+    // All inputs, actuators and forces advance on the same simulation clock.
+    // A render can carry zero, one or many complete steps.
+    reserve += dt
+    const n = Math.floor((reserve + 1e-10) / step)
+    reserve = Math.max(0, reserve - n * step)
+    for (let i = 0; i < n; i++) {
+      const t = Math.round((state.time + step) * 1e6) / 1e6
+      if (sequence) {
+        state = MissionReplay.advance(sequence, state, initial, env, t - state.time)
         state.time = t
-        if (profile() === 'rocket') {
-          // This replay is relative to the local terrain datum.
-          state.alt += Earth.ground(state.lat, state.lon) - initial.alt
-        }
+        if (sequence === 'rocket') state.alt += Earth.ground(state.lat, state.lon) - initial.alt
         const ground = Earth.ground(state.lat, state.lon)
         if (state.alt < ground - 1e-6 && (state.time > 1 || state.done)) {
           state.alt = ground
           state.done = true
           state.phase = 'Surface'
         }
-        if (state.done || Math.round(t * 50) % 10 === 0) saveRow()
         if (state.done) {
-          pause()
-          status('Recording complete · select a stage to inspect')
-          break
+          stop(
+            state.phase,
+            env,
+            state.phase === 'Surface'
+              ? 'Surface reached · replay stopped'
+              : 'Recording complete · select a stage to inspect'
+          )
+          return
         }
+        if (Math.round(t / step) % 10 === 0) saveRow(env)
+        if (!flying) return
+        continue
       }
-      return
-    }
-    const env = conditions(),
-      trainer = geometry.vehicle === 3,
-      n = trainer ? Math.floor((dt + reserve) / Aero.dt) : Math.ceil(dt / 0.04)
-    const kind = Fleet.models[geometry.vehicle]?.kind
-    if (trainer) reserve += dt - n * Aero.dt
-    const demand = { path: number('wPath'), speed: number('wSpeed'), bank: number('wBank') }
-    for (let j = 0; j < n; j++) {
+      if (keys.size) {
+        adjustTargets(step)
+        demand.path = number('wPath')
+        demand.bank = number('wBank')
+        demand.speed = number('wSpeed')
+      }
+      const warning = state.warning,
+        stall = state.stall
+      let limit
       if (trainer) {
         if (state.alt > 11000 || state.speed > 180) {
-          pause()
-          status('Trainer limit · restart lower or slower')
-          break
+          stop('Trainer limit', env, 'Trainer limit · restart lower or slower')
+          return
         }
         state = Trainer.advance(state, demand, env)
+        if (state.alt > 11000 || state.speed > 180) limit = 'Trainer limit'
       } else {
-        const step = dt / n
+        const commandAxis = (k, rate) => {
+          state[k] += clamp(
+            (demand[k] - state[k]) * (1 - Math.exp(-step * 5)),
+            -rate * step,
+            rate * step
+          )
+        }
+        commandAxis('bank', 45)
         if (kind) {
           const air = Atmosphere.at(state.alt, state.speed, env.offset)
           Envelope.turn(state, demand.path, kind, step, air.density, demand.speed)
+        } else {
+          commandAxis('path', 28)
+          commandAxis('speed', 120)
+        }
+        if (state.speed > 3500) {
+          state.speed = 3500
+          limit = 'Atmosphere speed limit'
         }
         const lateral = kind
           ? (state.load * Math.sin(state.bank * rad)) / Math.max(0.15, Math.cos(state.path * rad))
           : Math.tan(state.bank * rad)
         state.heading =
           (state.heading + 360 + (step * 9.80665 * lateral) / Math.max(25, state.speed) / rad) % 360
+        const climbing = state.path > 0
         state = Atmosphere.advance(state, env, step)
-        if (state.alt === 85999 && state.path === 0) {
-          $('wPath').value = 0
-          status('Atmosphere ceiling · leveled at 85,999 m')
-        }
+        if (climbing && state.alt >= 85999) limit = 'Atmosphere ceiling'
+      }
+      state.time = t
+      const floor = Earth.ground(state.lat, state.lon)
+      if (state.alt <= floor) {
+        state.alt = floor
+        stop('Surface', env, 'Surface reached · Fly to restart')
+        return
+      }
+      if (limit) {
+        stop(limit, env, limit + ' · model boundary reached. Restart lower or slower.')
+        return
       }
       if (kind) {
         const air = Atmosphere.at(state.alt, state.speed, env.offset)
         state = Envelope.assess(
           { ...state, ias: state.speed * Math.sqrt(air.density / 1.225) * 1.94384, mach: air.mach },
           kind,
-          trainer ? Aero.dt : dt / n
+          step
         )
         if (state.failure) {
-          saveRow()
-          pause()
-          status(state.failure + ' · reset aircraft to restart')
-          break
+          stop(state.failure, env, state.failure + ' · reset aircraft to restart')
+          return
         }
       }
-      const floor = Earth.ground(state.lat, state.lon)
-      if (state.alt <= floor) {
-        state.alt = floor
-        saveRow()
-        pause()
-        status('Surface reached · Fly to restart')
-        break
-      }
-      if (state.time - frames.at(-1)[0] >= 0.199999) saveRow()
+      if (
+        Math.round(t / step) % 10 === 0 ||
+        !!stall !== !!state.stall ||
+        (warning || '') !== (state.warning || '')
+      )
+        saveRow(env)
+      if (!flying) return
     }
   }
   let satellite = false
@@ -693,6 +775,11 @@
       distance: Number(r[22]),
       phase: r[23],
       pitch: r[24],
+      damage: Number.isFinite(r[26]) ? r[26] : undefined,
+      warning: r[27],
+      failure: r[28],
+      stop: r[29],
+      stall: r[30],
     }
   }
   function paint(target, state = displayedState()) {
@@ -985,8 +1072,8 @@
     try {
       pause()
       if (!state || !geometry) return status('Load an aircraft first.')
-      controls(0)
       conditions()
+      if (state.time > frames.at(-1)[0]) saveRow()
       if ((await checkpoint()) && !confirm('Replace the saved World checkpoint on this device?'))
         return
       await checkpoint({
@@ -1021,7 +1108,15 @@
         id < -1 ||
         id >= Fleet.models.length ||
         !Array.isArray(record.frames) ||
-        record.frames.length > 36000
+        !record.frames.length ||
+        record.frames.length > capacity ||
+        record.frames.some(
+          (r, i) =>
+            !Array.isArray(r) ||
+            r.length < 21 ||
+            !Number.isFinite(r[0]) ||
+            (i && r[0] <= record.frames[i - 1][0])
+        )
       )
         throw Error('Invalid recording')
       const next = build(id, false, record.parts)
@@ -1034,9 +1129,12 @@
       for (const k of settingIds) $(k).value = record.inputs[k]
       state = record.state
       initial = record.initial
-      frames = record.frames.map((r) =>
-        r.length >= 26 ? r : [...r, r[3] - Earth.ground(r[1], r[2]), '', 'Manual', r[5], id]
-      )
+      frames = record.frames.map((r) => {
+        const row =
+          r.length >= 26 ? r : [...r, r[3] - Earth.ground(r[1], r[2]), '', 'Manual', r[5], id]
+        return row.length >= 31 ? row : [...row, '', '', '', '', false]
+      })
+      trace = undefined
       reading = -1
       lastChart = -1
       cameraTarget = null
@@ -1047,7 +1145,12 @@
       pause()
       $('wSource').textContent = record.source
       dirty = true
-      status('Restored · ' + frames.length + ' samples')
+      status(
+        'Restored · ' +
+          frames.length +
+          ' samples' +
+          (frames[0][0] > 0 ? ' · legacy run starts at ' + frames[0][0].toFixed(2) + ' s' : '')
+      )
     } catch (e) {
       status('Restore failed · ' + e.message)
     }
@@ -1057,10 +1160,18 @@
     if (state.time > frames.at(-1)[0]) saveRow()
     if (frames.length < 2) throw Error('Press Fly to record before exporting.')
     return [
-      'time_s,latitude,longitude,altitude_m,heading_deg,path_deg,roll_deg,airspeed_mps,speed_mps,climb_m_s,mach,temp_K,pressure_Pa,rho_kg_m3,q_pa,wind_mps,wind_from_deg,gust_mps,alpha_deg,throttle,load_g,height_agl_m,distance_m,event,pitch_deg,vehicle_id',
+      'time_s,latitude,longitude,altitude_m,heading_deg,path_deg,roll_deg,airspeed_mps,speed_mps,climb_m_s,mach,temp_K,pressure_Pa,rho_kg_m3,q_pa,wind_mps,wind_from_deg,gust_mps,alpha_deg,throttle,load_g,height_agl_m,distance_m,event,pitch_deg,vehicle_id,stress_fraction,overspeed,load_limit,failed,stopped,stall',
       ...frames.map((r, i) => {
-        const csv = r.slice()
-        if (i && csv[23] === frames[i - 1][23]) csv[23] = ''
+        const last = frames[i - 1],
+          csv = r.slice(0, 27)
+        const events = []
+        if (r[23] !== last?.[23]) events.push(r[23])
+        if (r[27] !== (last?.[27] || '')) events.push(r[27] || 'Limit cleared')
+        if (!!r[30] !== !!last?.[30]) events.push(r[30] ? 'Stall' : 'Stall cleared')
+        if (r[28]) events.push(r[28])
+        if (r[29]) events.push(r[29])
+        csv[23] = [...new Set(events)].join(' · ')
+        csv.push(+(r[27] === 'OVERSPEED'), +(r[27] === 'LOAD LIMIT'), +!!r[28], +!!r[29], +!!r[30])
         return csv.join(',')
       }),
     ].join('\n')
@@ -1070,26 +1181,42 @@
     FlightStudio.scope(frames, inspect)
   }
   $('worldCsv').onclick = guarded(() => downloadText('world-flight.csv', exportRun()))
-  $('worldLogs').onclick = guarded(() => {
-    pause()
-    const csv = exportRun()
-    const name =
-      $('vehicle').selectedOptions[0].text +
-      (profile()
-        ? ' · Synthetic replay'
-        : geometry.vehicle === 3
-          ? ' · Trainer dynamics'
-          : ' · Kinematic World')
+  $('worldLogs').onclick = async () => {
+    const button = $('worldLogs')
+    button.disabled = true
     try {
-      sessionStorage.setItem(
-        DeviceProfile.scope('swort.flighttrace.review'),
-        JSON.stringify({ name, csv })
-      )
-    } catch {
-      throw Error('Run too large for this tab. Export CSV instead.')
+      pause()
+      const csv = exportRun()
+      const name =
+        $('vehicle').selectedOptions[0].text +
+        (profile()
+          ? ' · Synthetic replay'
+          : geometry.vehicle === 3
+            ? ' · Trainer dynamics'
+            : ' · Kinematic World')
+      if (csv.length <= 2_000_000) {
+        try {
+          sessionStorage.setItem(
+            DeviceProfile.scope('swort.flighttrace.review'),
+            JSON.stringify({ name, csv })
+          )
+          location.assign('analyzer.html#run')
+          return
+        } catch {
+          // A low storage quota can affect even a small flight.
+        }
+      }
+      status('Preparing the complete recording for analysis…')
+      const run = frames
+      const id = await window.FlightRecording.storeCSV(csv, name)
+      if (run === frames && dialog.open)
+        location.assign('analyzer.html#recording=' + encodeURIComponent(id))
+    } catch (e) {
+      status('Cannot transfer recording · ' + e.message + ' Export CSV to keep this run.')
+    } finally {
+      button.disabled = false
     }
-    location.assign('analyzer.html#run')
-  })
+  }
   $('worldShot').onclick = guarded(() => {
     const out = document.createElement('canvas')
     out.width = 3840

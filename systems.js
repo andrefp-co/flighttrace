@@ -42,25 +42,39 @@
         'small',
         new Date(e.time).toLocaleString() + ' · ' + Math.ceil(e.json.length / 1024) + ' KB'
       )
-      add(row, 'button', 'Export').onclick = () =>
+      add(row, 'button', e.damaged ? 'Download original' : 'Export').onclick = safe(async () => {
+        DeviceProfile.storage()
+        if (e.damaged) {
+          download('flighttrace-original-' + e.id + '.txt', e.json)
+          return
+        }
         download(
           'flighttrace-' + e.id + '.json',
           JSON.stringify(DeviceProfile.portable(JSON.parse(e.json)))
         )
-      add(row, 'button', 'Restore').onclick = safe(async () => {
-        await save('Before restore · ' + $('projectName').value)
-        await Scenery.detail()
-        try {
-          const snapshot = JSON.parse(e.json)
-          await globalThis.StudioModules?.prepare(snapshot)
-          restoreRun(snapshot)
-        } catch (err) {
-          await history()
-          throw err
-        }
-        hub.close()
-        desk('fly')
       })
+      if (!e.damaged)
+        add(row, 'button', 'Restore').onclick = safe(async () => {
+          if (window.StudioRecovery.needed) {
+            if (await window.StudioRecovery.restore(e.id)) {
+              hub.close()
+              desk('fly')
+            }
+            return
+          }
+          await save('Before restore · ' + $('projectName').value)
+          await Scenery.detail()
+          try {
+            const snapshot = JSON.parse(e.json)
+            await globalThis.StudioModules?.prepare(snapshot)
+            restoreRun(snapshot)
+          } catch (err) {
+            await history()
+            throw err
+          }
+          hub.close()
+          desk('fly')
+        })
       add(row, 'button', 'Delete').onclick = safe(async () => {
         if (confirm('Delete this local snapshot?')) {
           await store('readwrite', (s) => s.delete(e.id))
@@ -71,6 +85,8 @@
   }
   $('versions').onclick = safe(async () => {
     hub.showModal()
+    if (window.StudioRecovery.needed)
+      msg.textContent = 'The saved project could not open. Choose an intact revision to recover it.'
     await history()
   })
   $('saveRevision').onclick = safe(async () => {

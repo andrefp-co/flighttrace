@@ -4,6 +4,7 @@ const { test } = require('node:test')
 const { frame, buildSolid } = require('../solid-worker')
 const Assembly = require('../assembly')
 const Profiles = require('../profiles')
+const Components = require('../components')
 
 const plate = () => ({
   profile: {
@@ -87,6 +88,13 @@ test(
       assert.match(step, /MANIFOLD_SOLID_BREP/)
       assert.match(step, /END-ISO-10303-21;/)
       Assembly.check([{ ...Assembly.make(6), shape: r.shape }])
+      const props = Components.properties({ shape: JSON.parse(JSON.stringify(r.shape)) })
+      assert.equal(props.method, 'Solid kernel')
+      close(props.volume * 1e9, expected)
+      if (request.operation === 'bore' && request.bore.u === 10 && request.bore.v === 10) {
+        close(props.centroid[0] * 1000, (8000 * 20 - 90 * Math.PI * 10) / expected)
+        close(props.centroid[1] * 1000, 10)
+      }
       return step
     }
     for (const [operation, volume] of Object.entries({

@@ -31,6 +31,10 @@ async function verify() {
     assert.ok(Math.abs(result.volume - 20 * (area - 100 * Math.PI)) < 1e-5)
     const approx = C.volume(result.shape) * 1e9
     assert.ok(Math.abs(approx / result.volume - 1) < 0.002, 'Mesh volume ' + approx)
+    const solid = C.properties({ shape: result.shape })
+    assert.equal(solid.method, 'Solid kernel')
+    assert.ok(Math.abs(solid.volume * 1e9 - result.volume) < 1e-6)
+    solid.centroid.forEach((value, i) => assert.ok(Math.abs(value * 1000 - [50, 30, 13][i]) < 1e-6))
     console.log('FreeCAD', result.version, edge, result.volume, 'mm³')
   }
   for (const r of [1, 2]) {

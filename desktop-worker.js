@@ -1,7 +1,9 @@
 // Only explicitly saved, public application files belong to this cache.
 // URLs are defined by the release, never by messages or user-supplied documents.
 const scope = new URL(self.registration.scope)
-const version = new URL(self.location.href).searchParams.get('v') || '65'
+// A browser can check the previous registration URL after a deployment.
+// The executing release owns the cache name, independent of the request URL.
+const version = '66'
 const prefix = 'swort-public:' + encodeURIComponent(scope.pathname) + ':installed:'
 const cacheName = prefix + version
 const absolute = (name) => new URL(name, scope).href
@@ -25,7 +27,7 @@ const sourceFiles = `
   diagnostic-ui.js diagnostics.js distribution.js document-bridge.js documents.css documents.js
   drawing.css drawing.js dynamics.js earth.js ecad.js editor.js electronics.css engine.js
   engineering-guide.js entry.js envelope.js exhibit.js explore.css explore.js external-flow.js
-  fleet.js foam.js forest.js frame.css frame.js hardware.js hub.css hub.js identity.js inspect.js
+  fleet.js foam.js forest.js frame.css frame.js hardware.js hub.css hub.js identity.js recordings.js inspect.js
   instruments.js lab.js layout-desk.js layout.css layout.js learn.css learn.js live.css live.js
   move-search.js move-ui.js native.js navigation.js net-sheet.js orbit.js packaging.js
   passkeys.js pcb.css pcb.js login.css portal.css predict.js process-lab.js profiles.js quote.css quote.js
@@ -193,17 +195,57 @@ async function cached(paths) {
   }
 }
 
+// No external scripts, offline cache, or storage access required to recover.
+function recoveryPage() {
+  const html = `<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connection interrupted | SWORT FlightTrace</title>
+<style>
+:root{color-scheme:dark;background:#101113;color:#ecedef;font:16px/1.55 system-ui,sans-serif}
+body{max-width:29rem;margin:0 auto;padding:clamp(3rem,15vh,10rem) 1.5rem}
+header{font-size:.85rem;font-weight:650;letter-spacing:.08em}
+h1{font-size:1.6rem;line-height:1.15;margin:2rem 0 .75rem}
+p{color:#c6cbd1}a{display:inline-block;padding:.7rem 1.4rem;background:#ecedef;color:#101113;
+font-weight:600;text-decoration:none;border-radius:3px;margin:.5rem 0}a:focus-visible{outline-offset:5px}
+</style>
+<header>SWORT / FlightTrace</header>
+<main>
+<h1>Connection interrupted</h1>
+<p>This page couldn’t load and there’s no offline copy available. Check your connection and try again.</p>
+<a href="">Try again</a>
+<p>Keep your site data. Clearing it can remove projects stored on this device.</p>
+</main>
+</html>`
+  return new Response(html, {
+    status: 503,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'Content-Security-Policy':
+        "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+      'Referrer-Policy': 'no-referrer',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  })
+}
+
 async function pageResponse(request, name, isolate) {
   let response
   try {
     response = await fetch(request)
-  } catch (error) {
-    response = await cached(pagePaths(name))
-    if (!response) throw error
+  } catch {
+    // The transport failed. Never reject a navigation on a cache miss.
+  }
+  if (!response || [502, 503, 504].includes(response.status)) {
+    const saved = await cached(pagePaths(name))
+    if (!saved) return response || recoveryPage()
     // Without this normal redirect, relative assets would resolve under
     // /flighttrace/static/ instead of /static/ in the offline document.
     if (new URL(request.url).pathname === scope.pathname + 'flighttrace/')
       return Response.redirect(scope.href, 302)
+    response = saved
   }
   if (!isolate || !response.ok || !response.headers.get('content-type')?.includes('text/html'))
     return response

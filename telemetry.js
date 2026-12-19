@@ -1,7 +1,7 @@
 'use strict'
 ;(() => {
   const $ = (id) => document.getElementById(id)
-  const worker = new Worker('telemetry-worker.js?v=65')
+  const worker = new Worker('telemetry-worker.js?v=66')
   const waiting = new Map()
   let seq = 0,
     run = '',

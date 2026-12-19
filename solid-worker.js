@@ -159,19 +159,21 @@ function mesh(oc, body) {
   return { shape, faces: count, bodies }
 }
 
-function volume(oc, body) {
+function massProperties(oc, body) {
   if (body.IsNull() || !new oc.BRepCheck_Analyzer(body).IsValid())
     throw Error('Open Cascade rejected this topology. Check the profile or contact surfaces.')
   const props = new oc.GProp_GProps()
   oc.BRepGProp.VolumeProperties(body, props, true, false, false)
   if (!(props.Mass() > 1e-8))
     throw Error('No solid remains. Check the overlap and tool dimensions.')
-  return props.Mass()
+  const c = props.CentreOfMass()
+  return { volume: props.Mass() / 1e9, centroid: [c.X(), c.Y(), c.Z()].map((x) => x / 1000) }
 }
 
 function buildSolid(oc, { base, tool, operation, bore }) {
   const body = makeBody(oc, base)
-  const initial = volume(oc, body)
+  const original = massProperties(oc, body)
+  const initial = original.volume * 1e9
   let result = body
   if (operation !== 'build') {
     let cutter
@@ -187,7 +189,7 @@ function buildSolid(oc, { base, tool, operation, bore }) {
       ).Shape()
     } else {
       cutter = makeBody(oc, tool)
-      volume(oc, cutter)
+      massProperties(oc, cutter)
     }
     const Constructor = {
       bore: oc.BRepAlgoAPI_Cut,
@@ -199,7 +201,8 @@ function buildSolid(oc, { base, tool, operation, bore }) {
     if (!boolean.IsDone()) throw Error('Boolean operation failed. Check for tangencies.')
     result = boolean.Shape()
   }
-  const mm3 = volume(oc, result)
+  const kernelMass = result === body ? original : massProperties(oc, result)
+  const mm3 = kernelMass.volume * 1e9
   if (['bore', 'cut'].includes(operation) && initial - mm3 <= Math.max(initial * 1e-11, 1e-8))
     throw Error('The tool removes no volume. Move it into the workpiece.')
   const writer = new oc.STEPControl_Writer()
@@ -217,7 +220,9 @@ function buildSolid(oc, { base, tool, operation, bore }) {
     throw Error('STEP transfer failed.')
   const step = oc.FS.readFile(path)
   oc.FS.unlink(path)
-  return { ...mesh(oc, result), step, mm3, initial }
+  const rendered = mesh(oc, result)
+  rendered.shape.kernelMass = kernelMass
+  return { ...rendered, step, mm3, initial }
 }
 
 if (typeof module !== 'undefined') module.exports = { frame, buildSolid }

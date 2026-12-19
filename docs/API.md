@@ -43,6 +43,20 @@ The first prints the catalogue of commands and inputs. The second flies the defa
 
 `node api/cli.cjs` and `GET /v1` return the same list with a description of every input. Treat that output as the reference. This table is a summary.
 
+## Flight timing and controls
+
+The point-mass solver integrates in steps of up to 20 ms. Set `duration` in seconds, greater than zero and at most 600. Use `sample_hz` of 1, 2, 5, 10, 25 or 50 for the output cadence. The first row is the initial state. The final row is the requested end or an earlier stop, even between scheduled samples. Integrate using actual row times because the last interval can be shorter. For ground contact the solver refines the crossing within the step. At or below the ground on entry, the simulation stops at time zero.
+
+`duration_s` is the final timestamp. Summary extrema include every integration endpoint. A short transient can appear in the summary even if a low-rate export misses its peak. Set `rows_out` to false to suppress rows without changing the summary or sample count.
+
+For `maneuver: "controls"`, provide 1 to 1,000 commands. Each needs a nonnegative elapsed time `t` in seconds, bank from -65° to 65°, angle of attack `alpha` from -7° to 23° and `throttle` from 0 to 1. Times must strictly increase. The aircraft holds initial trim before the first command and follows each command until the next one, subject to actuator rates. A command outside the run has no effect. The automatic banked turn uses a signed `bank_deg` in the same bank range and reduces the requested amplitude near stall.
+
+```bash
+echo '{"duration":2.8,"sample_hz":1,"maneuver":"controls","controls":[{"t":1.25,"bank":12,"alpha":3,"throttle":0.6}]}' | node api/cli.cjs simulate -
+```
+
+This returns rows at 0, 1, 2 and 2.8 s. The bank command starts at 1.25 s.
+
 ## Examples
 
 The bus margin study from the README, in one call:

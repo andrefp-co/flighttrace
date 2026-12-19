@@ -17,8 +17,10 @@
     baseline = null,
     timer,
     warning = false,
+    recovery = false,
     conflict = false
   const status = $('saved')
+  const normalHint = status.title
   // Share the active document with the hub and review pages in this tab.
   // Reconstruct from the visible editors. Never persist arbitrary hashes or URL parameters.
   function rememberView() {
@@ -60,8 +62,9 @@
   function persist(reopening = false) {
     if (!active || DeviceProfile.locked) return true
     try {
-      const value = saveProject(true)
+      if (recovery) throw Error('Saved project unavailable. Open Projects to recover a revision.')
       if (conflict) throw Error('Newer project in another tab')
+      const value = saveProject(true)
       // A restored project that nobody edited is not written back. Opening a second
       // tab would otherwise replace the stored copy and block saving in the first.
       if (reopening === true) baseline = value
@@ -76,11 +79,12 @@
         previous = value
       }
       status.textContent = DeviceProfile.cloud ? 'Saved in this tab' : 'Saved locally'
+      if (warning) status.title = normalHint
       warning = false
       return true
     } catch (e) {
       warning = true
-      status.textContent = 'Unsaved · Export JSON'
+      status.textContent = recovery ? 'Unsaved · Recover' : 'Unsaved · Export JSON'
       status.title = e.message
       return false
     }
@@ -107,6 +111,10 @@
     if (active && running) persist()
   }, 5000)
   status.onclick = () => {
+    if (recovery) {
+      $('versions').click()
+      return
+    }
     if (warning) {
       $('export').click()
       return
@@ -146,7 +154,7 @@
         DeviceProfile.scope('swort.flighttrace.validation'),
         JSON.stringify({ name: $('projectName').value, csv: telemetryText() })
       )
-      if (persist()) location.assign('validate.html?v=65#run')
+      if (persist()) location.assign('validate.html?v=66#run')
     } catch {
       alert('No room for this run. Export Telemetry CSV and open it in Validation.')
     }
@@ -273,6 +281,32 @@
     const outside = (r) => r.x < -2400 || r.x > 7600 || r.y < -9300 || r.y > 700
     if (project.rows.some(outside) || project.pin?.rows?.some(outside)) return Scenery.detail()
   }
+  // Both entry points use the same Studio validator and tab conflict check.
+  // Never persist the example over an unreadable original.
+  async function applyRevision() {
+    const chosen = await Revisions.take(previous)
+    if (!chosen) return false
+    await prepareTerrain(chosen)
+    await globalThis.StudioModules?.prepare(chosen)
+    if (DeviceProfile.storage().getItem(key) !== previous)
+      throw Error('Project changed in another tab')
+    restoreRun(chosen)
+    recovery = false
+    return true
+  }
+  window.StudioRecovery = {
+    get needed() {
+      return recovery
+    },
+    async restore(id) {
+      if (!recovery || !active) throw Error('Reopen Projects and try again.')
+      if (!(await Revisions.stage(id, { expected: previous, damaged: true }))) return false
+      if (!(await applyRevision())) throw Error('Could not read the selected revision.')
+      if (!persist())
+        throw Error('Opened in memory only. Export the project before leaving Studio.')
+      return true
+    },
+  }
   async function boot() {
     await DeviceProfile.ready
     if (DeviceProfile.locked) return
@@ -280,41 +314,38 @@
     await Promise.all([Scenery.load(), globalThis.StudioModules?.boot()])
     launch(Aero.defaults)
     ready = true
-    let restored = false
+    let restored = false,
+      openedRevision = false
     try {
       previous = DeviceProfile.storage().getItem(key)
-      if (previous) {
+      // A pending recovery must get a chance to open before the old,
+      // potentially truncated working copy is decoded.
+      try {
+        openedRevision = restored = await applyRevision()
+      } catch (err) {
+        alert('Could not open the revision. ' + err.message)
+      }
+      if (!restored && previous !== null) {
         const saved = JSON.parse(previous)
         await prepareTerrain(saved)
         await globalThis.StudioModules?.prepare(saved)
         restoreRun(saved, true)
         restored = true
       }
-      units(localStorage.getItem('swort.flighttrace.units') === 'aviation')
     } catch (e) {
-      if (previous) {
-        conflict = true
-        alert('Could not restore the saved project. The saved copy will be preserved. ' + e.message)
+      if (previous !== null) {
+        recovery = true
+        alert(
+          'Could not open the saved project. The original is preserved. Studio is showing an example. Open Projects to restore a revision. ' +
+            e.message
+        )
       }
     }
-    let openedRevision = false
-    if (!conflict) {
-      try {
-        const chosen = await Revisions.take(previous)
-        if (chosen) {
-          await prepareTerrain(chosen)
-          await globalThis.StudioModules?.prepare(chosen)
-          if (DeviceProfile.storage().getItem(key) !== previous)
-            throw Error('Project changed in another tab')
-          restoreRun(chosen)
-          openedRevision = restored = true
-        }
-      } catch (err) {
-        alert('Could not open the revision. ' + err.message)
-      }
-    }
+    try {
+      units(localStorage.getItem('swort.flighttrace.units') === 'aviation')
+    } catch {}
     if (
-      !conflict &&
+      !recovery &&
       !restored &&
       !previous &&
       new URL(location.href).searchParams.get('example') === 'teton'

@@ -236,7 +236,8 @@ function validateProject(raw) {
   if (raw.multilayer && Array.isArray(raw.design?.parts)) {
     const linked = raw.design.parts.filter((part) => part?.layoutLink)
     if (linked.length > 1) throw Error('Multiple CAD parts own the same layout')
-    if (linked.length) linked[0].shape = Layout.mesh(raw.multilayer)
+    if (linked.length)
+      linked[0].shape = Layout.mesh(raw.multilayer, Layout.capacity(raw.design.parts))
   }
   if (raw.design) Designer.validate(raw.design)
   const { name, bus, monitor, scripts, draft } = raw

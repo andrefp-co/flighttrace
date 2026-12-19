@@ -1,6 +1,99 @@
 'use strict'
 const assert = require('node:assert/strict')
 module.exports = ({ test, visit, phone }) => {
+  test('revision input becomes visible only after the working copy is ready', async () => {
+    const p = await visit('hub.html#projects', {
+      viewport: phone,
+      init: () => {
+        const fetchFile = window.fetch.bind(window)
+        const pending = new Promise((resolve) => {
+          window.releaseExample = resolve
+        })
+        window.fetch = async (...args) => {
+          if (String(args[0]).endsWith('teton-project.json')) await pending
+          return fetchFile(...args)
+        }
+      },
+    })
+    await p.waitForSelector('#revisionLoading')
+    assert.equal(await p.isVisible('#label'), false)
+    await p.evaluate(() => window.releaseExample())
+    await p.fill('#label', 'First edit')
+    await p.press('#label', 'Enter')
+    await p.locator('#versions .row', { hasText: 'First edit' }).waitFor()
+    assert.deepEqual(p.problems, [])
+  })
+  test('recovery preserves damaged bytes and requires explicit approval before restoring a snapshot', async () => {
+    const raw = '{"partial":'
+    const p = await visit('hub.html', { viewport: phone })
+    await p.evaluate(async (raw) => {
+      const snapshot = await (await fetch('teton-project.json')).json()
+      snapshot.workspace.name = 'Recovered wing'
+      await Revisions.add('Intact snapshot', JSON.stringify(snapshot))
+      await Revisions.add('Broken revision', '{')
+      DeviceProfile.storage().setItem(Revisions.key, raw)
+      location.hash = 'projects'
+    }, raw)
+    await p.reload()
+    await p.waitForSelector('#recoverProject')
+    assert.equal(await p.isVisible('#saveBar'), false)
+    const restore = (name) =>
+      p.locator('#versions .row', { hasText: name }).getByText('Restore', { exact: true }).click()
+    await restore('Broken revision')
+    await p.locator('#notice', { hasText: 'unreadable' }).waitFor()
+    await restore('Intact snapshot')
+    await p.waitForFunction(() => !document.querySelector('#versions button:disabled'))
+    assert.match(p.alerts.at(-1), /download-only backup/)
+    assert.equal(await p.evaluate(() => DeviceProfile.storage().getItem(Revisions.key)), raw)
+    p.removeAllListeners('dialog')
+    p.on('dialog', (d) => (d.type() === 'confirm' ? d.accept() : d.dismiss()))
+    await restore('Intact snapshot')
+    await p.waitForURL('**/index.html')
+    await p.waitForFunction(() => document.querySelector('#saved').textContent === 'Saved locally')
+    const result = await p.evaluate(async () => {
+      const list = await Revisions.store('readonly', (s) => s.getAll())
+      return {
+        name: JSON.parse(DeviceProfile.storage().getItem(Revisions.key)).workspace.name,
+        originals: list.filter((entry) => entry.damaged).map((entry) => entry.json),
+      }
+    })
+    assert.deepEqual(result, { name: 'Recovered wing', originals: [raw] })
+    assert.deepEqual(p.problems, [])
+  })
+  test('Studio recovery restores a snapshot in place and clears a transient save error', async () => {
+    const p = await visit('hub.html', { viewport: phone })
+    await p.evaluate(async () => {
+      const snapshot = await (await fetch('teton-project.json')).json()
+      snapshot.workspace.name = 'Known good'
+      await Revisions.add('Snapshot', JSON.stringify(snapshot))
+      DeviceProfile.storage().setItem(Revisions.key, '{')
+    })
+    await p.goto(new URL('index.html#cad', p.url()).href)
+    await p.waitForFunction(() => document.querySelector('#saved').textContent.includes('Recover'))
+    assert.match(await p.getAttribute('#saved', 'title'), /recover a revision/)
+    p.removeAllListeners('dialog')
+    p.on('dialog', (d) => (d.type() === 'confirm' ? d.accept() : d.dismiss()))
+    await p.evaluate(() => document.querySelector('#saved').click())
+    await p
+      .locator('#revisions .sysbar', { hasText: 'Snapshot' })
+      .getByText('Restore', { exact: true })
+      .click()
+    await p.waitForFunction(() => document.querySelector('#saved').textContent === 'Saved locally')
+    assert.equal(await p.inputValue('#projectName'), 'Known good')
+    const result = await p.evaluate(() => {
+      const write = Storage.prototype.setItem
+      Storage.prototype.setItem = () => {
+        throw Error('Quota hit')
+      }
+      document.querySelector('#projectName').value = 'Saved again'
+      const first = flushWorkspace()
+      Storage.prototype.setItem = write
+      const next = flushWorkspace()
+      return [first, next, document.querySelector('#saved').title]
+    })
+    assert.deepEqual(result, [false, true, 'Autosave settings'])
+    assert.deepEqual(p.problems, [])
+  })
   test('overview keeps the exact selected sample and channel through a telemetry round trip', async () => {
     const p = await visit('hub.html#home', { viewport: phone })
     p.setDefaultTimeout(10000)

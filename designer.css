@@ -506,3 +506,13 @@ input {
     display: block;
   }
 }
+
+/* On short screens a pinned 320px orbit target can cover the entire inspector. */
+@media (max-width: 920px) and (max-height: 540px) {
+  #designer #viewport {
+    position: relative;
+    top: auto;
+    min-height: 0;
+    height: clamp(184px, 55dvh, 280px);
+  }
+}

@@ -478,6 +478,13 @@
           }[id]
           if (short && item.lastChild.nodeType === Node.TEXT_NODE)
             item.lastChild.textContent = short
+          for (const child of [...item.childNodes]) {
+            if (child.nodeType !== Node.TEXT_NODE || !child.textContent.trim()) continue
+            const compact = document.createElement('span')
+            compact.className = 'railShort'
+            child.replaceWith(compact)
+            compact.append(child)
+          }
           item.setAttribute('aria-label', labels[id])
         }
         rail.insertBefore(item, tail)

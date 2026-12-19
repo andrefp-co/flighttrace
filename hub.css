@@ -1,11 +1,11 @@
 @font-face {
   font-family: Plex;
-  src: url(brand/plex-sans.woff2?v=65) format('woff2');
+  src: url(brand/plex-sans.woff2?v=66) format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: Mono;
-  src: url(brand/plex-mono.woff2?v=65) format('woff2');
+  src: url(brand/plex-mono.woff2?v=66) format('woff2');
   font-display: swap;
 }
 :root {
@@ -31,6 +31,27 @@
 }
 [hidden] {
   display: none !important;
+}
+#revisionLoading {
+  padding: 18px;
+  border: 1px solid var(--rule);
+  color: var(--muted);
+}
+#workingPanel[data-recovery] {
+  border-left: 3px solid #e4ad57;
+}
+#workingPanel #recoverProject h2 {
+  font-size: 17px;
+  color: #f1cb89;
+}
+#recoverProject p {
+  max-width: 58ch;
+  margin: 8px 0 14px;
+  color: #c6cbd0;
+  line-height: 1.5;
+}
+#downloadOriginal {
+  min-height: 44px;
 }
 body,
 figure,

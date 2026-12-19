@@ -75,7 +75,102 @@ const Profiles = (() => {
       ? min
       : min - (Math.max(...coords) - min) * 0.1
   }
+  // Integrate the continuous sweep of the triangulated sketch. Mesh layers are
+  // only for display and STL output. All input coordinates here are in mm.
+  const sweeps = new WeakMap()
+  function sweepProperties(q, flat, triangles, mid, line, angle) {
+    const [u, v, w] = axes[q.plane]
+    const spin = q.feature === 'revolve',
+      axis = q.axis ?? 1,
+      radial = 1 - axis
+    const origin = mid.slice()
+    if (spin) origin[radial] = line
+    let area = 0,
+      rr = 0,
+      ra = 0
+    const first = [0, 0]
+    for (let k = 0; k < triangles.length; k += 3) {
+      const p = flat[triangles[k]],
+        s = flat[triangles[k + 1]],
+        t = flat[triangles[k + 2]]
+      const weight = Math.abs(cross(p, s, t)) / 2
+      area += weight
+      const sum = [0, 1].map((i) => p[i] - origin[i] + (s[i] - origin[i]) + (t[i] - origin[i]))
+      for (let i = 0; i < 2; i++) first[i] += (weight * sum[i]) / 3
+      if (!spin) continue
+      // Integral of coordinates i*j over a triangle = area / 12 times
+      // (sum(i) * sum(j) + sum(i*j)), relative to the revolution axis.
+      const second = (i) =>
+        (weight / 12) *
+        (sum[radial] * sum[i] +
+          [p, s, t].reduce((a, b) => a + (b[radial] - line) * (b[i] - origin[i]), 0))
+      rr += second(radial)
+      ra += second(axis)
+    }
+    const theta = (angle * Math.PI) / 180
+    const full = Math.abs(angle) === 360
+    const cos = !theta ? 1 : full ? 0 : Math.sin(theta) / theta
+    const sin = !theta || full ? 0 : (1 - Math.cos(theta)) / theta
+    const center = []
+    let volume
+    if (spin) {
+      // Radius weights the swept volume. Both signed moments reverse when
+      // the axis moves to the other side of the sketch.
+      const radius = rr / first[radial]
+      volume = Math.abs(first[radial] * theta)
+      center[[u, v][axis]] = mid[axis] + ra / first[radial]
+      center[[u, v][radial]] = line + radius * cos
+      center[w] = q.offset + radius * sin * (axis ? -1 : 1) * (q.plane === 'XZ' ? -1 : 1)
+    } else {
+      const r = q.feature === 'taper' ? q.endScale / 100 : 1
+      // For a linear taper, integrate s² for volume and s³ for first moments.
+      const d = 1 + r + r * r
+      const t = (1 + 2 * r + 3 * r * r) / (4 * d)
+      const m = ((d + r * r * r) * 3) / (4 * d * area)
+      volume = (area * Math.abs(q.depth) * d) / 3
+      center[u] =
+        mid[0] + m * (first[0] * cos - first[1] * sin) + (q.feature === 'oblique' ? q.du / 2 : 0)
+      center[v] =
+        mid[1] + m * (first[0] * sin + first[1] * cos) + (q.feature === 'oblique' ? q.dv / 2 : 0)
+      center[w] = q.offset + q.depth * t
+    }
+    if (!(volume > 0) || !center.every(Number.isFinite)) throw Error('Invalid sweep volume')
+    return { volume: volume / 1e9, centroid: center.map((x) => x / 1000), method: 'Profile sweep' }
+  }
+  function matchingProfile(shape, profile) {
+    const q =
+      profile.edge && profile.edge !== 'sharp' && typeof Live !== 'undefined'
+        ? { ...profile, loops: Live.rounded(profile) }
+        : profile
+    const generated = extrude(q)
+    if (
+      ['points', 'index'].every(
+        (key) =>
+          shape[key].length === generated[key].length &&
+          shape[key].every((x, i) => Math.abs(x - generated[key][i]) <= 1e-12)
+      )
+    ) {
+      sweeps.set(shape, sweeps.get(generated))
+      return q
+    }
+  }
+  function properties(shape, profile) {
+    // The WeakMap is intentionally absent from exported JSON. Recover values
+    // on reload only when the original sketch still reproduces this mesh.
+    if (!sweeps.has(shape) && profile) matchingProfile(shape, profile)
+    return sweeps.get(shape)
+  }
+  // Preserve the drawn polygon. Six degrees per step gives angular volume
+  // error 1 - sin(step)/step below 0.183%, even for a very dense contour.
+  function exportRevolution(shape, profile) {
+    if (profile?.feature !== 'revolve') return
+    const q = matchingProfile(shape, profile)
+    if (q && q.loops.reduce((n, r) => n + r.length, 0) > 300) return sweep(q, true)
+  }
   function extrude(q) {
+    return sweep(q, false)
+  }
+  function sweep(q, refine) {
     const { plane, loops, depth, offset, feature = 'extrude' } = q
     if (
       !Object.hasOwn(axes, plane) ||
@@ -133,7 +228,7 @@ const Profiles = (() => {
     const full = spin && Math.abs(angle) === 360
     const layers = angle
       ? Math.max(
-          1,
+          refine ? Math.ceil(Math.abs(angle) / 6) : 1,
           Math.ceil(Math.abs(angle) / Math.max(5, 360 / Math.floor((spin ? 18000 : 9000) / n)))
         )
       : 1
@@ -234,7 +329,9 @@ const Profiles = (() => {
       : depth < 0 !== (plane === 'XZ')
     if (flip)
       for (let i = 0; i < index.length; i += 3) [index[i], index[i + 1]] = [index[i + 1], index[i]]
-    return { points, index }
+    const shape = { points, index }
+    sweeps.set(shape, sweepProperties(q, flat, triangles, mid, line, angle))
+    return shape
   }
   function section(mesh, plane, mm) {
     const [u, v, w] = axes[plane],
@@ -347,6 +444,6 @@ const Profiles = (() => {
       false
     )
   }
-  return { axisLine, extrude, section, dxf, dat }
+  return { axisLine, extrude, exportRevolution, properties, section, dxf, dat }
 })()
 if (typeof module !== 'undefined') module.exports = Profiles

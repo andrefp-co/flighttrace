@@ -9,36 +9,36 @@
       content="default-src 'self'; connect-src 'self' https://api.github.com; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'self'"
     />
     <title>FlightTrace | SWORT Engineering</title>
-    <link rel="icon" href="brand/favicon-32x32.png?v=65" />
-    <link rel="manifest" href="studio.webmanifest?v=65" />
-    <link rel="stylesheet" href="hub.css?v=65" />
-    <link rel="stylesheet" href="portal.css?v=65" />
-    <link rel="stylesheet" href="login.css?v=65" />
-    <link rel="stylesheet" href="review-board.css?v=65" />
-    <link rel="stylesheet" href="quote.css?v=65" />
-    <link rel="stylesheet" href="explore.css?v=65" />
-    <script defer src="identity.js?v=65"></script>
-    <script defer src="airframe.js?v=65"></script>
-    <script defer src="assembly.js?v=65"></script>
-    <script defer src="fleet.js?v=65"></script>
-    <script defer src="exhibit.js?v=65"></script>
-    <script defer src="revisions.js?v=65"></script>
-    <script defer src="process-lab.js?v=65"></script>
-    <script defer src="compute.js?v=65"></script>
-    <script defer src="engineering-guide.js?v=65"></script>
-    <script defer src="review-evidence.js?v=65"></script>
-    <script defer src="review-board.js?v=65"></script>
-    <script defer src="quote.js?v=65"></script>
-    <script defer src="explore.js?v=65"></script>
-    <script defer src="passkeys.js?v=65"></script>
-    <script defer src="hub.js?v=65"></script>
+    <link rel="icon" href="brand/favicon-32x32.png?v=66" />
+    <link rel="manifest" href="studio.webmanifest?v=66" />
+    <link rel="stylesheet" href="hub.css?v=66" />
+    <link rel="stylesheet" href="portal.css?v=66" />
+    <link rel="stylesheet" href="login.css?v=66" />
+    <link rel="stylesheet" href="review-board.css?v=66" />
+    <link rel="stylesheet" href="quote.css?v=66" />
+    <link rel="stylesheet" href="explore.css?v=66" />
+    <script defer src="identity.js?v=66"></script>
+    <script defer src="airframe.js?v=66"></script>
+    <script defer src="assembly.js?v=66"></script>
+    <script defer src="fleet.js?v=66"></script>
+    <script defer src="exhibit.js?v=66"></script>
+    <script defer src="revisions.js?v=66"></script>
+    <script defer src="process-lab.js?v=66"></script>
+    <script defer src="compute.js?v=66"></script>
+    <script defer src="engineering-guide.js?v=66"></script>
+    <script defer src="review-evidence.js?v=66"></script>
+    <script defer src="review-board.js?v=66"></script>
+    <script defer src="quote.js?v=66"></script>
+    <script defer src="explore.js?v=66"></script>
+    <script defer src="passkeys.js?v=66"></script>
+    <script defer src="hub.js?v=66"></script>
   </head>
   <body class="launching">
     <a class="skip" href="#content">Skip to workspace</a>
     <header>
       <a class="word" href="#start"
-        ><img src="brand/emblem-small.webp?v=65" height="33" alt="" /><img
-          src="brand/wordmark-light-72h.png?v=65"
+        ><img src="brand/emblem-small.webp?v=66" height="33" alt="" /><img
+          src="brand/wordmark-light-72h.png?v=66"
           width="83"
           alt="SWORT"
         /><span>FlightTrace</span></a
@@ -426,7 +426,7 @@
                 ><img
                   loading="lazy"
                   decoding="async"
-                  src="brand/deck.jpg?v=65"
+                  src="brand/deck.jpg?v=66"
                   alt="FlightTrace instrument panel overlooking Manhattan"
                 /><strong>Manhattan flight deck</strong></a
               >
@@ -446,12 +446,21 @@
           <h2 data-view-title>Projects and revisions</h2>
           <div class="projectDesk">
             <div id="revisionControls">
-              <div class="workingBlock">
-                <div class="line">
+              <div id="revisionLoading" role="status">Opening the working copy…</div>
+              <div class="workingBlock" id="workingPanel" hidden>
+                <div class="line" id="workingHeading">
                   <h2 id="working">Working copy</h2>
                   <a class="action" href="index.html">Edit project</a>
                 </div>
                 <div id="workingSummary"></div>
+                <div id="recoverProject" hidden>
+                  <h2>Recover your working copy</h2>
+                  <p>
+                    The saved file could not open. It is still here. Download the original for
+                    safekeeping, then restore a saved revision or import a backup.
+                  </p>
+                  <button type="button" id="downloadOriginal">Download original</button>
+                </div>
                 <div class="buttons" id="saveBar">
                   <input
                     id="label"
@@ -782,8 +791,8 @@
     </div>
     <dialog id="access" aria-labelledby="accessTitle" aria-describedby="accessAbout">
       <div class="accessBrand">
-        <img src="brand/emblem-small.webp?v=65" alt="" width="25" height="29" />
-        <img src="brand/wordmark-light-72h.png?v=65" alt="SWORT" width="74" height="14" />
+        <img src="brand/emblem-small.webp?v=66" alt="" width="25" height="29" />
+        <img src="brand/wordmark-light-72h.png?v=66" alt="SWORT" width="74" height="14" />
         <span>FlightTrace</span>
         <svg
           class="planView"

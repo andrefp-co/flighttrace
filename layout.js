@@ -405,7 +405,16 @@ const Layout = (() => {
     )
     return out.map((path) => path.map(mm))
   }
-  function mesh(b) {
+  function capacity(parts) {
+    return (
+      40000 -
+      parts.reduce(
+        (sum, p) => sum + (p?.type >= 6 && !p.layoutLink ? (p.shape?.index?.length || 0) / 3 : 0),
+        0
+      )
+    )
+  }
+  function mesh(b, maximum = 40000, envelopes = false) {
     const points = [],
       index = [],
       xs = b.outline.map((p) => p[0]),
@@ -434,11 +443,11 @@ const Layout = (() => {
       }
       let j = start
       for (const r of rings) {
+        const forward = clip.Clipper.Orientation(r.map(ip)) === (r === path)
         for (let i = 0; i < r.length; i++) {
           const k = j + i,
             l = j + ((i + 1) % r.length)
-          if (clip.Clipper.Orientation(r.map(ip)) === (r === path))
-            index.push(k, k + n, l, l, k + n, l + n)
+          if (forward) index.push(k, k + n, l, l, k + n, l + n)
           else index.push(k, l, k + n, l, l + n, k + n)
         }
         j += r.length
@@ -454,6 +463,21 @@ const Layout = (() => {
     )
     const componentStart = index.length / 3,
       componentEnds = []
+    if (componentStart > maximum)
+      throw Error(
+        'Board substrate exceeds available CAD capacity. Free room in the assembly first.'
+      )
+    // Preserve component-to-face identities, the complete electrical model and the
+    // actual substrate. Large projects can show top surfaces instead of closed bodies.
+    const tops = componentStart + 12 * b.parts.length > maximum
+    const substrateOnly = componentStart + 2 * b.parts.length > maximum
+    let previewNote = substrateOnly
+      ? 'Reduced CAD preview · substrate only. Review all packages in PCB layout.'
+      : tops
+        ? 'Reduced CAD preview · package top faces only. Full parts and routing remain in PCB layout.'
+        : envelopes
+          ? 'Reduced CAD preview · package envelopes only. Full models remain in PCB layout.'
+          : ''
     let budget = Math.max(
       0,
       25000 - b.parts.reduce((sum, p) => sum + (p.model3d?.index.length / 3 || 12), 0)
@@ -463,13 +487,45 @@ const Layout = (() => {
       const w = d.r % 2 ? k.h : k.w,
         h = d.r % 2 ? k.w : k.h,
         z = d.height ?? k.z
-      const detail = index.length < 48000 && b.parts.length < 350 && z > 0.1
+      if (tops) {
+        if (!substrateOnly) {
+          // Project the actual bounds and maximum height of attached STEP geometry.
+          const start = points.length / 3
+          let u = -w / 2,
+            v = -h / 2,
+            U = w / 2,
+            V = h / 2,
+            Z = z
+          if (d.model3d) {
+            const xyz = d.model3d.points
+            u = v = Infinity
+            U = V = -Infinity
+            Z = -Infinity
+            for (let i = 0; i < xyz.length; i += 3) {
+              const [x, y] = rotate([xyz[i], -xyz[i + 1]], d.r)
+              u = Math.min(u, x)
+              v = Math.min(v, y)
+              U = Math.max(U, x)
+              V = Math.max(V, y)
+              Z = Math.max(Z, xyz[i + 2])
+            }
+          }
+          for (const y of [V, v])
+            for (const x of [u, U])
+              points.push((d.x + x - cx) / 1000, (cy - d.y - y) / 1000, (b.thickness + Z) / 1000)
+          index.push(start, start + 1, start + 3, start, start + 3, start + 2)
+        }
+        componentEnds.push(index.length / 3)
+        continue
+      }
+      const detail = !envelopes && index.length < 48000 && b.parts.length < 350 && z > 0.1
       const source = model(d)
-      const m =
-        d.model3d ||
-        (d.height == null && b.catalog !== false && source && budget >= source.index.length / 3
-          ? source
-          : null)
+      const m = envelopes
+        ? null
+        : d.model3d ||
+          (d.height == null && b.catalog !== false && source && budget >= source.index.length / 3
+            ? source
+            : null)
       if (m) {
         if (!d.model3d) budget -= m.index.length / 3 - 12
         const start = points.length / 3
@@ -520,12 +576,18 @@ const Layout = (() => {
       } else prism(rect(d.x, d.y, w, h), b.thickness, z)
       componentEnds.push(index.length / 3)
     }
-    if (index.length + pads(b).length * 36 < 74000)
-      for (const p of pads(b)) prism(rect(p.x, p.y, p.w, p.h), b.thickness, 0.035)
-    if (index.length < 74000)
+    if (index.length / 3 > maximum) return mesh(b, maximum, true)
+    const allPads = tops || envelopes ? [] : pads(b)
+    if (index.length + allPads.length * 36 < Math.min(maximum * 3 + 1, 74000))
+      for (const p of allPads) prism(rect(p.x, p.y, p.w, p.h), b.thickness, 0.035)
+    if (!tops && !envelopes && index.length < 74000)
       for (const t of b.routes) {
         if (t.layer !== 'F.Cu' && t.layer !== 'B.Cu') continue
-        for (let i = 1; i < t.path.length && index.length < 82000; i++) {
+        for (
+          let i = 1;
+          i < t.path.length && index.length < 82000 && index.length + 36 <= maximum * 3;
+          i++
+        ) {
           const [x, y] = t.path[i - 1],
             [u, v] = t.path[i],
             len = Math.hypot(u - x, v - y)
@@ -548,6 +610,7 @@ const Layout = (() => {
       points,
       index,
       tone: 115,
+      ...(previewNote ? { previewNote } : {}),
       componentEnds,
       componentStart,
       componentCount: b.parts.length,
@@ -609,6 +672,7 @@ const Layout = (() => {
     const outline = edges(b.outline)
     items.sort((a, b) => a.lo - b.lo)
     const clearance = b.clearance - 1e-7
+    const edgeClearance = Math.max(0.4999999, clearance)
     for (const [i, a] of items.entries()) {
       const seg = edges(a.poly)
       if (
@@ -624,10 +688,13 @@ const Layout = (() => {
         errors.add(a.name + ' near or outside board edge')
       for (let j = i + 1; j < items.length; j++) {
         const d = items[j]
-        if (d.lo - a.hi >= clearance) break
+        // Later items may include a mounting cutout even if this one is ordinary copper.
+        if (d.lo - a.hi >= edgeClearance) break
+        const required = a.name === 'Hole' || d.name === 'Hole' ? edgeClearance : clearance
         if (
-          d.y0 - a.y1 >= clearance ||
-          a.y0 - d.y1 >= clearance ||
+          d.lo - a.hi >= required ||
+          d.y0 - a.y1 >= required ||
+          a.y0 - d.y1 >= required ||
           (a.layer !== d.layer && a.layer !== '*' && d.layer !== '*')
         )
           continue
@@ -638,10 +705,7 @@ const Layout = (() => {
         min -= a.r + d.r
         if (a.net && a.net === d.net) {
           if (min <= 1e-6) root(a).parent = root(d)
-        } else if (
-          min <
-          (a.name === 'Hole' || d.name === 'Hole' ? Math.max(0.4999999, clearance) : clearance)
-        )
+        } else if (min < required)
           errors.add(
             a.name + ' / ' + d.name + ' · ' + (min <= 0 ? 'overlap' : min.toFixed(3) + ' mm')
           )
@@ -965,6 +1029,7 @@ const Layout = (() => {
     layers,
     library,
     inspect,
+    capacity,
     mesh,
     validate,
     pour,

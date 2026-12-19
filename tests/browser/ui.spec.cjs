@@ -65,6 +65,7 @@ async function visit(route, { viewport = desktop, context, init } = {}) {
 const project = (page) => page.evaluate(() => saveProject())
 require('./accessibility.cjs')({ test, visit, desktop, phone })
 require('./hub65.cjs')({ test, visit, phone })
+require('./recording66.cjs')({ test, visit, phone })
 require('./studio65.cjs')({ test, visit, phone })
 require('./telemetry.cjs')({ test, visit, phone })
 require('./preorder.cjs')({ test, visit, phone })

@@ -21,7 +21,7 @@ window.BrowserDesk = (() => {
     async function saveInstalledStudio() {
       try {
         const workers = navigator.serviceWorker
-        const url = new URL('desktop-worker.js?v=65', location.href).href
+        const url = new URL('desktop-worker.js?v=66', location.href).href
         const registration = await workers.register(url)
         await workers.ready
         if (registration.active?.scriptURL === url) {
@@ -167,7 +167,7 @@ window.BrowserDesk = (() => {
       if (target !== id) return
       if (data) await ask('open', { data, name: 'FlightTrace' })
       else if (source) {
-        const r = await fetch('data/feature.xml?v=65')
+        const r = await fetch('data/feature.xml?v=66')
         if (!r.ok) throw Error('Missing profile template')
         const text = await r.text()
         if (target !== id) return
@@ -225,7 +225,7 @@ window.BrowserDesk = (() => {
     try {
       if (!window.flushWorkspace())
         throw Error('Save this project first. Browser storage is unavailable or has changed.')
-      const reg = await navigator.serviceWorker.register('./desktop-worker.js?v=65')
+      const reg = await navigator.serviceWorker.register('./desktop-worker.js?v=66')
       await navigator.serviceWorker.ready
       if (!navigator.serviceWorker.controller)
         await new Promise((resolve, reject) => {
@@ -262,7 +262,7 @@ window.BrowserDesk = (() => {
     $('dtTitle').textContent = $('projectName').value
     if (kind === 'board') {
       status(
-        'Fit checks use rectangular bounds · thermal estimates use independent RC models · set measured mass in CAD'
+        'Fit checks use board contours and package bounds · thermal estimates use independent RC models · set measured mass in CAD'
       )
       if (!board) {
         board = Designer.linkedPCB()
@@ -499,10 +499,16 @@ window.BrowserDesk = (() => {
       ctx.translate((c.width - b.w * s) / 2, (c.height - b.h * s) / 2)
       ctx.scale(s, s)
       ctx.fillStyle = '#1f312b'
-      ctx.fillRect(0, 0, b.w, b.h)
+      ctx.beginPath()
+      for (const loop of BoardLink.rings(b)) {
+        ctx.moveTo(...loop[0])
+        for (let k = 1; k < loop.length; k++) ctx.lineTo(...loop[k])
+        ctx.closePath()
+      }
+      ctx.fill('evenodd')
       ctx.strokeStyle = '#9aaea7'
       ctx.lineWidth = 2 / s
-      ctx.strokeRect(0, 0, b.w, b.h)
+      ctx.stroke()
       for (const [x, y, a, d, width, layer] of b.tracks) {
         ctx.beginPath()
         ctx.moveTo(x, y)
@@ -653,7 +659,10 @@ window.BrowserDesk = (() => {
         b.components.length +
         ' footprints   /   ' +
         b.tracks.length +
-        ' straight segments'
+        ' straight segments' +
+        (b.outline
+          ? ' · ' + ((b.cutouts?.length || 0) + (b.holes?.length || 0)) + ' cutouts'
+          : ' · Outline unchecked')
       : 'KiCad PCB or project ZIP'
     $('blView').hidden = !b
     $('blEmpty').hidden = !!b
@@ -1035,7 +1044,7 @@ window.BrowserDesk = (() => {
       if (!libraries[type]) {
         list.replaceChildren()
         details.replaceChildren()
-        const r = await fetch('data/' + type + '.gz?v=65')
+        const r = await fetch('data/' + type + '.gz?v=66')
         if (!r.ok) throw Error('Cannot load library')
         const data = await r.arrayBuffer()
         const json =

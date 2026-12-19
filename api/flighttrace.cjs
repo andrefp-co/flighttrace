@@ -57,76 +57,125 @@ function aircraft(input) {
   }
 }
 const mapValues = (o, f) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v)]))
-// Point-mass flight on a flat datum. The browser adds terrain; this does not.
+// Preserve the time axis when adjacent readings share seven significant digits.
+function outputRow(row) {
+  const values = mapValues(row, round)
+  values.t = row.t
+  return values
+}
+
+// Split a tick at the first contact. Recompute the complete state there so even
+// a sparse export has a ground sample with consistent speed, lift and location.
+function contact(p, prior, command, seconds, ground) {
+  let lo = 0,
+    hi = seconds
+  for (let i = 0; i < 30; i++) {
+    const mid = (lo + hi) / 2
+    if (Aero.step(p, prior, command, mid).h > ground) lo = mid
+    else hi = mid
+  }
+  return { ...Aero.step(p, prior, command, hi), h: ground }
+}
+
+// Point-mass flight on a flat datum. The browser adds terrain.
 function simulate(input) {
-  const p = aircraftOf(input),
-    duration = input.duration ?? 60,
-    rate = input.sample_hz ?? 10,
-    maneuver = input.maneuver ?? 'banked-turn'
-  if (!(duration > 0 && duration <= 600)) fail('duration must be between 0 and 600 s')
+  const {
+    duration = 60,
+    sample_hz: rate = 10,
+    maneuver = 'banked-turn',
+    controls,
+    ground_m: ground = 0,
+    bank_deg: bankDeg = 28,
+  } = input
+  if (!Number.isFinite(duration) || duration <= 0 || duration > 600)
+    fail('duration must be positive and no more than 600 s')
   if (![1, 2, 5, 10, 25, 50].includes(rate)) fail('sample_hz must be 1, 2, 5, 10, 25 or 50')
+  if (!Number.isFinite(ground)) fail('ground_m must be finite')
+  if (!Number.isFinite(bankDeg) || Math.abs(bankDeg) > 65)
+    fail('bank_deg must be between -65 and 65 degrees')
   if (!['level', 'banked-turn', 'controls'].includes(maneuver))
     fail('maneuver must be level, banked-turn or controls')
-  const controls = input.controls
   if (maneuver === 'controls') {
     if (!Array.isArray(controls) || !controls.length || controls.length > 1000)
       fail('controls must list 1 to 1000 steps of { t, bank, alpha, throttle }')
-    for (const c of controls)
+    let previous = -1
+    for (const c of controls) {
       for (const k of ['t', 'bank', 'alpha', 'throttle'])
         if (!Number.isFinite(c?.[k])) fail('Each control step needs numeric ' + k)
+      if (c.t < 0 || c.t <= previous)
+        fail('Control times must be nonnegative and strictly increasing')
+      if (Math.abs(c.bank) > 65) fail('Control bank must be between -65 and 65 degrees')
+      if (c.alpha < -7 || c.alpha > 23) fail('Control alpha must be between -7 and 23 degrees')
+      if (c.throttle < 0 || c.throttle > 1) fail('Control throttle must be between 0 and 1')
+      previous = c.t
+    }
   }
-  const initial = Aero.start(p),
+  const p = aircraftOf(input),
+    initial = Aero.start(p),
     level = Aero.trim(p)
-  const peak = Math.min(
-    input.bank_deg ?? 28,
-    (Math.acos(Math.min(1, Math.max(0, level.stall ** 2 / p.speed ** 2))) / Aero.rad) * 0.85
-  )
-  const every = Math.round(1 / Aero.dt / rate),
-    steps = Math.round(duration / Aero.dt)
-  const sample = (s) => ({ ...s, ...Aero.loads(p, s) })
-  const rows = [sample(initial)]
+  const maxBank = (Math.acos(Math.min(1, level.stall ** 2 / p.speed ** 2)) / Aero.rad) * 0.85
+  const peak = Aero.clamp(bankDeg, -maxBank, maxBank)
+  const hz = Math.round(1 / Aero.dt),
+    every = hz / rate
+  const rows = input.rows_out === false ? undefined : []
   let s = initial,
-    ended = null,
+    ended = Aero.stop(s, ground) || null,
+    samples = 0,
+    maxBankSeen = 0,
+    maxLoad = -Infinity,
+    minSpeed = Infinity,
+    tick = 1,
     at = 0
-  for (let i = 0; i < steps; i++) {
-    const t = i * Aero.dt
-    let command
-    if (maneuver === 'level') command = initial
-    else if (maneuver === 'controls') {
-      while (at < controls.length - 1 && controls[at + 1].t <= t) at++
-      command = controls[at]
-    } else {
-      // The studio's example flight: two opposite banked turns at constant speed and height.
-      const bank = peak * Math.sin((t * Math.PI) / 30) * Math.sin((t * Math.PI) / 60),
+  function observe(emit) {
+    const loads = Aero.loads(p, s)
+    maxBankSeen = Math.max(maxBankSeen, Math.abs(s.bank))
+    maxLoad = Math.max(maxLoad, loads.n)
+    minSpeed = Math.min(minSpeed, s.v)
+    if (!emit) return
+    samples++
+    if (rows) rows.push(outputRow({ ...s, ...loads }))
+  }
+  observe(true)
+  while (!ended && s.t < duration) {
+    // Anchor integration to integer ticks. Output cadence never changes the physics.
+    const boundary = tick / hz
+    let until = Math.min(duration, boundary)
+    let command = initial
+    if (maneuver === 'controls') {
+      while (at < controls.length && controls[at].t <= s.t) at++
+      if (at) command = controls[at - 1]
+      if (at < controls.length) until = Math.min(until, controls[at].t)
+    } else if (maneuver === 'banked-turn') {
+      const bank = peak * Math.sin((s.t * Math.PI) / 30) * Math.sin((s.t * Math.PI) / 60),
         trim = Aero.trim(p, initial.h, initial.v, bank)
       command = {
         bank,
-        alpha: Math.min(23, Math.max(-7, trim.alpha)),
+        alpha: Aero.clamp(trim.alpha, -7, 23),
         throttle: Math.min(1, trim.throttle),
       }
     }
-    s = Aero.step(p, s, command)
-    ended = Aero.stop(s, input.ground_m ?? 0) || null
-    if (ended) break
-    if (i % every === every - 1) rows.push(sample(s))
+    const prior = s,
+      seconds = until - prior.t
+    s = Aero.step(p, prior, command, seconds)
+    s.t = until
+    if (s.h <= ground) s = contact(p, prior, command, seconds, ground)
+    ended = Aero.stop(s, ground) || null
+    observe(ended || s.t === duration || (until === boundary && tick % every === 0))
+    if (until === boundary) tick++
   }
-  const column = (k) => rows.map((r) => r[k])
   return {
     model: 'Point mass, 50 Hz integration, flat datum. Simulation only.',
     ended,
-    samples: rows.length,
-    duration_s: round(rows.at(-1).t),
+    samples,
+    duration_s: s.t,
     summary: {
       ...summary(p),
-      max_bank_deg: round(Math.max(...column('bank').map(Math.abs))),
-      max_load_g: round(Math.max(...column('n'))),
-      min_speed_mps: round(Math.min(...column('v'))),
-      height_change_m: round(rows.at(-1).h - rows[0].h),
+      max_bank_deg: round(maxBankSeen),
+      max_load_g: round(maxLoad),
+      min_speed_mps: round(minSpeed),
+      height_change_m: round(s.h - initial.h),
     },
-    rows:
-      input.rows_out === false
-        ? undefined
-        : rows.map((r) => mapValues(r, (v) => (typeof v === 'number' ? round(v) : v))),
+    rows,
   }
 }
 function bus(input) {
@@ -141,8 +190,8 @@ function bus(input) {
     summary: {
       frames: data.length,
       flagged_frames: flagged.length,
-      first_flag_s: flagged.length ? round(flagged[0].t) : null,
-      supply_lost_s: offline.length ? round(offline[0].t) : null,
+      first_flag_s: flagged.length ? flagged[0].t : null,
+      supply_lost_s: offline.length ? offline[0].t : null,
       peak_current_a: round(Math.max(...data.map((r) => r.current))),
       min_bus_v: round(Math.min(...data.map((r) => r.bus_v))),
       remaining_ah: round(data.at(-1).remaining_ah),
@@ -151,7 +200,7 @@ function bus(input) {
     rows:
       input.rows_out === false
         ? undefined
-        : data.map(({ values, ...r }) => ({ ...mapValues(r, round), ...mapValues(values, round) })),
+        : data.map(({ values, ...r }) => outputRow({ ...r, ...values })),
   }
 }
 function worksheet(input) {
@@ -179,7 +228,7 @@ function worksheet(input) {
     ),
     cpp_header: header,
     cpp_inputs: input.cpp ? names.map((name, i) => ({ id: 'v' + i, name })) : undefined,
-    rows: input.rows_out === false ? undefined : out.map((r) => mapValues(r, round)),
+    rows: input.rows_out === false ? undefined : out.map(outputRow),
   }
 }
 function circuit(input) {
@@ -408,9 +457,10 @@ const commands = {
       aircraft: 'Optional aircraft overrides',
       duration: 'Seconds, up to 600. Default 60',
       maneuver: 'level, banked-turn (default) or controls',
-      bank_deg: 'Peak bank for banked-turn. Default 28, reduced near stall',
-      controls: 'For maneuver controls: [{ t, bank, alpha, throttle }]',
-      sample_hz: '1, 2, 5, 10 (default), 25 or 50',
+      bank_deg: 'Signed peak bank in degrees, -65 to 65. Default 28, reduced near stall',
+      controls:
+        '1 to 1000 steps, strictly increasing t >= 0 s, bank -65 to 65°, alpha -7 to 23°, throttle 0 to 1. Trim until first step.',
+      sample_hz: '1, 2, 5, 10 (default), 25 or 50. Always includes the final state.',
       ground_m: 'Ground height that ends the flight. Default 0',
       rows_out: 'false omits per-sample rows',
     },

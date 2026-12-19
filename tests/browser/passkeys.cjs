@@ -159,7 +159,7 @@ async function run() {
     assert.equal(account.user.plan, 'free')
     assert.equal((await worker.fetch(lastFinish, env)).status, 401)
     await page.click('#account')
-    await page.locator('#notice', { hasText: 'Could not load Teton' }).waitFor()
+    await page.locator('#revisionLoading', { hasText: 'Could not load Teton' }).waitFor()
     page.once('dialog', (dialog) => dialog.accept())
     const signedOut = page.waitForResponse(env.PUBLIC_ORIGIN + '/api/logout')
     await page.click('#logout')

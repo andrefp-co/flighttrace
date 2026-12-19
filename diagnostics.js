@@ -49,7 +49,13 @@ const Diagnostics = (() => {
     let j = 0
     for (let i = 0; i < a.t.length && j < b.t.length; i++) {
       const t = a.t[i]
-      while (j + 1 < b.t.length && Math.abs(b.t[j + 1] - t) < Math.abs(b.t[j] - t)) j++
+      // Skip surplus equal timestamps strictly before the target. Stop on an
+      // exact match to preserve one-to-one pairing when both clocks repeat.
+      while (
+        j + 1 < b.t.length &&
+        (b.t[j + 1] < t || Math.abs(b.t[j + 1] - t) < Math.abs(b.t[j] - t))
+      )
+        j++
       const skew = Math.abs(b.t[j] - t)
       if (skew > tol + 1e-9) continue
       fn(t, reverse ? b.v[j] : a.v[i], reverse ? a.v[i] : b.v[j], skew)
@@ -87,15 +93,19 @@ const Diagnostics = (() => {
       charge = 0,
       n = 0,
       peak = 0,
-      peakTime = 0,
+      peakTime = a.t[0],
       last = -Infinity
     const steps = []
+    // Peak current is a property of the current channel. A slower voltage
+    // sensor must not erase a transient or move it to another timestamp.
+    for (let i = 0; i < a.v.length; i++) {
+      if (Math.abs(a.v[i]) > peak) {
+        peak = Math.abs(a.v[i])
+        peakTime = a.t[i]
+      }
+    }
     pairs(v, a, (t, V, I, skew) => {
       n++
-      if (Math.abs(I) > peak) {
-        peak = Math.abs(I)
-        peakTime = t
-      }
       if (prev) {
         const dt = t - prev.t
         if (dt > 0 && dt <= gap) {
@@ -324,6 +334,32 @@ const Diagnostics = (() => {
     }
     const low = check(voltage, minV, true),
       high = check(current, maxA, false)
+    if (powerResult) {
+      const p = powerResult
+      p.coverage_pct = Math.min(100, (100 * p.covered_s) / log.duration)
+      p.unpaired_current = a.t.length - p.pairs
+      p.unpaired_voltage = v.t.length - p.pairs
+      p.uncovered_s = Math.max(0, log.duration - p.covered_s)
+      if (p.uncovered_s > 1e-6 || p.unpaired_current || p.unpaired_voltage) {
+        findings.push({
+          title: 'Power sampling coverage',
+          evidence:
+            p.coverage_pct.toFixed(2) +
+            '% time coverage. Unpaired readings include ' +
+            p.unpaired_current +
+            ' current and ' +
+            p.unpaired_voltage +
+            ' voltage samples.',
+          next: 'Energy uses aligned pairs only. Inspect the raw current peak separately.',
+        })
+      }
+    } else if (v && a) {
+      findings.push({
+        title: 'No aligned power readings',
+        evidence: 'The channel timestamps do not overlap within the pairing tolerance.',
+        next: 'Check timestamps before comparing energy.',
+      })
+    }
     const link = correlations.find((c) => c.left === voltage && c.right === current)
     if (link?.r < -0.65)
       findings.push({

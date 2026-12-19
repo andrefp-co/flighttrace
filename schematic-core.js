@@ -28,7 +28,7 @@ const SheetDesign = (() => {
   }
   function fromNet(net) {
     const s = blank()
-    s.dc = net.startsWith('* FT-DC\n')
+    s.dc = C.isDC(net)
     for (const line of net.split('\n')) {
       const raw = line.split('//')[0].trim()
       if (!raw || raw.startsWith('*')) continue

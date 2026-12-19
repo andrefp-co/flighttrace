@@ -6,7 +6,7 @@ globalThis.FlightStudio = (() => {
     d.className = 'station'
     d.setAttribute('aria-label', title)
     d.innerHTML =
-      '<div class="stationTitle"><img src="brand/emblem-small.webp?v=65" height="25" alt="SWORT"><b></b><output id="solidBackend"></output><button>Close</button></div>' +
+      '<div class="stationTitle"><img src="brand/emblem-small.webp?v=66" height="25" alt="SWORT"><b></b><output id="solidBackend"></output><button>Close</button></div>' +
       body
     d.querySelector('b').textContent = title
     d.querySelector('button').onclick = () => d.close()
@@ -17,7 +17,7 @@ globalThis.FlightStudio = (() => {
   }
   function job(d, kind, input) {
     return new Promise((resolve, reject) => {
-      const w = new Worker('kernel.js?v=65')
+      const w = new Worker('kernel.js?v=66')
       const cancel = () => {
         w.terminate()
         d.removeEventListener('close', cancel)
@@ -37,7 +37,7 @@ globalThis.FlightStudio = (() => {
   }
   // This file can run from a nested release bundle. Resolve the 3D runtime
   // against the page like the worker and the other on-demand editors.
-  const loadRenderer = () => import(new URL('solid.js?v=65', document.baseURI).href)
+  const loadRenderer = () => import(new URL('solid.js?v=66', document.baseURI).href)
   async function solid(pcb, file) {
     const d = dialog(
       file

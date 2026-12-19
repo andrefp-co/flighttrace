@@ -33,7 +33,7 @@ let cameraCenter,
   s,
   commands = {},
   faces,
-  preview,
+  blueprintKey,
   view = 0,
   running = false,
   ready = false,
@@ -124,7 +124,8 @@ for (const [k, name, min, max, unit] of [
 function sync() {
   for (const [k, { range, out, unit }] of Object.entries(levers)) {
     range.value = commands[k] * (k === 'throttle' ? 100 : 1)
-    out.value = (+range.value).toFixed(k === 'throttle' ? 0 : 1) + unit
+    const formatted = (+range.value).toFixed(k === 'throttle' ? 0 : 1) + unit
+    if (out.value !== formatted) out.value = formatted
   }
 }
 for (const [key, label] of Object.entries(channels)) $('channel').add(new Option(label, key))
@@ -146,14 +147,16 @@ function canvas(id) {
   ctx.clearRect(0, 0, w, h)
   return [ctx, w, h]
 }
-function read() {
+function read(build) {
   const a = Aero.check(
     Object.fromEntries(
       Object.keys(inputs).map((k) => [k, siInput(k) === '' ? NaN : Number(siInput(k))])
     )
   )
   if (p?.assembly && $('preset').selectedIndex === 3) {
-    const metrics = Assembly.measure(Assembly.build(p.assembly, a))
+    const assembly = Assembly.build(p.assembly, a)
+    if (build) build.faces = assembly.faces
+    const metrics = Assembly.measure(assembly)
     a.geometry = Assembly.solve(metrics, a)
     a.assembly = p.assembly
     a.mass = metrics.mass
@@ -166,35 +169,48 @@ function populate(a) {
 }
 function previewSettings() {
   try {
-    const a = read(),
+    const built = {}
+    const a = read(built),
       d = Aero.design(a),
       t = Aero.trim(a)
-    $('preset').value =
-      !a.assembly && Object.keys(inputs).every((k) => a[k] === Aero.defaults[k])
-        ? $('preset').options[0].value
-        : $('preset').value
-    preview = a.assembly ? Assembly.build(a.assembly, a).faces : Airframe.mesh(a)
-    const [ctx, w, h] = canvas('blueprint')
-    Airframe.draw(
-      ctx,
-      preview,
-      w / 2,
-      h * 0.54,
-      Math.min((w * 0.86) / (a.geometry?.span || a.span), h / 8),
-      0,
-      Math.PI / 2,
-      0,
-      0,
-      { center: a.assembly ? Assembly.bounds(preview).center : null, ortho: true }
+    if (
+      !a.assembly &&
+      $('preset').selectedIndex !== 0 &&
+      Object.keys(inputs).every((k) => a[k] === Aero.defaults[k])
     )
-    $('spec').replaceChildren()
-    for (const [label, value] of [
+      $('preset').selectedIndex = 0
+    // Inspectors may open and close on every workspace switch. Only rasterize
+    // a visible plan view. Never cache by reference for editable assemblies.
+    const el = $('blueprint')
+    const key =
+      !a.assembly && JSON.stringify([a, el.clientWidth, el.clientHeight, devicePixelRatio])
+    if (el.clientWidth && el.clientHeight && (!key || key !== blueprintKey)) {
+      const preview = built.faces || Airframe.mesh(a)
+      const [ctx, w, h] = canvas('blueprint')
+      Airframe.draw(
+        ctx,
+        preview,
+        w / 2,
+        h * 0.54,
+        Math.min((w * 0.86) / (a.geometry?.span || a.span), h / 8),
+        0,
+        Math.PI / 2,
+        0,
+        0,
+        { center: a.assembly ? Assembly.bounds(preview).center : null, ortho: true }
+      )
+      blueprintKey = key
+    }
+    const spec = $('spec')
+    for (const [i, [label, value]] of [
       ['Area · m²', d.area],
       ['Aspect', d.ar],
       ['Peak L/D', d.ld],
-    ])
-      add(add($('spec'), 'span', label), 'b', value.toFixed(2))
-    $('error').textContent = t.ok ? '' : 'Level trim unavailable. Check speed, mass and power.'
+    ].entries()) {
+      if (!spec.children[i]) add(add(spec, 'span', label), 'b')
+      flightText(spec.children[i].lastChild, value.toFixed(2))
+    }
+    flightText($('error'), t.ok ? '' : 'Level trim unavailable. Check speed, mass and power.')
   } catch (e) {
     $('error').textContent = e.message
   }
@@ -466,7 +482,8 @@ function instrument(c, w, h) {
     hdg = heading(s.psi + orbit)
   // Keep the compass clear of the terrain credit, coordinates and speed tapes.
   const compact = w < 860,
-    labelY = compact ? 56 : 40
+    labelY = h < 250 && w > 640 ? 24 : compact ? 56 : 40,
+    shortTapes = h < 286
   c.font = '12px monospace'
   c.beginPath()
   for (let i = Math.floor(hdg) - 30; i < hdg + 30; i++) {
@@ -490,11 +507,11 @@ function instrument(c, w, h) {
       ]) {
     const x = left ? 49 : w - 49
     c.font = '11px monospace'
-    c.fillText(unit, x, cy - 79)
+    c.fillText(unit, x, shortTapes ? cy - 25 : cy - 79)
     for (let i = -2; i <= 2; i++) {
       const v = (Math.floor(value / gap) + i) * gap,
         y = cy + ((value - v) * 29) / gap
-      if (Math.abs(y - cy) < 17 || Math.abs(y - cy) > 68) continue
+      if (shortTapes || Math.abs(y - cy) < 17 || Math.abs(y - cy) > 68) continue
       c.fillText(v, x, y + 4)
       c.fillRect(x + (left ? 20 : -29), y, 9, 1)
     }
@@ -548,15 +565,22 @@ function render() {
     s = recorded
   }
 }
+// Only update readouts that changed. Updating text unconditionally invalidates
+// flex layout even when a frame changes only the camera.
+function flightText(node, text) {
+  if (node.textContent !== text) node.textContent = text
+}
 function paint() {
-  $('replay').disabled = rows.length < 2
-  $('replay').textContent = replay ? 'Stop' : 'Replay'
+  if ($('replay').disabled !== rows.length < 2) $('replay').disabled = rows.length < 2
+  flightText($('replay'), replay ? 'Stop' : 'Replay')
   const [c, w, h] = canvas('display'),
     a = Aero.loads(p, s)
   const [lon, lat] = Scenery.geo(s)
-  $('coords').textContent =
+  flightText(
+    $('coords'),
     view >= 3 ? '' : lat.toFixed(4) + '° N   ' + Math.abs(lon).toFixed(4) + '° W'
-  $('tag').textContent =
+  )
+  const layer =
     [
       'TETON RANGE',
       'FLIGHT PATH',
@@ -564,31 +588,44 @@ function paint() {
       'CONCEPT SURFACE',
       'LEVEL FLIGHT  /  LIFT TO DRAG',
     ][view] + (view <= 2 && Scenery.available() ? ' · USDA / USGS' : '')
-  if (view <= 2 && Scenery.outside(s)) $('tag').textContent = 'REGIONAL RELIEF · NOAA ETOPO1'
+  flightText($('tag'), view <= 2 && Scenery.outside(s) ? 'REGIONAL RELIEF · NOAA ETOPO1' : layer)
   const magnify = w < 700 ? 'Pinch to zoom' : 'Scroll to zoom'
-  $('hint').textContent = [
-    'Drag to orbit  ·  ' + magnify,
-    'T  Level trim   /   W S  Power',
-    'North up  ·  ' + magnify,
-    'Preview  /  Drag to orbit  ·  ' + magnify,
-    '',
-  ][view]
+  if (view !== 4)
+    flightText(
+      $('hint'),
+      [
+        'Drag to orbit  ·  ' + magnify,
+        'T  Level trim   /   W S  Power',
+        'North up  ·  ' + magnify,
+        'Preview  /  Drag to orbit  ·  ' + magnify,
+        '',
+      ][view]
+    )
   drawFlight(c, w, h)
-  $('alert').textContent = boundary
-    ? 'Terrain boundary'
-    : Aero.stop(s, Scenery.ground(s)) ||
-      (s.t >= 1800
-        ? '30 minute limit'
-        : a.stall
-          ? 'Beyond peak lift'
-          : s.v < 15 || s.v > 120 || Math.abs(s.gamma) > 70 * rad
-            ? 'Outside nominal range · approximate motion'
-            : '')
-  $('clock').value = time(s.t)
-  $('time').max = rows.length - 1
-  $('time').value = index
-  $('pin').textContent = pin ? 'Unpin' : 'Pin run'
-  $('ref').textContent = pin ? '-- Reference' : ''
+  flightText(
+    $('alert'),
+    boundary
+      ? 'Terrain boundary'
+      : Aero.stop(s, Scenery.ground(s)) ||
+          (s.t >= 1800
+            ? '30 minute limit'
+            : a.stall
+              ? 'Beyond peak lift'
+              : s.v < 15 || s.v > 120 || Math.abs(s.gamma) > 70 * rad
+                ? 'Outside nominal range · approximate motion'
+                : '')
+  )
+  const state = running ? 'Running' : replay ? 'Replay' : rows.length < 2 ? 'Ready' : 'Paused'
+  const clock = $('clock')
+  if (clock.dataset.phase !== state) clock.dataset.phase = state
+  const stamp = time(s.t)
+  if (clock.value !== stamp) clock.value = stamp
+  const slider = $('time')
+  if (+slider.max !== rows.length - 1) slider.max = rows.length - 1
+  if (+slider.value !== index) slider.value = index
+  if (slider.getAttribute('aria-valuetext') !== stamp) slider.setAttribute('aria-valuetext', stamp)
+  flightText($('pin'), pin ? 'Unpin' : 'Pin run')
+  flightText($('ref'), pin ? 'Reference' : '')
   const nums = aviation
     ? [
         ['TAS · kt', s.v * kt],
@@ -609,11 +646,11 @@ function paint() {
   nums.forEach(([label, v], i) => {
     const el = $('numbers')
     if (!el.children[i]) add(add(el, 'span', label), 'b')
-    el.children[i].firstChild.textContent = label
-    el.children[i].lastChild.textContent = v.toFixed(i === 3 || i === 5 ? 2 : 1)
+    flightText(el.children[i].firstChild, label)
+    flightText(el.children[i].lastChild, v.toFixed(i === 3 || i === 5 ? 2 : 1))
   })
   const [ctx, pw, ph] = canvas('plot')
-  $('reviewRun').disabled = rows.length < 2
+  if ($('reviewRun').disabled !== rows.length < 2) $('reviewRun').disabled = rows.length < 2
   const key = $('channel').value
   graph(
     ctx,
@@ -630,10 +667,13 @@ function paint() {
 }
 function loop(now) {
   if (replay) {
+    const frameStart = s
     elapsed += Math.min(0.2, (now - last) / 1000) * parseFloat($('rate').value)
     while (index < rows.length - 1 && elapsed >= rows[index + 1].t - s.t) {
       elapsed -= rows[index + 1].t - s.t
       s = rows[++index]
+    }
+    if (s !== frameStart) {
       commands = { alpha: s.alpha, bank: s.bank, throttle: s.throttle }
       sync()
     }

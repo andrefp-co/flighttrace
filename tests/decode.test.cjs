@@ -426,3 +426,44 @@ test('DataFlash skips damaged bytes and rejects a false sync inside them', () =>
   assert.deepEqual(values(log.signals['Battery · V']), [16, 15, 13, 12])
   assert.match(log.notes.join(' '), /skipping 79 bytes/)
 })
+
+test('surplus duplicate voltage timestamps do not hide later energy or log differences', () => {
+  const rows = ['t,current_a,battery_v']
+  for (let i = 0; i < 100; i++) rows.push(i / 10 + ',1,12')
+  const baseline = Flight.csv(rows.join('\n'))
+  rows.splice(26, 0, '2.5,,12', '2.5,,12')
+  const { power } = D.run(Flight.csv(rows.join('\n')))
+  assert.equal(power.pairs, 100)
+  assert.equal(power.covered_s, 9.9)
+  assert.equal(round(power.net_Wh), 0.033)
+  rows[73] = '7,1,10'
+  const changed = Flight.csv(rows.join('\n'))
+  for (const comparison of [D.compare(baseline, changed), D.compare(changed, baseline)]) {
+    const voltage = comparison.find((x) => x.channel === 'Battery · V')
+    assert.equal(voltage.n, 100)
+    assert.equal(voltage.max, 2)
+  }
+})
+
+test('peak current uses every measured sample while energy uses time-aligned pairs', () => {
+  const lines = ['t,current_a,battery_v']
+  for (let i = 0; i < 100; i++) lines.push([i / 10, i === 51 ? -20 : 1, i % 2 ? '' : 12].join(','))
+  const report = D.run(Flight.csv(lines.join('\n')), { maxA: 10 })
+  assert.equal(report.power.peak_abs_A, 20)
+  assert.equal(report.power.peak_s, 5.1)
+  assert.equal(report.high.worst_s, report.power.peak_s)
+  assert.equal(report.power.pairs, 50)
+  assert.equal(round(report.power.mean_W), 12)
+})
+
+test('power coverage reports clock gaps and exclusions without filling in lost energy', () => {
+  const points = [0, 1, 2, 3, 11, 12, 13, 14]
+  const r = D.run(
+    Flight.csv(['time_s,current_a,battery_v', ...points.map((t) => t + ',2,12')].join('\n'))
+  )
+  assert.equal(r.power.covered_s, 6)
+  assert.equal(r.power.uncovered_s, 8)
+  assert.ok(Math.abs(r.power.coverage_pct - 600 / 14) < 1e-8)
+  assert.ok(r.findings.some((f) => /coverage/.test(f.title)))
+  assert.equal(r.power.net_Wh, 0.04)
+})

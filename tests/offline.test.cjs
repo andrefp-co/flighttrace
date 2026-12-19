@@ -12,7 +12,14 @@ const absolute = (file) => new URL(file, scope).href
 const version = source('hub.js').match(/desktop-worker\.js\?v=(\d+)/)[1]
 const asset = (file) => file + '?v=' + version
 
-async function start({ clean = false, denied = false, fail = false, prior = false, bundles } = {}) {
+async function start({
+  clean = false,
+  denied = false,
+  fail = false,
+  prior = false,
+  bundles,
+  status,
+} = {}) {
   const events = {}
   const fetched = new Set()
   const removed = []
@@ -78,6 +85,7 @@ async function start({ clean = false, denied = false, fail = false, prior = fals
     },
     async fetch(req, opts) {
       if (opts?.method === 'HEAD') return { type: clean ? 'opaqueredirect' : 'basic' }
+      if (status) return new Response('server', { status })
       if (req.mode === 'navigate' && req.url.includes('desk')) {
         return new Response('desktop', { headers: { 'content-type': 'text/html' } })
       }
@@ -334,5 +342,35 @@ test('Desktop shared memory remains available with storage denied', async () => 
     const response = await request(file)
     assert.equal(response.headers.get('Cross-Origin-Opener-Policy'), 'same-origin')
     assert.equal(response.headers.get('Cross-Origin-Embedder-Policy'), 'credentialless')
+  }
+})
+
+test('No-copy navigation resolves to a self-contained recovery page even if storage fails', async () => {
+  for (const denied of [false, true]) {
+    const { activate, request } = await start({ denied, bundles: [] })
+    await activate()
+    for (const path of ['', 'studio', 'telemetry', 'learn.html', 'flighttrace/']) {
+      const reply = await request(path)
+      assert.equal(reply.status, 503)
+      assert.equal(reply.headers.get('Cache-Control'), 'no-store')
+      assert.match(reply.headers.get('Content-Type'), /^text\/html/)
+      assert.match(reply.headers.get('Content-Security-Policy'), /default-src 'none'/)
+      const text = await reply.text()
+      assert.match(text, /Try again/)
+      assert.doesNotMatch(text, /<script|<img|<link/i)
+    }
+    assert.equal(request('api/session'), undefined)
+    assert.equal(request('?code=callback'), undefined)
+  }
+})
+
+test('Only transient gateway failures use the saved public page, preserving other server responses', async () => {
+  for (const status of [401, 403, 404, 429, 502, 503, 504]) {
+    const { activate, request, message } = await start({ status })
+    await activate()
+    assert.equal((await request('learn')).status, status)
+    assert.equal(await message('save-shell'), 'ready')
+    const reply = await request('learn')
+    assert.equal(await reply.text(), status >= 502 ? 'offline' : 'server')
   }
 })
