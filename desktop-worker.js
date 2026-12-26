@@ -5,7 +5,7 @@ const scope = new URL(self.registration.scope)
 // The executing release owns the cache name, independent of the request URL.
 const version = '67'
 const prefix = 'swort-public:' + encodeURIComponent(scope.pathname) + ':installed:'
-const cacheName = prefix + version + '.lift1'
+const cacheName = prefix + version + '.power1'
 const absolute = (name) => new URL(name, scope).href
 const stamped = (names) =>
   names
@@ -27,7 +27,7 @@ const sourceFiles = `
   diagnostic-ui.js diagnostics.js distribution.js document-bridge.js documents.css documents.js
   drawing.css drawing.js dynamics.js earth.js ecad.js editor.js electronics.css engine.js
   engineering-guide.js entry.js envelope.js exhibit.js explore.css explore.js external-flow.js
-  fleet.js foam.js forest.js frame.css frame.js hardware.js hub.css hub.js continuum-ui.css continuum-ui.js continuum-fleet.js lift-path.js identity.js recordings.js inspect.js
+  fleet.js foam.js forest.js frame.css frame.js hardware.js hub.css hub.js continuum-ui.css continuum-ui.js continuum-fleet.js lift-path.js flight-power.js power-review.js power-desk.js power-desk.css identity.js recordings.js inspect.js
   instruments.js lab.js layout-desk.js layout.css layout.js learn.css learn.js live.css live.js
   move-search.js move-ui.js native.js navigation.js net-sheet.js orbit.js packaging.js
   passkeys.js pcb.css pcb.js login.css portal.css predict.js process-lab.js profiles.js quote.css quote.js

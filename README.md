@@ -26,7 +26,13 @@
 
 # SWORT FlightTrace
 
-**[Check lift requirements offline](docs/CONTINUUM.md)** · Open [Workspace → Verify](https://andrefp-co.github.io/flighttrace/hub.html#review) and choose **Continuum**. Bound the required lift coefficient across a range of loads, densities and airspeeds. Export a small evidence file and review it against independently entered inputs. This checks demand only. A pass cannot establish stall speed or flight readiness.
+### Review an electric aircraft change
+
+Use **Workspace → Verify → Continuum → Cruise energy** in this branch. Compare minimum electrical power against minimum energy per ground kilometre. Change the wind or battery budget, then recheck an exported case against a second set of local inputs. All numbers come from the deterministic solver. The optional on-device explanation requires a model already available to the browser.
+
+[Physics, limitations and tests](docs/flight-power.md) · [Review exercise](docs/PILOT.md) · [Lift bounds](docs/CONTINUUM.md)
+
+**[Check lift requirements offline](docs/CONTINUUM.md)** · In this branch open Workspace → Verify and choose **Continuum**. Bound the required lift coefficient across a range of loads, densities and airspeeds. Export a small evidence file and review it against independently entered inputs. This checks demand only. A pass cannot establish stall speed or flight readiness.
 
 Open [FlightTrace](https://swort.org/) and select the Teton current trace to inspect the first limit crossing at 13.2 seconds. Or [choose a course](https://swort.org/learn), move the slider and try a lab. All six courses work as a guest. Use a passkey on swort.org for a cloud account or a local profile to keep progress separate on one browser. [Interface guide and design research](docs/INTERFACE.md).
 

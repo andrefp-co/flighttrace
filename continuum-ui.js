@@ -26,7 +26,7 @@
       '<div class="ct-top"><div><small>CONTINUUM &nbsp; / &nbsp; LOCAL REVIEW</small><h2 id="ct-title">Lift requirement</h2></div><button id="ct-close" type="button">Close</button></div>' +
       '<div class="ct-main"><div class="ct-grid"><div><label for="ct-aircraft">Aircraft inputs</label><select id="ct-aircraft"></select><p id="ct-source"></p><div class="ct-inputs"></div></div>' +
       '<div class="ct-output"><small>WORST CASE</small><h3 id="ct-decision" role="status"></h3><p id="ct-explain"></p><svg id="ct-chart" viewBox="0 0 310 152" role="img" aria-label="Required lift coefficient versus true airspeed"></svg><p>Required CL at the minimum speed</p><b id="ct-peak"></b><p>Speed required by the chosen limit</p><b id="ct-speed"></b></div></div>' +
-      '<div class="ct-commands"><button id="ct-save">Save evidence</button><button id="ct-read">Check evidence</button><input id="ct-file" type="file" accept=".json" hidden><button id="ct-reset">Reset</button></div>' +
+      '<div class="ct-commands"><button id="ct-power" type="button">Cruise energy</button><button id="ct-save">Save evidence</button><button id="ct-read">Check evidence</button><input id="ct-file" type="file" accept=".json" hidden><button id="ct-reset">Reset</button></div>' +
       '<p id="ct-check" role="status"></p><details><summary>What this checks</summary><p>For fixed area, lift demand increases with mass and positive load factor. It falls as airspeed or density increases. One corner therefore bounds every case from the starting mass to the added load, density up to 1.225 kg/m³, load from 1 g to the peak and speeds at or above the minimum.</p><p>The chart samples the formula for display. Independent checks cross-multiply the force balance with exact decimal inputs and test both endpoints of each interval. Span is recorded for identity. The calculation assumes constant gravity of 9.80665 m/s². The supplied CL limit is illustrative. This does not predict stall, drag, propulsion, trim or flight safety.</p><p>Evidence is unsigned and includes the model values shown here. Only use files from trusted sources. Match all inputs before opening a saved file. No file is uploaded.</p></details>' +
       '<details id="ct-course"><summary>Check a continuous transition</summary><p>Start at nominal mass, 1 g, density 1.225 kg/m³ and the selected minimum speed. Change load, mass and density linearly to your limits while accelerating to 120% of that speed. Each interval below is a percentage of this illustrative path.</p><p id="ct-legs"></p></details><div class="ct-extra"></div></div>'
     const el = (k) => dlg.querySelector('#' + id(k))
@@ -80,7 +80,7 @@
     function evaluate() {
       epoch++
       record = null
-      el('save').disabled = el('read').disabled = true
+      el('power').disabled = el('save').disabled = el('read').disabled = true
       el('chart').replaceChildren()
       for (const k of ['legs', 'speed', 'peak', 'check', 'decision', 'explain']) show(k, '')
       try {
@@ -140,6 +140,10 @@
             '. Endpoints shown rounded. The exported file covers the independent ranges only.'
         )
         record = { q, opts, packet }
+        el('power').disabled = ['c172p', '787-8'].includes(m.id)
+        el('power').title = el('power').disabled
+          ? 'Electric aircraft only. Select another input.'
+          : 'Snapshot nominal mass and geometry for a separate electric estimate'
         el('save').disabled = el('read').disabled = false
       } catch (e) {
         el('decision').dataset.pass = 'false'
@@ -162,6 +166,9 @@
     el('reset').onclick = () => {
       for (const [k, , , v] of fields) el(k).value = v
       choose()
+    }
+    el('power').onclick = () => {
+      if (record && !el('power').disabled) globalThis.FlightBench.open(record.packet.request.model)
     }
     el('save').onclick = () => {
       if (!record) return

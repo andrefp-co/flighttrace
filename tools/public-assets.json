@@ -288,5 +288,9 @@
   "workbench.js",
   "workspace.js",
   "world.css",
-  "world.js"
+  "world.js",
+  "flight-power.js",
+  "power-review.js",
+  "power-desk.js",
+  "power-desk.css"
 ]
