@@ -55,10 +55,22 @@ async function check(browser, width) {
     assert.equal(status.count,96)
     assert.ok(Math.abs(status.mass-2.617567623355686)<1e-9,'Unexpected initial XR revision')
     log(width,'design fields',await page.evaluate(()=>Object.keys(XR75.design()).join(', ')))
+    log(width,'baseline API', JSON.stringify(await page.evaluate(async()=>{
+      const M=R14Mesh,P=R14Properties,d=XR75.design(),src=await M.load(),ps=M.build(src,d.edits)
+      const part=ps[23]
+      const fields=(x)=>Object.keys(x).slice(0,30)
+      const output={props:fields(P), dynamics:fields(globalThis.R14Dynamics||{}),link:fields(globalThis.XRLink||{}),
+        sample:fields(XR75.evidence()),source:fields(src[23]),part:fields(part),id:part.id,
+        currentTab:location.hash,
+        apis:['strips','integrate','project','compute'].map(k=>[k,P[k].name,P[k].length,P[k].toString().length]),
+        navigation:[...document.querySelectorAll('a,button')].filter(e=>e.getClientRects().length&&/^(flight|verify|review|design|impact|fly|run)$/i.test(e.innerText.trim())).map(e=>[e.id,e.innerText,e.dataset?.view])}
+      try{const v=P.strips(part,1);output.strips=fields(v);output.projection=fields(P.project([v]))}catch(e){output.error=e.message.slice(0,80)}
+      return output
+    })))
     const cuts=await page.evaluate(async()=>{
       const M=globalThis.R14Mesh, S=globalThis.FTSection87
       const src=await M.load(),d=XR75.design(),parts=M.build(src,d.edits),index=S.create()
-      let cases=0,reused=0,coordinates=0
+      let cases=0,reused=0,coordinates=0,fast=0,full=0
       function eq(a,b) {
         if (Object.is(a,b))return true
         return !!a && !!b && typeof a==='object' && typeof b==='object' &&
@@ -66,7 +78,8 @@ async function check(browser, width) {
           Object.keys(a).every(k=>Object.hasOwn(b,k)&&eq(a[k],b[k]))
       }
       function compare(list) {
-        const a=index.update(list),b=S.full(list)
+        const start=performance.now(),a=index.update(list),middle=performance.now(),b=S.full(list)
+        fast+=middle-start;full+=performance.now()-middle
         if (!eq(a.section,b)) throw Error('Section mismatch '+cases)
         cases++; coordinates+=4*b.segments.length
         return a.reused
@@ -84,7 +97,7 @@ async function check(browser, width) {
         if(compare(edit))throw Error('Missed new intersection')
         compare(parts)
       }
-      return {cases,reused,coordinates,triangles:parts.reduce((n,p)=>n+p.pos.length/9,0)}
+      return {cases,reused,coordinates,fast,full,triangles:parts.reduce((n,p)=>n+p.pos.length/9,0)}
     })
     log(width,'candidate cut on hosted XR',JSON.stringify(cuts))
     assert.equal(cuts.cases,199)
@@ -100,6 +113,11 @@ async function check(browser, width) {
     const undo=page.locator('#xrUndo75:visible, #xrMobileUndo:visible').first()
     await undo.click()
     assert.equal(await page.evaluate(()=>XR75.evidence().model.massKg),status.mass)
+    for(const view of ['review','flight','design']){
+      await page.evaluate(view=>XR75.go(view),view)
+      await page.waitForTimeout(600)
+      log(width,view,await page.evaluate(()=>[location.hash,document.title,document.documentElement.scrollWidth,innerWidth,document.body.innerText.replace(/\s+/g,' ').slice(0,180)]))
+    }
     log(width,'guest mass edit and undo passed. JS errors',errors.length)
     assert.deepEqual(errors,[])
   } finally { await ctx.close() }
