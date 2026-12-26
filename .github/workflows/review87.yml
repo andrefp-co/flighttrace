@@ -18,6 +18,8 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - name: Install the browser test dependency in temporary storage
-        run: npm install --prefix "$RUNNER_TEMP/qa" --no-fund --no-audit --ignore-scripts playwright-core@1.56.1
+        run: npm install --prefix "$RUNNER_TEMP/qa" --no-fund --no-audit --ignore-scripts playwright-core@1.56.1 prettier@3.5.3
+      - name: Inspect formatting for the index
+        run: diff -u section87.js <("$RUNNER_TEMP/qa/node_modules/.bin/prettier" section87.js) || true
       - name: Check the example and the hosted XR in isolated guest browsers
         run: NODE_PATH="$RUNNER_TEMP/qa/node_modules" node release87/browser-check.cjs

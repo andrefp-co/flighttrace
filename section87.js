@@ -47,7 +47,54 @@
     }
     const u = new Uint32Array(a.buffer, a.byteOffset, a.byteLength / 4)
     const v = new Uint32Array(b.buffer, b.byteOffset, b.byteLength / 4)
-    for (let i = 0; i < u.length; ++i) if (u[i] !== v[i]) return false
+    let i = 0
+    for (; i + 3 < u.length; i += 4) {
+      const ab = (u[i] ^ v[i]) | (u[i + 1] ^ v[i + 1])
+      const cd = (u[i + 2] ^ v[i + 2]) | (u[i + 3] ^ v[i + 3])
+      if (ab | cd) return false
+    }
+    for (; i < u.length; i++) if (u[i] !== v[i]) return false
+    return true
+  }
+  // Each consumer receives an opaque identity. The vertex copy stays private
+  // and is shared across properties and section checks. Always compare bytes
+  // again on a subsequent call, even for identical mutable view objects.
+  const snapshots = new WeakMap()
+  function record(v) {
+    const old = snapshots.get(v)
+    if (old && equal(old.pos, v)) return old
+    const pos = v instanceof Float32Array ? new Float32Array(v) : new Float64Array(v)
+    const entry = { pos, token: freeze({}) }
+    snapshots.set(v, entry)
+    return entry
+  }
+  function identity(v) {
+    if (
+      !(v instanceof Float32Array || v instanceof Float64Array) ||
+      !(v.buffer instanceof ArrayBuffer) ||
+      !v.length
+    )
+      return null
+    return record(v).token
+  }
+  // Private strip inputs consist only of scalars, arrays and typed vectors.
+  // Never infer a projection hit from a claimed edit direction.
+  function sameStrip(a, b) {
+    if (Object.is(a, b)) return true
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false
+    if (ArrayBuffer.isView(a) || ArrayBuffer.isView(b)) {
+      if (a.constructor !== b.constructor || !ArrayBuffer.isView(b)) return false
+      if (!(a instanceof Float32Array || a instanceof Float64Array)) return false
+      return equal(a, b)
+    }
+    const proto = Object.getPrototypeOf(a)
+    if (proto !== Object.getPrototypeOf(b)) return false
+    if (proto !== Object.prototype && proto !== Array.prototype) return false
+    const keys = Reflect.ownKeys(a)
+    if (keys.length !== Reflect.ownKeys(b).length) return false
+    for (const k of keys) {
+      if (!Object.hasOwn(b, k) || !sameStrip(a[k], b[k])) return false
+    }
     return true
   }
   function bounds(v) {
@@ -170,12 +217,13 @@
           }
           totalTriangles += v.length / 9
           let block = old
-          const same = equal(old?.pos, v)
+          const saved = record(v)
+          const same = old?.pos === saved.pos || equal(old?.pos, saved.pos)
           if (!same || !samePlane) {
             let pos, span
             if (!same) {
               changed.push(id)
-              pos = v instanceof Float32Array ? new Float32Array(v) : new Float64Array(v)
+              pos = saved.pos
               span = bounds(pos)
               boundedTriangles += pos.length / 9
             } else {
@@ -219,7 +267,7 @@
     }
     return freeze({ update, reset })
   }
-  const api = freeze({ create, full })
+  const api = freeze({ create, full, identity, sameStrip })
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else globalThis.FTSection87 = api
 })()

@@ -45,6 +45,20 @@ async function check(browser, width) {
     }))
     const before=await detail()
     log(width,'guest page',JSON.stringify(before),errors)
+    if(!before.mesh && !before.sample.length){
+      const nav=()=>page.evaluate(()=>({
+        title:document.title,
+        links:[...new Set([...document.links].map(e=>e.getAttribute("href")?.split('?')[0]).filter(n=>n&&n.length<100&&!n.startsWith('mailto:')))].slice(0,65),
+        scripts:[...document.scripts].map(e=>e.src?new URL(e.src).pathname:'inline').slice(-45),
+        sample:[...document.querySelectorAll("a,button")].filter(e=>/\bxr|ahe-1|sample project|example|demo/i.test(e.innerText)).slice(0,14).map(e=>[e.id,e.innerText.trim().slice(0,35)]),
+        version:document.body.innerText.match(/\b(8[0-9]|7[0-9])\.\d+\b/g)?.slice(0,5)
+      }))
+      log(width,'studio links',JSON.stringify(await nav()))
+      await page.goto('https://swort.org/#xr14',{waitUntil:'domcontentloaded'})
+      await page.waitForTimeout(2400)
+      log(width,'home links',JSON.stringify(await nav()))
+      log(width,'home',JSON.stringify(await detail()))
+    }
     const guest=page.locator('a:visible, button:visible').filter({hasText:/^\s*(continue as guest|continue without signing in|use as guest|try as guest|open as guest|incognito|continue in incognito)/i}).first()
     if(await guest.isVisible()){await guest.click();await page.waitForTimeout(1500);log(width,'after guest',JSON.stringify(await detail()))}
     await page.waitForFunction(()=>globalThis.XR75?.evidence()?.model?.parts?.length===96,null,{timeout:12000})
