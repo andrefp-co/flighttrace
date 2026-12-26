@@ -14,11 +14,13 @@
       const prior = active.groups[slot]
       if (prior && FTSection87.sameStrip(prior.inputs, args)) {
         active.hits.project++
-        return structuredClone(prior.result)
+        // Dense stations are registered against the original projection.
+        // Only the final report may cross the ownership boundary as a copy.
+        return prior.result
       }
       const inputs = structuredClone(args)
       const result = fn(...args)
-      active.groups[slot] = { inputs, result: structuredClone(result) }
+      active.groups[slot] = { inputs, result }
       return result
     }
     if (!active.owned.has(first) || tail.some(v => v !== null && typeof v === 'object'))
@@ -77,6 +79,7 @@
         if (!coupled) active = cache
         try { model = P.compute(parts,d.equipment,d) } finally { active = undefined }
         const dense = P.denseStations(model.wingStations)
+        if (!Array.isArray(dense) || dense.length !== 81) throw Error('Missing dense stations')
         const flight = D.properties(model)
         plan = L.plan(d,model,plan).calculate()
         const data = structuredClone({model,dense,flight,linked:plan.report})
