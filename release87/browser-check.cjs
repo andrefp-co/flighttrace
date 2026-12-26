@@ -34,17 +34,27 @@ async function check(browser, width) {
     }
     log(width,'10 offline example comparisons passed')
     await page.addInitScript({path:path.join(root,'section87.js')})
+    await page.addInitScript({path:path.join(root,'revision87.js')})
+    await page.addInitScript({path:path.join(__dirname,'study87.js')})
+    // Only this disposable browser sees the instrumented copy. No deployed
+    // resource is written. Limit hooks to the observed solver build.
+    await page.route('https://swort.org/r14-properties.js*', async route=>{
+      const response=await route.fetch({maxRedirects:0})
+      let code=await response.text()
+      const digest=require('node:crypto').createHash('sha256').update(code).digest('hex')
+      const markers=[['O','integrate'],['Q','strips'],['B','project']]
+      log(width,'solver revision',digest,markers.map(([k])=>code.split('function '+k+'(').length-1))
+      for (const [id,kind] of markers) {
+        const signature='function '+id+'('
+        if(code.split(signature).length!==2)continue
+        code=code.replace(signature,'function '+id+'(...args){return globalThis.FTStudy87.kernel("'+kind+'",ft87'+id+',args)}function ft87'+id+'(')
+      }
+      await route.fulfill({response,body:code})
+    })
     const response=await page.goto('https://swort.org/',{waitUntil:'domcontentloaded',timeout:60000})
     log(width,'hosted Home HTTP',response.status())
     assert.ok(response.ok())
     await page.locator('#openXR83').click()
-    await page.waitForTimeout(3200)
-    log(width,'example',JSON.stringify(await page.evaluate(()=>({
-      path:location.pathname,hash:location.hash,title:document.title,text:document.body.innerText.trim().replace(/\s+/g,' ').slice(0,280),
-      sample:Object.keys(globalThis.XR75||{}),mesh:Object.keys(globalThis.R14Mesh||{}),props:Object.keys(globalThis.R14Properties||{}),
-      scripts:[...document.scripts].map(e=>e.src?new URL(e.src).pathname:'inline').slice(-12),
-      choices:[...document.querySelectorAll('a,button')].filter(e=>e.getClientRects().length && /guest|incognito|XR|aircraft|studio|without|sample|repair|example|continue/i.test(e.textContent)).slice(0,14).map(e=>[e.id,e.innerText.trim().slice(0,38)])
-    }))),errors)
     await page.waitForFunction(()=>globalThis.XR75?.evidence?.()?.model?.parts?.length===96,null,{timeout:20000})
     const status=await page.evaluate(()=>({
       count:XR75.evidence().model.parts.length,mass:XR75.evidence().model.massKg,
@@ -54,23 +64,11 @@ async function check(browser, width) {
     log(width,'hosted sample',JSON.stringify(status))
     assert.equal(status.count,96)
     assert.ok(Math.abs(status.mass-2.617567623355686)<1e-9,'Unexpected initial XR revision')
-    log(width,'design fields',await page.evaluate(()=>Object.keys(XR75.design()).join(', ')))
-    log(width,'baseline API', JSON.stringify(await page.evaluate(async()=>{
-      const M=R14Mesh,P=R14Properties,d=XR75.design(),src=await M.load(),ps=M.build(src,d.edits)
-      const part=ps[23]
-      const fields=(x)=>Object.keys(x).slice(0,30)
-      const output={props:fields(P), dynamics:fields(globalThis.R14Dynamics||{}),link:fields(globalThis.XRLink||{}),
-        sample:fields(XR75.evidence()),source:fields(src[23]),part:fields(part),id:part.id,
-        currentTab:location.hash,
-        apis:['strips','integrate','project','compute'].map(k=>[k,P[k].name,P[k].length,P[k].toString().length]),
-        navigation:[...document.querySelectorAll('a,button')].filter(e=>e.getClientRects().length&&/^(flight|verify|review|design|impact|fly|run)$/i.test(e.innerText.trim())).map(e=>[e.id,e.innerText,e.dataset?.view])}
-      try{const v=P.strips(part,1);output.strips=fields(v);output.projection=fields(P.project([v]))}catch(e){output.error=e.message.slice(0,80)}
-      return output
-    })))
     const cuts=await page.evaluate(async()=>{
       const M=globalThis.R14Mesh, S=globalThis.FTSection87
       const src=await M.load(),d=XR75.design(),parts=M.build(src,d.edits),index=S.create()
-      let cases=0,reused=0,coordinates=0,fast=0,full=0
+      let cases=0,reused=0,coordinates=0,fast=0,full=0,fixed=0,study
+      const pinned=S.create()
       function eq(a,b) {
         if (Object.is(a,b))return true
         return !!a && !!b && typeof a==='object' && typeof b==='object' &&
@@ -80,6 +78,11 @@ async function check(browser, width) {
       function compare(list) {
         const start=performance.now(),a=index.update(list),middle=performance.now(),b=S.full(list)
         fast+=middle-start;full+=performance.now()-middle
+        const delta=list===parts?[]:list.filter((p,i)=>p!==parts[i])
+        const t=performance.now()
+        const c=study?study.variant(delta):(study=pinned.prepare(parts))
+        fixed+=performance.now()-t
+        if (!eq(c.section,b)) throw Error('Independent variant mismatch '+cases)
         if (!eq(a.section,b)) throw Error('Section mismatch '+cases)
         cases++; coordinates+=4*b.segments.length
         return a.reused
@@ -97,12 +100,48 @@ async function check(browser, width) {
         if(compare(edit))throw Error('Missed new intersection')
         compare(parts)
       }
-      return {cases,reused,coordinates,fast,full,triangles:parts.reduce((n,p)=>n+p.pos.length/9,0)}
+      return {cases,reused,coordinates,fast,full,fixed,triangles:parts.reduce((n,p)=>n+p.pos.length/9,0)}
     })
     log(width,'candidate cut on hosted XR',JSON.stringify(cuts))
     assert.equal(cuts.cases,199)
     assert.equal(cuts.reused,93)
     assert.equal(cuts.triangles,520842)
+    const study=await page.evaluate(async()=>{
+      const M=R14Mesh,P=R14Properties,D=R14Dynamics,L=XRLink
+      const src=await M.load(),d=XR75.design()
+      const start=performance.now(),session=FTStudy87.create(src)
+      const setup=performance.now()-start
+      let prev, parts, plan
+      function baseline(input,full) {
+        const q=M.parse(input,src)
+        const list=full||!prev?M.build(src,q.edits):src.map((p,i)=>
+          JSON.stringify(q.edits[p.id])===JSON.stringify(prev.edits[p.id])?parts[i]:M.apply(p,q.edits[p.id]||{}))
+        const model=P.compute(list,q.equipment,q)
+        const dense=P.denseStations(model.wingStations),flight=D.properties(model)
+        const next=L.plan(q,model,full?undefined:plan).calculate()
+        if(!full){parts=list;prev=q;plan=next}
+        return {model,dense,flight,linked:next.report}
+      }
+      const labels=['base','P23','P24','P32','P33','P34','P35','restore']
+      const rows=[]
+      let exact=0
+      for(const [i,id] of labels.entries()) {
+        const q=structuredClone(d)
+        if(id.startsWith('P'))q.edits[id]={...q.edits[id],move:[0,0,1]}
+        const input=M.stringify(q,src)
+        let a,b,fast,old
+        function candidate(){const t=performance.now(); a=session.run(input);fast=performance.now()-t}
+        function current(){const t=performance.now(); b=baseline(input,false);old=performance.now()-t}
+        if(i%2){candidate();current()}else{current();candidate()}
+        const ref=baseline(input,true)
+        exact+=FTRevision87.compare(a.data,ref).numbers
+        FTRevision87.compare(b,ref)
+        rows.push({id,old,fast,hits:a.hits,rebuilt:a.rebuilt})
+        a.data.model.cgMm[0]=-1234
+      }
+      return {setup,exact,rows}
+    })
+    log(width,'shared comparison',JSON.stringify(study))
     if(!(await page.locator('#xrEquip75').isVisible()))await page.locator('#xrInspector75').click()
     await page.locator('#xrEquip75').click()
     await page.locator('#xrCargo75 [data-item="2"]').click()

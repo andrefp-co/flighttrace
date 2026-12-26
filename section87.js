@@ -197,10 +197,11 @@
     function reset() {
       previous = undefined
     }
-    function update(parts, y = 350.5) {
+    function evaluate(parts, y, base, changes) {
       try {
-        const last = previous?.entries
-        const samePlane = Object.is(previous?.section.sectionYmm, y)
+        const prior = base || previous
+        const last = prior?.entries
+        const samePlane = Object.is(prior?.section.sectionYmm, y)
         const entries = new Map(),
           blocks = [],
           changed = [],
@@ -208,8 +209,16 @@
         let totalTriangles = 0,
           scannedTriangles = 0,
           boundedTriangles = 0
-        for (const { id, v } of inputs(parts, y)) {
+        const todo = base ? base.entries.values() : inputs(parts, y)
+        for (const part of todo) {
+          const id = part.id
           const old = last?.get(id)
+          if (base && !changes.has(id)) {
+            if (old.pos) totalTriangles += old.pos.length / 9
+            if (old.hits?.length) blocks.push(old)
+            continue
+          }
+          const v = base ? changes.get(id) : part.v
           if (!v) {
             if (!old || old.pos) changed.push(id)
             entries.set(id, { id })
@@ -241,16 +250,16 @@
           entries.set(id, block)
           if (block.hits.length) blocks.push(block)
         }
-        if (last) for (const id of last.keys()) if (!entries.has(id)) changed.push(id)
+        if (last && !base) for (const id of last.keys()) if (!entries.has(id)) changed.push(id)
         // Ordered membership catches changed entrants, departures, removals,
         // reorderings and part count changes even when the old contributors did not move.
         const reused =
           samePlane &&
-          previous.section.parts === parts.length &&
-          blocks.length === previous.blocks.length &&
-          blocks.every((block, i) => block === previous.blocks[i])
-        const section = reused ? previous.section : finish(y, parts.length, blocks)
-        previous = { entries, blocks, section }
+          prior.section.parts === parts.length &&
+          blocks.length === prior.blocks.length &&
+          blocks.every((block, i) => block === prior.blocks[i])
+        const section = reused ? prior.section : finish(y, parts.length, blocks)
+        if (!base) previous = { entries, blocks, section }
         return {
           section,
           reused,
@@ -265,7 +274,27 @@
         throw error
       }
     }
-    return freeze({ update, reset })
+    function update(parts, y = 350.5) {
+      return evaluate(parts, y)
+    }
+    // This is a fixed-base study, never a stream of accumulating patches.
+    // No reference to a caller's original arrays survives in the plan.
+    function prepare(parts, y = 350.5) {
+      const { section } = update(parts, y)
+      const base = previous
+      const source = { length: parts.length }
+      function variant(overrides) {
+        check(Array.isArray(overrides), 'expected replacement parts')
+        const changes = new Map()
+        for (const { id, v } of overrides.length ? inputs(overrides, y) : []) {
+          check(base.entries.has(id), 'unknown part ' + id)
+          changes.set(id, v)
+        }
+        return evaluate(source, y, base, changes)
+      }
+      return freeze({ section, variant })
+    }
+    return freeze({ update, reset, prepare })
   }
   const api = freeze({ create, full, identity, sameStrip })
   if (typeof module !== 'undefined' && module.exports) module.exports = api
