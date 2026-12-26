@@ -100,14 +100,14 @@ def build(args):
             matches = list(solver.finditer(dynamics))
             if len(matches) == 1:
                 m = matches[0]
-                original = dynamics[m.start():m.start(1)] + 'ft87Linear'
+                linear_header = dynamics[m.start():m.start(1)] + 'ft87Linear'
                 wrapper = ('function ' + m[1] + '(a,b) {\n'
                            '    const scope = globalThis.FTStudy87\n'
                            '    if (!scope) return ft87Linear(a,b)\n'
                            '    return scope.kernel("solve",ft87Linear,[a,b])\n'
                            '  }\n  ')
                 store('r14-dynamics.js', (dynamics[:m.start()] + wrapper +
-                      original + dynamics[m.end(1):]).encode())
+                      linear_header + dynamics[m.end(1):]).encode())
             else:
                 print('Study assembly retained the direct solver. Check solver structure before timing.')
             store('section87.js', (dest / 'section87.js').read_bytes() +
