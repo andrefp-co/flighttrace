@@ -45,6 +45,7 @@
     if (src.length !== 96) throw Error('Unexpected XR source')
     const cache = { owned: new WeakSet(), groups: [] }
     let base, prev, plan
+    const cost={mesh:0,props:0,dynamics:0,linked:0,copy:0}
     function reset() {
       base = prev = plan = undefined
       cache.integrate = new WeakMap()
@@ -56,6 +57,7 @@
       if (active) throw Error('Nested geometry evaluation')
       try {
         if (typeof input !== 'string') throw TypeError('Expected a serialized XR design')
+        const start=performance.now()
         const d = M.parse(input, src)
         const coupled = Object.values(d.edits).some(e => e.native || e.joint)
         let rebuilt = 0
@@ -75,21 +77,26 @@
         }
         cache.slot = 0
         cache.hits = {integrate:0, strips:0, project:0}
+        const tm=performance.now()
         let model
         if (!coupled) active = cache
         try { model = P.compute(parts,d.equipment,d) } finally { active = undefined }
         const dense = P.denseStations(model.wingStations)
         if (!Array.isArray(dense) || dense.length !== 81) throw Error('Missing dense stations')
+        const tp=performance.now()
         const flight = D.properties(model)
+        const td=performance.now()
         plan = L.plan(d,model,plan).calculate()
+        const tl=performance.now()
         const data = structuredClone({model,dense,flight,linked:plan.report})
+        cost.mesh+=tm-start;cost.props+=tp-tm;cost.dynamics+=td-tp;cost.linked+=tl-td;cost.copy+=performance.now()-tl
         return {data, rebuilt, hits:{...cache.hits}}
       } catch (error) {
         reset()
         throw error
       }
     }
-    return Object.freeze({run,reset})
+    return Object.freeze({run,reset,stats:()=>({...cost})})
   }
   globalThis.FTStudy87 = Object.freeze({create,kernel})
 })()

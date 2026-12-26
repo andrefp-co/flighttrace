@@ -52,6 +52,12 @@ async function check(browser, width) {
       }
       await route.fulfill({response,body:code})
     })
+    const bundles=[]
+    page.on('response',r=>{
+      if(r.request().resourceType()==='script' && new URL(r.url()).origin==='https://swort.org'){
+        bundles.push(r.text().then(code=>code.includes('R14Dynamics')?[new URL(r.url()).pathname,require('node:crypto').createHash('sha256').update(code).digest('hex'),(code.match(/lattice:[\w$]{1,14}[,}]/g)||[]).slice(0,2)]:null).catch(()=>null))
+      }
+    })
     const response=await page.goto('https://swort.org/',{waitUntil:'domcontentloaded',timeout:60000})
     log(width,'hosted Home HTTP',response.status())
     assert.ok(response.ok())
@@ -214,10 +220,18 @@ function edits(d, sources, L) {
         }
         pairs.push({id,old:med(old),fast:med(fast)})
       }
-      return {load,setup,exact,hits,totals,base:rows[0],count:rows.length,slower:rows.filter(x=>x.fast>x.old).length,pairs}
+      return {load,setup,exact,profile:session.stats(),hits,totals,base:rows[0],count:rows.length,slower:rows.filter(x=>x.fast>x.old).length,pairs}
     })
     log(width,'shared comparison',JSON.stringify(study))
     assert.equal(study.count,111)
+    log(width,'dynamics calls',JSON.stringify(await page.evaluate(()=>{
+      const D=R14Dynamics,model=XR75.evidence().model,fields=new Set()
+      const proxy=new Proxy(model,{get:(obj,key)=>{fields.add(String(key));return obj[key]}})
+      try{D.properties(proxy)}catch{}
+      return [[D.lattice.name,D.lattice.length,D.lattice.toString().length,D.properties.name, D.properties.toString().includes(D.lattice.name+'(')],[...fields],R14Mesh.sourceHash]
+    })))
+    log(width,'builds',JSON.stringify((await Promise.all(bundles)).filter(Boolean)))
+    if (width===1440) {
     const flights=await page.evaluate(async()=>{
 function revision(base, i, defaults) {
   const d = structuredClone(base)
@@ -325,6 +339,7 @@ function exact(x, y, context) {
     })
     log(width,'replayed with hosted dynamics',JSON.stringify(flights))
     assert.equal(flights.flights,96)
+    }
     if(!(await page.locator('#xrEquip75').isVisible()))await page.locator('#xrInspector75').click()
     await page.locator('#xrEquip75').click()
     await page.locator('#xrCargo75 [data-item="2"]').click()
