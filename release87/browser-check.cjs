@@ -213,6 +213,7 @@ async function check(browser, width) {
     log(width, 'candidate cut on hosted XR', JSON.stringify(cuts))
     assert.equal(cuts.cases, 199)
     assert.equal(cuts.reused, 93)
+    assert.equal(cuts.coordinates, 1518224)
     assert.equal(cuts.triangles, 520842)
     const study = await page.evaluate(async () => {
       const M = R14Mesh,
@@ -386,6 +387,8 @@ async function check(browser, width) {
     })
     log(width, 'shared comparison', JSON.stringify(study))
     assert.equal(study.count, 111)
+    assert.equal(study.exact, 328560)
+    assert.ok(study.hits.project > 0 && study.hits.lattice > 0, 'Unrecognized solver fixture')
     {
       const flights = await page.evaluate(async () => {
         function revision(base, i, defaults) {
@@ -510,6 +513,8 @@ async function check(browser, width) {
       })
       log(width, 'replayed with hosted dynamics', JSON.stringify(flights))
       assert.equal(flights.flights, 96)
+      assert.equal(flights.frames, 221650)
+      assert.equal(flights.numbers, 10181452)
     }
     if (!(await page.locator('#xrEquip75').isVisible()))
       await page.locator('#xrInspector75').click()
@@ -526,7 +531,8 @@ async function check(browser, width) {
     assert.equal(await page.evaluate(() => XR75.evidence().model.massKg), status.mass)
     for (const view of ['review', 'flight', 'design']) {
       await page.evaluate((view) => XR75.go(view), view)
-      await page.waitForTimeout(600)
+      await page.waitForFunction((v) => location.hash === '#xr-' + v, view)
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
       log(
         width,
         view,

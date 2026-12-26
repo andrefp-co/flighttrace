@@ -5,49 +5,61 @@
 // still computes the full answer and reports zero kernel hits.
 ;(() => {
   let active
-  // This trace is limited to the deterministic wing kernel. Its input is
-  // a plain engine model. Nested values are always checked in full.
+  // Trace plain model fields, including individual CG coordinates. Treat the
+  // full station list as one input. Never omit a coordinate based on edit type.
   function wing(fn, args) {
     const [model, ...tail] = args
     if (!model || Object.getPrototypeOf(model) !== Object.prototype) return fn(...args)
     const last = active.wing
     const same = FTSection87.sameStrip
-    if (last && same(last.tail, tail) && last.keys.every((k, i) =>
-      Object.hasOwn(model, k) === last.present[i] && same(last.values[i], model[k])
-    )) {
+    const match = (obj, stored) => stored.every(({key, present, value}) =>
+      Object.hasOwn(obj, key) === present && same(value, obj[key]))
+    if (last && same(last.tail, tail) && match(model, last.fields) &&
+        (!last.vector || (Array.isArray(model.cgMm) && match(model.cgMm, last.vector)))) {
       active.hits.lattice++
       return last.output
     }
-    const seen = new Set()
-    let supported = true
-    function record(obj, key) {
-      if (typeof key !== 'string' || (!Object.hasOwn(obj, key) && key in obj))
-        supported = false
-      else seen.add(key)
+    const seen = new Set(), indices = new Set()
+    let supported = true, vector
+    function observe(obj, seen, root) {
+      function record(key) {
+        if (typeof key !== 'string' || (!Object.hasOwn(obj, key) && key in obj))
+          supported = false
+        else seen.add(key)
+      }
+      return new Proxy(obj, {
+        get(target, key) {
+          if (root && key === 'cgMm' && Array.isArray(target[key])) {
+            if (!vector) vector = observe(target[key], indices, false)
+            return vector
+          }
+          record(key)
+          return target[key]
+        },
+        has(target, key) {
+          record(key)
+          return key in target
+        },
+        getOwnPropertyDescriptor(target, key) {
+          supported = false
+          return Reflect.getOwnPropertyDescriptor(target, key)
+        },
+        ownKeys(target) {
+          supported = false
+          return Reflect.ownKeys(target)
+        },
+      })
     }
-    const view = new Proxy(model, {
-      get(obj, key) {
-        record(obj, key)
-        return obj[key]
-      },
-      has(obj, key) {
-        record(obj, key)
-        return key in obj
-      },
-      getOwnPropertyDescriptor(obj, key) {
-        supported = false
-        return Reflect.getOwnPropertyDescriptor(obj, key)
-      },
-      ownKeys(obj) {
-        supported = false
-        return Reflect.ownKeys(obj)
-      },
-    })
-    const output = fn(view, ...tail)
-    const keys = [...seen]
-    active.wing = supported && keys.length ? {
-      keys, present: keys.map(k => Object.hasOwn(model, k)),
-      values: structuredClone(keys.map(k => model[k])),
+    const output = fn(observe(model, seen, true), ...tail)
+    function snapshot(obj, keys) {
+      return Array.from(keys, key => ({
+        key, present: Object.hasOwn(obj,key), value: structuredClone(obj[key])
+      }))
+    }
+    active.wing = supported && (seen.size || indices.size) ? {
+      keys: [...seen, ...Array.from(indices,k=>'cgMm.'+k)],
+      fields: snapshot(model, seen),
+      vector: vector && snapshot(model.cgMm, indices),
       tail: structuredClone(tail), output
     } : undefined
     return output
