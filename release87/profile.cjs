@@ -127,8 +127,20 @@ async function check(browser, width) {
           }
           for(const v of Object.values(ast))deps(v,depth+1)
         }
-        deps(func.body.body,0)
-        log(width,'phase inputs',JSON.stringify([func.params.map(q=>q.name||q.left?.name),nodes]))
+        for(const symbol of ['i','o']){
+          const begin=code.lastIndexOf('function '+symbol+'(',start)
+          const f=require('acorn').parseExpressionAt(code.slice(begin,begin+7000),0,{ecmaVersion:2024})
+          nodes.length=0
+          deps(f.body.body,0)
+          const operators=[]
+          function classify(n){
+            if(!n||typeof n!=='object')return
+            if(n.operator)operators.push([n.start,n.operator,n.end])
+            for(const v of Object.values(n))classify(v)
+          }
+          classify(f.body)
+          log(width,'solver profile',symbol,JSON.stringify([f.end,f.params.map(q=>q.name||q.left?.name),f.body.body.map(outline),nodes,operators]))
+        }
       }
       const body = code.slice(0, start) +
         'function g(...a){return globalThis.FTStudy87.kernel("lattice",ft87Wing,a)}function ft87Wing(' +
