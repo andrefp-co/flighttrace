@@ -37,7 +37,17 @@ async function check(browser, width) {
     const response=await page.goto('https://swort.org/studio#xr14',{waitUntil:'domcontentloaded',timeout:60000})
     log(width,'hosted Studio HTTP',response.status())
     assert.ok(response.ok())
-    await page.waitForFunction(()=>globalThis.XR75?.evidence()?.model?.parts?.length===96,null,{timeout:90000})
+    await page.waitForTimeout(3000)
+    const detail=()=>page.evaluate(()=>({
+      path:location.pathname,title:document.title,text:document.body.innerText.trim().replace(/\s+/g,' ').slice(0,380),
+      sample:Object.keys(globalThis.XR75||{}),mesh:!!globalThis.R14Mesh,props:Object.keys(globalThis.R14Properties||{}),
+      choices:[...document.querySelectorAll('a,button')].filter(e=>e.getClientRects().length && /guest|incognito|XR|aircraft|studio|without|sample/i.test(e.textContent)).slice(0,14).map(e=>[e.id,e.innerText.trim().slice(0,38)])
+    }))
+    const before=await detail()
+    log(width,'guest page',JSON.stringify(before),errors)
+    const guest=page.locator('a:visible, button:visible').filter({hasText:/^\s*(continue as guest|continue without signing in|use as guest|try as guest|open as guest|incognito|continue in incognito)/i}).first()
+    if(await guest.isVisible()){await guest.click();await page.waitForTimeout(1500);log(width,'after guest',JSON.stringify(await detail()))}
+    await page.waitForFunction(()=>globalThis.XR75?.evidence()?.model?.parts?.length===96,null,{timeout:12000})
     const status=await page.evaluate(()=>({
       count:XR75.evidence().model.parts.length,mass:XR75.evidence().model.massKg,
       holds:XR75.meshFindings()?.length,review87:!!document.getElementById('xrRev87'),
