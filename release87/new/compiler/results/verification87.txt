@@ -1,0 +1,94 @@
+test_ambiguous_recipe (test_proof87.TestBridge.test_ambiguous_recipe) ... ok
+test_bad_source (test_proof87.TestBridge.test_bad_source) ... ok
+test_existing_intersection_changes (test_proof87.TestBridge.test_existing_intersection_changes) ... ok
+test_missing_intersection (test_proof87.TestBridge.test_missing_intersection) ... ok
+test_new_build_matches_legacy_extraction_and_enclosure (test_proof87.TestBridge.test_new_build_matches_legacy_extraction_and_enclosure) ... ok
+test_new_intersection (test_proof87.TestBridge.test_new_intersection) ... ok
+test_off_plane_move (test_proof87.TestBridge.test_off_plane_move) ... ok
+test_original_linear_packet_pinned (test_proof87.TestBridge.test_original_linear_packet_pinned) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 9.543s
+
+OK
+test_dirichlet_and_seam (sharp.test_lift.TestLift.test_dirichlet_and_seam) ... ok
+test_independent_quadratic_gradient (sharp.test_lift.TestLift.test_independent_quadratic_gradient) ... ok
+test_manufactured_box (sharp.test_lift.TestLift.test_manufactured_box) ... ok
+test_original_bounds_and_reference (sharp.test_lift.TestLift.test_original_bounds_and_reference) ... ok
+test_verifier_and_bad_packets (sharp.test_lift.TestLift.test_verifier_and_bad_packets) ... ok
+test_zero_sweeps_matches_original (sharp.test_lift.TestLift.test_zero_sweeps_matches_original) ... ok
+test_bad_evidence (sharp.test_stock.StockTests.test_bad_evidence) ... ok
+test_complete_result_matches_general_checker (sharp.test_stock.StockTests.test_complete_result_matches_general_checker) ... ok
+test_delivery_and_studio (sharp.test_stock.StockTests.test_delivery_and_studio) ... ok
+test_generation_and_identity (sharp.test_stock.StockTests.test_generation_and_identity) ... ok
+test_no_solver_or_cad_process_during_review (sharp.test_stock.StockTests.test_no_solver_or_cad_process_during_review) ... ok
+test_other_precisions_and_sweep_counts (sharp.test_stock.StockTests.test_other_precisions_and_sweep_counts) ... ok
+test_python_optimized_mode_rejected (sharp.test_stock.StockTests.test_python_optimized_mode_rejected) ... ok
+test_stale_or_damaged_local_inputs (sharp.test_stock.StockTests.test_stale_or_damaged_local_inputs) ... ok
+test_checker_never_calls_producer (equations.test_equations.TestEquations.test_checker_never_calls_producer) ... ok
+test_diodes (equations.test_equations.TestEquations.test_diodes) ... ok
+test_direct_and_pruned (equations.test_equations.TestEquations.test_direct_and_pruned) ... ok
+test_horizons (equations.test_equations.TestEquations.test_horizons) ... ok
+test_random_ode_against_exact_inverse_formula (equations.test_equations.TestEquations.test_random_ode_against_exact_inverse_formula) ... ok
+test_rc_preset (equations.test_equations.TestEquations.test_rc_preset) ... ok
+test_reject_malformed (equations.test_equations.TestEquations.test_reject_malformed) ... ok
+test_single_and_zero_profile (equations.test_equations.TestEquations.test_single_and_zero_profile) ... ok
+test_stale_and_corrupt (equations.test_equations.TestEquations.test_stale_and_corrupt) ... ok
+test_static_divider (equations.test_equations.TestEquations.test_static_divider) ... ok
+test_step_changes (equations.test_equations.TestEquations.test_step_changes) ... ok
+test_tight_tolerance (equations.test_equations.TestEquations.test_tight_tolerance) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 14.594s
+
+OK
+status 0
+test_affine_manufactured_box (test_amr.TestAMR.test_affine_manufactured_box) ... ok
+test_bad_boundary_and_flux (test_amr.TestAMR.test_bad_boundary_and_flux) ... ok
+test_enclosures (test_amr.TestAMR.test_enclosures) ... ok
+test_interior_perturbation_widens_bound (test_amr.TestAMR.test_interior_perturbation_widens_bound) ... ok
+test_interval_arithmetic (test_amr.TestAMR.test_interval_arithmetic) ... ok
+test_mesh_is_nested_and_goal_homogeneous (test_amr.TestAMR.test_mesh_is_nested_and_goal_homogeneous) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 2.330s
+
+OK
+status 0
+47 checks passed
+status 0
+{
+  "checks": [
+    "sparse same mesh and source",
+    "sparse original endpoints preserved",
+    "sparse strict containment of the new proof",
+    "sparse changed requirement rejected",
+    "sparse unsupported profile held",
+    "sparse short seed rejected",
+    "sparse incomplete refinement held",
+    "sparse unjustified tighter interval held even with recomputed checksum",
+    "sparse unpolished seed is insufficient",
+    "fast same mesh and source",
+    "fast original endpoints preserved",
+    "fast strict containment of the new proof",
+    "fast changed requirement rejected",
+    "fast unsupported profile held",
+    "fast short seed rejected",
+    "fast incomplete refinement held",
+    "fast unjustified tighter interval held even with recomputed checksum",
+    "fast unpolished seed is insufficient"
+  ],
+  "ablation": {
+    "sparse": {
+      "unpolished_radius": 0.008231569332856405,
+      "polished_radius": 5.9755776313775294e-05,
+      "original_radius": 5.977549278915473e-05
+    },
+    "fast": {
+      "unpolished_radius": 6.333415252762765e-05,
+      "polished_radius": 5.975712974320979e-05,
+      "original_radius": 5.977549278915473e-05
+    }
+  }
+}
+status 0

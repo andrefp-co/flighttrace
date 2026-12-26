@@ -1,0 +1,225 @@
+'use strict'
+// One world-space cut through unindexed xyz triangles, in millimetres.
+// This index knows nothing about loads, boundary conditions or flight approval.
+// Reuse applies only to the immutable geometric output of this operation.
+;(() => {
+  const freeze = Object.freeze
+  function check(ok, reason) {
+    if (!ok) throw new Error('Section: ' + reason)
+  }
+  function inputs(parts, y) {
+    check(Array.isArray(parts) && parts.length, 'expected an assembly')
+    check(Number.isFinite(y), 'non-finite station')
+    const seen = new Set()
+    return parts.map((p) => {
+      const id = p?.id
+      check(typeof id === 'string' && id.length && !seen.has(id), 'invalid or duplicate part ID')
+      seen.add(id)
+      const omit = p.edit?.omit
+      check(omit === undefined || typeof omit === 'boolean', id + ' invalid omission')
+      if (omit) return { id, v: null }
+      let v = p.pos
+      if (Array.isArray(v)) {
+        for (let i = 0; i < v.length; ++i) check(Number.isFinite(v[i]), 'non-finite coordinate')
+        v = Float64Array.from(v)
+      }
+      check(
+        (v instanceof Float32Array || v instanceof Float64Array) &&
+          v.buffer instanceof ArrayBuffer &&
+          v.length > 0 &&
+          v.length % 9 === 0,
+        id + ' needs private, complete xyz triangles'
+      )
+      return { id, v }
+    })
+  }
+  // Always compare real positions, even if the object, edit label or bounds have
+  // not changed. Bytewise equality distinguishes signed zero. No hash collisions.
+  function equal(a, b) {
+    if (!a || a.BYTES_PER_ELEMENT !== b.BYTES_PER_ELEMENT || a.length !== b.length) return false
+    if (typeof Buffer !== 'undefined' && typeof Buffer.compare === 'function') {
+      return (
+        Buffer.compare(
+          Buffer.from(a.buffer, a.byteOffset, a.byteLength),
+          Buffer.from(b.buffer, b.byteOffset, b.byteLength)
+        ) === 0
+      )
+    }
+    const u = new Uint32Array(a.buffer, a.byteOffset, a.byteLength / 4)
+    const v = new Uint32Array(b.buffer, b.byteOffset, b.byteLength / 4)
+    for (let i = 0; i < u.length; ++i) if (u[i] !== v[i]) return false
+    return true
+  }
+  function bounds(v) {
+    let lo = Infinity,
+      hi = -Infinity
+    for (let i = 0; i < v.length; i += 3) {
+      const y = v[i + 1]
+      if (!Number.isFinite(v[i]) || !Number.isFinite(y) || !Number.isFinite(v[i + 2]))
+        throw new Error('Section: non-finite coordinate')
+      if (y < lo) lo = y
+      if (y > hi) hi = y
+    }
+    return { lo, hi }
+  }
+  // The half-open convention and edge order match Continuum's slice.cjs.
+  // Store four unnormalised doubles per segment until the global chord is known.
+  function cut(v, y) {
+    const hits = []
+    for (let i = 0; i < v.length; i += 9) {
+      const q = v[i + 1] > y
+      if (q === v[i + 4] > y && q === v[i + 7] > y) continue
+      for (let k = 0; k < 9; k += 3) {
+        const a = i + k,
+          b = i + ((k + 3) % 9)
+        if (v[a + 1] > y === v[b + 1] > y) continue
+        const dy = v[b + 1] - v[a + 1]
+        check(Number.isFinite(dy), 'edge overflow')
+        const f = (y - v[a + 1]) / dy
+        hits.push(v[a] + (v[b] - v[a]) * f, v[a + 2] + (v[b + 2] - v[a + 2]) * f)
+      }
+    }
+    return hits
+  }
+  function finish(y, n, blocks) {
+    let x0 = Infinity,
+      x1 = -Infinity,
+      z0 = Infinity,
+      z1 = -Infinity
+    for (const { hits } of blocks)
+      for (let k = 0; k < hits.length; k += 2) {
+        x0 = Math.min(x0, hits[k])
+        x1 = Math.max(x1, hits[k])
+        z0 = Math.min(z0, hits[k + 1])
+        z1 = Math.max(z1, hits[k + 1])
+      }
+    const chordMm = x1 - x0,
+      midZmm = (z0 + z1) / 2
+    check(
+      Number.isFinite(chordMm) && chordMm > 0 && Number.isFinite(midZmm),
+      'missing intersection or invalid chord'
+    )
+    const segments = []
+    const point = (x, z) => {
+      const a = (x - x0) / chordMm,
+        b = (z - midZmm) / chordMm
+      check(Number.isFinite(a) && Number.isFinite(b), 'invalid normalised geometry')
+      return freeze([a, b])
+    }
+    for (const { hits: h } of blocks)
+      for (let i = 0; i < h.length; i += 4)
+        segments.push(freeze([point(h[i], h[i + 1]), point(h[i + 2], h[i + 3])]))
+    return freeze({
+      sectionYmm: y,
+      parts: n,
+      ids: freeze(blocks.map((p) => p.id)),
+      x0,
+      chordMm,
+      midZmm,
+      segments: freeze(segments),
+    })
+  }
+  // Direct reference. Read every active triangle anew, regardless of metadata.
+  function full(parts, y = 350.5) {
+    const blocks = []
+    for (const { id, v } of inputs(parts, y)) {
+      if (!v) continue
+      const hits = []
+      for (let i = 0; i < v.length; i += 9) {
+        for (let k = i; k < i + 9; ++k)
+          if (!Number.isFinite(v[k])) throw new Error('Section: non-finite coordinate')
+        // Skip a triangle only after checking all three of its own vertices.
+        const mask = (v[i + 1] > y) + (v[i + 4] > y) + (v[i + 7] > y)
+        if (!mask || mask === 3) continue
+        for (let k = 0; k < 9; k += 3) {
+          const a = i + k,
+            b = i + ((k + 3) % 9)
+          if (v[a + 1] > y === v[b + 1] > y) continue
+          const dy = v[b + 1] - v[a + 1]
+          check(Number.isFinite(dy), 'edge overflow')
+          const f = (y - v[a + 1]) / dy
+          hits.push(v[a] + (v[b] - v[a]) * f, v[a + 2] + (v[b + 2] - v[a + 2]) * f)
+        }
+      }
+      if (hits.length) blocks.push({ id, hits })
+    }
+    return finish(y, parts.length, blocks)
+  }
+  function create() {
+    let previous
+    function reset() {
+      previous = undefined
+    }
+    function update(parts, y = 350.5) {
+      try {
+        const last = previous?.entries
+        const samePlane = Object.is(previous?.section.sectionYmm, y)
+        const entries = new Map(),
+          blocks = [],
+          changed = [],
+          scanned = []
+        let totalTriangles = 0,
+          scannedTriangles = 0,
+          boundedTriangles = 0
+        for (const { id, v } of inputs(parts, y)) {
+          const old = last?.get(id)
+          if (!v) {
+            if (!old || old.pos) changed.push(id)
+            entries.set(id, { id })
+            continue
+          }
+          totalTriangles += v.length / 9
+          let block = old
+          const same = equal(old?.pos, v)
+          if (!same || !samePlane) {
+            let pos, span
+            if (!same) {
+              changed.push(id)
+              pos = v instanceof Float32Array ? new Float32Array(v) : new Float64Array(v)
+              span = bounds(pos)
+              boundedTriangles += pos.length / 9
+            } else {
+              pos = old.pos
+              span = old.span
+            }
+            let hits = []
+            if (span.lo <= y && y < span.hi) {
+              scanned.push(id)
+              scannedTriangles += pos.length / 9
+              hits = cut(pos, y)
+            }
+            block = { id, pos, span, hits }
+          }
+          entries.set(id, block)
+          if (block.hits.length) blocks.push(block)
+        }
+        if (last) for (const id of last.keys()) if (!entries.has(id)) changed.push(id)
+        // Ordered membership catches changed entrants, departures, removals,
+        // reorderings and part count changes even when the old contributors did not move.
+        const reused =
+          samePlane &&
+          previous.section.parts === parts.length &&
+          blocks.length === previous.blocks.length &&
+          blocks.every((block, i) => block === previous.blocks[i])
+        const section = reused ? previous.section : finish(y, parts.length, blocks)
+        previous = { entries, blocks, section }
+        return {
+          section,
+          reused,
+          scanned,
+          changed,
+          totalTriangles,
+          scannedTriangles,
+          boundedTriangles,
+        }
+      } catch (error) {
+        reset()
+        throw error
+      }
+    }
+    return freeze({ update, reset })
+  }
+  const api = freeze({ create, full })
+  if (typeof module !== 'undefined' && module.exports) module.exports = api
+  else globalThis.FTSection87 = api
+})()

@@ -26,6 +26,30 @@
 
 # SWORT FlightTrace
 
+## FlightTrace 87 · Continuum
+
+Change the design, inspect what was recalculated and compare the result with a full rebuild.
+
+**Try it locally.** Open [section-review.html](section-review.html) in a browser from a downloaded checkout. Move a previously unrelated part into the wing section. The example uses a synthetic wing and runs without a server. Run the public checks with `node --test tests/section87.test.cjs tests/revision87.test.cjs`.
+
+| XR engineering comparison | Reference | 87 | Speedup |
+|---|---:|---:|---:|
+| Same 110 edits and calculations as 86.6 | 3.737 s | 2.779 s | 1.34× |
+| Expanded review over 110 edits vs full 87 recalculation | 16.592 s | 4.282 s | 3.88× |
+| 96 flight simulations vs 86.6 | 17.760 s | 7.147 s | 2.48× |
+
+Medians across three trials including one CAD load. The first expanded review was slower with caching. The simulated states matched exactly. Physical performance remains unverified.
+
+[Methods and limitations](docs/FLIGHTTRACE-87.md) · [Timing data](docs/timings87.json) · [Engineering build with local inputs](release87/README.md)
+
+### Review an electric aircraft change
+
+Use **Workspace → Verify → Continuum → Cruise energy** in this branch. Compare minimum electrical power against minimum energy per ground kilometre. Change the wind or battery budget, then recheck an exported case against a second set of local inputs. All numbers come from the deterministic solver. The optional on-device explanation requires a model already available to the browser.
+
+[Physics, limitations and tests](docs/flight-power.md) · [Review exercise](docs/PILOT.md) · [Lift bounds](docs/CONTINUUM.md)
+
+**[Check lift requirements offline](docs/CONTINUUM.md)** · In this branch open Workspace → Verify and choose **Continuum**. Bound the required lift coefficient across a range of loads, densities and airspeeds. Export a small evidence file and review it against independently entered inputs. This checks demand only. A pass cannot establish stall speed or flight readiness.
+
 Open [FlightTrace](https://swort.org/) and select the Teton current trace to inspect the first limit crossing at 13.2 seconds. Or [choose a course](https://swort.org/learn), move the slider and try a lab. All six courses work as a guest. Use a passkey on swort.org for a cloud account or a local profile to keep progress separate on one browser. [Interface guide and design research](docs/INTERFACE.md).
 
 - [Review a recording with your team](docs/TELEMETRY.md). Open the same CSV, compare up to four channels and link a discussion to the exact sample. Use public or synthetic examples for trials.

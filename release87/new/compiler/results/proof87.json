@@ -1,0 +1,229 @@
+{
+  "status": "pass",
+  "rounds": 6,
+  "median_wall_s": {
+    "verify": 1.7414888815001177,
+    "rerun": 1.5958068889995047,
+    "full": 8.353746436501751
+  },
+  "median_operation_s": {
+    "verify": 0.17580171799818345,
+    "rerun": 0.2914866124992841,
+    "full": 6.89500873650104
+  },
+  "verification_speedup": {
+    "full": 4.796899093209161,
+    "rerun": 0.9163462976719537
+  },
+  "methods": {
+    "verify": "Read 1481-node witness, rebuild mesh, reconstruct and check bounds.",
+    "rerun": "Recompute all 1481-node quadratic witness inputs and prove target.",
+    "full": "Recompute all 56545-node linear fields and derive endpoints anew."
+  },
+  "timing": "Rotating fresh processes including Python, Node, load, repairs, section extraction, projection, package imports (concurrent with native extraction), mesh build and packet digest. Operation time starts after preparation and excludes final canonical packet comparison. No geometry cache. Dependencies installed, potentially warm filesystem. One BLAS thread. No network. Wall clock only.",
+  "packages": {
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "python": "3.12.16",
+    "node": "v24.24.0"
+  },
+  "results": {
+    "verify": {
+      "status": "pass",
+      "mode": "verify",
+      "scope": "One fixed 2D harmonic vertical load, slope 1/16.",
+      "geometry": {
+        "design_sha256": "16e71b2ba9ef3ce7ecc41cc54e65df6b9817c534fbbf5de8f570f43e171762e5",
+        "parts": 96,
+        "checked_repairs": 9,
+        "station_mm": 350.5,
+        "intersects": [
+          "P26",
+          "P31",
+          "P32"
+        ],
+        "segments": 1897,
+        "polygon_vertices": 81,
+        "section_sha256": "178ce7218a43b565dd1831956854130671bd76f02d4ac6251c9003b5e2f36289",
+        "polygon_sha256": "98742e53f3669f01737e2237cf4c1f4e4504f688428431f8380b6ed9a3a45c69"
+      },
+      "interval": [
+        -0.03745037840372735,
+        -0.03733082741814904
+      ],
+      "packet_sha256": "f8c96869253183e204fc41ad57cd2ec0189c604652f0bf44ce30497d4d8a898b",
+      "verification": {
+        "status": "pass",
+        "nodes": 1481,
+        "reviewNodes": 5759,
+        "receiver_factorizations": 0,
+        "sweeps": 64,
+        "interval": [
+          -0.03745037840372735,
+          -0.03733082741814904
+        ],
+        "certified_interval": [
+          -0.03743244813980644,
+          -0.03734085031144825
+        ],
+        "radius": 4.5798914179093215e-05
+      }
+    },
+    "rerun": {
+      "status": "pass",
+      "mode": "rerun",
+      "scope": "One fixed 2D harmonic vertical load, slope 1/16.",
+      "geometry": {
+        "design_sha256": "16e71b2ba9ef3ce7ecc41cc54e65df6b9817c534fbbf5de8f570f43e171762e5",
+        "parts": 96,
+        "checked_repairs": 9,
+        "station_mm": 350.5,
+        "intersects": [
+          "P26",
+          "P31",
+          "P32"
+        ],
+        "segments": 1897,
+        "polygon_vertices": 81,
+        "section_sha256": "178ce7218a43b565dd1831956854130671bd76f02d4ac6251c9003b5e2f36289",
+        "polygon_sha256": "98742e53f3669f01737e2237cf4c1f4e4504f688428431f8380b6ed9a3a45c69"
+      },
+      "interval": [
+        -0.03745037840372735,
+        -0.03733082741814904
+      ],
+      "packet_sha256": "f8c96869253183e204fc41ad57cd2ec0189c604652f0bf44ce30497d4d8a898b",
+      "verification": null
+    },
+    "full": {
+      "status": "pass",
+      "mode": "full",
+      "scope": "One fixed 2D harmonic vertical load, slope 1/16.",
+      "geometry": {
+        "design_sha256": "16e71b2ba9ef3ce7ecc41cc54e65df6b9817c534fbbf5de8f570f43e171762e5",
+        "parts": 96,
+        "checked_repairs": 9,
+        "station_mm": 350.5,
+        "intersects": [
+          "P26",
+          "P31",
+          "P32"
+        ],
+        "segments": 1897,
+        "polygon_vertices": 81,
+        "section_sha256": "178ce7218a43b565dd1831956854130671bd76f02d4ac6251c9003b5e2f36289",
+        "polygon_sha256": "98742e53f3669f01737e2237cf4c1f4e4504f688428431f8380b6ed9a3a45c69"
+      },
+      "interval": [
+        -0.03745037840372735,
+        -0.03733082741814904
+      ],
+      "packet_sha256": "2f56316d7069020ce6c016e4c56e24b36de257728c3b32613d09d290899ea944",
+      "verification": null
+    }
+  },
+  "samples": [
+    {
+      "verify": {
+        "wall_s": 2.0632420330002788,
+        "preparation_s": 1.5723358150025888,
+        "operation_s": 0.18630132999896887
+      },
+      "rerun": {
+        "wall_s": 1.5292365290006273,
+        "preparation_s": 1.0174973270004557,
+        "operation_s": 0.2749226929990982
+      },
+      "full": {
+        "wall_s": 9.800898703997518,
+        "preparation_s": 1.6766638549997879,
+        "operation_s": 7.874224271003186
+      }
+    },
+    {
+      "rerun": {
+        "wall_s": 1.9755666310011293,
+        "preparation_s": 1.4770102930015128,
+        "operation_s": 0.30805053199946997
+      },
+      "full": {
+        "wall_s": 7.24540497199996,
+        "preparation_s": 1.2923339849985496,
+        "operation_s": 5.65433447200121
+      },
+      "verify": {
+        "wall_s": 1.6391752019990236,
+        "preparation_s": 1.2716191260005871,
+        "operation_s": 0.14795405499899061
+      }
+    },
+    {
+      "full": {
+        "wall_s": 7.429924852000113,
+        "preparation_s": 0.9786410670021723,
+        "operation_s": 6.2328388049973
+      },
+      "verify": {
+        "wall_s": 1.8438025610012119,
+        "preparation_s": 1.4630232299969066,
+        "operation_s": 0.16366426100285025
+      },
+      "rerun": {
+        "wall_s": 1.6210108470004343,
+        "preparation_s": 0.9282003400003305,
+        "operation_s": 0.4452751349999744
+      }
+    },
+    {
+      "verify": {
+        "wall_s": 1.3045017219992587,
+        "preparation_s": 0.883521579002263,
+        "operation_s": 0.18063391399846296
+      },
+      "rerun": {
+        "wall_s": 1.5706029309985752,
+        "preparation_s": 1.0932399799967243,
+        "operation_s": 0.21358263200090732
+      },
+      "full": {
+        "wall_s": 8.461658276002709,
+        "preparation_s": 1.4064022780003143,
+        "operation_s": 6.793820701001096
+      }
+    },
+    {
+      "rerun": {
+        "wall_s": 1.497471193997626,
+        "preparation_s": 1.017789648998587,
+        "operation_s": 0.25237105800260906
+      },
+      "full": {
+        "wall_s": 10.217922662999626,
+        "preparation_s": 1.6783630499994615,
+        "operation_s": 8.282618539997202
+      },
+      "verify": {
+        "wall_s": 1.1783280780000496,
+        "preparation_s": 0.7469275969997398,
+        "operation_s": 0.17096952199790394
+      }
+    },
+    {
+      "full": {
+        "wall_s": 8.245834597000794,
+        "preparation_s": 0.9643526259969804,
+        "operation_s": 6.996196772000985
+      },
+      "verify": {
+        "wall_s": 3.4578351249983825,
+        "preparation_s": 2.2435072119988035,
+        "operation_s": 0.7103154069991433
+      },
+      "rerun": {
+        "wall_s": 3.740196751001349,
+        "preparation_s": 2.5788180210001883,
+        "operation_s": 0.6493241379976098
+      }
+    }
+  ]
+}

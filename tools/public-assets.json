@@ -1,5 +1,9 @@
 [
   "LICENSE",
+  "continuum-fleet.js",
+  "continuum-ui.js",
+  "continuum-ui.css",
+  "lift-path.js",
   "PX4-LICENSE.md",
   "adapt-monitor.js",
   "airframe.js",
@@ -284,5 +288,9 @@
   "workbench.js",
   "workspace.js",
   "world.css",
-  "world.js"
+  "world.js",
+  "flight-power.js",
+  "power-review.js",
+  "power-desk.js",
+  "power-desk.css"
 ]
