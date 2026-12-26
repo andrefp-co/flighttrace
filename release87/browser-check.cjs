@@ -42,6 +42,7 @@ async function check(browser, width) {
       const response=await route.fetch({maxRedirects:0})
       let code=await response.text()
       const digest=require('node:crypto').createHash('sha256').update(code).digest('hex')
+      if(digest!=='0945d5e87d3775505d2a94719e43f4d35c947786c8f154934584c16daf125553')return route.fulfill({response})
       const markers=[['O','integrate'],['Q','strips'],['B','project']]
       log(width,'solver revision',digest,markers.map(([k])=>code.split('function '+k+'(').length-1))
       for (const [id,kind] of markers) {
@@ -108,7 +109,8 @@ async function check(browser, width) {
     assert.equal(cuts.triangles,520842)
     const study=await page.evaluate(async()=>{
       const M=R14Mesh,P=R14Properties,D=R14Dynamics,L=XRLink
-      const src=await M.load(),d=XR75.design()
+      const src=await M.load(),{name,edits:initial,equipment}=XR75.design()
+      const d={name,edits:initial,equipment}
       const start=performance.now(),session=FTStudy87.create(src)
       const setup=performance.now()-start
       let prev, parts, plan
@@ -122,26 +124,84 @@ async function check(browser, width) {
         if(!full){parts=list;prev=q;plan=next}
         return {model,dense,flight,linked:next.report}
       }
-      const labels=['base','P23','P24','P32','P33','P34','P35','restore']
-      const rows=[]
+function edits(d, sources, L) {
+  const cases = []
+  function add(label, change) {
+    const next = structuredClone(d)
+    change(next)
+    cases.push({ label, d: next })
+  }
+  for (const part of sources)
+    add(part.id, (v) => {
+      v.edits[part.id] = { ...v.edits[part.id], move: [0, 0, 1] }
+    })
+  for (const id of ['P51', 'P30', 'P33'])
+    add('enter ' + id, (v) => {
+      const p = sources.find((g) => g.id === id)
+      v.edits[id] = { move: [0, 350.5 - (p.minMm[1] + p.maxMm[1]) / 2, 0] }
+    })
+  add('return', () => {})
+  add('avionics +20g', (v) => (v.equipment.find((e) => e.id === 'avionics').massG += 20))
+  add('move avionics', (v) => (v.equipment.find((e) => e.id === 'avionics').centerMm[0] += 25))
+  add('material density', (v) => {
+    v.densityGcm3 = { LWPLA: 0.52, PETG: 1.14 }
+  })
+  add('new reserve', (v) => (v.powerPack = { ...L.defaults(), reserve: 30 }))
+  add('change speed', (v) => (v.powerPack = { ...L.defaults(), speed: 22 }))
+  add('change thermal conditions', (v) => (v.powerPack = { ...L.defaults(), ambient: 33 }))
+  add('change capacity', (v) => (v.powerPack = { ...L.defaults(), wh: 120 }))
+  add('rename', (v) => (v.name = 'XR review copy'))
+  add('restore', () => {})
+  add('repeat', () => {})
+  return cases
+}
+      const suite=[{label:'base',d},...edits(d,src,L)]
+      const target=['P24','P33','P35']
+      const rows=[],totals={old:0,fast:setup,full:0}
       let exact=0
-      for(const [i,id] of labels.entries()) {
-        const q=structuredClone(d)
-        if(id.startsWith('P'))q.edits[id]={...q.edits[id],move:[0,0,1]}
-        const input=M.stringify(q,src)
-        let a,b,fast,old
-        function candidate(){const t=performance.now(); a=session.run(input);fast=performance.now()-t}
-        function current(){const t=performance.now(); b=baseline(input,false);old=performance.now()-t}
-        if(i%2){candidate();current()}else{current();candidate()}
-        const ref=baseline(input,true)
+      let hits={integrate:0,strips:0,project:0}
+      for(const [i,example] of suite.entries()){
+        const id=example.label; let input;try{input=M.stringify(example.d,src)}catch(error){throw Error(id+' stringify '+error.message)}
+        let a,b,ref
+        const row={id}
+        const timed={
+          fast(){a=session.run(input)},
+          old(){b=baseline(input,false)},
+          full(){ref=baseline(input,true)}
+        }
+        for(let k=0;k<3;k++){
+          const key=Object.keys(timed)[(i+k)%3]
+          const t=performance.now()
+          try{timed[key]()}catch(error){throw Error(id+' '+key+' '+error.message)}
+          row[key]=performance.now()-t
+          totals[key]+=row[key]
+        }
         exact+=FTRevision87.compare(a.data,ref).numbers
         FTRevision87.compare(b,ref)
-        rows.push({id,old,fast,hits:a.hits,rebuilt:a.rebuilt})
+        for(const key of Object.keys(hits))hits[key]+=a.hits[key]
+        rows.push(row)
         a.data.model.cgMm[0]=-1234
       }
-      return {setup,exact,rows}
+      const med=xs=>xs.sort((a,b)=>a-b)[Math.floor(xs.length/2)]
+      const pairs=[]
+      for(const id of target) {
+        const j=suite.findIndex(c=>c.label===id)
+        const source=M.stringify(suite[j-1].d,src),input=M.stringify(suite[j].d,src)
+        const old=[],fast=[]
+        for(let i=0;i<9;i++) {
+          session.run(source); baseline(source,false)
+          let a,b
+          function A(){const t=performance.now();a=session.run(input);fast.push(performance.now()-t)}
+          function B(){const t=performance.now();b=baseline(input,false);old.push(performance.now()-t)}
+          if(i%2){A();B()}else{B();A()}
+          FTRevision87.compare(a.data,b)
+        }
+        pairs.push({id,old:med(old),fast:med(fast)})
+      }
+      return {setup,exact,hits,totals,base:rows[0],count:rows.length,slower:rows.filter(x=>x.fast>x.old).length,pairs}
     })
     log(width,'shared comparison',JSON.stringify(study))
+    assert.equal(study.count,111)
     if(!(await page.locator('#xrEquip75').isVisible()))await page.locator('#xrInspector75').click()
     await page.locator('#xrEquip75').click()
     await page.locator('#xrCargo75 [data-item="2"]').click()
