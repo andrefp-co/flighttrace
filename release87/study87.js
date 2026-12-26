@@ -1,5 +1,5 @@
 'use strict'
-// Only the synchronous solver owns the cloned sources, built parts and input
+// Only the synchronous solver owns the freshly loaded sources, built parts and input
 // keys. No caller can mark a mutable buffer trusted. An output is always copied.
 // Hook sites in r14-properties are selected at build time. Without hooks this
 // still computes the full answer and reports zero kernel hits.
@@ -36,9 +36,11 @@
     if (records.length < 6) records.push({tail, result})
     return result
   }
-  function create(sources) {
+  async function create() {
     const {R14Mesh:M, R14Properties:P, R14Dynamics:D, XRLink:L, FTSection87:S} = globalThis
-    const src = structuredClone(sources)
+    // Repaired meshes carry provenance tied to the loader's actual objects.
+    const src = await M.load()
+    if (src.length !== 96) throw Error('Unexpected XR source')
     const cache = { owned: new WeakSet(), groups: [] }
     let base, prev, plan
     function reset() {

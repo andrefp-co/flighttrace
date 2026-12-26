@@ -109,9 +109,9 @@ async function check(browser, width) {
     assert.equal(cuts.triangles,520842)
     const study=await page.evaluate(async()=>{
       const M=R14Mesh,P=R14Properties,D=R14Dynamics,L=XRLink
-      const src=await M.load(),{name,edits:initial,equipment}=XR75.design()
+      const before=performance.now(),src=await M.load(),load=performance.now()-before,{name,edits:initial,equipment}=XR75.design()
       const d={name,edits:initial,equipment}
-      const start=performance.now(),session=FTStudy87.create(src)
+      const start=performance.now(),session=await FTStudy87.create()
       const setup=performance.now()-start
       let prev, parts, plan
       function baseline(input,full) {
@@ -157,7 +157,7 @@ function edits(d, sources, L) {
 }
       const suite=[{label:'base',d},...edits(d,src,L)]
       const target=['P24','P33','P35']
-      const rows=[],totals={old:0,fast:setup,full:0}
+      const rows=[],totals={old:load,fast:setup,full:load}
       let exact=0
       let hits={integrate:0,strips:0,project:0}
       for(const [i,example] of suite.entries()){
@@ -198,7 +198,7 @@ function edits(d, sources, L) {
         }
         pairs.push({id,old:med(old),fast:med(fast)})
       }
-      return {setup,exact,hits,totals,base:rows[0],count:rows.length,slower:rows.filter(x=>x.fast>x.old).length,pairs}
+      return {load,setup,exact,hits,totals,base:rows[0],count:rows.length,slower:rows.filter(x=>x.fast>x.old).length,pairs}
     })
     log(width,'shared comparison',JSON.stringify(study))
     assert.equal(study.count,111)
