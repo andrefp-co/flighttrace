@@ -26,6 +26,22 @@
 
 # SWORT FlightTrace
 
+## FlightTrace 87 · Continuum
+
+Change the design, inspect what was recalculated and compare the result with a full rebuild.
+
+**Try it locally.** Open [section-review.html](section-review.html) in a browser from a downloaded checkout. Move a previously unrelated part into the wing section. The example uses a synthetic wing and runs without a server. Run the public checks with `node --test tests/section87.test.cjs tests/revision87.test.cjs`.
+
+| XR engineering comparison | Reference | 87 | Speedup |
+|---|---:|---:|---:|
+| Same 110 edits and calculations as 86.6 | 3.737 s | 2.779 s | 1.34× |
+| Expanded review over 110 edits vs full 87 recalculation | 16.592 s | 4.282 s | 3.88× |
+| 96 flight simulations vs 86.6 | 17.760 s | 7.147 s | 2.48× |
+
+Medians across three trials including one CAD load. The first expanded review was slower with caching. The simulated states matched exactly. Physical performance remains unverified.
+
+[Methods and limitations](docs/FLIGHTTRACE-87.md) · [Timing data](docs/timings87.json) · [Engineering build with local inputs](release87/README.md)
+
 ### Review an electric aircraft change
 
 Use **Workspace → Verify → Continuum → Cruise energy** in this branch. Compare minimum electrical power against minimum energy per ground kilometre. Change the wind or battery budget, then recheck an exported case against a second set of local inputs. All numbers come from the deterministic solver. The optional on-device explanation requires a model already available to the browser.

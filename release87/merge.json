@@ -1,0 +1,1024 @@
+{
+  "sha256": [
+    "0939226c3c767fd74df87bee11df6db43394d02ae2d30d094421b97c32827bb5",
+    "9d640ae0573bc4fd76f65d477d447968790da7b9479a0c9a900b351851db85b7"
+  ],
+  "roots": [
+    "SWORT-86.6",
+    "FlightTrace-Continuum"
+  ],
+  "copyFromContinuum": [
+    "Pilot/FlightTrace-Cruise.html",
+    "Pilot/FlightTrace-Research-Note.pdf",
+    "Pilot/review-note.html",
+    "automatic/Continuum-Auto-Results.html",
+    "automatic/README.md",
+    "automatic/SHA256SUMS-v86-historical.txt",
+    "automatic/answers.json",
+    "automatic/browser-answers.json",
+    "automatic/reference/86/circuit.js",
+    "automatic/reference/86/compute.js",
+    "automatic/reference/86/mesh-repair.js",
+    "automatic/reference/86/r14-bench.js",
+    "automatic/reference/86/r14-dynamics.js",
+    "automatic/reference/86/r14-environment.js",
+    "automatic/reference/86/r14-mesh.js",
+    "automatic/reference/86/r14-parametric.js",
+    "automatic/reference/86/r14-properties.js",
+    "automatic/reference/prior/circuit.js",
+    "automatic/reference/prior/compute.js",
+    "automatic/reference/prior/mesh-repair.js",
+    "automatic/reference/prior/r14-bench.js",
+    "automatic/reference/prior/r14-dynamics.js",
+    "automatic/reference/prior/r14-environment.js",
+    "automatic/reference/prior/r14-mesh.js",
+    "automatic/reference/prior/r14-parametric.js",
+    "automatic/reference/prior/r14-properties.js",
+    "automatic/results/browser.json",
+    "automatic/results/circuit-tests.log",
+    "automatic/results/circuits.json",
+    "automatic/results/flight.json",
+    "automatic/results/independent.txt",
+    "automatic/results/kernel-reference.json",
+    "automatic/results/rc.json",
+    "automatic/results/recipe.json",
+    "automatic/results/reference.txt",
+    "automatic/results/unit.txt",
+    "automatic/results/xr-first-pass.json",
+    "automatic/results/xr.json",
+    "circuit.js",
+    "compiler/COMPACT2.md",
+    "compiler/STOCK.md",
+    "compiler/adaptive.py",
+    "compiler/aircraft.py",
+    "compiler/amr/METHOD.md",
+    "compiler/amr/enclose.py",
+    "compiler/amr/goal6.npz",
+    "compiler/amr/plot.py",
+    "compiler/amr/polygon.json",
+    "compiler/amr/reference.json",
+    "compiler/amr/reference.py",
+    "compiler/amr/refinement.png",
+    "compiler/amr/results.json",
+    "compiler/amr/run.py",
+    "compiler/amr/sensitivity.json",
+    "compiler/amr/sensitivity.py",
+    "compiler/amr/slice.cjs",
+    "compiler/amr/study.py",
+    "compiler/amr/test_amr.py",
+    "compiler/amr/tests.txt",
+    "compiler/amr/uniform0.npz",
+    "compiler/bridge.cjs",
+    "compiler/build.py",
+    "compiler/compact2.py",
+    "compiler/compact2_bench.py",
+    "compiler/compact2_test.py",
+    "compiler/continuum.py",
+    "compiler/delivery.py",
+    "compiler/equations/README.md",
+    "compiler/equations/__init__.py",
+    "compiler/equations/core.py",
+    "compiler/equations/euclidean.json",
+    "compiler/equations/euclidean.py",
+    "compiler/equations/examples/circuit.json",
+    "compiler/equations/examples/diode.json",
+    "compiler/equations/examples/ode.json",
+    "compiler/equations/generate.py",
+    "compiler/equations/results.json",
+    "compiler/equations/study.py",
+    "compiler/equations/test.log",
+    "compiler/equations/test_equations.py",
+    "compiler/examples/adaptive.json",
+    "compiler/examples/my-beam.json",
+    "compiler/examples/xr-beam.json",
+    "compiler/examples/xr-gap.json",
+    "compiler/examples/xr-new-limit.json",
+    "compiler/examples/xr-stress-test.json",
+    "compiler/final_mesh_bench.py",
+    "compiler/lossless.py",
+    "compiler/portable_bench.py",
+    "compiler/related.md",
+    "compiler/replay.py",
+    "compiler/report.in",
+    "compiler/results/adaptive-packet.json.gz",
+    "compiler/results/adaptive-review.json",
+    "compiler/results/beam.json",
+    "compiler/results/compact.json.gz",
+    "compiler/results/compact2-bench.json",
+    "compiler/results/compact2-tests.json",
+    "compiler/results/compression.json",
+    "compiler/results/equations-tests.txt",
+    "compiler/results/fast.json.gz",
+    "compiler/results/known.json",
+    "compiler/results/lossless.json",
+    "compiler/results/placement.json",
+    "compiler/results/portable.json",
+    "compiler/results/pressure.json",
+    "compiler/results/replay-test.json",
+    "compiler/results/replay-ticket.json",
+    "compiler/results/sample-packet.json.gz",
+    "compiler/results/sparse.json.gz",
+    "compiler/results/spatial-tests.txt",
+    "compiler/results/system.json",
+    "compiler/sharp/METHOD.md",
+    "compiler/sharp/__init__.py",
+    "compiler/sharp/bench.json",
+    "compiler/sharp/bench.py",
+    "compiler/sharp/kernel.py",
+    "compiler/sharp/lift.py",
+    "compiler/sharp/packet.py",
+    "compiler/sharp/prepare.py",
+    "compiler/sharp/sensitivity.json",
+    "compiler/sharp/sensitivity.py",
+    "compiler/sharp/stock-bench.json",
+    "compiler/sharp/stock-tests.txt",
+    "compiler/sharp/stock.py",
+    "compiler/sharp/stock_bench.py",
+    "compiler/sharp/test_lift.py",
+    "compiler/sharp/test_stock.py",
+    "compiler/sharp/tests.txt",
+    "compiler/sharp/xr-base.zlib",
+    "compiler/sharp/xr.json.gz",
+    "compiler/structure.py",
+    "compiler/studio_check.py",
+    "compiler/study.py",
+    "compiler/system_test.py",
+    "compiler/transport.py",
+    "compiler/xr/LICENSE",
+    "compiler/xr/continuum-flow.js",
+    "compiler/xr/continuum-structure.js",
+    "compiler/xr/data/article-14-source.zip",
+    "compiler/xr/data/article-14.json",
+    "compiler/xr/r14-mesh.js",
+    "compiler/xr/r14-properties.js",
+    "compiler/xr/refine.cjs",
+    "compiler/xr/regenerate.cjs",
+    "compiler/xr/response.js",
+    "compiler/xr/results/reference.json",
+    "compiler/xr/rounding.js",
+    "compiler/xr/section.cjs",
+    "compiler/xr/xr83.webp",
+    "continuum/Continuum-XR-Results.html",
+    "continuum/README.md",
+    "continuum/SHA256SUMS-v1-historical.txt",
+    "continuum/readings.txt",
+    "continuum/reference/83/mesh-repair.js",
+    "continuum/reference/83/r14-bench.js",
+    "continuum/reference/83/r14-dynamics.js",
+    "continuum/reference/83/r14-environment.js",
+    "continuum/reference/83/r14-mesh.js",
+    "continuum/reference/83/r14-parametric.js",
+    "continuum/reference/83/r14-properties.js",
+    "continuum/reference/85/mesh-repair.js",
+    "continuum/reference/85/r14-bench.js",
+    "continuum/reference/85/r14-dynamics.js",
+    "continuum/reference/85/r14-environment.js",
+    "continuum/reference/85/r14-mesh.js",
+    "continuum/reference/85/r14-parametric.js",
+    "continuum/reference/85/r14-properties.js",
+    "continuum/results/DOP853.txt",
+    "continuum/results/batch.json",
+    "continuum/results/browser-prior-ui.json",
+    "continuum/results/browser.json",
+    "continuum/results/crosswind-study.json",
+    "continuum/results/flight.json",
+    "continuum/results/geometry.json",
+    "continuum/results/provenance.json",
+    "continuum/results/repeat.json",
+    "continuum/results/review.json",
+    "continuum/results/startup.json",
+    "continuum/results/unit-continuum.txt",
+    "continuum/results/unit-v85.txt",
+    "continuum/results/xr.json",
+    "continuum-aero.js",
+    "continuum-answers.js",
+    "continuum-blocks.js",
+    "continuum-desk.js",
+    "continuum-edits.js",
+    "continuum-examples.js",
+    "continuum-exchange.js",
+    "continuum-fleet.js",
+    "continuum-flow.js",
+    "continuum-local.js",
+    "continuum-manual.js",
+    "continuum-network.js",
+    "continuum-nonlinear.js",
+    "continuum-panel.js",
+    "continuum-passive.js",
+    "continuum-peer.js",
+    "continuum-portable.cjs",
+    "continuum-rc.js",
+    "continuum-review.js",
+    "continuum-rows.js",
+    "continuum-selector.js",
+    "continuum-six.js",
+    "continuum-structure.js",
+    "continuum-trace.js",
+    "continuum-tree.js",
+    "continuum-turn.js",
+    "continuum-ui.css",
+    "continuum-ui.js",
+    "continuum-wave.js",
+    "continuum-xr.js",
+    "crossplane/PUBLIC.md",
+    "crossplane/README.md",
+    "crossplane/audit.py",
+    "crossplane/continuum-fleet.js",
+    "crossplane/fleet-results.json",
+    "crossplane/fleet.test.cjs",
+    "crossplane/lift-path.js",
+    "crossplane/lift-path.test.cjs",
+    "crossplane/native-study.cjs",
+    "crossplane/native-study.json",
+    "crossplane/public-fleet.js",
+    "crossplane/public-fleet.test.cjs",
+    "crossplane/source-record.json",
+    "crossplane/sources.cjs",
+    "crossplane/tests.log",
+    "docs/CONTINUUM.md",
+    "docs/PILOT.md",
+    "docs/flight-power.md",
+    "energy/README.md",
+    "energy/measure.py",
+    "energy/test_measure.py",
+    "flight-power.js",
+    "frontiers/Continuum-Engineering.html",
+    "frontiers/Exchange.md",
+    "frontiers/Flight.md",
+    "frontiers/Flow.md",
+    "frontiers/Nonlinear.md",
+    "frontiers/README.md",
+    "frontiers/SHA256SUMS.txt",
+    "frontiers/Structure.md",
+    "frontiers/results/browser-interval.json",
+    "frontiers/results/browser-stock.json",
+    "frontiers/results/browser.json",
+    "frontiers/results/cli.json",
+    "frontiers/results/engineering-first.json",
+    "frontiers/results/engineering.json",
+    "frontiers/results/flow.json",
+    "frontiers/results/full-tests.txt",
+    "frontiers/results/launch.json",
+    "frontiers/results/nonlinear.json",
+    "frontiers/results/peer.json",
+    "frontiers/results/portable.json",
+    "frontiers/results/six-interval.json",
+    "frontiers/results/six.json",
+    "frontiers/results/structure.json",
+    "lift-path.js",
+    "live.js",
+    "power-desk.css",
+    "power-desk.js",
+    "power-review.js",
+    "r14-studio.css",
+    "research/Blocks.md",
+    "research/Continuum-Research.html",
+    "research/Network.md",
+    "research/Peer.md",
+    "research/Prior-art.md",
+    "research/README.md",
+    "research/SHA256SUMS-historical.txt",
+    "research/Tree.md",
+    "research/Wave.md",
+    "research/results/blocks.json",
+    "research/results/browser.json",
+    "research/results/history.json",
+    "research/results/network.json",
+    "research/results/peer.json",
+    "research/results/tree.json",
+    "research/results/unit.txt",
+    "research/results/wave-oracle.json",
+    "research/results/wave.json",
+    "tests/aero-study.cjs",
+    "tests/block-study.cjs",
+    "tests/continuum-fleet.test.cjs",
+    "tests/continuum-geometry.cjs",
+    "tests/continuum-properties.cjs",
+    "tests/edits-study.cjs",
+    "tests/flight-power.test.cjs",
+    "tests/flow-study.cjs",
+    "tests/lift-path.test.cjs",
+    "tests/network-study.cjs",
+    "tests/nonlinear-study.cjs",
+    "tests/passive-study.cjs",
+    "tests/peer-study.cjs",
+    "tests/portable-study.cjs",
+    "tests/power-review.test.cjs",
+    "tests/rows-study.cjs",
+    "tests/selector-study.cjs",
+    "tests/six-study.cjs",
+    "tests/structure-study.cjs",
+    "tests/tree-study.cjs",
+    "tests/turn-study.cjs",
+    "tests/wave-study.cjs",
+    "tools/aero-study.cjs",
+    "tools/auto-circuit.cjs",
+    "tools/auto-compare.cjs",
+    "tools/auto-kernel.cjs",
+    "tools/auto-rc.cjs",
+    "tools/auto-recipe.cjs",
+    "tools/auto-reference.cjs",
+    "tools/auto-replay.cjs",
+    "tools/batch-study.cjs",
+    "tools/block-study.cjs",
+    "tools/build-power-demo.cjs",
+    "tools/cold-study.cjs",
+    "tools/continuum-batch.cjs",
+    "tools/continuum-flight.cjs",
+    "tools/continuum-geometry.cjs",
+    "tools/continuum-replay.cjs",
+    "tools/continuum-review.cjs",
+    "tools/continuum-startup.cjs",
+    "tools/continuum-xr.cjs",
+    "tools/cut-oracle.cjs",
+    "tools/edits-study.cjs",
+    "tools/engineering-study.cjs",
+    "tools/flow-study.cjs",
+    "tools/history-study.cjs",
+    "tools/launch-study.cjs",
+    "tools/network-study.cjs",
+    "tools/nonlinear-study.cjs",
+    "tools/passive-study.cjs",
+    "tools/peer-review.cjs",
+    "tools/peer-study.cjs",
+    "tools/portable-study.cjs",
+    "tools/public-assets.json",
+    "tools/selector-study.cjs",
+    "tools/six-study.cjs",
+    "tools/structure-study.cjs",
+    "tools/tree-study.cjs",
+    "tools/wave-study.cjs"
+  ],
+  "new": [
+    "xr87.js",
+    "revision87.css",
+    "tools/section-trials87.cjs",
+    "tools/proof87.py",
+    "tools/measure87.cjs",
+    "tools/flight-replay87.cjs",
+    "tests/xr87.test.cjs",
+    "tests/flight-replay87.test.cjs",
+    "compiler/slice87.cjs",
+    "compiler/test_proof87.py",
+    "compiler/PROOF87.md",
+    "compiler/results/proof87.json",
+    "compiler/results/verification87.txt"
+  ],
+  "shared": [
+    "section87.js",
+    "revision87.js",
+    "tests/section87.test.cjs",
+    "tests/revision87.test.cjs"
+  ],
+  "changes": {
+    "api/studio.cjs": {
+      "lines": [
+        [
+          1,
+          0,
+          243
+        ],
+        {
+          "add": [
+            "const xrScripts = ['r14-parametric.js', 'r14-mesh.js', 'r14-properties.js','continuum-rc.js','continuum-build.js','continuum-wave.js','continuum-network.js','continuum-exchange.js','continuum-trace.js','continuum-answers.js','continuum-xr.js','continuum-passive.js','continuum-aero.js','continuum-tree.js','continuum-blocks.js','continuum-edits.js','continuum-selector.js','continuum-examples.js','continuum-structure.js','continuum-flow.js','continuum-turn.js','continuum-six.js','continuum-nonlinear.js','continuum-review.js','continuum-desk.js','continuum-panel.js','continuum-fleet.js','lift-path.js','flight-power.js','power-review.js','power-desk.js','continuum-ui.js','continuum-local.js','section87.js','revision87.js','xr87.js','r14-studio.js']\n",
+            "const xrStyles = ['continuum-ui.css','power-desk.css','revision87.css']\n"
+          ]
+        },
+        [
+          1,
+          245,
+          493
+        ]
+      ],
+      "sha256": "c425f72cea0b42a5313122b110895e4a260d7b644c932e94a133efbb425f8a64"
+    },
+    "compiler/README.md": {
+      "lines": [
+        [
+          1,
+          0,
+          4
+        ],
+        {
+          "add": [
+            "## FlightTrace 87\n"
+          ]
+        },
+        [
+          1,
+          1,
+          2
+        ],
+        {
+          "add": [
+            "Use the [current pressure check](PROOF87.md) to evaluate an 86.6 or 87 XR edit recipe. The command opens the 96 registered parts in the current Studio engine and checks whether the resulting section supports the archived numerical evidence.\n"
+          ]
+        },
+        [
+          1,
+          1,
+          2
+        ],
+        {
+          "add": [
+            "The standalone examples below use the earlier stock XR-AHE-1 R14 assembly, register and projection routines. They work offline and leave projects on your computer. Keep the archive private. It contains the source geometry. The included XR software retains its existing license. Numerical evidence can reveal proprietary information.\n"
+          ]
+        },
+        [
+          1,
+          5,
+          99
+        ]
+      ],
+      "sha256": "03528f3884b6c98940c9de06c442e64af5bd76d5e6f332c50c2a83a3c97fc4c3"
+    },
+    "continuum-build.js": {
+      "lines": [
+        {
+          "add": [
+            "globalThis.ContinuumBuild='a55165dbce9e43b6aedfa681fd5c7644fe8086b7efc531ea8052026b4571dd9e'\n"
+          ]
+        }
+      ],
+      "sha256": "580fb1825bcae64d1dc059fd5a228d9376b19d169441656fb3fa65d45946e836"
+    },
+    "desktop-worker.js": {
+      "lines": [
+        [
+          0,
+          0,
+          7
+        ],
+        {
+          "add": [
+            "const cacheName = prefix + '87-continuum-' + version + (self.FLIGHTTRACE_PATCH === 60 ? '.6' : self.FLIGHTTRACE_PATCH === 51 ? '.5.1' : self.FLIGHTTRACE_PATCH ? '.' + self.FLIGHTTRACE_PATCH : '')\n"
+          ]
+        },
+        [
+          1,
+          8,
+          77
+        ],
+        [
+          0,
+          77,
+          337
+        ]
+      ],
+      "sha256": "6a121ae6533f6d2ea680acb94c47833a37205930d7c3b24213bb576a4f4bbdbb"
+    },
+    "hub.html": {
+      "lines": [
+        [
+          1,
+          0,
+          162
+        ],
+        {
+          "add": [
+            "            <div class=\"use86\"><span>FlightTrace 87</span><button data-lab865=\"books\">Standards</button><button data-lab865=\"legal\">Legal &amp; privacy</button><a href=\"SWORT-USE.txt\">Free use and licensing</a></div>\n"
+          ]
+        },
+        [
+          1,
+          163,
+          825
+        ],
+        {
+          "add": [
+            "            <div><div class=\"cap\"><b>FlightTrace 87</b></div>\n"
+          ]
+        },
+        [
+          0,
+          817,
+          991
+        ]
+      ],
+      "sha256": "de7e606400149a5bf3f0b2b837ea0c654ffa2f3d94f1a26cf77e4eef77cc4b33"
+    },
+    "index.html": {
+      "lines": [
+        [
+          0,
+          0,
+          17
+        ],
+        {
+          "add": [
+            "    <title>FlightTrace 87 | SWORT Engineering</title>\n"
+          ]
+        },
+        [
+          0,
+          18,
+          2465
+        ]
+      ],
+      "sha256": "91778323a6a268cff32f6c39d15cdf1c2a1b87ee9228fe4ff84f62dfa9a01526"
+    },
+    "r14-dynamics.js": {
+      "lines": [
+        [
+          1,
+          0,
+          435
+        ],
+        {
+          "add": [
+            "  function computeLoads(m, v, rate, control, height, dragFactor, out, supply, energyState) {\n"
+          ]
+        },
+        [
+          1,
+          436,
+          462
+        ],
+        {
+          "add": [
+            "    // Each powered stage needs the energy and temperature of that RK4\n",
+            "    // substep, including partial steps during contact localization.\n",
+            "    const pack = energyState\n",
+            "      ? supply(requested, v[0], energyState[16], energyState[17])\n",
+            "      : supply?.(requested, v[0])\n"
+          ]
+        },
+        [
+          1,
+          463,
+          494
+        ],
+        {
+          "add": [
+            "      // drive returns a fresh sample. Published pack data must never alias\n",
+            "      // the next step's mutable force buffer.\n",
+            "      if (pack) out.pack = pack\n"
+          ]
+        },
+        [
+          1,
+          494,
+          749
+        ],
+        {
+          "add": [
+            "    // Rigid-body states have 16 components. Power adds used Wh and \u00b0C.\n",
+            "    // External power traces continue to use the allocating implementation.\n",
+            "    const width = state.length\n",
+            "    const fast = globalThis.SWORT_CONTINUUM?.enabled !== false && !(coupled && (windAt || controlAt))\n"
+          ]
+        },
+        [
+          1,
+          751,
+          756
+        ],
+        {
+          "add": [
+            "      a: new Float64Array(width), b: new Float64Array(width), c: new Float64Array(width),\n",
+            "      d: new Float64Array(width), point: new Float64Array(width),\n"
+          ]
+        },
+        [
+          1,
+          758,
+          780
+        ],
+        {
+          "add": [
+            "      const o = computeLoads(m, air, tmp.rate, tmp.ctl, -y[2], drag, tmp.force,\n",
+            "        coupled ? drive : undefined, coupled ? y : undefined)\n",
+            "      if (coupled) {\n",
+            "        dst[16] = o.pack.dWh\n",
+            "        dst[17] = o.pack.dTemp\n"
+          ]
+        },
+        [
+          0,
+          176,
+          177
+        ],
+        [
+          1,
+          781,
+          842
+        ],
+        {
+          "add": [
+            "        ? computeLoads(m, relative, w, control, -y[2], dragFactor, tmp.force,\n",
+            "            coupled ? drive : undefined, coupled ? y : undefined)\n"
+          ]
+        },
+        [
+          1,
+          843,
+          1016
+        ],
+        {
+          "add": [
+            "      const scratch = buffered ? tmp.point : fast ? new Array(width) : null\n"
+          ]
+        },
+        [
+          1,
+          1017,
+          1019
+        ],
+        {
+          "add": [
+            "        for (let i = 0; i < width; i++) scratch[i] = state[i] + slope[i] * h\n"
+          ]
+        },
+        [
+          1,
+          1020,
+          1115
+        ]
+      ],
+      "sha256": "67fdc61756815ad1229ee6005b3960110a6709c9d3e9d2464cdde15efe82e932"
+    },
+    "r14-parametric.js": {
+      "lines": [
+        [
+          1,
+          0,
+          767
+        ],
+        [
+          0,
+          676,
+          965
+        ]
+      ],
+      "sha256": "5e56bebf17c2dfa553a46ec4ccc707d2c06d497f78520a1af3573bf89dbac30c"
+    },
+    "r14-properties.js": {
+      "lines": [
+        [
+          1,
+          0,
+          275
+        ],
+        {
+          "add": [
+            "  // Buffer identity alone cannot detect an in-place vertex edit. Preserve the\n",
+            "  // exact vertex bytes, including signed zero, and never expose them to callers.\n",
+            "  function identicalVertices(a, b) {\n",
+            "    if (a.length !== b.length || a.constructor !== b.constructor) return false\n",
+            "    if (ArrayBuffer.isView(a) && typeof Buffer !== 'undefined' && Buffer.from) {\n",
+            "      return Buffer.from(a.buffer, a.byteOffset,a.byteLength).equals(Buffer.from(b.buffer,b.byteOffset,b.byteLength))\n"
+          ]
+        },
+        [
+          0,
+          80,
+          81
+        ],
+        {
+          "add": [
+            "    if (a instanceof Float32Array) {\n",
+            "      const x=new Uint32Array(a.buffer,a.byteOffset,a.length),y=new Uint32Array(b.buffer,b.byteOffset,b.length)\n",
+            "      for(let i=0;i<x.length;i++) if(x[i]!==y[i]) return false\n",
+            "      return true\n"
+          ]
+        },
+        [
+          0,
+          80,
+          81
+        ],
+        {
+          "add": [
+            "    for(let i=0;i<a.length;i++) if(!Object.is(a[i], b[i]))return false\n",
+            "    return true\n"
+          ]
+        },
+        [
+          1,
+          274,
+          279
+        ],
+        {
+          "add": [
+            "    const confirmed = !!g.edit?.checked866 && (typeof module !== 'undefined' && module.require ? module.require('./r14-mesh') : globalThis.R14Mesh).checked866(g)\n"
+          ]
+        },
+        [
+          0,
+          250,
+          251
+        ],
+        [
+          1,
+          280,
+          282
+        ],
+        {
+          "add": [
+            "    const key = [confirmed, held, !!g.edit?.native, p.group, p.material,\n"
+          ]
+        },
+        [
+          1,
+          283,
+          284
+        ],
+        {
+          "add": [
+            "    const prior = enabled() && cache.get(g.pos)\n",
+            "    if (prior && identicalVertices(g.pos, prior.vertices) && key.length === prior.key.length &&\n"
+          ]
+        },
+        [
+          1,
+          286,
+          293
+        ],
+        [
+          0,
+          257,
+          258
+        ],
+        {
+          "add": [
+            "    if (enabled()) cache.set(g.pos, {key, data, vertices: Array.isArray(g.pos) ? g.pos.slice() : new g.pos.constructor(g.pos)})\n"
+          ]
+        },
+        [
+          1,
+          295,
+          580
+        ]
+      ],
+      "sha256": "8af64667ba0dd49ab35c5ffa76c54c33d4a3dc42167cd7911934f6f2837f75b7"
+    },
+    "r14-studio.js": {
+      "lines": [
+        [
+          1,
+          0,
+          224
+        ],
+        [
+          0,
+          162,
+          301
+        ],
+        {
+          "add": [
+            "    update87()\n"
+          ]
+        },
+        [
+          1,
+          363,
+          975
+        ],
+        {
+          "add": [
+            "     ${globalThis.FTXR87?btn('xrRev87','Review changes \u00b7 Continuum 87',null,'Compare this revision with a full rerun','xaWide xaPrimary'):''}\n"
+          ]
+        },
+        [
+          1,
+          975,
+          995
+        ],
+        [
+          0,
+          531,
+          535
+        ],
+        {
+          "add": [
+            "    if($('xrRev87'))hit('xrRev87',()=>go('review'))\n"
+          ]
+        },
+        [
+          1,
+          998,
+          1017
+        ],
+        [
+          0,
+          548,
+          802
+        ],
+        [
+          1,
+          1266,
+          1364
+        ],
+        {
+          "add": [
+            "    a.download = 'FlightTrace-87-XR-AHE-1-' + documentName() + '-' + name\n"
+          ]
+        },
+        [
+          0,
+          899,
+          1075
+        ],
+        {
+          "add": [
+            "  // Keep this state separate from the editable design. An unsupported edit\n",
+            "  // invalidates the review but must never remove the user's work.\n",
+            "  const revEngine = globalThis.FTXR87?.create()\n",
+            "  let rev87\n",
+            "  function update87() {\n",
+            "    if (!revEngine) return\n"
+          ]
+        },
+        [
+          0,
+          180,
+          181
+        ],
+        {
+          "add": [
+            "      const d = JSON.parse(stringify())\n",
+            "      const result=revEngine.run(parts,d,{prepared:model})\n",
+            "      rev87={...result,revision}\n",
+            "    } catch(e) {\n",
+            "      revEngine.reset()\n",
+            "      R14Properties.resetReuse()\n",
+            "      R14Dynamics.resetWing()\n",
+            "      rev87={revision,error:e.message}\n"
+          ]
+        },
+        [
+          0,
+          184,
+          186
+        ],
+        {
+          "add": [
+            "  function report87(){\n",
+            "    if(!revEngine)return ''\n",
+            "    if(!rev87 || rev87.revision!==revision) return '<p>Reopen the current revision to refresh Continuum.</p>'\n",
+            "    if(rev87.error)return '<p id=\"xrAudit87\" data-status=\"hold\" role=\"alert\">Continuum held \u00b7 '+esc(rev87.error)+'. Change the design or reload before comparing again.</p>'\n",
+            "    const {data,audit}=rev87, cut=data.section\n",
+            "    const items=[\n",
+            "      ['Wing section',audit.section,cut.ids.join(' \u00b7 ')+' at '+cut.sectionYmm+' mm'],\n",
+            "      ['Wing lattice',audit.wing,fmt(data.flight.slope,4)+' slope per radian'],\n",
+            "      ['Beam model',audit.beam,'42 stations checked'],\n",
+            "      ['Required lift',audit.lift,'At '+fmt(data.linked.assumptions.speed,1)+' m/s'],\n",
+            "      ['Cruise estimate',audit.cruise,data.cruise.ok?'1 g \u00b7 still air':'Outside model limits'],\n",
+            "      ['Linked checks',audit.recomputed.length===0,audit.reused.length+' of 7 reused',audit.recomputed.length===7?'Rebuilt':audit.recomputed.length===0?'Reused':'Updated']\n"
+          ]
+        },
+        [
+          0,
+          950,
+          951
+        ],
+        {
+          "add": [
+            "    const hold=data.model.holdIds.length||data.model.omittedIds.length||data.linked.holds.length||!data.cruise.ok\n",
+            "    return `<div role=\"region\" class=\"rev87\" aria-label=\"Continuum revision check\">\n",
+            "     <div class=\"revTitle\"><div><small>FLIGHTTRACE 87  /  CONTINUUM</small>\n",
+            "     <h3>What changed in this revision?</h3></div>${btn('xrCheck87','Compare full rerun',null)}</div>\n",
+            "     <div class=\"revGrid\">${items.map(([name,hit,value,state])=>'<div><small>'+name+'</small><strong class=\"'+(hit?'revHit':'')+'\">'+ (state || (hit?'Reused':'Rebuilt'))+'</strong><span>'+esc(value)+'</span></div>').join('')}</div>\n",
+            "     <p>${audit.recomputed.length} of 7 linked calculations updated${audit.recomputed.length?' \u00b7 '+audit.recomputed.map(k=>esc(XRLink.titles[k]||k)).join(', '):''}. All seven consistency checks passed.</p>\n",
+            "     <p>${hold?'Design review on hold. Check Impact for unresolved conditions. ':''}The section tracks geometry only. The beam and cruise models use illustrative assumptions. This comparison excludes flight history and the pressure solve.</p>\n",
+            "     <output id=\"xrAudit87\" aria-live=\"polite\">Compare these results with a fresh calculation of this design.</output>\n"
+          ]
+        },
+        [
+          0,
+          534,
+          535
+        ],
+        [
+          0,
+          32,
+          33
+        ],
+        {
+          "add": [
+            "  function check87(){\n",
+            "    const out=$('xrAudit87')\n",
+            "    if(!out)return\n",
+            "    const ticket=rev87\n",
+            "    out.textContent='Rebuilding the current design\u2026'\n",
+            "    $('xrCheck87').disabled=true\n",
+            "    requestAnimationFrame(()=>setTimeout(()=>{\n",
+            "      if(!out.isConnected||ticket!==rev87||ticket.revision!==revision)return\n"
+          ]
+        },
+        [
+          1,
+          604,
+          605
+        ],
+        {
+          "add": [
+            "        const d=JSON.parse(stringify())\n",
+            "        const t=performance.now()\n",
+            "        const rebuilt=R14Mesh.build(sources,d.edits)\n",
+            "        const reference=revEngine.run(rebuilt,d,{full:true})\n",
+            "        const ms=performance.now()-t\n",
+            "        const result=FTRevision87.compare(ticket.data,reference.data)\n",
+            "        out.textContent='Exact match \u00b7 '+result.numbers.toLocaleString('en-US')+' numbers checked. Full rerun '+fmt(ms,1)+' ms. Simulation only.'\n",
+            "        out.dataset.status='match'\n"
+          ]
+        },
+        [
+          1,
+          788,
+          789
+        ],
+        {
+          "add": [
+            "        revEngine.reset()\n",
+            "        R14Properties.resetReuse()\n"
+          ]
+        },
+        [
+          1,
+          890,
+          891
+        ],
+        {
+          "add": [
+            "        rev87={revision,error:e.message}\n",
+            "        review()\n",
+            "      }finally{if($('xrCheck87'))$('xrCheck87').disabled=false}\n",
+            "    },0))\n"
+          ]
+        },
+        [
+          1,
+          1540,
+          1549
+        ],
+        {
+          "add": [
+            "      massKg:model.massKg,areaM2:model.areaM2,spanM:model.spanM,speedMps:recipe.powerPack?.speed ?? XRLink.defaults().speed\n"
+          ]
+        },
+        [
+          1,
+          1550,
+          1560
+        ],
+        {
+          "add": [
+            "    ${report87()}\n"
+          ]
+        },
+        [
+          1,
+          1560,
+          1617
+        ],
+        {
+          "add": [
+            "    if($('xrCheck87'))hit('xrCheck87',check87)\n"
+          ]
+        },
+        [
+          1,
+          1617,
+          1940
+        ],
+        {
+          "add": [
+            "            update87()\n"
+          ]
+        },
+        [
+          1,
+          1940,
+          2012
+        ],
+        [
+          0,
+          1532,
+          1574
+        ]
+      ],
+      "sha256": "3dbcbcdfaa8543d78cc07800e65337d91e69311a08ab8145a57aaa4c3295bc16"
+    },
+    "tools/stamp-research.py": {
+      "lines": [
+        [
+          1,
+          0,
+          4
+        ],
+        {
+          "add": [
+            "hashes=[hashlib.sha256((p/k).read_bytes()).hexdigest() for k in ['section87.js','revision87.js','xr87.js','flight-power.js','power-review.js','continuum-local.js','continuum-fleet.js','continuum-ui.js','lift-path.js','continuum-passive.js','continuum-aero.js','continuum-tree.js','continuum-blocks.js','continuum-edits.js','continuum-selector.js','continuum-examples.js','continuum-structure.js','continuum-flow.js','continuum-turn.js','continuum-six.js','continuum-nonlinear.js','continuum-review.js','continuum-desk.js','impact-ui.js','linked.js','continuum-panel.js','continuum-rc.js','continuum-wave.js','continuum-network.js','circuit.js','continuum-exchange.js','continuum-xr.js','continuum-trace.js','continuum-answers.js','r14-studio.js','r14-dynamics.js','r14-mesh.js','r14-properties.js','r14-parametric.js','r14-environment.js','data/article-14.json','data/article-14-source.zip']]\n"
+          ]
+        },
+        [
+          1,
+          5,
+          6
+        ]
+      ],
+      "sha256": "6eb074560de7a7cc8e3af42d9a7cfd474c8946c5e9e0a5fb9271122280912f2c"
+    }
+  }
+}
