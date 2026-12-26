@@ -1,5 +1,9 @@
 [
   "LICENSE",
+  "continuum-fleet.js",
+  "continuum-ui.js",
+  "continuum-ui.css",
+  "lift-path.js",
   "PX4-LICENSE.md",
   "adapt-monitor.js",
   "airframe.js",

@@ -26,6 +26,8 @@
 
 # SWORT FlightTrace
 
+**[Check lift requirements offline](docs/CONTINUUM.md)** · Open [Workspace → Verify](https://andrefp-co.github.io/flighttrace/hub.html#review) and choose **Continuum**. Bound the required lift coefficient across a range of loads, densities and airspeeds. Export a small evidence file and review it against independently entered inputs. This checks demand only. A pass cannot establish stall speed or flight readiness.
+
 Open [FlightTrace](https://swort.org/) and select the Teton current trace to inspect the first limit crossing at 13.2 seconds. Or [choose a course](https://swort.org/learn), move the slider and try a lab. All six courses work as a guest. Use a passkey on swort.org for a cloud account or a local profile to keep progress separate on one browser. [Interface guide and design research](docs/INTERFACE.md).
 
 - [Review a recording with your team](docs/TELEMETRY.md). Open the same CSV, compare up to four channels and link a discussion to the exact sample. Use public or synthetic examples for trials.
