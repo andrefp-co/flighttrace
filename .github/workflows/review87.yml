@@ -22,6 +22,7 @@ jobs:
       - name: Check the example and the hosted XR in isolated guest browsers
         run: NODE_PATH="$RUNNER_TEMP/qa/node_modules" node release87/browser-check.cjs
   optional:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:

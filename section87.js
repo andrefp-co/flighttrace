@@ -56,27 +56,6 @@
     for (; i < u.length; i++) if (u[i] !== v[i]) return false
     return true
   }
-  // Each consumer receives an opaque identity. The vertex copy stays private
-  // and is shared across properties and section checks. Always compare bytes
-  // again on a subsequent call, even for identical mutable view objects.
-  const snapshots = new WeakMap()
-  function record(v) {
-    const old = snapshots.get(v)
-    if (old && equal(old.pos, v)) return old
-    const pos = v instanceof Float32Array ? new Float32Array(v) : new Float64Array(v)
-    const entry = { pos, token: freeze({}) }
-    snapshots.set(v, entry)
-    return entry
-  }
-  function identity(v) {
-    if (
-      !(v instanceof Float32Array || v instanceof Float64Array) ||
-      !(v.buffer instanceof ArrayBuffer) ||
-      !v.length
-    )
-      return null
-    return record(v).token
-  }
   // Private strip inputs consist only of scalars, arrays and typed vectors.
   // Never infer a projection hit from a claimed edit direction.
   function sameStrip(a, b) {
@@ -226,13 +205,12 @@
           }
           totalTriangles += v.length / 9
           let block = old
-          const saved = record(v)
-          const same = old?.pos === saved.pos || equal(old?.pos, saved.pos)
+          const same = equal(old?.pos, v)
           if (!same || !samePlane) {
             let pos, span
             if (!same) {
               changed.push(id)
-              pos = saved.pos
+              pos = v instanceof Float32Array ? new Float32Array(v) : new Float64Array(v)
               span = bounds(pos)
               boundedTriangles += pos.length / 9
             } else {
@@ -296,7 +274,7 @@
     }
     return freeze({ update, reset, prepare })
   }
-  const api = freeze({ create, full, identity, sameStrip })
+  const api = freeze({ create, full, sameStrip })
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else globalThis.FTSection87 = api
 })()

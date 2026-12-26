@@ -159,24 +159,6 @@ test('section87 deterministic random edits match complete extraction at each ste
     assert.deepEqual(r.section, S.full(parts, y))
   }
 })
-test('section87 snapshot tracks exactly the active bytes and never leaks the copy', () => {
-  for (const T of [Float32Array, Float64Array]) {
-    const raw = new T(15)
-    const p = raw.subarray(3, 12)
-    const initial = S.identity(p)
-    assert.ok(Object.isFrozen(initial))
-    assert.deepEqual(Object.keys(initial), [])
-    raw[2] = 42
-    assert.equal(initial, S.identity(p))
-    raw[11] = -0
-    assert.notEqual(initial, S.identity(p))
-    const changed = S.identity(p)
-    raw[3] = 1
-    assert.notEqual(changed, S.identity(p))
-  }
-  assert.equal(S.identity([0, 1, 2]), null)
-  assert.equal(S.identity(new Float32Array(new SharedArrayBuffer(36))), null)
-})
 test('projection reuse requires all ordered inputs including signed zero', () => {
   const a = [{ step: 1, hi: new Float64Array([1, 2, 0]) }, { start: -1 }]
   const b = structuredClone(a)

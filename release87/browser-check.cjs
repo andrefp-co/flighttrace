@@ -77,12 +77,23 @@ async function check(browser, width) {
           Object.keys(a).every(k=>Object.hasOwn(b,k)&&eq(a[k],b[k]))
       }
       function compare(list) {
-        const start=performance.now(),a=index.update(list),middle=performance.now(),b=S.full(list)
-        fast+=middle-start;full+=performance.now()-middle
-        const delta=list===parts?[]:list.filter((p,i)=>p!==parts[i])
-        const t=performance.now()
-        const c=study?study.variant(delta):(study=pinned.prepare(parts))
-        fixed+=performance.now()-t
+        let a,b,c
+        const calls=[
+          ()=>{a=index.update(list)},
+          ()=>{b=S.full(list)},
+          ()=>{
+            const delta=list===parts?[]:list.filter((p,i)=>p!==parts[i])
+            c=study?study.variant(delta):(study=pinned.prepare(parts))
+          }
+        ]
+        for(let k=0;k<3;k++){
+          const j=(cases+k)%3,t=performance.now()
+          calls[j]()
+          const cost=performance.now()-t
+          if(j===0)fast+=cost
+          if(j===1)full+=cost
+          if(j===2)fixed+=cost
+        }
         if (!eq(c.section,b)) throw Error('Independent variant mismatch '+cases)
         if (!eq(a.section,b)) throw Error('Section mismatch '+cases)
         cases++; coordinates+=4*b.segments.length
@@ -176,8 +187,13 @@ function edits(d, sources, L) {
           row[key]=performance.now()-t
           totals[key]+=row[key]
         }
-        exact+=FTRevision87.compare(a.data,ref).numbers
-        FTRevision87.compare(b,ref)
+        try {
+          exact+=FTRevision87.compare(a.data,ref).numbers
+          FTRevision87.compare(b,ref)
+        }catch(e){
+          const shape=x=>[typeof x.dense,x.dense?.length,JSON.stringify(x.dense)?.slice(0,30)]
+          throw Error([id,e.message,JSON.stringify([shape(a.data),shape(b),shape(ref)])].join(' '))
+        }
         for(const key of Object.keys(hits))hits[key]+=a.hits[key]
         rows.push(row)
         a.data.model.cgMm[0]=-1234
@@ -202,6 +218,113 @@ function edits(d, sources, L) {
     })
     log(width,'shared comparison',JSON.stringify(study))
     assert.equal(study.count,111)
+    const flights=await page.evaluate(async()=>{
+function revision(base, i, defaults) {
+  const d = structuredClone(base)
+  const avionics = d.equipment.find((e) => e.id === 'avionics')
+  if (i === 1 || i === 2) avionics.massG += 20
+  if (i === 2) avionics.centerMm[0] += 40
+  if (i === 3) d.edits.P40 = { rot: [0, 4, 0] }
+  if (i === 4) {
+    d.equipment.find((e) => e.id === 'battery').massG = 910
+    d.powerPack = { ...defaults, volts: 22.2, wh: 155, mohm: 34, amps: 30 }
+  }
+  return JSON.stringify(d)
+}
+const profiles = [
+  ['calm', 8],
+  ['gust', 8],
+  ['crosswind', 8],
+  ['power', 40],
+  ['approach', 40],
+  ['touchdown', 40],
+  ['ridge', 80],
+  ['pulse', 5],
+]
+function fly(lib, prepared, profile, seconds, coupled) {
+  const { model, design } = prepared
+  const manual = profile === 'pulse'
+  const dt = manual ? 0.005 : 0.01
+  const cfg = {
+    scenario: manual ? 'calm' : profile,
+    assist: !manual,
+    dt,
+    seed: 75,
+    ...(coupled
+      ? {
+          powerPack: design.powerPack ?? lib.L.defaults(),
+          batteryMassG: design.equipment.find((e) => e.id === 'battery').massG,
+        }
+      : {}),
+  }
+  const t = performance.now()
+  const sim = lib.D.create(model, cfg)
+  const created = performance.now()
+  const frames = [sim.state]
+  for (let i = 0; i < Math.round(seconds / dt) && !sim.state.stop; i++) {
+    frames.push(
+      manual ? sim.step({ roll: i < 80 ? 0.22 : 0, pitch: i < 160 ? 0.085 : 0 }) : sim.step()
+    )
+  }
+  const end = performance.now()
+  return {
+    setupMs: created - t,
+    stepMs: end - created,
+    totalMs: end - t,
+    frames,
+    settings: { cfg, dt: sim.dt, trim: sim.trim, info: sim.info },
+  }
+}
+
+
+function exact(x, y, context) {
+  let numbers = 0
+  function walk(a, b) {
+    if (typeof a === 'number') {
+      if (!Number.isFinite(a)) throw Error(context + ' produced a non-finite value.')
+      numbers++
+    }
+    if (a && typeof a === 'object') {
+      const keys = Object.keys(a)
+      if (
+        !b ||
+        typeof b !== 'object' ||
+        Array.isArray(a) !== Array.isArray(b) ||
+        keys.length !== Object.keys(b).length ||
+        (Array.isArray(a) && a.length !== b.length)
+      )
+        return false
+      for (const k of keys) if (!Object.hasOwn(b, k) || !walk(a[k], b[k])) return false
+      return true
+    }
+    return Object.is(a, b)
+  }
+  if (!walk(x, y)) throw Error(context+' differs')
+  return numbers
+}
+
+      const M=R14Mesh,P=R14Properties,D=R14Dynamics,L=XRLink
+      const lib={D,L},src=await M.load(),session=await FTStudy87.create()
+      let flights=0,frames=0,numbers=0,settings=0
+      for (let i=0;i<6;++i) {
+        const recipe=revision(XR75.design(),i,L.defaults())
+        const design=M.parse(recipe,src)
+        const original=P.compute(M.build(src,design.edits),design.equipment,design)
+        const candidate=session.run(recipe).data.model
+        FTRevision87.compare(candidate,original)
+        for (const [profile,seconds] of profiles) for(const coupled of [false,true]) {
+          const a=fly(lib,{model:original,design},profile,seconds,coupled)
+          const b=fly(lib,{model:candidate,design:M.parse(recipe,src)},profile,seconds,coupled)
+          settings+=exact(a.settings,b.settings,profile)
+          numbers+=exact(a.frames,b.frames,profile)
+          frames+=a.frames.length
+          flights++
+        }
+      }
+      return {flights,frames,numbers,settings}
+    })
+    log(width,'replayed with hosted dynamics',JSON.stringify(flights))
+    assert.equal(flights.flights,96)
     if(!(await page.locator('#xrEquip75').isVisible()))await page.locator('#xrInspector75').click()
     await page.locator('#xrEquip75').click()
     await page.locator('#xrCargo75 [data-item="2"]').click()
@@ -227,7 +350,7 @@ async function main() {
   try {
     for(const width of [1440,390]){
       try{ await check(browser,width) }
-      catch(e){log(width,'FAILED',e.message.split('\n')[0].slice(0,150));failures++}
+      catch(e){log(width,'FAILED',e.message.split('\n')[0].slice(0,440));failures++}
     }
     assert.equal(failures,0)
   }finally{await browser.close()}
