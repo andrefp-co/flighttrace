@@ -60,8 +60,6 @@ async function check(browser, width) {
       if (digest !== '0945d5e87d3775505d2a94719e43f4d35c947786c8f154934584c16daf125553')
         return route.fulfill({ response })
       const markers = [
-        ['O', 'integrate'],
-        ['Q', 'strips'],
         ['B', 'project'],
       ]
       log(
@@ -290,7 +288,7 @@ async function check(browser, width) {
       const rows = [],
         totals = { old: load, fast: setup, full: load }
       let exact = 0
-      let hits = { integrate: 0, strips: 0, project: 0, lattice: 0 }
+      let hits = { project: 0, lattice: 0 }
       for (const [i, example] of suite.entries()) {
         const id = example.label
         let input

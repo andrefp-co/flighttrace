@@ -5,21 +5,56 @@
 // still computes the full answer and reports zero kernel hits.
 ;(() => {
   let active
+  // This trace is limited to the deterministic wing kernel. Its input is
+  // a plain engine model. Nested values are always checked in full.
+  function wing(fn, args) {
+    const [model, ...tail] = args
+    if (!model || Object.getPrototypeOf(model) !== Object.prototype) return fn(...args)
+    const last = active.wing
+    const same = FTSection87.sameStrip
+    if (last && same(last.tail, tail) && last.keys.every((k, i) =>
+      Object.hasOwn(model, k) === last.present[i] && same(last.values[i], model[k])
+    )) {
+      active.hits.lattice++
+      return last.output
+    }
+    const seen = new Set()
+    let supported = true
+    function record(obj, key) {
+      if (typeof key !== 'string' || (!Object.hasOwn(obj, key) && key in obj))
+        supported = false
+      else seen.add(key)
+    }
+    const view = new Proxy(model, {
+      get(obj, key) {
+        record(obj, key)
+        return obj[key]
+      },
+      has(obj, key) {
+        record(obj, key)
+        return key in obj
+      },
+      getOwnPropertyDescriptor(obj, key) {
+        supported = false
+        return Reflect.getOwnPropertyDescriptor(obj, key)
+      },
+      ownKeys(obj) {
+        supported = false
+        return Reflect.ownKeys(obj)
+      },
+    })
+    const output = fn(view, ...tail)
+    const keys = [...seen]
+    active.wing = supported && keys.length ? {
+      keys, present: keys.map(k => Object.hasOwn(model, k)),
+      values: structuredClone(keys.map(k => model[k])),
+      tail: structuredClone(tail), output
+    } : undefined
+    return output
+  }
   function kernel(kind, fn, args) {
     if (!active) return fn(...args)
-    if (kind === 'lattice') {
-      const last = active.wing
-      if (last && FTSection87.sameStrip(last.args, args)) {
-        active.hits.lattice++
-        return last.output
-      }
-      // Capture every argument, including station order and optional resolution.
-      const key = structuredClone(args)
-      const output = fn(...args)
-      active.wing = { args: key, output }
-      return output
-    }
-    const [first, ...tail] = args
+    if (kind === 'lattice') return wing(fn, args)
     if (kind === 'project') {
       const slot = active.slot++
       if (slot >= 8) return fn(...args)
@@ -35,34 +70,18 @@
       active.groups[slot] = { inputs, result }
       return result
     }
-    if (!active.owned.has(first) || tail.some((v) => v !== null && typeof v === 'object'))
-      return fn(...args)
-    const table = active[kind]
-    let records = table.get(first)
-    if (!records) table.set(first, (records = []))
-    const old = records.find(
-      (r) => r.tail.length === tail.length && r.tail.every((v, i) => Object.is(v, tail[i]))
-    )
-    if (old) {
-      active.hits[kind]++
-      return old.result
-    }
-    const result = fn(...args)
-    if (records.length < 6) records.push({ tail, result })
-    return result
+    return fn(...args)
   }
   async function create() {
     const { R14Mesh: M, R14Properties: P, R14Dynamics: D, XRLink: L, FTSection87: S } = globalThis
     // Repaired meshes carry provenance tied to the loader's actual objects.
     const src = await M.load()
     if (src.length !== 96) throw Error('Unexpected XR source')
-    const cache = { owned: new WeakSet(), groups: [] }
+    const cache = { groups: [] }
     let base, prev, plan
     const cost = { mesh: 0, props: 0, dynamics: 0, linked: 0, copy: 0 }
     function reset() {
       base = prev = plan = undefined
-      cache.integrate = new WeakMap()
-      cache.strips = new WeakMap()
       cache.groups = []
       cache.wing = undefined
     }
@@ -88,12 +107,8 @@
         if (coupled || !prev) rebuilt = src.length
         prev = coupled ? undefined : { parts, edits: d.edits }
         if (!base && prev) base = prev
-        for (const part of parts) {
-          cache.owned.add(part)
-          cache.owned.add(part.pos)
-        }
         cache.slot = 0
-        cache.hits = { integrate: 0, strips: 0, project: 0, lattice: 0 }
+        cache.hits = { project: 0, lattice: 0 }
         const tm = performance.now()
         let model
         if (!coupled) active = cache
@@ -127,7 +142,7 @@
         throw error
       }
     }
-    return Object.freeze({ run, reset, stats: () => ({ ...cost }) })
+    return Object.freeze({ run, reset, stats: () => ({ ...cost, wingInputs: cache.wing?.keys.slice() }) })
   }
   globalThis.FTStudy87 = Object.freeze({ create, kernel })
 })()

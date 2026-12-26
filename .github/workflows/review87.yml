@@ -17,6 +17,7 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - run: python3 -B release87/test-assemble.py
       - name: Install the browser test dependency in temporary storage
         run: npm install --prefix "$RUNNER_TEMP/qa" --no-fund --no-audit --ignore-scripts playwright-core@1.56.1 prettier@3.5.3
       - name: Check formatting of public QA sources
