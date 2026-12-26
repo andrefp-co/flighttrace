@@ -34,34 +34,18 @@ async function check(browser, width) {
     }
     log(width,'10 offline example comparisons passed')
     await page.addInitScript({path:path.join(root,'section87.js')})
-    const response=await page.goto('https://swort.org/studio#xr14',{waitUntil:'domcontentloaded',timeout:60000})
-    log(width,'hosted Studio HTTP',response.status())
+    const response=await page.goto('https://swort.org/',{waitUntil:'domcontentloaded',timeout:60000})
+    log(width,'hosted Home HTTP',response.status())
     assert.ok(response.ok())
-    await page.waitForTimeout(3000)
-    const detail=()=>page.evaluate(()=>({
-      path:location.pathname,title:document.title,text:document.body.innerText.trim().replace(/\s+/g,' ').slice(0,380),
-      sample:Object.keys(globalThis.XR75||{}),mesh:!!globalThis.R14Mesh,props:Object.keys(globalThis.R14Properties||{}),
-      choices:[...document.querySelectorAll('a,button')].filter(e=>e.getClientRects().length && /guest|incognito|XR|aircraft|studio|without|sample/i.test(e.textContent)).slice(0,14).map(e=>[e.id,e.innerText.trim().slice(0,38)])
-    }))
-    const before=await detail()
-    log(width,'guest page',JSON.stringify(before),errors)
-    if(!before.mesh && !before.sample.length){
-      const nav=()=>page.evaluate(()=>({
-        title:document.title,
-        links:[...new Set([...document.links].map(e=>e.getAttribute("href")?.split('?')[0]).filter(n=>n&&n.length<100&&!n.startsWith('mailto:')))].slice(0,65),
-        scripts:[...document.scripts].map(e=>e.src?new URL(e.src).pathname:'inline').slice(-45),
-        sample:[...document.querySelectorAll("a,button")].filter(e=>/\bxr|ahe-1|sample project|example|demo/i.test(e.innerText)).slice(0,14).map(e=>[e.id,e.innerText.trim().slice(0,35)]),
-        version:document.body.innerText.match(/\b(8[0-9]|7[0-9])\.\d+\b/g)?.slice(0,5)
-      }))
-      log(width,'studio links',JSON.stringify(await nav()))
-      await page.goto('https://swort.org/#xr14',{waitUntil:'domcontentloaded'})
-      await page.waitForTimeout(2400)
-      log(width,'home links',JSON.stringify(await nav()))
-      log(width,'home',JSON.stringify(await detail()))
-    }
-    const guest=page.locator('a:visible, button:visible').filter({hasText:/^\s*(continue as guest|continue without signing in|use as guest|try as guest|open as guest|incognito|continue in incognito)/i}).first()
-    if(await guest.isVisible()){await guest.click();await page.waitForTimeout(1500);log(width,'after guest',JSON.stringify(await detail()))}
-    await page.waitForFunction(()=>globalThis.XR75?.evidence()?.model?.parts?.length===96,null,{timeout:12000})
+    await page.locator('#openXR83').click()
+    await page.waitForTimeout(3200)
+    log(width,'example',JSON.stringify(await page.evaluate(()=>({
+      path:location.pathname,hash:location.hash,title:document.title,text:document.body.innerText.trim().replace(/\s+/g,' ').slice(0,280),
+      sample:Object.keys(globalThis.XR75||{}),mesh:Object.keys(globalThis.R14Mesh||{}),props:Object.keys(globalThis.R14Properties||{}),
+      scripts:[...document.scripts].map(e=>e.src?new URL(e.src).pathname:'inline').slice(-12),
+      choices:[...document.querySelectorAll('a,button')].filter(e=>e.getClientRects().length && /guest|incognito|XR|aircraft|studio|without|sample|repair|example|continue/i.test(e.textContent)).slice(0,14).map(e=>[e.id,e.innerText.trim().slice(0,38)])
+    }))),errors)
+    await page.waitForFunction(()=>globalThis.XR75?.evidence?.()?.model?.parts?.length===96,null,{timeout:20000})
     const status=await page.evaluate(()=>({
       count:XR75.evidence().model.parts.length,mass:XR75.evidence().model.massKg,
       holds:XR75.meshFindings()?.length,review87:!!document.getElementById('xrRev87'),
@@ -70,6 +54,7 @@ async function check(browser, width) {
     log(width,'hosted sample',JSON.stringify(status))
     assert.equal(status.count,96)
     assert.ok(Math.abs(status.mass-2.617567623355686)<1e-9,'Unexpected initial XR revision')
+    log(width,'design fields',await page.evaluate(()=>Object.keys(XR75.design()).join(', ')))
     const cuts=await page.evaluate(async()=>{
       const M=globalThis.R14Mesh, S=globalThis.FTSection87
       const src=await M.load(),d=XR75.design(),parts=M.build(src,d.edits),index=S.create()
