@@ -99,7 +99,8 @@ async function check(browser, width) {
       const body =
         code.slice(0, start) +
         'function g(...a){return globalThis.FTStudy87.kernel("lattice",ft87Wing,a)}function ft87Wing(' +
-        code.slice(start + 'function g('.length, start + 1640)
+        code
+          .slice(start + 'function g('.length, start + 1640)
           .replace('o(J,', '((A,b)=>globalThis.FTStudy87.kernel("solve",o,[A,b]))(J,') +
         code.slice(start + 1640)
       await route.fulfill({ response, body })
@@ -382,12 +383,13 @@ async function check(browser, width) {
         totals,
         base: rows[0],
         count: rows.length,
-        slower: rows.filter((x) => x.fast > x.old).length,
+        slower: rows.filter((x) => x.fast > x.old).map((x) => x.id),
         pairs,
       }
     })
     log(width, 'shared comparison', JSON.stringify(study))
     assert.equal(study.count, 111)
+    assert.ok(study.hits.solve > 0, 'No repeated load vectors detected')
     assert.equal(study.exact, 328560)
     assert.ok(study.hits.project > 0 && study.hits.lattice > 0, 'Unrecognized solver fixture')
     {

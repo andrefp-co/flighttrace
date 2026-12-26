@@ -6,6 +6,7 @@ output directory outside the checkout. Never add the assembled tree to Git.
 import argparse
 import hashlib
 import json
+import re
 import tempfile
 import zipfile
 from pathlib import Path, PurePosixPath
@@ -89,6 +90,26 @@ def build(args):
                         '  }\n  function ft87' + name + '(')
                 props = props.replace(key, body)
             store('r14-properties.js', props.encode())
+            # Match the augmented-matrix helper only in the pinned dynamics
+            # source. Unknown shapes keep the original direct solver.
+            dynamics = (dest / 'r14-dynamics.js').read_text(encoding='utf8')
+            solver = re.compile(
+                r'function\s+(\w+)\s*\(\s*(\w+)\s*,\s*(\w+)\s*\)\s*\{\s*'
+                r'(?:const|let)\s+\w+\s*=\s*\2\.map\(\s*\(\s*(\w+)\s*,\s*(\w+)\s*\)'
+                r'\s*=>\s*\[\s*\.\.\.\4\s*,\s*\3\[\5\]\s*\]')
+            matches = list(solver.finditer(dynamics))
+            if len(matches) == 1:
+                m = matches[0]
+                original = dynamics[m.start():m.start(1)] + 'ft87Linear'
+                wrapper = ('function ' + m[1] + '(a,b) {\n'
+                           '    const scope = globalThis.FTStudy87\n'
+                           '    if (!scope) return ft87Linear(a,b)\n'
+                           '    return scope.kernel("solve",ft87Linear,[a,b])\n'
+                           '  }\n  ')
+                store('r14-dynamics.js', (dynamics[:m.start()] + wrapper +
+                      original + dynamics[m.end(1):]).encode())
+            else:
+                print('Study assembly retained the direct solver. Check solver structure before timing.')
             store('section87.js', (dest / 'section87.js').read_bytes() +
                   b'\nif (typeof window !== "undefined") {\n' +
                   (HERE / 'study87.js').read_bytes() + b'\n}\n')
@@ -103,7 +124,7 @@ def build(args):
         # Bind the original validated solver identity to the actual shared
         # sources. A revised section implementation needs a distinct stamp.
         stamp = hashlib.sha256((dest / 'continuum-build.js').read_bytes())
-        for name in ['section87.js','revision87.js','r14-properties.js','r14-studio.js']:
+        for name in ['section87.js','revision87.js','r14-properties.js','r14-studio.js','r14-dynamics.js']:
             stamp.update(hashlib.sha256((dest / name).read_bytes()).digest())
         store('continuum-build.js', f"globalThis.ContinuumBuild='{stamp.hexdigest()}'\n".encode())
         for name in ['README.md','START-HERE.md']:

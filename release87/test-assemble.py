@@ -25,6 +25,7 @@ with tempfile.TemporaryDirectory() as temp:
     studio = ("    update87()\n            update87()\n"
               "if(!rev87 || rev87.revision!==revision) return '<p>Reopen the current revision to refresh Continuum.</p>'\n")
     snippets = {'r14-properties.js': ''.join('function ' + name + '(input) {return input}\n' for name in names),
+                'r14-dynamics.js': 'function solve(A,b) { const m = A.map((r,i) => [...r, b[i]])\n return m }\n',
                 'r14-studio.js': studio, 'continuum-build.js': 'globalThis.ContinuumBuild="fixture"\n'}
     manifest = dict(sha256=[digest(a.read_bytes()) for a in archives],
                     roots=['pkg', 'pkg'], copyFromContinuum=[], new=[],
@@ -46,6 +47,7 @@ with tempfile.TemporaryDirectory() as temp:
         assert ('FTStudy87' in (dest / 'section87.js').read_text()) == enabled
         assert ('rev87=undefined' in (dest / 'r14-studio.js').read_text()) == enabled
         assert (dest / 'r14-properties.js').read_text().count('scope.kernel') == (1 if enabled else 0)
+        assert ('ft87Linear' in (dest / 'r14-dynamics.js').read_text()) == enabled
         for line in (dest / 'SHA256SUMS').read_text().splitlines():
             expected, name = line.split('  ', 1)
             assert digest((dest / name).read_bytes()) == expected

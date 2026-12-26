@@ -82,57 +82,59 @@
   // Do not form an inverse or multiply by a rounded reciprocal.
   function makeTape(matrix) {
     const n = matrix.length
-    if (n < 2 || n > 512 || matrix.some(row => row.length !== n)) return null
-    const rows = matrix.map(row => new Float64Array(row))
+    if (n < 2 || n > 512 || matrix.some((row) => row.length !== n)) return null
+    const rows = matrix.map((row) => new Float64Array(row))
     const pivots = new Uint16Array(n)
-    const factors = new Float64Array(n*n)
-    for (let k=0;k<n;k++) {
+    const factors = new Float64Array(n * n)
+    for (let k = 0; k < n; k++) {
       let best = k
-      for (let j=k+1;j<n;j++)
-        if (Math.abs(rows[j][k]) > Math.abs(rows[best][k])) best=j
-      pivots[k]=best
-      const row=rows[best]
-      rows[best]=rows[k]
-      rows[k]=row
-      const pivot=row[k]
-      if (!Number.isFinite(pivot) || Math.abs(pivot)<1e-5) return null
-      factors[k*n+k]=pivot
-      for(let j=k+1;j<n;j++) row[j]/=pivot
-      for(let i=0;i<n;i++){
-        if(i===k) continue
-        const other=rows[i], factor=other[k]
-        if(!Number.isFinite(factor))return null
-        factors[k*n+i]=factor
-        for(let j=k+1;j<n;j++)other[j]-=factor*row[j]
+      for (let j = k + 1; j < n; j++) if (Math.abs(rows[j][k]) > Math.abs(rows[best][k])) best = j
+      pivots[k] = best
+      const row = rows[best]
+      rows[best] = rows[k]
+      rows[k] = row
+      const pivot = row[k]
+      if (!Number.isFinite(pivot) || Math.abs(pivot) < 1e-5) return null
+      factors[k * n + k] = pivot
+      for (let j = k + 1; j < n; j++) row[j] /= pivot
+      for (let i = 0; i < n; i++) {
+        if (i === k) continue
+        const other = rows[i],
+          factor = other[k]
+        if (!Number.isFinite(factor)) return null
+        factors[k * n + i] = factor
+        for (let j = k + 1; j < n; j++) other[j] -= factor * row[j]
       }
     }
     return function replay(rhs) {
-      const out=Array.from(rhs)
-      for(let k=0;k<n;k++) {
-        const b=pivots[k], next=out[b]/factors[k*n+k]
-        out[b]=out[k]
-        out[k]=next
-        for(let i=0;i<n;i++) if(i!==k) out[i]-=factors[k*n+i]*next
+      const out = Array.from(rhs)
+      for (let k = 0; k < n; k++) {
+        const b = pivots[k],
+          next = out[b] / factors[k * n + k]
+        out[b] = out[k]
+        out[k] = next
+        for (let i = 0; i < n; i++) if (i !== k) out[i] -= factors[k * n + i] * next
       }
       return out
     }
   }
-  function solve(fn, args){
-    const [matrix,rhs]=args
-    if(!Array.isArray(matrix)||!Array.isArray(rhs)||matrix.length!==rhs.length) return fn(...args)
-    let replay=active.solves.get(matrix)
-    if(replay) active.hits.solve++
-    else{
-      replay=makeTape(matrix)
-      if(!replay)return fn(...args)
-      active.solves.set(matrix,replay)
+  function solve(fn, args) {
+    const [matrix, rhs] = args
+    if (!Array.isArray(matrix) || !Array.isArray(rhs) || matrix.length !== rhs.length)
+      return fn(...args)
+    let replay = active.solves.get(matrix)
+    if (replay) active.hits.solve++
+    else {
+      replay = makeTape(matrix)
+      if (!replay) return fn(...args)
+      active.solves.set(matrix, replay)
     }
-    const result=replay(rhs)
-    return result.every(Number.isFinite)?result:fn(...args)
+    const result = replay(rhs)
+    return result.every(Number.isFinite) ? result : fn(...args)
   }
   function kernel(kind, fn, args) {
     if (!active) return fn(...args)
-    if (kind === 'solve') return solve(fn,args)
+    if (kind === 'solve') return solve(fn, args)
     if (kind === 'lattice') return wing(fn, args)
     if (kind === 'project') {
       const slot = active.slot++

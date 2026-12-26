@@ -40,7 +40,7 @@ Change the design, inspect what was recalculated and compare the result with a f
 
 Medians across three trials including one CAD load. The first expanded review was slower with caching. The simulated states matched exactly. Physical performance remains unverified.
 
-[Methods and limitations](docs/FLIGHTTRACE-87.md) · [Timing data](docs/timings87.json) · [Engineering build with local inputs](release87/README.md)
+[XR browser study](docs/XR-STUDY-87.md) · [Methods and limitations](docs/FLIGHTTRACE-87.md) · [Timing data](docs/timings87.json) · [Engineering build with local inputs](release87/README.md)
 
 ### Review an electric aircraft change
 

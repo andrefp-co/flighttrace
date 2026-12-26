@@ -72,3 +72,34 @@ test('Wing trace observes the CG axes consumed by the active model', async () =>
   m.cgMm[2]++
   assert.equal(run(m).data.flight, 5)
 })
+
+test('Wing load vectors share one elimination and reject unsafe pivots', async () => {
+  const run = await session((m) => {
+    const solve = (a, b) => study.kernel('solve', () => 'fallback', [a, b])
+    const singular = [
+      [1, 2],
+      [2, 4],
+    ]
+    return {
+      first: solve(m.a, [6, 5]),
+      second: solve(m.a, [4, 9]),
+      third: solve(m.a, [0, 1]),
+      held: solve(singular, [3, 6]),
+    }
+  })
+  const swap = [
+    [0, 2],
+    [1, 1],
+  ]
+  const identity = [
+    [1, 0],
+    [0, 1],
+  ]
+  const result = run({ a: swap })
+  assert.equal(result.hits.solve, 2)
+  assert.deepEqual(result.data.flight.first, [2, 3])
+  assert.deepEqual(result.data.flight.second, [7, 2])
+  assert.deepEqual(result.data.flight.third, [1, 0])
+  assert.equal(result.data.flight.held, 'fallback')
+  assert.deepEqual(run({ a: identity }).data.flight.first, [6, 5])
+})

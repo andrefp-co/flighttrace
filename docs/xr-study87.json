@@ -1,0 +1,153 @@
+{
+  "source": "https://github.com/andrefp-co/flighttrace/actions/runs/52028037187",
+  "units": "ms",
+  "notes": "The profile counters also include paired repeats. Only totals include source load and the base plus 110 revisions once. The flight and section analyses are separate.",
+  "observations": [
+    {
+      "width": 1440,
+      "cases": 199,
+      "reused": 93,
+      "coordinates": 1518224,
+      "fast": 1397.2,
+      "full": 1300.3,
+      "fixed": 37.2,
+      "triangles": 520842
+    },
+    {
+      "width": 1440,
+      "load": 546.9,
+      "setup": 541.2,
+      "exact": 328560,
+      "profile": {
+        "mesh": 183.4,
+        "props": 583.8,
+        "dynamics": 364.2,
+        "linked": 130.9,
+        "copy": 96,
+        "wingInputs": [
+          "wingStations",
+          "spanM",
+          "chordM",
+          "areaM2",
+          "cgMm.0",
+          "cgMm.1"
+        ]
+      },
+      "hits": {
+        "project": 647,
+        "lattice": 31,
+        "solve": 160
+      },
+      "totals": {
+        "old": 2021.4,
+        "fast": 1377.1,
+        "full": 3476.6
+      },
+      "base": {
+        "id": "base",
+        "fast": 81.4,
+        "old": 70.5,
+        "full": 24.9
+      },
+      "count": 111,
+      "slower": 3,
+      "pairs": [
+        {
+          "id": "P24",
+          "old": 12.9,
+          "fast": 7.6
+        },
+        {
+          "id": "P33",
+          "old": 13.2,
+          "fast": 7.9
+        },
+        {
+          "id": "P35",
+          "old": 11.9,
+          "fast": 6.6
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "flights": 96,
+      "frames": 221650,
+      "numbers": 10181452,
+      "settings": 8592
+    },
+    {
+      "width": 390,
+      "cases": 199,
+      "reused": 93,
+      "coordinates": 1518224,
+      "fast": 1399.5,
+      "full": 1158.1,
+      "fixed": 38.1,
+      "triangles": 520842
+    },
+    {
+      "width": 390,
+      "load": 559.4,
+      "setup": 618.3,
+      "exact": 328560,
+      "profile": {
+        "mesh": 168.2,
+        "props": 559.6,
+        "dynamics": 321.5,
+        "linked": 121.6,
+        "copy": 92.7,
+        "wingInputs": [
+          "wingStations",
+          "spanM",
+          "chordM",
+          "areaM2",
+          "cgMm.0",
+          "cgMm.1"
+        ]
+      },
+      "hits": {
+        "project": 647,
+        "lattice": 31,
+        "solve": 160
+      },
+      "totals": {
+        "old": 1989.8,
+        "fast": 1412.2,
+        "full": 3386.5
+      },
+      "base": {
+        "id": "base",
+        "fast": 83.3,
+        "old": 75.2,
+        "full": 24.3
+      },
+      "count": 111,
+      "slower": 1,
+      "pairs": [
+        {
+          "id": "P24",
+          "old": 13,
+          "fast": 7.5
+        },
+        {
+          "id": "P33",
+          "old": 13.1,
+          "fast": 7.9
+        },
+        {
+          "id": "P35",
+          "old": 11.8,
+          "fast": 6.6
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "flights": 96,
+      "frames": 221650,
+      "numbers": 10181452,
+      "settings": 8592
+    }
+  ]
+}
