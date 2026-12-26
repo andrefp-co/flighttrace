@@ -19,7 +19,7 @@ jobs:
           package-manager-cache: false
       - run: python3 -B release87/test-assemble.py
       - name: Install the browser test dependency in temporary storage
-        run: npm install --prefix "$RUNNER_TEMP/qa" --no-fund --no-audit --ignore-scripts playwright-core@1.56.1 acorn@8.15.0 prettier@3.5.3
+        run: npm install --prefix "$RUNNER_TEMP/qa" --no-fund --no-audit --ignore-scripts playwright-core@1.56.1 prettier@3.5.3
       - name: Check formatting of public QA sources
         run: |
           for f in release87/study87.js release87/browser-check.cjs; do
@@ -28,7 +28,7 @@ jobs:
             echo "FORMAT END"
           done
       - name: Check the example and the hosted XR in isolated guest browsers
-        run: NODE_PATH="$RUNNER_TEMP/qa/node_modules" node release87/profile.cjs
+        run: NODE_PATH="$RUNNER_TEMP/qa/node_modules" node release87/browser-check.cjs
   optional:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04

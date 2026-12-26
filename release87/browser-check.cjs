@@ -59,9 +59,7 @@ async function check(browser, width) {
       const digest = require('node:crypto').createHash('sha256').update(code).digest('hex')
       if (digest !== '0945d5e87d3775505d2a94719e43f4d35c947786c8f154934584c16daf125553')
         return route.fulfill({ response })
-      const markers = [
-        ['B', 'project'],
-      ]
+      const markers = [['B', 'project']]
       log(
         width,
         'solver revision',
@@ -98,9 +96,12 @@ async function check(browser, width) {
       const start = code.lastIndexOf('function g(', end)
       log(width, 'lattice fixture', start, end, code[start + 1639] === '}')
       if (start < 0 || end < 0 || code[start + 1639] !== '}') return route.fulfill({ response })
-      const body = code.slice(0, start) +
+      const body =
+        code.slice(0, start) +
         'function g(...a){return globalThis.FTStudy87.kernel("lattice",ft87Wing,a)}function ft87Wing(' +
-        code.slice(start + 'function g('.length)
+        code.slice(start + 'function g('.length, start + 1640)
+          .replace('o(J,', '((A,b)=>globalThis.FTStudy87.kernel("solve",o,[A,b]))(J,') +
+        code.slice(start + 1640)
       await route.fulfill({ response, body })
     })
     const response = await page.goto('https://swort.org/', {
@@ -289,7 +290,7 @@ async function check(browser, width) {
       const rows = [],
         totals = { old: load, fast: setup, full: load }
       let exact = 0
-      let hits = { project: 0, lattice: 0 }
+      let hits = { project: 0, lattice: 0, solve: 0 }
       for (const [i, example] of suite.entries()) {
         const id = example.label
         let input
