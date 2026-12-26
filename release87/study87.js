@@ -7,6 +7,18 @@
   let active
   function kernel(kind, fn, args) {
     if (!active) return fn(...args)
+    if (kind === 'lattice') {
+      const last = active.wing
+      if (last && FTSection87.sameStrip(last.args, args)) {
+        active.hits.lattice++
+        return last.output
+      }
+      // Capture every argument, including station order and optional resolution.
+      const key = structuredClone(args)
+      const output = fn(...args)
+      active.wing = { args: key, output }
+      return output
+    }
     const [first, ...tail] = args
     if (kind === 'project') {
       const slot = active.slot++
@@ -23,80 +35,99 @@
       active.groups[slot] = { inputs, result }
       return result
     }
-    if (!active.owned.has(first) || tail.some(v => v !== null && typeof v === 'object'))
+    if (!active.owned.has(first) || tail.some((v) => v !== null && typeof v === 'object'))
       return fn(...args)
     const table = active[kind]
     let records = table.get(first)
-    if (!records) table.set(first, records = [])
-    const old = records.find(r => r.tail.length === tail.length &&
-      r.tail.every((v, i) => Object.is(v, tail[i])))
+    if (!records) table.set(first, (records = []))
+    const old = records.find(
+      (r) => r.tail.length === tail.length && r.tail.every((v, i) => Object.is(v, tail[i]))
+    )
     if (old) {
       active.hits[kind]++
       return old.result
     }
     const result = fn(...args)
-    if (records.length < 6) records.push({tail, result})
+    if (records.length < 6) records.push({ tail, result })
     return result
   }
   async function create() {
-    const {R14Mesh:M, R14Properties:P, R14Dynamics:D, XRLink:L, FTSection87:S} = globalThis
+    const { R14Mesh: M, R14Properties: P, R14Dynamics: D, XRLink: L, FTSection87: S } = globalThis
     // Repaired meshes carry provenance tied to the loader's actual objects.
     const src = await M.load()
     if (src.length !== 96) throw Error('Unexpected XR source')
     const cache = { owned: new WeakSet(), groups: [] }
     let base, prev, plan
-    const cost={mesh:0,props:0,dynamics:0,linked:0,copy:0}
+    const cost = { mesh: 0, props: 0, dynamics: 0, linked: 0, copy: 0 }
     function reset() {
       base = prev = plan = undefined
       cache.integrate = new WeakMap()
       cache.strips = new WeakMap()
       cache.groups = []
+      cache.wing = undefined
     }
     reset()
     function run(input) {
       if (active) throw Error('Nested geometry evaluation')
       try {
         if (typeof input !== 'string') throw TypeError('Expected a serialized XR design')
-        const start=performance.now()
+        const start = performance.now()
         const d = M.parse(input, src)
-        const coupled = Object.values(d.edits).some(e => e.native || e.joint)
+        const coupled = Object.values(d.edits).some((e) => e.native || e.joint)
         let rebuilt = 0
-        const parts = coupled || !base || !prev ? M.build(src, d.edits) : src.map((p,i) => {
-          const edit = d.edits[p.id]
-          if (S.sameStrip(edit,base.edits[p.id])) return base.parts[i]
-          if (S.sameStrip(edit,prev.edits[p.id])) return prev.parts[i]
-          rebuilt++
-          return M.apply(p,edit || {})
-        })
+        const parts =
+          coupled || !base || !prev
+            ? M.build(src, d.edits)
+            : src.map((p, i) => {
+                const edit = d.edits[p.id]
+                if (S.sameStrip(edit, base.edits[p.id])) return base.parts[i]
+                if (S.sameStrip(edit, prev.edits[p.id])) return prev.parts[i]
+                rebuilt++
+                return M.apply(p, edit || {})
+              })
         if (coupled || !prev) rebuilt = src.length
-        prev = coupled ? undefined : {parts, edits:d.edits}
+        prev = coupled ? undefined : { parts, edits: d.edits }
         if (!base && prev) base = prev
         for (const part of parts) {
           cache.owned.add(part)
           cache.owned.add(part.pos)
         }
         cache.slot = 0
-        cache.hits = {integrate:0, strips:0, project:0}
-        const tm=performance.now()
+        cache.hits = { integrate: 0, strips: 0, project: 0, lattice: 0 }
+        const tm = performance.now()
         let model
         if (!coupled) active = cache
-        try { model = P.compute(parts,d.equipment,d) } finally { active = undefined }
+        try {
+          model = P.compute(parts, d.equipment, d)
+        } finally {
+          active = undefined
+        }
         const dense = P.denseStations(model.wingStations)
         if (!Array.isArray(dense) || dense.length !== 81) throw Error('Missing dense stations')
-        const tp=performance.now()
-        const flight = D.properties(model)
-        const td=performance.now()
-        plan = L.plan(d,model,plan).calculate()
-        const tl=performance.now()
-        const data = structuredClone({model,dense,flight,linked:plan.report})
-        cost.mesh+=tm-start;cost.props+=tp-tm;cost.dynamics+=td-tp;cost.linked+=tl-td;cost.copy+=performance.now()-tl
-        return {data, rebuilt, hits:{...cache.hits}}
+        const tp = performance.now()
+        let flight
+        if (!coupled) active = cache
+        try {
+          flight = D.properties(model)
+        } finally {
+          active = undefined
+        }
+        const td = performance.now()
+        plan = L.plan(d, model, plan).calculate()
+        const tl = performance.now()
+        const data = structuredClone({ model, dense, flight, linked: plan.report })
+        cost.mesh += tm - start
+        cost.props += tp - tm
+        cost.dynamics += td - tp
+        cost.linked += tl - td
+        cost.copy += performance.now() - tl
+        return { data, rebuilt, hits: { ...cache.hits } }
       } catch (error) {
         reset()
         throw error
       }
     }
-    return Object.freeze({run,reset,stats:()=>({...cost})})
+    return Object.freeze({ run, reset, stats: () => ({ ...cost }) })
   }
-  globalThis.FTStudy87 = Object.freeze({create,kernel})
+  globalThis.FTStudy87 = Object.freeze({ create, kernel })
 })()
