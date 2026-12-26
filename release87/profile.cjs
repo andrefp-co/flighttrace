@@ -111,7 +111,24 @@ async function check(browser, width) {
           visit(stmt)
           return [stmt.type,stmt.start,stmt.end,stmt.declarations?.map(q=>q.id.name),[...reads],[...calls]]
         }
-        log(width,'operation boundaries',JSON.stringify(func.body.body.map(outline)))
+        const nodes=[]
+        function deps(ast,depth){
+          if(!ast||typeof ast!=='object')return
+          if(['VariableDeclarator','AssignmentExpression','CallExpression','ReturnStatement','ArrowFunctionExpression'].includes(ast.type)){
+            const terms=new Set(),members=new Set()
+            function collect(n){
+              if(!n||typeof n!=='object')return
+              if(n.type==='Identifier')terms.add(n.name)
+              if(n.type==='MemberExpression'&&!n.computed)members.add(n.property.name)
+              for(const v of Object.values(n))collect(v)
+            }
+            collect(ast)
+            nodes.push([ast.type.slice(0,3),ast.start,ast.end,ast.id?.name||ast.callee?.name||'',ast.init?.start,[...terms]])
+          }
+          for(const v of Object.values(ast))deps(v,depth+1)
+        }
+        deps(func.body.body,0)
+        log(width,'phase inputs',JSON.stringify([func.params.map(q=>q.name||q.left?.name),nodes]))
       }
       const body = code.slice(0, start) +
         'function g(...a){return globalThis.FTStudy87.kernel("lattice",ft87Wing,a)}function ft87Wing(' +
