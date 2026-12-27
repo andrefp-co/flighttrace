@@ -1,0 +1,1325 @@
+{
+  "changes": {
+    ".gitignore": {
+      "before": "7266c133b44a50d5201eeaca7f2205b634f97256c130aff97de9a21b3f3b092c",
+      "after": "6509317c0310428545a2b1ddc332df3cf9df2be2b4d55c43d3788fd08edfba63",
+      "ops": [
+        [
+          0,
+          319
+        ],
+        "\n/data/xr89.bin\n"
+      ]
+    },
+    "START-HERE.md": {
+      "before": "f490dd9c94220a31747462b45f1ca55bbcf6c5d6a672bc9273b0164e42ac7167",
+      "after": "26a5f3ff6d3bdf090f29638d16b0cea67645bd6624fdd0e588e28e73f62fee88",
+      "ops": [
+        "# FlightTrace 89",
+        [
+          16,
+          45
+        ],
+        "Studio on the computer that will do the work. With Node.js 24 installed, open Terminal in the extracted FlightTrace-89 folder and run\n\n~~~",
+        [
+          195,
+          228
+        ],
+        "~~~\n\nOpen [the XR project",
+        [
+          253,
+          283
+        ],
+        ". Keep Terminal open. Stop the local server with Control-C. The launch needs no sign-in, hosting or package installation. The optional **Refine section** command uses Python 3.11+, NumPy and SciPy.\n\n## On a Mac\n\n1. Start with one Studio tab. Ope",
+        [
+          647,
+          677
+        ],
+        " and leave **Automatic** selected. Version 89 uses a new preference, so an older high rate will not carry over. The simulation still runs at 100 Hz.\n2. A Mac starts at up to 20 displayed frames/s. Slow frames reduce detail and can drop the cap to 12 fps. When available, the local helper reads the macOS thermal pressure category. **Fair** caps the display at 15. **Serious** and **critical** pause flight. Wait for normal pressure, then restart manually.\n3. **Frame feedback** means macOS pressure is unavailable. No browser measurement proves a safe case temperature. If your Mac gets unusually hot, pause and close Studio. Work on a hard ventilated surface. Avoid running the benchmarks on a hot laptop. Use Activity Monitor to check which processes are busy.\n4. See [display controls](docs/POWER-89.md) for the sensor scope and opt-out. These controls reduce demand but cannot guarantee that a Mac will stay cool.\n\n## Check an actual design change\n\n1. Start from the stock XR on a clean browser profile. Keep a copy of any existing project. Open **Review**, run",
+        [
+          1808,
+          1831
+        ],
+        ", then **Check volume**. These two actions are optional and intentionally do extra work.\n2. Choose **Design → Part**, select **P26**, translate Z by **1 mm**, then apply. Return to **Review**. The 350.5 mm cut now changes. Expect 19,038 re",
+        [
+          1748,
+          1768
+        ],
+        ". Run **Check volume** a second time to check 12,102 tetrahedra and reuse 446,328.\n3. **Refine section** runs a local 2D pressure calculation with a target radius of 0.00001. A hold is a missing result. Changed topology or an unsupported station requires new analysis. See [section limits](docs/ADAPT-89.md) and [volume limits](docs/VOLUME-89.md).\n4. **Save receipt** writes a bounded JSON change and digest. **Check receipt** replays the design on the same trusted build without editing the open project. Edits can contain confidential project or equipment data. A successful replay shows numerical agreement. It does not authenticate the sender or approve flight. Native, joint and bore edits need a full project.\n5. Run the direct comparison to audit the current 11 result groups. Pressure, volume and flight history are separate checks. Physical validation requires measu",
+        [
+          9289,
+          9313
+        ],
+        "review",
+        [
+          2097,
+          2117
+        ],
+        "checks\n\nThe private index is optional. If it is missing or damaged, the authenticated source archive is still required and the original loader runs. Leave the original register and archive in plac",
+        [
+          3939,
+          3960
+        ],
+        "pack89.cjs --check\nnode tools/build-cold88.cjs --check\n",
+        [
+          5568,
+          5599
+        ],
+        "1 tests/*89",
+        [
+          2540,
+          2561
+        ],
+        "peer89.cjs send --p26 > p26-receipt.json\nnode tools/peer89.cjs verify p26-receipt.json\npython3 -B compiler/test_adapt89.py\n~~~\n\nThe full regression suite also uses the development packages in the lockfile. Browser checks",
+        [
+          5792,
+          5816
+        ],
+        "Chromium. Run heavy comparisons separately on a cool machin",
+        [
+          3939,
+          3962
+        ],
+        "ld89.cjs --rounds 12 --v88 ../FlightTrace-88",
+        [
+          2549,
+          2575
+        ],
+        "python3 -B tools/review89.py --section --mac\npython3 -B tools/startup89.py --rounds 6\n~~~\n\nThe last two commands simulate a Mac browser identification. No hardware temperature is inferred. The packaged review includes the measured results in the validation89 folder. Older records below cover earlier version",
+        [
+          3134,
+          17487
+        ]
+      ]
+    },
+    "README.md": {
+      "before": "51f2c8dff3da80dafad78df13c996878cf9e0f41ebd63b686cd1023fd5abb3f1",
+      "after": "77ea662855d980b88adb3159209f308af83bd7cadcdcf494968cd4489e538947",
+      "ops": [
+        "# FlightTrace 89",
+        [
+          16,
+          45
+        ],
+        "Studio on the computer that will do the work. With Node.js 24 installed, open Terminal in the extracted FlightTrace-89 folder and run\n\n~~~",
+        [
+          195,
+          228
+        ],
+        "~~~\n\nOpen [the XR project",
+        [
+          253,
+          283
+        ],
+        ". Keep Terminal open. Stop the local server with Control-C. The launch needs no sign-in, hosting or package installation. The optional **Refine section** command uses Python 3.11+, NumPy and SciPy.\n\n## On a Mac\n\n1. Start with one Studio tab. Ope",
+        [
+          647,
+          677
+        ],
+        " and leave **Automatic** selected. Version 89 uses a new preference, so an older high rate will not carry over. The simulation still runs at 100 Hz.\n2. A Mac starts at up to 20 displayed frames/s. Slow frames reduce detail and can drop the cap to 12 fps. When available, the local helper reads the macOS thermal pressure category. **Fair** caps the display at 15. **Serious** and **critical** pause flight. Wait for normal pressure, then restart manually.\n3. **Frame feedback** means macOS pressure is unavailable. No browser measurement proves a safe case temperature. If your Mac gets unusually hot, pause and close Studio. Work on a hard ventilated surface. Avoid running the benchmarks on a hot laptop. Use Activity Monitor to check which processes are busy.\n4. See [display controls](docs/POWER-89.md) for the sensor scope and opt-out. These controls reduce demand but cannot guarantee that a Mac will stay cool.\n\n## Check an actual design change\n\n1. Start from the stock XR on a clean browser profile. Keep a copy of any existing project. Open **Review**, run",
+        [
+          1808,
+          1831
+        ],
+        ", then **Check volume**. These two actions are optional and intentionally do extra work.\n2. Choose **Design → Part**, select **P26**, translate Z by **1 mm**, then apply. Return to **Review**. The 350.5 mm cut now changes. Expect 19,038 re",
+        [
+          1748,
+          1768
+        ],
+        ". Run **Check volume** a second time to check 12,102 tetrahedra and reuse 446,328.\n3. **Refine section** runs a local 2D pressure calculation with a target radius of 0.00001. A hold is a missing result. Changed topology or an unsupported station requires new analysis. See [section limits](docs/ADAPT-89.md) and [volume limits](docs/VOLUME-89.md).\n4. **Save receipt** writes a bounded JSON change and digest. **Check receipt** replays the design on the same trusted build without editing the open project. Edits can contain confidential project or equipment data. A successful replay shows numerical agreement. It does not authenticate the sender or approve flight. Native, joint and bore edits need a full project.\n5. Run the direct comparison to audit the current 11 result groups. Pressure, volume and flight history are separate checks. Physical validation requires measurements and engineering review",
+        [
+          2097,
+          2117
+        ],
+        "checks\n\nThe private index is optional. If it is missing or damaged, the authenticated source archive is still required and the original loader runs. Leave the original register and archive in place.\n\n~~~sh\nnode tools/pack89.cjs --check\nnode tools/build-cold88.cjs --check\n",
+        [
+          5758,
+          5789
+        ],
+        "1 tests/*89",
+        [
+          2540,
+          2561
+        ],
+        "peer89.cjs send --p26 > p26-receipt.json\nnode tools/peer89.cjs verify p26-receipt.json\npython3 -B compiler/test_adapt89.py\n~~~\n\nThe full regression suite also uses the development packages in the lockfile. Browser checks",
+        [
+          5982,
+          6006
+        ],
+        "Chromium. Run heavy comparisons separately on a cool machine.\n\n~~~sh\nnode tools/cold89.cjs --rounds 12 --v88 ../FlightTrace-88",
+        [
+          2549,
+          2575
+        ],
+        "python3 -B tools/review89.py --section --mac\npython3 -B tools/startup89.py --rounds 6\n~~~\n\nThe last two commands simulate a Mac browser identification. No hardware temperature is inferred. The packaged review includes the measured results in the validation89 folder. Older records below cover earlier version",
+        [
+          3134,
+          33783
+        ]
+      ]
+    },
+    "api/studio.cjs": {
+      "before": "c7c7e075528c76b26521f72793aa5585b69e9233133fc6fdb1a686ac1cb5cb99",
+      "after": "af0061acfe6182b8288e30bfe323899959d19b24d6926dfe7cbf46b5c6778e20",
+      "ops": [
+        [
+          0,
+          9085
+        ],
+        "power89.js','volume89.js','evidence89",
+        [
+          9079,
+          10310
+        ],
+        "const thermal89 = require('./thermal89.cjs').create()\n  const adapt89 = require('./adapt89.cjs').create({run,python,thermal:thermal89})",
+        [
+          10307,
+          12875
+        ],
+        "oute === '/engine/adapt89') {\n          if (!offline || !local ||",
+        [
+          15522,
+          15558
+        ],
+        "    ",
+        [
+          13456,
+          13506
+        ],
+        "\n    ",
+        [
+          15581,
+          15641
+        ],
+        " ||\n    ",
+        [
+          15581,
+          15604
+        ],
+        "x-flighttrace'] !== 'review89'",
+        [
+          17875,
+          17910
+        ],
+        "await adapt89(req,res,{send,refuse",
+        [
+          16969,
+          16994
+        ],
+        [
+          12874,
+          12930
+        ],
+        "if (route === '/engine/thermal89'",
+        [
+          13436,
+          13503
+        ],
+        [
+          16682,
+          16710
+        ],
+        "  return send(await thermal89.read()",
+        [
+          14366,
+          14396
+        ],
+        [
+          12936,
+          13313
+        ],
+        "9",
+        [
+          13314,
+          19378
+        ]
+      ]
+    },
+    "desktop-worker.js": {
+      "before": "86bd1f93e89de46fd53368728d158bf3673f7b322c65da160d14b6eefb464a37",
+      "after": "ed0788e8065320fb3de7fc242b1b385acaaa3efd229996de5ccab737c7859efa",
+      "ops": [
+        [
+          0,
+          487
+        ],
+        "9",
+        [
+          488,
+          15883
+        ]
+      ]
+    },
+    "hub.html": {
+      "before": "3a7deb28df10ab02e10ccadbaf61ed7bea4af62c2ee231fcd3af7568fd82e1a7",
+      "after": "c1b7ffc64d6ae248e98ed3da370a392485e8b465f9be8018950bbe356846b06b",
+      "ops": [
+        [
+          0,
+          10648
+        ],
+        "9",
+        [
+          10649,
+          43163
+        ],
+        "9",
+        [
+          43164,
+          52576
+        ]
+      ]
+    },
+    "index.html": {
+      "before": "14adb6a7ba0c66ff228f7e29c4aecb11ddae3eb219898603d4b964ddd3efc638",
+      "after": "39d10c743e296ceab4c6517db4b21c28d1e269aba27034db9e8da1471a68ae0f",
+      "ops": [
+        [
+          0,
+          1030
+        ],
+        "9",
+        [
+          1031,
+          104772
+        ]
+      ]
+    },
+    "r14-cadview.js": {
+      "before": "e8eb6fd119df743088b9039db53065a7e8bb20f8c5d6a560b4f9da59ec64345e",
+      "after": "e2335ec61c0dd9f03c2419045d130fbfac4cdf06a1bda271262bc69dc1f4713e",
+      "ops": [
+        [
+          0,
+          24781
+        ],
+        "globalThis.FTPower89?.blocked()",
+        [
+          23874,
+          23902
+        ],
+        "black\n",
+        [
+          27191,
+          27212
+        ],
+        "0, 0, w, h)",
+        [
+          24799,
+          24827
+        ],
+        "Cooling hold · CAD paused",
+        [
+          24843,
+          24875
+        ],
+        [
+          24777,
+          29267
+        ],
+        "let held89 = !!globalThis.FTPower89?.blocked()\n    globalThis.FTPower89?.subscribe",
+        [
+          37772,
+          37793
+        ],
+        "held = globalThis.FTPower89.blocked()\n      if (held89 === held) return\n      held89 = held\n      if (held) {",
+        [
+          36669,
+          36724
+        ],
+        "0\n",
+        [
+          37099,
+          37126
+        ],
+        "} else queue()\n    }, events.signal",
+        [
+          29261,
+          29644
+        ],
+        "if (drag || wheelTimer) globalThis.FTPower89?.request()",
+        [
+          29637,
+          29659
+        ],
+        "globalThis.FTPower89?.cadPixels(!!(drag || wheelTimer)) ??\n        (",
+        [
+          29659,
+          29696
+        ],
+        ")",
+        [
+          29696,
+          30072
+        ],
+        "if (!held89)",
+        [
+          30071,
+          32504
+        ],
+        "held89 || ",
+        [
+          32504,
+          33429
+        ],
+        "if (held89",
+        [
+          32781,
+          32802
+        ],
+        [
+          33435,
+          36385
+        ],
+        "held89",
+        [
+          33898,
+          33919
+        ],
+        [
+          36402,
+          38561
+        ]
+      ]
+    },
+    "r14-mesh.js": {
+      "before": "edc6421aaf10515b17d14b732527433e0207420732baf8ea5861fdf96bfcc9e0",
+      "after": "216db16b50f9508bdd84724fa87aaaedccfa6258e7c7c530e77d2fcdf337792f",
+      "ops": [
+        [
+          0,
+          4333
+        ],
+        "// Only the trusted generator can establish this baseline. Validate both original\n  // inputs and the complete derived packet before skipping individual STL decodes.\n  const cacheDigest89 = 'b498996ad8042ed52b3c5c198073f8709bcc5260ffb152151985505e1f432da7'\n  const decoded89 = new WeakSet()\n  function isIndexed89(sources) { return decoded89.has(sources)",
+        [
+          572,
+          592
+        ],
+        "indexed89(meta, raw, progress) {\n    if (!raw || raw.byteLength !== 7417908 || new Uint8Array(new Uint32Array([1]).buffer)[0] !== 1",
+        [
+          11485,
+          11509
+        ],
+        "bytes = raw.byteOffset%4 ? new Uint8Array(raw) : raw\n",
+        [
+          5775,
+          5796
+        ],
+        "bytes) !== cacheDigest89",
+        [
+          11485,
+          11509
+        ],
+        "n=",
+        [
+          1499,
+          1525
+        ],
+        "bytes.byteOffset,bytes.byteLength).getUint32(0,true",
+        [
+          33388,
+          33408
+        ],
+        "=",
+        [
+          4556,
+          4582
+        ],
+        "bytes.subarray(4,4+n)))\n    if(manifest.format!==1 || manifest.source!==sourceHash || manifest.items.length!==105) return null\n    let offset=4+4*Math.ceil(n/4)\n    const originals=new Map(), verified=[]\n    progress?.(0,",
+        [
+          5189,
+          5211
+        ],
+        "[id,num,length,repair] of manifest.items) {\n      const base=originals.get(id), part=base?.part||meta.parts[originals.size",
+        [
+          42139,
+          42159
+        ],
+        "part?.id===id && !!base===!!repair, 'XR index is out of sequence.')\n      const table=new Uint32Array(bytes.buffer,bytes.byteOffset+offset,3*num)\n      offset+=12*num\n      const indices=new Uint16Array(bytes.buffer,bytes.byteOffset+offset,length)\n      offset+=2*(length+length%2)\n      const words=new Uint32Array(3*length)\n      for (let i=0,j=0;i<length;i++,j+=3){\n        const at=3*indices[i]\n        words[j]=table[at]\n        words[j+1]=table[at+1]\n        words[j+2]=table[at+2]",
+        [
+          2967,
+          2988
+        ],
+        "g=geometry(part,new Float32Array(words.buffer),base?{recondition:true}:{})\n      if(base){\n        g.repair=repair",
+        [
+          6133,
+          6154
+        ],
+        "await digest(g.pos)===pins866[id], 'Repair checksum mismatch.')\n    ",
+        [
+          16445,
+          16465
+        ],
+        "base,g",
+        [
+          6575,
+          6602
+        ],
+        "g,g",
+        [
+          6614,
+          6635
+        ],
+        "else",
+        [
+          41301,
+          41323
+        ],
+        "length===3*",
+        [
+          5342,
+          5363
+        ],
+        " 'XR index has incorrect length.')\n        originals.set(id,g)\n  ",
+        [
+          6281,
+          6307
+        ],
+        "g)\n        verified.push(g)\n        progress?.(verified.length,count",
+        [
+          7722,
+          7744
+        ],
+        "quireTrue(offset===bytes.length && verified.length===count,'Incomplete XR index.')\n    decoded89.add(verified)\n    return verified",
+        [
+          4326,
+          4385
+        ],
+        ", pack89",
+        [
+          4385,
+          4790
+        ],
+        "if (pack89) {\n      // Copy untrusted caller-owned data before any asynchronous digest can yield.",
+        [
+          21698,
+          21720
+        ],
+        "await indexed89(meta, new Uint8Array(pack89), progress)\n      if (result)",
+        [
+          21812,
+          21837
+        ],
+        [
+          4790,
+          7044
+        ],
+        "pack89",
+        [
+          7053,
+          7173
+        ],
+        "9",
+        [
+          7174,
+          7267
+        ],
+        "null, pack89",
+        [
+          7276,
+          47629
+        ],
+        "acheDigest89, isIndexed89,",
+        [
+          47623,
+          47921
+        ]
+      ]
+    },
+    "r14-pilot.js": {
+      "before": "b4e19ed68e91c43e5b2149970299da2289d8a77ff9c4bb71ed6e4c1f387e27e3",
+      "after": "34200f37235b18bb157abf28cecc13a5ed4e38af3be2e47b4ab19f91773688ff",
+      "ops": [
+        [
+          0,
+          6351
+        ],
+        "auto\" selected>Automatic",
+        [
+          6427,
+          6462
+        ],
+        [
+          6351,
+          6400
+        ],
+        [
+          6409,
+          6520
+        ],
+        " id=\"xpPower89\" role=\"status\"></p><p>",
+        [
+          6544,
+          22227
+        ],
+        "power = globalThis.FTPower89\n    const rate89 = () => power?.fps(display.value) ?? (",
+        [
+          30050,
+          30071
+        ],
+        " || 30)\n    const blocked89 = () => !!power?.blocked(",
+        [
+          22215,
+          22264
+        ],
+        "9",
+        [
+          22265,
+          22342
+        ],
+        "auto', ",
+        [
+          22341,
+          24494
+        ],
+        "(blocked89() ? 'Cooling hold. Resume manually when macOS reports normal conditions",
+        [
+          24612,
+          24632
+        ],
+        [
+          24494,
+          24879
+        ],
+        "let batch89 = null\n    function powerLabel() {\n      const s = power?.status",
+        [
+          30056,
+          30078
+        ],
+        "if (!s",
+        [
+          26560,
+          26582
+        ],
+        "ensor = s.level === 'unknown' ? 'Frame feedback' : 'macOS ' + s.level\n      txt('Power89', s.reason + ' · ' + s.fps + ' fps · ' + sensor",
+        [
+          24867,
+          24905
+        ],
+        "powerLabel()",
+        [
+          24898,
+          25512
+        ],
+        "blocked89",
+        [
+          43914,
+          43935
+        ],
+        [
+          25527,
+          25628
+        ],
+        "blocked89() ||",
+        [
+          25627,
+          25704
+        ],
+        "blocked89() ||",
+        [
+          25703,
+          28819
+        ],
+        "  powerLabel",
+        [
+          12676,
+          12698
+        ],
+        [
+          28834,
+          29090
+        ],
+        "if (blocked89()) return labels()",
+        [
+          29083,
+          30050
+        ],
+        "rate89(",
+        [
+          30070,
+          31652
+        ],
+        "batch89 = null\n      power?.idle()",
+        [
+          31645,
+          31863
+        ],
+        " || blocked89()",
+        [
+          31863,
+          32062
+        ],
+        "if (batch89) {\n    ",
+        [
+          31713,
+          31734
+        ],
+        [
+          37856,
+          37895
+        ],
+        "  } else",
+        [
+          32061,
+          33086
+        ],
+        " || blocked89",
+        [
+          33084,
+          33162
+        ],
+        "power?.request()\n      const start89",
+        [
+          31476,
+          31496
+        ],
+        ", delta89 = prior ? now - prior : 0, rate = rate89()",
+        [
+          33155,
+          33698
+        ],
+        "rate",
+        [
+          33719,
+          33878
+        ],
+        "{\n        power?.frame(now, delta89,",
+        [
+          31406,
+          31427
+        ],
+        "start89)\n        if (rate89() !== rate) {",
+        [
+          33719,
+          33742
+        ],
+        "0\n          powerLabel",
+        [
+          32981,
+          33002
+        ],
+        [
+          34303,
+          34343
+        ],
+        [
+          31811,
+          31832
+        ],
+        [
+          33931,
+          33966
+        ],
+        " || blocked89()) return\n      power?.request()",
+        [
+          33974,
+          40760
+        ],
+        "async",
+        [
+          40759,
+          40779
+        ],
+        "active() || ",
+        [
+          40778,
+          40826
+        ],
+        " || blocked89()",
+        [
+          40826,
+          40891
+        ],
+        "let remaining ",
+        [
+          32875,
+          32896
+        ],
+        "For()",
+        [
+          33378,
+          33399
+        ],
+        "power && power.fps() <= 20) {\n        // Time-slice the batch, leaving the solver and sample order intact.\n        const original = sim, job = batch89 = {}\n  ",
+        [
+          34276,
+          34303
+        ],
+        "  labels()\n  ",
+        [
+          38547,
+          38568
+        ],
+        "  await power.refresh()\n        while (batch89 === job && active() && !blocked89() && !ended && remaining",
+        [
+          33662,
+          33682
+        ],
+        "start",
+        [
+          31476,
+          31503
+        ],
+        "    do {\n            const n = Math.min(remaining, 10)\n            advance(n)\n            remaining -= n\n          } while (remaining && !ended &&",
+        [
+          31406,
+          31427
+        ],
+        "start < 5)\n          if (!remaining || ended) break\n          power.request()\n          await new Promise(resolve => setTimeout(resolve, 10)",
+        [
+          32982,
+          33006
+        ],
+        "original !== sim || !active() || blocked89() || (!ended && batch89 !== job)) return",
+        [
+          33089,
+          33112
+        ],
+        "} else advance(remaining",
+        [
+          40933,
+          41288
+        ],
+        "if (!active() || blocked89()) return\n      power?.request()",
+        [
+          41281,
+          44593
+        ],
+        "{\n        power?.request",
+        [
+          34153,
+          34177
+        ],
+        "}",
+        [
+          44599,
+          53300
+        ],
+        "power?.subscribe(() =>",
+        [
+          31557,
+          31604
+        ],
+        "if (blocked89()) pause",
+        [
+          52484,
+          52510
+        ],
+        "bels()",
+        [
+          28951,
+          28988
+        ],
+        "\n    }, life.signal)\n    power?.request",
+        [
+          53293,
+          53623
+        ]
+      ]
+    },
+    "r14-studio.js": {
+      "before": "abbb5efcc4fc718a2987dbb8ad9c33b88cf79ba6adb62bb90edcbc8e186df4d1",
+      "after": "2e4c5a300124636bb48d7ea323b029e5714a10c599df0b854a872f94337e94b4",
+      "ops": [
+        [
+          0,
+          23856
+        ],
+        "// Long trials yield on the same pressure signal as the flight display.\n  const pressure89 = globalThis.FTPower89\n  const relief89 = () => document.hidden || !!pressure89?.blocked()\n  const rest89",
+        [
+          39135,
+          39156
+        ],
+        [
+          41604,
+          41640
+        ],
+        " (pressure89?.fps() ?? 30) <= 20 ? 15 : 5))\n    await pressure89?.refresh()\n    if(relief89())throw new DOMException('Paused for cooling or a hidden tab. Retry when ready.','AbortError')\n  }",
+        [
+          23853,
+          34387
+        ],
+        "rest89",
+        [
+          32999,
+          33021
+        ],
+        [
+          34445,
+          34562
+        ],
+        "((pressure89?.fps() ?? 30)<=20 ? 2 : 6)",
+        [
+          34563,
+          34660
+        ],
+        "rest89(",
+        [
+          34696,
+          39381
+        ],
+        "rest89",
+        [
+          39433,
+          40710
+        ],
+        "if(e.name==='AbortError'){\n          if(current())say('xrRunsC',e.message)\n  ",
+        [
+          65063,
+          65084
+        ],
+        "  }",
+        [
+          40701,
+          41610
+        ],
+        "rest89(",
+        [
+          41643,
+          42534
+        ],
+        "// Never yield with the application's solver switch in a trial state.",
+        [
+          40920,
+          40946
+        ],
+        "=before\n          await rest89()\n          if(!dialog.open||run!==batchSeq)return\n          if(recipe!==rev||model!==m)",
+        [
+          41741,
+          41770
+        ],
+        " during",
+        [
+          41778,
+          41800
+        ],
+        [
+          42532,
+          43662
+        ],
+        "if(e.name==='AbortError'){\n          success=true // A cancelled trial must preserve the prior mode.\n          if(run===batchSeq)say('xrPassC',e.message)\n  ",
+        [
+          65063,
+          65084
+        ],
+        "  }",
+        [
+          43653,
+          62579
+        ],
+        "9",
+        [
+          62580,
+          64422
+        ],
+        ", monitor89\n  function cancelScenarios89(){\n    if(!job||!relief89())return\n    stopJob()\n    if($('xrCompare75'))$('xrCompare75')",
+        [
+          32163,
+          32183
+        ],
+        "if(",
+        [
+          64598,
+          64620
+        ],
+        ")say",
+        [
+          64599,
+          64619
+        ],
+        ",'Paused for cooling or a hidden tab. Retry when ready.')\n  }\n  documen",
+        [
+          85648,
+          85668
+        ],
+        "visibilitychange',cancelScenarios89)",
+        [
+          64422,
+          64450
+        ],
+        "stop89()\n    clearInterval(monitor89)",
+        [
+          64445,
+          64488
+        ],
+        "async",
+        [
+          64487,
+          64538
+        ],
+        " || job89) return\n    const rev=revision\n    await pressure89?.refresh()\n    if(job || job89 || rev!==revision || !active() || tab!=='review')return\n    if(relief89()){say",
+        [
+          64599,
+          64619
+        ],
+        ",'Cooling hold. Retry when ready.');return}\n    monitor89=setInterval(async()=>{await pressure89?.refresh();cancelScenarios89()},5100)",
+        [
+          64546,
+          70061
+        ],
+        "{\n      if(globalThis.FTPower89?.blocked())return '<p role=\"alert\">Cooling hold. Reopen Review after recovery.</p>'\n      update87()\n    }",
+        [
+          70071,
+          71534
+        ],
+        "9",
+        [
+          71535,
+          72924
+        ],
+        " <div class=\"tools89\" role=\"group\" aria-label=\"Optional local checks\">\n       <h3>Independent checks</h3>\n       <p>Run one check at a time. The section solver needs local Python, NumPy and SciPy. Receipts include edits and require the same 89 build. A match verifies replay, not the sender’s identity.</p>\n  ",
+        [
+          71482,
+          71509
+        ],
+        "\n       ${btn('xrVolume89','Check volume',null)}${btn('xrAdapt89','Refine section',null)}\n       ${btn('xrSend89','Save receipt',null)}${btn('xrRead89','Check receipt',null)}\n     ",
+        [
+          7153,
+          7187
+        ],
+        "Input89\" accept=\".json,application/json\">\n  ",
+        [
+          45655,
+          45682
+        ],
+        "id=\"xrStop89\" hidden>Cancel</button></div>\n       <output id=\"xrStatus89",
+        [
+          52223,
+          52244
+        ],
+        "On demand · no upload</output>\n     </div",
+        [
+          72918,
+          73033
+        ],
+        "if(job89)return\n    if(globalThis.FTPower89?.blocked()){out.textContent='Cooling hold. Retry after recovery.';return}",
+        [
+          73028,
+          74504
+        ],
+        "// A revision owns its work. The optional checks do not run while opening CAD.\n  let tools89, job89, peer89\n  function stop89(){job89?.abort()}\n  documen",
+        [
+          85648,
+          85668
+        ],
+        "visibilitychange',()=>{ if(document.hidden)stop89() })\n  function connect89",
+        [
+          72954,
+          72977
+        ],
+        "Status89'),ticket=rev87\n    const power=globalThis.FTPower89\n    const buttons=['xrVolume89','xrAdapt89','xrSend89','xrRead89','xrCheck87']\n    const current=()=>out.isConnected && ticket===rev87 && revision===ticket.revision && tab==='review' && active()\n    function report(status,message){\n      if(!current())return\n",
+        [
+          73693,
+          73718
+        ],
+        "status",
+        [
+          54289,
+          54311
+        ],
+        "=message\n    }",
+        [
+          33644,
+          33664
+        ],
+        "work(label,task){\n      if(job){report('hold','Wait for the scenario comparison to finish.');return}\n      if(job89||!current",
+        [
+          36844,
+          36866
+        ],
+        "controller=job89=new AbortController()\n      const {signal}=controller\n      const busy=x=>{\n        for(const id of buttons)$(id).disabled=x\n        $('xrStop89').hidden=!x\n      }\n      busy(true)\n      report('busy',label)\n      const guard=()=>{\n        if(power?.blocked()||document.hidden||!current())controller.abort()\n        signal.throwIfAborted()\n      }",
+        [
+          41583,
+          41610
+        ],
+        "power?.refresh()\n        guard()\n        power?.subscribe(()=>{if(power.blocked())controller.abort()},signal)",
+        [
+          34452,
+          34480
+        ],
+        "task(signal,guard)\n        guard()\n        report('pass',result)\n      }catch(err){\n        report('hold', power?.blocked()?'Cooling hold. Retry when macOS returns to normal.':\n          signal.aborted?'Cancelled. No result accepted.':err.message)\n      }finally{\n        controller.abort()\n        if(job89===controller)job89=null\n        if(current())busy(false",
+        [
+          37535,
+          37555
+        ],
+        "hit('xrStop89',stop89)\n    hit('xrVolume89',()=>work('Checking closed surfaces and outer grid…',async(signal,guard)=>{\n      tools89 ||= FTVolume89.create()\n      const r=await tools89.checkAsync(parts,{signal,onProgress:(done,total)=>{\n        power?.request()\n        guard()\n        report('busy','Checking geometry · '+done+' of '+total+' parts')\n      }})\n      return r.parts+' parts · '+r.checkedTriangle",
+        [
+          25979,
+          26007
+        ],
+        "triangles checked · '+\n        r.checkedCell",
+        [
+          25979,
+          26007
+        ],
+        "tetrahedra checked · '+r.reusedCell",
+        [
+          25979,
+          26005
+        ],
+        "\n        ' reused. Sum of signed part volumes '+fmt(r.volumeMm3/1000,3)+' cm³. The '+r.gridMm+\n        ' mm outer grid is a conservative envelope. It cannot predict stress or material volume.'\n    }))\n    hit('xrAdapt89',()=>work('Refining the 350.5 mm section on this computer…',async(signal,guard)=>{\n      const res=await fetch('/engine/adapt89',{method:'POST',mode:'same-origin',redirect:'error',signal,\n        headers:{'Content-Type':'application/json','X-FlightTrace':'review89'},body:stringify()})\n      guard()\n      if(!res.ok)throw Error('Open Studio with --offline to run the local Python section solver.')\n      const r=await res.json()\n      if(r.status!=='pass'||r.source!==R14Mesh.sourceHash||!(r.radius<=1e-5",
+        [
+          31593,
+          31616
+        ],
+        "r.reason||'Section target not reached. Check Python, NumPy, SciPy and the supported cut.')\n      return '2D harmonic load · ['+r.interval.join(', ')+'] · radius '+r.radius.toExponential(3)+\n        ' at '+r.nodes+' vertices. Dimensionless section model only. This does not bound whole-aircraft lift.'\n    }))\n    hit('xrSend89',()=>work('Binding this design and its results…',async(signal,guard)=>{\n      peer89 ||= FTEvidence89.create(sources)\n      const raw=await peer89.issue(recipe,ticket.data)\n      guard()\n      file('receipt89.json',raw)\n      return 'Saved '+",
+        [
+          12819,
+          12844
+        ],
+        "raw).length+' bytes. Share only with someone who may see your edits.'\n    }))\n    hit('xrRead89',()=>$('xrInput89",
+        [
+          85934,
+          85955
+        ],
+        "Input89').onchange=handle(async e=>{\n      const input=",
+        [
+          86013,
+          86051
+        ],
+        "=''\n      if(!input)return\n      await work('Reconstructing the sender’s design locally…',async(signal,guard)=>{\n        if(input.size>FTEvidence89.limit)",
+        [
+          62740,
+          62762
+        ],
+        "receipt no larger than 64 KiB.')\n        peer89 ||= FTEvidence89.create(sources)\n        const raw=await input.text()\n        guard()\n        const r=await peer89.verify(raw)\n        return r.counts",
+        [
+          73592,
+          73635
+        ],
+        "reproduced · '+\n          (r.changed.join(', ')||'No part edits')+' relative to stock. '+\n          (stringify()===R14Mesh.stringify(r.design,sources)?'Matches this design.':'Different design. Your project is unchanged.')\n      }",
+        [
+          88305,
+          88329
+        ],
+        "review() {\n    stop89()",
+        [
+          74523,
+          79775
+        ],
+        " { ",
+        [
+          79775,
+          79799
+        ],
+        "; connect89() }",
+        [
+          79799,
+          94331
+        ]
+      ]
+    },
+    "r14-world.js": {
+      "before": "d7d3bf4c13eff8d73bad066c0998c9cb682215d79df53302ab43cf5ac19ac1f3",
+      "after": "3dcf0da5a5295104d405be6a7769c7f76ee3d3712bdf00b4aa28314169f656de",
+      "ops": [
+        [
+          0,
+          39759
+        ],
+        "<= 12 ? 85000 : options.fps <= 15 ? 10",
+        [
+          39770,
+          39793
+        ],
+        [
+          39763,
+          45625
+        ]
+      ]
+    },
+    "revision87.css": {
+      "before": "d811e8b1ce45c0c959eb81e3666533ee1022777445bcb245b040645080f4af37",
+      "after": "d06a94374a598c5856b281dd90e0e9839b35429d79d708a463aa235d62ebcbc4",
+      "ops": [
+        [
+          0,
+          1854
+        ],
+        "\n.rev87 .tools89 {border-top:1px solid #70869d55;margin-top:16px;padding-top:12px}\n.rev87 .tools89 h3 {font-size:15px;margin:0}\n.rev87 .tools89 .revTitle {justify-content:flex-start;gap:8px}\n.rev87 .tools89 .revTitle button {min-height:36px;flex:1 1 120px;white-space:normal}\n.rev87 .tools89 [hidden] {display:none!important}\n.rev87 .tools89 output {display:block;padding:10px 0 0;font-variant-numeric:tabular-nums}\n.rev87 .tools89 [data-status=hold] {color:#cf8533}\n"
+      ]
+    },
+    "tests/cold88.test.cjs": {
+      "before": "d1ab827b816461e58d1ad639766f480aae9e55b7577e19a56ac71daf104dbd24",
+      "after": "eb2e7e6a8907ac67c5f6269734cf8edbeb9ac429d6497293d4f6eb76ad9b65a8",
+      "ops": [
+        [
+          0,
+          2570
+        ],
+        "index",
+        [
+          2578,
+          2829
+        ],
+        "9",
+        [
+          2830,
+          2911
+        ],
+        "7417908",
+        [
+          2919,
+          3153
+        ],
+        "null",
+        [
+          3151,
+          3464
+        ],
+        "null,read('xr89",
+        [
+          3474,
+          3746
+        ],
+        "9",
+        [
+          3747,
+          3900
+        ],
+        "9",
+        [
+          3901,
+          4275
+        ],
+        "7417908",
+        [
+          4283,
+          4319
+        ]
+      ]
+    },
+    "tools/build-cold88.cjs": {
+      "before": "b8ac9bd1d44b9dac266021e769e02089986a47ff81a4ed067b191fb3db106cea",
+      "after": "f12f59e386e94425d2dda53b25086449c6fd3b092d2075d1748c108503d6ed1e",
+      "ops": [
+        [
+          0,
+          1803
+        ],
+        [
+          2866,
+          4302
+        ]
+      ]
+    },
+    "tools/stamp-research.py": {
+      "before": "8f82952e4acf5115df2788ee703e289b69625a1eb9ca7aa0f5b2e9d920bfa040",
+      "after": "b05419514296d72be19f0bf7205e66425a7f1d982488568a7bc5129a3dddbf0f",
+      "ops": [
+        [
+          0,
+          232
+        ],
+        "evidence89.js','volume89.js','power89.js',",
+        [
+          231,
+          1201
+        ]
+      ]
+    }
+  },
+  "additions": {
+    "api/thermal89.cjs": {
+      "shared": true,
+      "sha256": "ce6e075b7f228ddaf2d09a94c14b3b85c67bdbed9a00b105f162ade0785f1f87"
+    },
+    "power89.js": {
+      "shared": true,
+      "sha256": "3983c0ede5daa4f54b60b072b11e83dac625238b2c14748cca726ce0ec48e0bf"
+    },
+    "volume89.js": {
+      "shared": true,
+      "sha256": "bf32540e475637a51549e60b50bb65c49b8db74c71721f8e9038152e41f7e2b1"
+    },
+    "tests/power89.test.cjs": {
+      "shared": true,
+      "sha256": "f20f3869590ac92d850105830e950a310f2f4eb6d4aedeb87771603f916f333a"
+    },
+    "tests/volume89.test.cjs": {
+      "shared": true,
+      "sha256": "6714a5281fa70f22a238cc0f1af17d2af579586759211c8db49013c82b58d922"
+    },
+    "api/adapt89.cjs": {
+      "shared": false,
+      "sha256": "523e1c044e26b2f412509f6d61a5ef935ba8fa3da452d8dc0a960f698f2bc6b6"
+    },
+    "compiler/test_adapt89.py": {
+      "shared": false,
+      "sha256": "bf44b29b010831fb9c830a6765b10f799912247d598b59f2a1980a8bad47a079"
+    },
+    "docs/ADAPT-89.md": {
+      "shared": false,
+      "sha256": "e1e42ce6e417ce845810349f0cbe550b8096b988204fb24ae9dd8014b4e98718"
+    },
+    "docs/POWER-89.md": {
+      "shared": false,
+      "sha256": "e810227c0276d90fe3b38e7ca2af354d4e683bfc549a82ca55f66d4957be875f"
+    },
+    "docs/VOLUME-89.md": {
+      "shared": false,
+      "sha256": "385aa739278618aaf055df7857a4ae79233c5fffdc1598e636b2ba8c561ad712"
+    },
+    "docs/adapt89.json": {
+      "shared": false,
+      "sha256": "8008bd51d0064a23400414adedda8752a00bb129d214fce5ae65cfd475660993"
+    },
+    "evidence89.js": {
+      "shared": false,
+      "sha256": "c3a09c2261c868941069aa407b61e2320905669c43bf94b4eea82812ccc12d06"
+    },
+    "tests/cache89.test.cjs": {
+      "shared": false,
+      "sha256": "4dfbe81ff3c440ebe3d9b1f4cc499a550ecefeb9595ed91f59e82b679dc45933"
+    },
+    "tests/peer89.test.cjs": {
+      "shared": false,
+      "sha256": "4b46f46c2d23f364d33d609b966f4d11b20d8e419dd1caabfeb6cb3839166333"
+    },
+    "tests/routes89.test.cjs": {
+      "shared": false,
+      "sha256": "0c0e3ee64a9331edea5697a1fc8e73d224e45b05a590cf6cdb738e87eef79048"
+    },
+    "tests/adapt-service89.test.cjs": {
+      "shared": false,
+      "sha256": "4126dc24aa5f1d2da9d5b8a21df60bae8ca51ea0cb49d9ca1cdbed3dafc7611e"
+    },
+    "tests/xr-volume89.test.cjs": {
+      "shared": false,
+      "sha256": "12e3862c3e53888f180f0e79202f7e8f88b7869bfc13029cd025082b1f069519"
+    },
+    "tools/adapt89.py": {
+      "shared": false,
+      "sha256": "f0729a89f9570b428fef09c380ac3819e17437c71c0fb61b911a62e65cbf4f13"
+    },
+    "tools/check-display89.py": {
+      "shared": false,
+      "sha256": "674f7f03ffc911ba393ad34c73165d4d4001e82d3332e1106a0198208ae2a738"
+    },
+    "tools/cold89.cjs": {
+      "shared": false,
+      "sha256": "c98b5029b55103f6e6feaeba9115764781eec910ff111f4752e4988fa6599df7"
+    },
+    "tools/pack89.cjs": {
+      "shared": false,
+      "sha256": "3a6ddd261c6852bb01534596490f15482056f5c079ed176374bbbbafe9ca3246"
+    },
+    "tools/peer89.cjs": {
+      "shared": false,
+      "sha256": "0eb32ecf9a9d1009dcfb282d9d3a4955f92703b4632796d635694b8bac858b9a"
+    },
+    "tools/review89.py": {
+      "shared": false,
+      "sha256": "0cd6316166dc65ea629fedb9b1b65ba2328c597c73993dafbaa74872918b9147"
+    },
+    "tools/startup89.py": {
+      "shared": false,
+      "sha256": "fb0e6e0f6a04bf2fcf3400c0cd3d61b086408a2513504caab9e9918984cc282b"
+    }
+  },
+  "generated": {
+    "data/xr89.bin": "b498996ad8042ed52b3c5c198073f8709bcc5260ffb152151985505e1f432da7",
+    "r14-properties.js": "8e4e781b4235e8a676478b9c86419a9d1cad030b2a38b69698f57d2bd6bf9f25",
+    "continuum-build.js": "05cd400c037bf0f463caa341f1504d635fd4448b55d04bab6faca4dc732b1869"
+  }
+}
