@@ -39,7 +39,7 @@
 | Add 20 g to avionics | Reuse all classifications, recheck every section output and update affected calculations. |
 | Fly | Default to 30 fps or choose 20 or 60 fps. Preserve the 100 Hz integration step. Pause on tab hide. |
 
-[Build and test](release88/README.md) · [Independent checker](geometry88.js) · [Changed geometry and pressure methods](release88/additions/docs/GEOMETRY-88.md) · [Startup controls](release88/additions/docs/COLD-88.md)
+[XR validation and timings](release88/VALIDATION.md) · [Build and test](release88/README.md) · [Independent checker](geometry88.js) · [Changed geometry and pressure methods](release88/additions/docs/GEOMETRY-88.md) · [Startup controls](release88/additions/docs/COLD-88.md)
 
 These results address numerical consistency. The independent checker covers a single geometric section, and the optional pressure experiment covers a two-dimensional harmonic model. Neither establishes physical flight performance.
 

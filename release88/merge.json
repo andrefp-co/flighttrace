@@ -9,21 +9,21 @@
     "tests/section87.test.cjs": "6ffa8b41bd7fe579108ac7fff346036a307b177e83561bfbc08011e55a0b55e3",
     "geometry88.js": "19e66fafabe04469b73d506810c086232e0cf6ad22437d55956c6847b1a9e713",
     "tests/geometry88.test.cjs": "70ad201892b77ed7a24d9bf60af55b950e1ff79855c80914bd77bf6b79fa3d1d",
-    "tools/build-cold88.cjs": "f12f59e386e94425d2dda53b25086449c6fd3b092d2075d1748c108503d6ed1e",
+    "tools/build-cold88.cjs": "b8ac9bd1d44b9dac266021e769e02089986a47ff81a4ed067b191fb3db106cea",
     "tools/cold88.cjs": "30a951326123df58130696c5b93514d4ba93a63152bb7045e00124adea299093",
     "tools/measure88.cjs": "f8ed88956210c8aba22a1089f5446a35242678f69199869f38a2479e37d3f663",
-    "tests/cold88.test.cjs": "0fb3371ffb1f2bee019aa3e174f7bd7fb26e32d34db38dfd0e903e5fbdc9c970",
+    "tests/cold88.test.cjs": "d1ab827b816461e58d1ad639766f480aae9e55b7577e19a56ac71daf104dbd24",
     "tools/check-display88.py": "deb80b275243b5f4aebf1ad300833ab7d6d210bcc3da49674375734924ba478c",
     "tools/pressure88.py": "b443bcb9dcbd837547f95c86631fa24af711219b6220cd1abde3217f2d0c9028",
     "compiler/test_pressure88.py": "150d98c9aa65e42308d855d6889943ecc369075eb94eefa68f345f8697a2a8ed",
     "tests/xr-geometry88.test.cjs": "87cd627caf32576019ec8b092564a9c1e2b9fe774cfb672b7b4482ee79657e12",
     "docs/GEOMETRY-88.md": "ee9240f2679dc1185b561af28197f3e102d776fd2187aff7729e91ad2735c9f6",
-    "docs/COLD-88.md": "bae2fdb5aa40554f3bae75033f949e2663a0d7ab1c209785ca68924a9d1d029b"
+    "docs/COLD-88.md": "fb3813cce0455598b1608f71d00f6d56161e6c65a03bc105c6c7fc902348e7e8"
   },
   "changes": {
     "r14-mesh.js": {
       "before": "18c0fcff6c1951f496bb1545ff8e996a24665a6dd59bae3f5c6eb695847649db",
-      "after": "fa21bc30e11101b5ac096c36bf693e39089446dd35f386882d7cc82949c95802",
+      "after": "edc6421aaf10515b17d14b732527433e0207420732baf8ea5861fdf96bfcc9e0",
       "ops": [
         [
           0,
@@ -64,22 +64,63 @@
         ],
         [
           4005,
+          4076
+        ],
+        ", localCopy",
+        [
+          4076,
+          4531
+        ],
+        "// Optional loopback-only copy. This trades disk space for 96 fewer\n    // DEFLATE calls. It never replaces the archive or per-STL integrity gates.\n    const bytes = meta.parts.reduce((n, p) => n + 84 + 50 * p.sourceTriangles, 0)\n    const useCopy = localCopy instanceof Uint8Array && localCopy.length === bytes\n    let offset = 0",
+        [
+          4526,
+          4839
+        ],
+        "let raw\n      if (useCopy) {\n        // The view is privately owned by load(). No input reaches the parser\n        // until its SHA-256 matches the pinned original. Recover per part.\n    ",
+        [
+          16039,
+          16061
+        ],
+        "localCopy.subarray(offset, offset + record.size)\n        offset += record.size\n        if (await digest(candidate) === part.sha256) raw = candidate\n      }\n      if (!raw) {\n       ",
+        [
+          4844,
+          5111
+        ],
+        [
+          5109,
+          5208
+        ],
+        "}",
+        [
+          5201,
           5720
         ],
-        ", options = {}",
+        ", options = {}) {\n    const local = node || (globalThis.location?.hostname === '127.0.0.1' &&\n      globalThis.document?.querySelector('meta[name=\"local-engine\"]'))\n    const enabled = options.precompute !== false && globalThis.SWORT_CONTINUUM?.enabled !== false",
         [
-          5720,
-          5828
+          5723,
+          5744
         ],
+        ", localCopy",
         [
-          41177,
-          41198
+          5744,
+          5767
         ],
+        "\n      ",
         [
-          5835,
-          5865
+          5767,
+          5821
         ],
-        "  // Only the registered source loader stages precomputed geometry. Repaired\n    // candidates have already passed all nine independent coordinate digests.\n    if (options.precompute !== false && globalThis.SWORT_CONTINUUM?.enabled !== false) {\n      const solver",
+        ",\n      local && enabled ? file('xr88.bin').catch(() => null) : null,\n    ]",
+        [
+          24655,
+          24676
+        ],
+        "await",
+        [
+          4049,
+          4076
+        ],
+        ", localCopy)\n    // Only the registered source loader stages precomputed geometry. Repaired\n    // candidates have already passed all nine independent coordinate digests.\n    if (enabled) {\n      const solver",
         [
           45211,
           45239
@@ -660,5 +701,5 @@
       ]
     }
   },
-  "seeded": "db73658ab9a144c6ffd841a892558f309c481ebe1af951b4f66bdfedd4a1236f"
+  "seeded": "2cb034b93ca75e3b2fb1a3dc275a6999c1e4386576ebb47883a531ebaa888a6f"
 }

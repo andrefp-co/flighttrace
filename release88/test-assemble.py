@@ -24,7 +24,7 @@ class AssemblyTest(unittest.TestCase):
             'hub.html': b'FLIGHTTRACE 87',
             'desktop-worker.js': b'const cacheName = prefix + version\nconst sourceFiles = `\n`',
             'index.html': b'FlightTrace 87',
-            'api/studio.cjs': b"['xr87.js','r14-studio.js']",
+            'api/studio.cjs': b"  glb: 'model/gltf-binary',\nfile === '/data/article-14-source.zip' || ['xr87.js','r14-studio.js']",
             'tools/stamp-research.py': (
                 b"from pathlib import Path\n"
                 b"Path('continuum-build.js').write_text(str(['section87.js']))\n"),

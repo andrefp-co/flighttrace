@@ -32,6 +32,28 @@ function record(g, model) {
 }
 async function main() {
   const source = await M.load(undefined,{ precompute:false })
+  // The authenticated loader has already checked the register and the ZIP.
+  // Read each original STL once and store a sequential local I/O accelerator.
+  const archive = fs.readFileSync(path.join(root,'data/article-14-source.zip'))
+  assert.equal(sha(archive),M.sourceHash)
+  const originals = new Map()
+  let p=0
+  while (archive.readUInt32LE(p)===0x04034b50) {
+    const length=archive.readUInt32LE(p+18)
+    const n=archive.readUInt16LE(p+26), extra=archive.readUInt16LE(p+28)
+    const key=archive.toString('utf8',p+30,p+30+n)
+    const start=p+30+n+extra
+    originals.set(key,archive.subarray(start,start+length))
+    p=start+length
+  }
+  const localCopy = Buffer.concat(source.map(({part})=>{
+    const stl=require('node:zlib').inflateRawSync(originals.get(part.sourceName))
+    assert.equal(sha(stl),part.sha256)
+    return stl
+  }))
+  const storage=path.join(root,'data/xr88.bin')
+  if(process.argv[2]==='--write') fs.writeFileSync(storage,localCopy,{mode:0o600})
+  else assert.ok(localCopy.equals(fs.readFileSync(storage)),'Local mesh copy differs')
   const repaired = M.build(source, M.repairedEdits(source))
   assert.equal(source.length,96)
   assert.equal(repaired.filter(M.checked866).length,9)

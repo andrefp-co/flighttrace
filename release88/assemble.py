@@ -154,6 +154,11 @@ def build(source, output):
             worker = worker.replace(b'const sourceFiles = `', b'const sourceFiles = `\n  ' + assets)
         store(dest, 'desktop-worker.js', worker)
         server = (dest / 'api/studio.cjs').read_bytes()
+        private = b"file === '/data/article-14-source.zip' ||"
+        binary = b"  glb: 'model/gltf-binary',"
+        require(server.count(private)==1 and server.count(binary)==1, 'Missing local asset gate')
+        server = server.replace(private, private + b" file === '/data/xr88.bin' ||")
+        server = server.replace(binary, binary + b"\n  bin: 'application/octet-stream',")
         needle = b"'xr87.js','r14-studio.js'"
         require(server.count(needle) == 1, 'Unexpected script list')
         store(dest, 'api/studio.cjs', server.replace(needle, b"'xr87.js','geometry88.js','r14-studio.js'"))

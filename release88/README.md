@@ -16,7 +16,7 @@ The preferred input is the clean **87 site source** with the 86.6.1 updates. The
 python3 -B release88/assemble.py /path/to/FlightTrace-87-Engineering.zip ../FlightTrace-88
 ```
 
-The assembler verifies the tree or archive, checks the public files and applies local source ranges plus new code. It discards dependency directories, validation output folders and stale checksums. A local Node process regenerates the 105 XR descriptors once from the authenticated inputs. The complete regenerated properties module must match its reference digest. A Python script then updates the build identity, including the new geometry checker. The assembler writes a fresh `SHA256SUMS` and moves the finished tree into place. No network calls, account credentials or dependency downloads are required by the assembler.
+The assembler verifies the tree or archive, checks the public files and applies local source ranges plus new code. It discards dependency directories, validation output folders and stale checksums. A local Node process regenerates the 105 XR descriptors and an optional 26 MB STL copy from the authenticated inputs. Remove data/xr88.bin from the assembled folder if you prefer lower storage usage. Studio will decompress the original STLs on startup. The complete regenerated properties module must match its reference digest. A Python script then updates the build identity, including the new geometry checker. The assembler writes a fresh `SHA256SUMS` and moves the finished tree into place. No network calls, account credentials or dependency downloads are required by the assembler.
 
 ## Check
 
