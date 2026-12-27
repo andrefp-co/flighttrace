@@ -159,3 +159,40 @@ test('section87 deterministic random edits match complete extraction at each ste
     assert.deepEqual(r.section, S.full(parts, y))
   }
 })
+test('projection reuse requires all ordered inputs including signed zero', () => {
+  const a = [{ step: 1, hi: new Float64Array([1, 2, 0]) }, { start: -1 }]
+  const b = structuredClone(a)
+  assert.ok(S.sameStrip(a, b))
+  b[0].hi[2] = -0
+  assert.ok(!S.sameStrip(a, b))
+  b[0].hi[2] = 0
+  assert.ok(!S.sameStrip(a, b.slice().reverse()))
+  b[1].start++
+  assert.ok(!S.sameStrip(a, b))
+  delete b[1].start
+  assert.ok(!S.sameStrip(a, b))
+  assert.ok(!S.sameStrip(new Map(), new Map()))
+})
+test('fixed-base variants own their snapshots, isolate edits and reject bad overrides', () => {
+  const a = plate('a'),
+    b = plate('b', 5)
+  const parts = [a, b]
+  const index = S.create()
+  const study = index.prepare(parts, 0)
+  const saved = S.full(parts, 0)
+  b.pos.set(a.pos)
+  index.reset()
+  const entered = study.variant([b])
+  assert.deepEqual(entered.section, S.full(parts, 0))
+  assert.deepEqual(entered.changed, ['b'])
+  assert.deepEqual(entered.scanned, ['b'])
+  a.pos[0] += 5
+  assert.deepEqual(study.variant([a, b]).section, S.full(parts, 0))
+  assert.deepEqual(study.variant([]).section, saved)
+  assert.deepEqual(study.variant([{ id: 'b', edit: { omit: true } }]).section, saved)
+  assert.throws(() => study.variant([a, a]), /duplicate/)
+  assert.throws(() => study.variant([plate('new')]), /unknown/)
+  b.pos[0] = NaN
+  assert.throws(() => study.variant([b]), /non-finite/)
+  assert.deepEqual(study.variant([]).section, saved)
+})

@@ -47,7 +47,33 @@
     }
     const u = new Uint32Array(a.buffer, a.byteOffset, a.byteLength / 4)
     const v = new Uint32Array(b.buffer, b.byteOffset, b.byteLength / 4)
-    for (let i = 0; i < u.length; ++i) if (u[i] !== v[i]) return false
+    let i = 0
+    for (; i + 3 < u.length; i += 4) {
+      const ab = (u[i] ^ v[i]) | (u[i + 1] ^ v[i + 1])
+      const cd = (u[i + 2] ^ v[i + 2]) | (u[i + 3] ^ v[i + 3])
+      if (ab | cd) return false
+    }
+    for (; i < u.length; i++) if (u[i] !== v[i]) return false
+    return true
+  }
+  // Private strip inputs consist only of scalars, arrays and typed vectors.
+  // Never infer a projection hit from a claimed edit direction.
+  function sameStrip(a, b) {
+    if (Object.is(a, b)) return true
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false
+    if (ArrayBuffer.isView(a) || ArrayBuffer.isView(b)) {
+      if (a.constructor !== b.constructor || !ArrayBuffer.isView(b)) return false
+      if (!(a instanceof Float32Array || a instanceof Float64Array)) return false
+      return equal(a, b)
+    }
+    const proto = Object.getPrototypeOf(a)
+    if (proto !== Object.getPrototypeOf(b)) return false
+    if (proto !== Object.prototype && proto !== Array.prototype) return false
+    const keys = Reflect.ownKeys(a)
+    if (keys.length !== Reflect.ownKeys(b).length) return false
+    for (const k of keys) {
+      if (!Object.hasOwn(b, k) || !sameStrip(a[k], b[k])) return false
+    }
     return true
   }
   function bounds(v) {
@@ -150,10 +176,11 @@
     function reset() {
       previous = undefined
     }
-    function update(parts, y = 350.5) {
+    function evaluate(parts, y, base, changes) {
       try {
-        const last = previous?.entries
-        const samePlane = Object.is(previous?.section.sectionYmm, y)
+        const prior = base || previous
+        const last = prior?.entries
+        const samePlane = Object.is(prior?.section.sectionYmm, y)
         const entries = new Map(),
           blocks = [],
           changed = [],
@@ -161,8 +188,16 @@
         let totalTriangles = 0,
           scannedTriangles = 0,
           boundedTriangles = 0
-        for (const { id, v } of inputs(parts, y)) {
+        const todo = base ? base.entries.values() : inputs(parts, y)
+        for (const part of todo) {
+          const id = part.id
           const old = last?.get(id)
+          if (base && !changes.has(id)) {
+            if (old.pos) totalTriangles += old.pos.length / 9
+            if (old.hits?.length) blocks.push(old)
+            continue
+          }
+          const v = base ? changes.get(id) : part.v
           if (!v) {
             if (!old || old.pos) changed.push(id)
             entries.set(id, { id })
@@ -193,16 +228,16 @@
           entries.set(id, block)
           if (block.hits.length) blocks.push(block)
         }
-        if (last) for (const id of last.keys()) if (!entries.has(id)) changed.push(id)
+        if (last && !base) for (const id of last.keys()) if (!entries.has(id)) changed.push(id)
         // Ordered membership catches changed entrants, departures, removals,
         // reorderings and part count changes even when the old contributors did not move.
         const reused =
           samePlane &&
-          previous.section.parts === parts.length &&
-          blocks.length === previous.blocks.length &&
-          blocks.every((block, i) => block === previous.blocks[i])
-        const section = reused ? previous.section : finish(y, parts.length, blocks)
-        previous = { entries, blocks, section }
+          prior.section.parts === parts.length &&
+          blocks.length === prior.blocks.length &&
+          blocks.every((block, i) => block === prior.blocks[i])
+        const section = reused ? prior.section : finish(y, parts.length, blocks)
+        if (!base) previous = { entries, blocks, section }
         return {
           section,
           reused,
@@ -217,9 +252,29 @@
         throw error
       }
     }
-    return freeze({ update, reset })
+    function update(parts, y = 350.5) {
+      return evaluate(parts, y)
+    }
+    // This is a fixed-base study, never a stream of accumulating patches.
+    // No reference to a caller's original arrays survives in the plan.
+    function prepare(parts, y = 350.5) {
+      const { section } = update(parts, y)
+      const base = previous
+      const source = { length: parts.length }
+      function variant(overrides) {
+        check(Array.isArray(overrides), 'expected replacement parts')
+        const changes = new Map()
+        for (const { id, v } of overrides.length ? inputs(overrides, y) : []) {
+          check(base.entries.has(id), 'unknown part ' + id)
+          changes.set(id, v)
+        }
+        return evaluate(source, y, base, changes)
+      }
+      return freeze({ section, variant })
+    }
+    return freeze({ update, reset, prepare })
   }
-  const api = freeze({ create, full })
+  const api = freeze({ create, full, sameStrip })
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else globalThis.FTSection87 = api
 })()
