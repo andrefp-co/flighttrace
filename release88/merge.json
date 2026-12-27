@@ -1,0 +1,664 @@
+{
+  "archive": "6056cfe6e2133461be57deea4c5e0e0e22791ed00aebbbf981e3c981c2144e48",
+  "trees": {
+    "18ac254be8e64b1720a4d10e3ae913ac0dbeca518581572223f2b8a9326cfc32": "site",
+    "01ff2df1693e27c86ecf9c7fc68cc0a909efd5a8329362c31e68586cc140e5a9": "engineering"
+  },
+  "public": {
+    "section87.js": "8d0462fce349ed5c729368be3f02249940c7e2a3e508cb31aa9228e0fc3d5264",
+    "tests/section87.test.cjs": "6ffa8b41bd7fe579108ac7fff346036a307b177e83561bfbc08011e55a0b55e3",
+    "geometry88.js": "19e66fafabe04469b73d506810c086232e0cf6ad22437d55956c6847b1a9e713",
+    "tests/geometry88.test.cjs": "70ad201892b77ed7a24d9bf60af55b950e1ff79855c80914bd77bf6b79fa3d1d",
+    "tools/build-cold88.cjs": "f12f59e386e94425d2dda53b25086449c6fd3b092d2075d1748c108503d6ed1e",
+    "tools/cold88.cjs": "30a951326123df58130696c5b93514d4ba93a63152bb7045e00124adea299093",
+    "tools/measure88.cjs": "f8ed88956210c8aba22a1089f5446a35242678f69199869f38a2479e37d3f663",
+    "tests/cold88.test.cjs": "0fb3371ffb1f2bee019aa3e174f7bd7fb26e32d34db38dfd0e903e5fbdc9c970",
+    "tools/check-display88.py": "deb80b275243b5f4aebf1ad300833ab7d6d210bcc3da49674375734924ba478c",
+    "tools/pressure88.py": "b443bcb9dcbd837547f95c86631fa24af711219b6220cd1abde3217f2d0c9028",
+    "compiler/test_pressure88.py": "150d98c9aa65e42308d855d6889943ecc369075eb94eefa68f345f8697a2a8ed",
+    "tests/xr-geometry88.test.cjs": "87cd627caf32576019ec8b092564a9c1e2b9fe774cfb672b7b4482ee79657e12",
+    "docs/GEOMETRY-88.md": "ee9240f2679dc1185b561af28197f3e102d776fd2187aff7729e91ad2735c9f6",
+    "docs/COLD-88.md": "bae2fdb5aa40554f3bae75033f949e2663a0d7ab1c209785ca68924a9d1d029b"
+  },
+  "changes": {
+    "r14-mesh.js": {
+      "before": "18c0fcff6c1951f496bb1545ff8e996a24665a6dd59bae3f5c6eb695847649db",
+      "after": "fa21bc30e11101b5ac096c36bf693e39089446dd35f386882d7cc82949c95802",
+      "ops": [
+        [
+          0,
+          709
+        ],
+        [
+          892,
+          930
+        ],
+        "crypto').createHash('sha256').update(bytes).digest('hex",
+        [
+          702,
+          2423
+        ],
+        "k; i < k+9; i+=3) {\n        const x=pos[i], y=pos[i+1], z=pos[i+2]\n        if (!(Math.abs(x) <= 1e6 && Math.abs(y) <= 1e6 && Math.abs(z) <= 1e6)",
+        [
+          2554,
+          2633
+        ],
+        "x < minMm[0]) minMm[0] = x\n        if (x > maxMm[0]) maxMm[0] = x\n        if (y < minMm[1]) minMm[1] = y\n        if (y > maxMm[1]) maxMm[1] = y\n        if (z < minMm[2]) minMm[2] = z\n        if (z > maxMm[2]) maxMm[2] = z",
+        [
+          2714,
+          3175
+        ],
+        "normal[k] = normal[k+3] = normal[k+6] = nx / len\n      normal[k+1] = normal[k+4] = normal[k+7] = ny / len\n      normal[k+2] = normal[k+5] = normal[k+8] = nz / len",
+        [
+          3314,
+          3902
+        ],
+        [
+          1642,
+          1665
+        ],
+        "96 + 50*t, k=t*9\n      for (let j=0; j<9; j++) pos[k+j]=v.getFloat32(start+4*j,",
+        [
+          27783,
+          27806
+        ],
+        [
+          4005,
+          5720
+        ],
+        ", options = {}",
+        [
+          5720,
+          5828
+        ],
+        [
+          41177,
+          41198
+        ],
+        [
+          5835,
+          5865
+        ],
+        "  // Only the registered source loader stages precomputed geometry. Repaired\n    // candidates have already passed all nine independent coordinate digests.\n    if (options.precompute !== false && globalThis.SWORT_CONTINUUM?.enabled !== false) {\n      const solver",
+        [
+          45211,
+          45239
+        ],
+        "r14-properties",
+        [
+          16420,
+          16440
+        ],
+        "roperties\n      if (solver?.stage88) {\n        const repairs = result.filter(g => conditioned.has(g)).map(g => conditioned.get(g))\n        await solver.stage88(result, repairs, sourceHash",
+        [
+          39250,
+          39270
+        ],
+        [
+          5672,
+          5692
+        ],
+        [
+          5869,
+          11956
+        ],
+        [
+          11964,
+          11985
+        ],
+        "i => vector(i).slice())\n      // Finite Float32 coordinates, previously converted to decimal strings\n      // at every vertex. Component equality preserves the same +/-0 rule.",
+        [
+          11990,
+          12068
+        ],
+        "const offset = 3*i\n        let hit = fals",
+        [
+          33555,
+          33576
+        ],
+        "point of replaced) {\n          if (point[0] === pos[offset] && point[1] === pos[offset+1] && point[2] === pos[offset+2]) {\n            hit",
+        [
+          33880,
+          33900
+        ],
+        "break",
+        [
+          33917,
+          33938
+        ],
+        "}\n        if (!hit",
+        [
+          12093,
+          45627
+        ]
+      ]
+    },
+    "r14-properties.js": {
+      "before": "8af64667ba0dd49ab35c5ffa76c54c33d4a3dc42167cd7911934f6f2837f75b7",
+      "after": "9867b3d72c68289a03324386249b7b9ba02bd1486178779a63851b3c0ccf4576",
+      "ops": [
+        [
+          0,
+          10623
+        ],
+        "// Generated locally with tools/build-cold88.cjs. The payload contains\n  // per-part geometric integral",
+        [
+          256,
+          278
+        ],
+        ", never reviewed outputs.\n  const seedHash88 = ''\n  const seedData88 = ''\n  const staged88",
+        [
+          1173,
+          1198
+        ],
+        "stats88 = { staged: 0, used: 0, fresh: 0 }\n  const cold88 = () => ({ ...stats88 })\n  async function sha88(bytes) {\n  ",
+        [
+          22069,
+          22115
+        ],
+        "require)\n      return module.require('node:crypto').createHash('sha256').update(bytes).digest('hex')\n    const digest = await crypto.subtle.digest('SHA-256', bytes)\n    return Array.from(new Uint8Array(digest), x => x.toString(16).padStart(2, '0')).join('')\n  }\n  async function stage88(parts, repairs, sourceHash) {\n    stats88.staged = stats88.used = stats88.fresh = 0\n    if (!enabled() || !seedData88 || !globalThis.crypto?.subtle) return\n    // Any failure in the optional acceleration layer falls back to fresh\n    // integration. Errors from original mesh loading are handled upstream.\n    try {\n      if (await sha88(new TextEncoder().encode(seedData88)) !== seedHash88) return\n      const packet = !seedData88.includes('#') ? JSON.parse(seedData88) : JSON.parse(seedData88, (_, value) => {\n        if (value === '#-0') return -0\n        if (value === '#inf') return Infinity\n        if (value === '#-inf') return -Infinity\n        return value\n      })\n      if (packet.source !== sourceHash || packet.format !== 1) return\n      async function stage(g, audited) {\n        const item = packet.items[g.id + (audited ? '+' : '')]\n        if (!item || g.part.id !== g.id || !(g.pos",
+        [
+          10303,
+          10328
+        ],
+        ") return\n        const { key } = descriptorInputs(g, audited)\n        if (!sameKey(key, item.key)) return\n        // Hash exactly the private copy to be used by subsequent comparisons.\n        const vertices = g.pos.slice()\n        if (await sha88(vertices) !== item.sha256) return\n        if (item.data.slice) {\n          item.data.slice.leading = Float64Array.from(item.data.slice.leading)\n          item.data.slice.trailing = Float64Array.from(item.data.slice.trailing)\n        }\n        const slots = staged88.get(g.part) || []\n        slots[+audited] = { vertices, key, data: item.data }\n        staged88.set(g.part, slots)\n        stats88.staged++\n      }\n      // Keep browser memory and thermal pressure bounded. A small window\n      // also avoids one event-loop round trip per source.\n      for (const collection of [parts, repairs]) {\n        for (let i=0; i<collection.length; i+=3)\n          await Promise.all(collection.slice(i,i+3).map(g => stage(g, collection === repairs)))\n      }\n    } catch {\n      // A missing optional seed cannot disable an ordinary solver.\n    }\n  }\n  const sameKey = (a,b) => a.length === b.length && a.every((v,i) => Object.is(v,b[i]))\n  function descriptorInputs(g, audited = false",
+        [
+          10642,
+          10837
+        ],
+        "(audited ||",
+        [
+          10836,
+          10857
+        ],
+        ")",
+        [
+          10857,
+          11345
+        ],
+        "return { key, confirmed, held }",
+        [
+          10616,
+          10650
+        ],
+        [
+          10798,
+          10825
+        ],
+        "{ key, confirmed, held } = descriptorInputs(g)",
+        [
+          11980,
+          12000
+        ],
+        "{\n      const prior =",
+        [
+          11371,
+          11393
+        ],
+        "  if (prior && sameKey(key,prior.key)",
+        [
+          11402,
+          11446
+        ],
+        [
+          11540,
+          11564
+        ],
+        "  const seed = staged88.get(p)?.[+confirmed]\n      if (seed && sameKey(key,seed.key)",
+        [
+          11402,
+          11430
+        ],
+        "seed.vertices)) {\n        cache.set(g.pos,seed)\n        stats88.used++\n        return seed.data\n      }\n      stats88.fresh++\n    }",
+        [
+          11559,
+          21853
+        ],
+        " stage88, cold88",
+        [
+          21852,
+          22188
+        ]
+      ]
+    },
+    "studio.js": {
+      "before": "3279115cc6009ac4ce0f56e492cc1a6fa1386998b45c2dbee941bd578d14263b",
+      "after": "a1fff2ec5a3e11b1e93c7ecb2a0a324fab08856ad53ef75a51bae4de701b565e",
+      "ops": [
+        [
+          0,
+          25456
+        ],
+        "// The legacy simulator is covered by the aircraft workspace. Sleep until\n  // the workspace closes and reset its clock to avoid a catch-up burst.\n  const xr =",
+        [
+          55,
+          80
+        ],
+        "'xr75')\n  if (xr && !xr.hidden) {\n  ",
+        [
+          14294,
+          14337
+        ],
+        "    const wake = new MutationObserver(() => {\n      if (!xr.hidden) return\n      wake.disconnect()\n      la",
+        [
+          26482,
+          26504
+        ],
+        "\n    ",
+        [
+          27211,
+          27241
+        ],
+        "    })\n    wake.observe(xr, { attributes: true, attributeFilter: ['hidden'] }",
+        [
+          20761,
+          20785
+        ],
+        [
+          25461,
+          35771
+        ]
+      ]
+    },
+    "r14-pilot.js": {
+      "before": "72b71722287db404c0ecc7ce295ad6404b12715679805e64a6d594b20eb13829",
+      "after": "b4e19ed68e91c43e5b2149970299da2289d8a77ff9c4bb71ed6e4c1f387e27e3",
+      "ops": [
+        [
+          0,
+          6259
+        ],
+        "label>Display<select id=\"xpDisplay88\" aria-label=\"Flight display\">' +\n      '<option value=\"20\">Low power · 20 fps",
+        [
+          5377,
+          5401
+        ],
+        "30\" selected>Balanced · 30 fps</option>' +\n      '<option value=\"60\">Detail · 60 fps",
+        [
+          7197,
+          7235
+        ],
+        "p>Pause for full detail. Flight calculations and recording stay at 100 Hz",
+        [
+          9803,
+          9824
+        ],
+        [
+          6263,
+          11265
+        ],
+        ", limit = 2",
+        [
+          11265,
+          11346
+        ],
+        "limit",
+        [
+          11347,
+          11695
+        ],
+        ", limit",
+        [
+          11695,
+          11741
+        ],
+        ", limit",
+        [
+          11741,
+          21813
+        ],
+        "display = q('Display88')\n    const displayKey = 'flighttrace.xr.display88'\n    try {\n      const saved = localStorage.getItem(displayKey)\n      if (['20', '30', '60'].includes(saved)) display.value = saved\n    } catch { /* Preferences may be disabled. */ }",
+        [
+          21802,
+          27980
+        ],
+        "nextFrame = 0, orbitFrame = 0, wheelTimer = 0\n    display.onchange = () => {\n      try { localStorage.setItem(displayKey, display.value) } catch { /* Session only. */ }\n      nextFrame = 0",
+        [
+          12174,
+          12194
+        ],
+        "orbitPreview() {",
+        [
+          43992,
+          44016
+        ],
+        "orbitFrame) orbitFrame",
+        [
+          32310,
+          32335
+        ],
+        "() => {\n        orbitFrame = 0\n  ",
+        [
+          43882,
+          43913
+        ],
+        "  })\n    }",
+        [
+          27971,
+          28991
+        ],
+        " || !!wheelTimer\n      const fps = Number(display.value)",
+        [
+          28991,
+          29115
+        ],
+        "fps",
+        [
+          29105,
+          29650
+        ],
+        "fps",
+        [
+          29636,
+          29855
+        ],
+        "const hudScale = !moving || fps === 60 ? 2 : fps === 30 ? 1.35 : 1",
+        [
+          29848,
+          29911
+        ],
+        ", hudScale",
+        [
+          29911,
+          30506
+        ],
+        "nextFrame",
+        [
+          30503,
+          32265
+        ],
+        "// The display deadline gates only painting. The 10 ms solver and\n        // recording above consume the identical elapsed time at every setting.\n        if (!playing || now + 0.5 >= nextFrame) {\n          const period = 1000 / Number(display.value)\n          nextFrame = nextFrame && now - nextFrame < period ? nextFrame + period : now + period\n  ",
+        [
+          32257,
+          32286
+        ],
+        "  }",
+        [
+          32279,
+          42962
+        ],
+        "{\n        lostFocus()",
+        [
+          50777,
+          50809
+        ],
+        "} else draw",
+        [
+          42971,
+          43888
+        ],
+        "orbitPrevie",
+        [
+          43905,
+          44208
+        ],
+        "clearTimeout(wheelTimer)\n      wheelTimer = setTimeout(() => { wheelTimer = 0; orbitPreview() }, 150)\n      orbitPrevie",
+        [
+          44225,
+          51669
+        ],
+        [
+          30459,
+          30480
+        ],
+        "orbitFrame)\n        clearTimeout(wheelTimer",
+        [
+          51659,
+          51827
+        ]
+      ]
+    },
+    "r14-cadview.js": {
+      "before": "35bc0dada18768b134e5f3acb34e1fb440869c9a0f6d87a69626e053b3c1e463",
+      "after": "e8eb6fd119df743088b9039db53065a7e8bb20f8c5d6a560b4f9da59ec64345e",
+      "ops": [
+        [
+          0,
+          13808
+        ],
+        ", budget",
+        [
+          13808,
+          13944
+        ],
+        "budget",
+        [
+          13951,
+          29122
+        ],
+        "let wheelTimer = 0\n    listen(document, 'visibilitychang",
+        [
+          35531,
+          35553
+        ],
+        "document.hidden",
+        [
+          35589,
+          35610
+        ],
+        "else",
+        [
+          34742,
+          34762
+        ],
+        [
+          29122,
+          29237
+        ],
+        "document.hidden",
+        [
+          29233,
+          29318
+        ],
+        "// Both the outline framebuffer and the display canvas scale during\n      // manipulation. Projection, picking, geometry and measurement stay in CSS units.\n      const budget = drag || wheelTimer ? 800000 : 3100000",
+        [
+          29311,
+          29402
+        ],
+        "budget",
+        [
+          29409,
+          29703
+        ],
+        ", budget",
+        [
+          29703,
+          36054
+        ],
+        "// Recompute the zoom anchor without forcing an intermediate GPU draw\n        // for every trackpad event within the same refresh interval.\n        const f = frame && wheelTimer ? layout() :",
+        [
+          36063,
+          36106
+        ],
+        "learTimeout(wheelTimer)\n        wheel",
+        [
+          33461,
+          33487
+        ],
+        " wheelTimer = 0; queue() }, 150)",
+        [
+          36096,
+          37600
+        ],
+        "clearTimeout(wheel",
+        [
+          37587,
+          37852
+        ]
+      ]
+    },
+    "r14-world.js": {
+      "before": "04f8e488051871bd1058b3c54380f26a0934eb266e27889a70ffcf0dd3cb65b8",
+      "after": "d7d3bf4c13eff8d73bad066c0998c9cb682215d79df53302ab43cf5ac19ac1f3",
+      "ops": [
+        [
+          0,
+          38237
+        ],
+        " && !document.hidden &&",
+        [
+          39537,
+          39557
+        ],
+        [
+          38238,
+          39158
+        ],
+        " && !document.hidden &&",
+        [
+          39537,
+          39557
+        ],
+        [
+          39159,
+          39654
+        ],
+        "budget = options.fps === 20 ? 135000 : options.fps === 30 ? 200000 : 260000",
+        [
+          39641,
+          39753
+        ],
+        "budget",
+        [
+          39759,
+          45453
+        ]
+      ]
+    },
+    "r14-lab.js": {
+      "before": "aaa52c9a3aebfdd070c64b761a341ea5ee597b48776d70a565c827d7776f4a21",
+      "after": "ea0656dcdb2d44b8cbc381091f738b1ef4d9d98e249ea8ac3179bc5a63c276d8",
+      "ops": [
+        [
+          0,
+          34409
+        ],
+        ", fps: 30",
+        [
+          34409,
+          34561
+        ],
+        "let deadline = 0\n      const visibility",
+        [
+          33801,
+          33824
+        ],
+        "playing && document.hidden) pause()\n        if (!document.hidden && valid()) ",
+        [
+          27797,
+          27818
+        ],
+        "document.addEventListener('visibilitychange', visibility)",
+        [
+          34554,
+          34768
+        ],
+        "if (!playing || now + 0.5 >= deadlin",
+        [
+          15426,
+          15447
+        ],
+        "period = 1000 / 30\n          deadline = deadline && now - deadline < period ? deadline + period : now + period",
+        [
+          35260,
+          35287
+        ],
+        [
+          34774,
+          35033
+        ],
+        "deadline = 0",
+        [
+          35024,
+          35922
+        ],
+        "document.removeEventListener('visibilitychange', visibility",
+        [
+          35912,
+          38764
+        ]
+      ]
+    },
+    "r14-studio.js": {
+      "before": "3dbcbcdfaa8543d78cc07800e65337d91e69311a08ab8145a57aaa4c3295bc16",
+      "after": "abbb5efcc4fc718a2987dbb8ad9c33b88cf79ba6adb62bb90edcbc8e186df4d1",
+      "ops": [
+        [
+          0,
+          16412
+        ],
+        "rev87 = undefined",
+        [
+          16422,
+          69229
+        ],
+        "// Compare against the last reviewed assembly. Opening CAD or dragging parts\n  // must never start a hidden revision audit.\n  const geometry88 = globalThis.FTGeometry88",
+        [
+          69216,
+          69405
+        ],
+        "if (!geometry88) throw Error('Independent section verifier is unavailable')\n      const geometry = geometry88.verify(parts, result.data.section, 350.5",
+        [
+          69397,
+          69430
+        ],
+        ",geometry",
+        [
+          69430,
+          69479
+        ],
+        "geometry88?",
+        [
+          69464,
+          69680
+        ],
+        "update87()",
+        [
+          69745,
+          69940
+        ],
+        ",geometry:g",
+        [
+          69940,
+          69976
+        ],
+        "number = n => n",
+        [
+          25973,
+          25997
+        ],
+        "\n    const what = g.baseline ? 'Baseline established' : g.sectionChanged ? 'Section changed' : 'Section unchanged'\n    const edits = g.baseline ? '' : g.changed.length\n      ? ' · ' + g.changed.slice(0, 4).map(esc).join(', ') + (g.changed.length > 4 ? ' and ' + (g.changed.length - 4) + ' more' : '')\n      : ' · No geometry change'",
+        [
+          69965,
+          70815
+        ],
+        "8",
+        [
+          70816,
+          70861
+        ],
+        "since the last review",
+        [
+          70877,
+          71180
+        ],
+        " id=\"xrGeometry88\" data-status=\"pass\" data-baseline=\"${g.baseline}\" data-rescanned=\"${g.scannedTriangles}\" data-reused=\"${g.reusedTriangles}\" data-section-changed=\"${g.sectionChanged}\"><strong>${what}${edits}</strong><br>Independent check at 350.5 mm · ${number(g.coordinates)} coordinates matched. Classified ${number(g.scannedTriangles)} of ${number(g.totalTriangles)} triangles and reused ${number(g.reusedTriangles)} prior classifications.</p",
+        [
+          71171,
+          72598
+        ],
+        "geometry88?",
+        [
+          72581,
+          88934
+        ],
+        "rev87 = undefined",
+        [
+          88944,
+          93117
+        ]
+      ]
+    }
+  },
+  "seeded": "db73658ab9a144c6ffd841a892558f309c481ebe1af951b4f66bdfedd4a1236f"
+}

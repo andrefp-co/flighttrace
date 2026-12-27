@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="color-scheme" content="light" />
-    <title>Wing section review • FlightTrace 87</title>
+    <title>Wing section review • FlightTrace 88</title>
     <style>
       * {
         box-sizing: border-box;
@@ -332,7 +332,7 @@
   </head>
   <body>
     <header>
-      <mark>SWORT</mark><strong>FlightTrace 87</strong><small>Continuum / Demo</small>
+      <mark>SWORT</mark><strong>FlightTrace 88</strong><small>Continuum / Demo</small>
     </header>
     <main>
       <h1>What changes at the cut?</h1>
@@ -409,6 +409,7 @@
       </p>
     </main>
     <script src="section87.js"></script>
+    <script src="geometry88.js"></script>
     <script>
       'use strict'
       const el = (id) => document.getElementById(id),
@@ -419,7 +420,8 @@
         lead = (y) => y * 0.11,
         trail = (y) => 218 + y * 0.025
       const media = globalThis.FTSection87,
-        index = media?.create()
+        index = media?.create(),
+        audit = globalThis.FTGeometry88?.create()
       let parts, result
       // A ring of sample points on each end of an open spanwise panel.
       function panel(id, y0, y1, thickness, rise) {
@@ -553,9 +555,20 @@
         el('proof').textContent =
           'Run a fresh cut across every triangle and compare each coordinate with the indexed result.'
         try {
-          if (!index) throw Error('Keep section87.js beside this page and reload.')
+          if (!index || !audit) throw Error('Keep section87.js and geometry88.js beside this page.')
           parts = geometry()
           result = index.update(parts, yCut)
+          const check = audit.verify(parts, result.section, yCut)
+          el('proof').textContent =
+            'Independent check passed. ' +
+            check.coordinates +
+            ' coordinates matched. Rechecked ' +
+            check.scannedTriangles +
+            ' of ' +
+            check.totalTriangles +
+            ' triangles. Reused ' +
+            check.reusedTriangles +
+            ' classifications.'
           draw(result.section)
           const s = el('status')
           s.textContent = !key
@@ -577,6 +590,7 @@
           el('count').textContent = result.section.segments.length
           el('verify').disabled = false
         } catch (e) {
+          el('proof').textContent = 'Verification on hold. Reset to try again.'
           el('status').textContent = 'Check unavailable'
           el('reason').textContent = e.message
           el('plan').replaceChildren()
@@ -623,6 +637,7 @@
       el('reset').onclick = () => {
         for (const k of options) el(k).setAttribute('aria-pressed', 'false')
         index?.reset()
+        audit?.reset()
         render()
       }
       render()
