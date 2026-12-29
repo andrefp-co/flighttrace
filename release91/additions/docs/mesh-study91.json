@@ -1,0 +1,228 @@
+{
+  "host": "Linux x86_64",
+  "python": "3.12.16",
+  "numpy": "2.3.5",
+  "scipy": "1.17.0",
+  "checks": {
+    "affineEnergyRelativeError": 5.4437787611050226e-11,
+    "rigidMotionResidualN": 3.433342499192804e-11,
+    "held": [
+      "wrong load",
+      "wrong volume",
+      "wrong load position",
+      "1 nm displacement perturbation"
+    ]
+  },
+  "candidate": {
+    "status": "pass",
+    "id": "P82",
+    "loadN": 1,
+    "levels": [
+      {
+        "maxStressMPa": 6.5262764932848345,
+        "gaugeStressMPa": 0.3505796568596974,
+        "independentResidualN": 4.580388152097825e-12,
+        "relativeWorkGap": 1.1193781841465032e-11,
+        "supportReactionN": 1.0000000000179952,
+        "span": 16,
+        "width": 2,
+        "layers": 1,
+        "nodes": 1116,
+        "cells": 140,
+        "dofs": 2037,
+        "volumeMm3": 672.6104798254892,
+        "maxDisplacementMm": 0.37868595757227963,
+        "residualN": 3.410605131648481e-12,
+        "midBottomMm": 0.3756672872583093,
+        "elapsedMs": 48.18
+      },
+      {
+        "maxStressMPa": 8.129215763678797,
+        "gaugeStressMPa": 0.36158942894890067,
+        "independentResidualN": 3.7326257536218765e-12,
+        "relativeWorkGap": 1.8947493682321374e-10,
+        "supportReactionN": 1.0000000002034057,
+        "span": 24,
+        "width": 4,
+        "layers": 2,
+        "nodes": 2680,
+        "cells": 432,
+        "dofs": 5835,
+        "volumeMm3": 672.6104798254892,
+        "maxDisplacementMm": 0.38536197663719446,
+        "residualN": 3.637978807091713e-12,
+        "midBottomMm": 0.3818088242294949,
+        "elapsedMs": 314.6,
+        "changesPct": {
+          "maxDisplacementMm": 1.7629433918580295,
+          "midBottomMm": 1.6348341150510315,
+          "gaugeStressMPa": 3.1404480761441977
+        }
+      },
+      {
+        "maxStressMPa": 8.12505082939984,
+        "gaugeStressMPa": 0.3625939418316992,
+        "independentResidualN": 3.9123654945079356e-12,
+        "relativeWorkGap": 2.5826150497956118e-11,
+        "supportReactionN": 1.0000000000333396,
+        "span": 32,
+        "width": 4,
+        "layers": 2,
+        "nodes": 3020,
+        "cells": 492,
+        "dofs": 6855,
+        "volumeMm3": 672.6104798254892,
+        "maxDisplacementMm": 0.3863561994564029,
+        "residualN": 3.367972567502875e-12,
+        "midBottomMm": 0.38263651557343015,
+        "elapsedMs": 394.23,
+        "changesPct": {
+          "maxDisplacementMm": 0.2579971246474244,
+          "midBottomMm": 0.21678161724143497,
+          "gaugeStressMPa": 0.2778048256882215
+        }
+      },
+      {
+        "maxStressMPa": 8.902125071368781,
+        "gaugeStressMPa": 0.3644317952823757,
+        "independentResidualN": 3.6300964946674175e-12,
+        "relativeWorkGap": 2.9269261585510754e-10,
+        "supportReactionN": 1.0000000004588983,
+        "span": 48,
+        "width": 6,
+        "layers": 3,
+        "nodes": 7168,
+        "cells": 1338,
+        "dofs": 18389,
+        "volumeMm3": 672.6104798254892,
+        "maxDisplacementMm": 0.3876692086940468,
+        "residualN": 3.0127011996228248e-12,
+        "midBottomMm": 0.38352901774317116,
+        "elapsedMs": 2219.6,
+        "changesPct": {
+          "maxDisplacementMm": 0.33984422651720525,
+          "midBottomMm": 0.23325065262094213,
+          "gaugeStressMPa": 0.5068627019503724
+        }
+      }
+    ],
+    "reason": "Mesh sensitivity target met on the tested levels.",
+    "designRelease": "hold",
+    "stressStatus": "hold",
+    "meshTargetPct": {
+      "maxDisplacementMm": 0.5,
+      "midBottomMm": 0.5,
+      "gaugeStressMPa": 1.0
+    },
+    "scope": "Successive mesh changes only. Concentrated loading and ideal constraints leave peak stress unresolved.",
+    "changePct": 0.33984422651720525,
+    "maxDisplacementMm": 0.3876692086940468,
+    "midBottomMm": 0.38352901774317116,
+    "gaugeStressMPa": 0.3644317952823757,
+    "maxStressMPa": 8.902125071368781,
+    "baselineMm": 0.017713316720149457,
+    "volumeMm3": 672.6104798254892
+  },
+  "fullDomain32": {
+    "result": {
+      "maxStressMPa": 8.12540164358661,
+      "gaugeStressMPa": 0.3625853674705723,
+      "independentResidualN": 5.892866164654287e-12,
+      "relativeWorkGap": 1.1171641468186691e-10,
+      "supportReactionN": 1.0000000001450322,
+      "span": 32,
+      "width": 4,
+      "layers": 2,
+      "nodes": 5995,
+      "cells": 984,
+      "dofs": 13665,
+      "volumeMm3": 672.6104798254892,
+      "maxDisplacementMm": 0.386353070431834,
+      "residualN": 4.348521542851813e-12,
+      "midBottomMm": 0.3826325356924471,
+      "elapsedMs": 375.03
+    },
+    "differencePct": {
+      "maxDisplacementMm": 0.0008098807715128942,
+      "midBottomMm": 0.0010401205376542322,
+      "gaugeStressMPa": 0.0023647281814920262
+    }
+  },
+  "furtherChecks": [
+    {
+      "result": {
+        "maxStressMPa": 8.140742470475013,
+        "gaugeStressMPa": 0.3640996048056696,
+        "independentResidualN": 2.2446366597025924e-12,
+        "relativeWorkGap": 3.6787487008324216e-10,
+        "supportReactionN": 0.9999999995815708,
+        "span": 48,
+        "width": 6,
+        "layers": 2,
+        "nodes": 5120,
+        "cells": 892,
+        "dofs": 13135,
+        "volumeMm3": 672.6104798254892,
+        "maxDisplacementMm": 0.3875036801925283,
+        "residualN": 1.9895196601282805e-12,
+        "midBottomMm": 0.3833995185830307,
+        "elapsedMs": 440.18
+      },
+      "differencePct": {
+        "maxDisplacementMm": 0.042698387647588376,
+        "midBottomMm": 0.033765153130393966,
+        "gaugeStressMPa": 0.09115298966948515
+      }
+    },
+    {
+      "result": {
+        "maxStressMPa": 9.370063177271858,
+        "gaugeStressMPa": 0.36454375073900575,
+        "independentResidualN": 5.198214597076966e-12,
+        "relativeWorkGap": 8.316261905302108e-10,
+        "supportReactionN": 0.9999999993255742,
+        "span": 48,
+        "width": 6,
+        "layers": 4,
+        "nodes": 9216,
+        "cells": 1784,
+        "dofs": 23643,
+        "volumeMm3": 672.6104798254892,
+        "maxDisplacementMm": 0.38772202640934966,
+        "residualN": 4.149569576838985e-12,
+        "midBottomMm": 0.38356987395524544,
+        "elapsedMs": 1823.26
+      },
+      "differencePct": {
+        "maxDisplacementMm": 0.013624428796088495,
+        "midBottomMm": 0.010652704276381542,
+        "gaugeStressMPa": 0.030720551301866017
+      }
+    },
+    {
+      "result": {
+        "maxStressMPa": 9.368952325468364,
+        "gaugeStressMPa": 0.36465802892680305,
+        "independentResidualN": 3.484002364425166e-12,
+        "relativeWorkGap": 2.0603067707082412e-10,
+        "supportReactionN": 1.0000000002844778,
+        "span": 64,
+        "width": 8,
+        "layers": 4,
+        "nodes": 13140,
+        "cells": 2616,
+        "dofs": 35379,
+        "volumeMm3": 672.6104798254892,
+        "maxDisplacementMm": 0.38821975722832847,
+        "residualN": 3.296918293926865e-12,
+        "midBottomMm": 0.38364184053668665,
+        "elapsedMs": 3793.46
+      },
+      "differencePct": {
+        "maxDisplacementMm": 0.14201502774395802,
+        "midBottomMm": 0.029417016261090723,
+        "gaugeStressMPa": 0.062078459496661687
+      }
+    }
+  ]
+}

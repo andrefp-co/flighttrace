@@ -1,0 +1,385 @@
+{
+  "host": "Linux x64 \u00b7 Node 24.24.0",
+  "date": "2026-12-29",
+  "source": "67af50bdb0158d3d120608f3cca9b9d9d34444add0d3b95758f6b4857e4e7d7f",
+  "parts": 96,
+  "triangles": 520842,
+  "engineeringTests": 1003,
+  "publicTests": 388,
+  "edits": {
+    "runs": [
+      {
+        "edits": 110,
+        "exactNumbers": 1264732,
+        "full": {
+          "reference": {
+            "count": 110,
+            "median": 105.02752099999998,
+            "p95": 151.91726000000017,
+            "total": 12180.881943999997
+          },
+          "candidate": {
+            "count": 110,
+            "median": 17.105190499999935,
+            "p95": 36.39355399999977,
+            "total": 2014.430102000012
+          },
+          "ratioOfMedians": 6.140096539702401,
+          "totalSpeedup": 6.046812908477836,
+          "wins": 110
+        },
+        "prior": {
+          "reference": {
+            "count": 110,
+            "median": 19.13796850000108,
+            "p95": 38.42154000000028,
+            "total": 2325.4281550000164
+          },
+          "candidate": {
+            "count": 110,
+            "median": 17.105190499999935,
+            "p95": 36.39355399999977,
+            "total": 2014.430102000012
+          },
+          "ratioOfMedians": 1.1188398340258854,
+          "totalSpeedup": 1.15438512991403,
+          "wins": 75
+        }
+      },
+      {
+        "edits": 110,
+        "exactNumbers": 1264732,
+        "full": {
+          "reference": {
+            "count": 110,
+            "median": 115.9282274999996,
+            "p95": 167.40702600000077,
+            "total": 13421.984227000017
+          },
+          "candidate": {
+            "count": 110,
+            "median": 17.573014499999772,
+            "p95": 38.0507469999975,
+            "total": 2236.327182999993
+          },
+          "ratioOfMedians": 6.596945987838404,
+          "totalSpeedup": 6.0017980951224965,
+          "wins": 110
+        },
+        "prior": {
+          "reference": {
+            "count": 110,
+            "median": 19.621226499999466,
+            "p95": 41.51306599999998,
+            "total": 2490.3881809999893
+          },
+          "candidate": {
+            "count": 110,
+            "median": 17.573014499999772,
+            "p95": 38.0507469999975,
+            "total": 2236.327182999993
+          },
+          "ratioOfMedians": 1.1165543908246203,
+          "totalSpeedup": 1.1136063631168576,
+          "wins": 74
+        }
+      },
+      {
+        "edits": 110,
+        "exactNumbers": 1264732,
+        "full": {
+          "reference": {
+            "count": 110,
+            "median": 134.42900250000002,
+            "p95": 170.28904299999704,
+            "total": 14965.734650000002
+          },
+          "candidate": {
+            "count": 110,
+            "median": 19.975295000000187,
+            "p95": 50.81273799999963,
+            "total": 2588.7018440000015
+          },
+          "ratioOfMedians": 6.7297630648257645,
+          "totalSpeedup": 5.781173557969619,
+          "wins": 110
+        },
+        "prior": {
+          "reference": {
+            "count": 110,
+            "median": 21.49429599999985,
+            "p95": 43.125188999999864,
+            "total": 2668.548593000009
+          },
+          "candidate": {
+            "count": 110,
+            "median": 19.975295000000187,
+            "p95": 50.81273799999963,
+            "total": 2588.7018440000015
+          },
+          "ratioOfMedians": 1.0760439833303912,
+          "totalSpeedup": 1.0308443203627615,
+          "wins": 81
+        }
+      },
+      {
+        "edits": 110,
+        "exactNumbers": 1264732,
+        "full": {
+          "reference": {
+            "count": 110,
+            "median": 90.99244449999969,
+            "p95": 138.71614099999988,
+            "total": 10853.689315000003
+          },
+          "candidate": {
+            "count": 110,
+            "median": 14.134651000000304,
+            "p95": 32.38691000000017,
+            "total": 1831.784101000011
+          },
+          "ratioOfMedians": 6.437544478459195,
+          "totalSpeedup": 5.9252011790443735,
+          "wins": 110
+        },
+        "prior": {
+          "reference": {
+            "count": 110,
+            "median": 16.284121499999856,
+            "p95": 33.328885000000355,
+            "total": 2076.82370900001
+          },
+          "candidate": {
+            "count": 110,
+            "median": 14.134651000000304,
+            "p95": 32.38691000000017,
+            "total": 1831.784101000011
+          },
+          "ratioOfMedians": 1.1520709991353522,
+          "totalSpeedup": 1.1337710092942865,
+          "wins": 75
+        }
+      }
+    ],
+    "ms": {
+      "full": 51422.29013600002,
+      "v90": 9561.188638000025,
+      "v91": 8671.243230000018
+    },
+    "speedupFull": 5.930209633388396,
+    "speedup90": 1.102631812347398,
+    "winsFull": 440,
+    "wins90": 305
+  },
+  "firstReview": [
+    {
+      "medians": {
+        "direct": {
+          "importMs": 15.325144999999992,
+          "loadMs": 304.836235,
+          "firstNumericalMs": 185.47329200000007,
+          "independentMs": 0.0010649999999827742,
+          "firstReviewMs": 185.47433100000006,
+          "firstIncludingSetupMs": 512.432047,
+          "firstCpuMs": 856.366,
+          "nextP33Ms": 116.84689700000001
+        },
+        "seeded": {
+          "importMs": 14.570127999999997,
+          "loadMs": 199.178187,
+          "firstNumericalMs": 63.40309700000006,
+          "independentMs": 83.53607700000003,
+          "firstReviewMs": 159.221344,
+          "firstIncludingSetupMs": 393.461108,
+          "firstCpuMs": 587.405,
+          "nextP33Ms": 48.549307999999996
+        },
+        "v90": {
+          "importMs": 14.385145000000001,
+          "loadMs": 223.825308,
+          "firstNumericalMs": 78.01700699999992,
+          "independentMs": 84.28272399999997,
+          "firstReviewMs": 167.86647299999998,
+          "firstIncludingSetupMs": 410.509493,
+          "firstCpuMs": 593.096,
+          "nextP33Ms": 61.76660899999996
+        }
+      },
+      "rounds": 9,
+      "speedups": {
+        "direct": {
+          "firstIncludingSetupMs": 1.3023702637466268,
+          "firstCpuMs": 1.457879997616636,
+          "firstReviewMs": 1.1648835912351052,
+          "nextP33Ms": 2.4067675073762125
+        },
+        "v90": {
+          "firstIncludingSetupMs": 1.0433292761428405,
+          "firstCpuMs": 1.0096883751415122,
+          "firstReviewMs": 1.0542962945972871,
+          "nextP33Ms": 1.2722448896696934
+        }
+      }
+    },
+    {
+      "medians": {
+        "direct": {
+          "importMs": 13.354332999999997,
+          "loadMs": 251.080668,
+          "firstNumericalMs": 186.12285599999996,
+          "independentMs": 0.0011439999999538486,
+          "firstReviewMs": 186.12403900000004,
+          "firstIncludingSetupMs": 456.02545499999997,
+          "firstCpuMs": 803.861,
+          "nextP33Ms": 110.69534299999998
+        },
+        "seeded": {
+          "importMs": 13.19762,
+          "loadMs": 174.323191,
+          "firstNumericalMs": 48.69354099999998,
+          "independentMs": 77.53391399999998,
+          "firstReviewMs": 133.21574800000002,
+          "firstIncludingSetupMs": 322.821459,
+          "firstCpuMs": 536.286,
+          "nextP33Ms": 41.041810999999996
+        },
+        "v90": {
+          "importMs": 13.687711999999998,
+          "loadMs": 170.24302899999998,
+          "firstNumericalMs": 55.430136000000005,
+          "independentMs": 62.98706299999998,
+          "firstReviewMs": 119.77560299999999,
+          "firstIncludingSetupMs": 308.67319599999996,
+          "firstCpuMs": 525.9,
+          "nextP33Ms": 49.74927799999995
+        }
+      },
+      "rounds": 9,
+      "speedups": {
+        "direct": {
+          "firstIncludingSetupMs": 1.4126243540705885,
+          "firstCpuMs": 1.498940863643653,
+          "firstReviewMs": 1.3971624360807553,
+          "nextP33Ms": 2.6971359280417717
+        },
+        "v90": {
+          "firstIncludingSetupMs": 0.9561731024826325,
+          "firstCpuMs": 0.98063346796299,
+          "firstReviewMs": 0.8991099385637198,
+          "nextP33Ms": 1.212160886370242
+        }
+      }
+    }
+  ],
+  "replay": {
+    "runs": [
+      {
+        "fullMs": 664.5364530000005,
+        "incrementalMs": 169.28448600000104,
+        "wins": 16,
+        "steps": 38126,
+        "avoided": 31200,
+        "bridge": 312,
+        "exactNumbers": 5246810,
+        "mismatches": 0,
+        "checkedFrames": 114422
+      },
+      {
+        "fullMs": 627.3167630000003,
+        "incrementalMs": 165.6827970000004,
+        "wins": 16,
+        "steps": 38126,
+        "avoided": 31200,
+        "bridge": 312,
+        "exactNumbers": 5246810,
+        "mismatches": 0,
+        "checkedFrames": 114422
+      },
+      {
+        "fullMs": 631.9346269999999,
+        "incrementalMs": 165.79191000000037,
+        "wins": 16,
+        "steps": 38126,
+        "avoided": 31200,
+        "bridge": 312,
+        "exactNumbers": 5246810,
+        "mismatches": 0,
+        "checkedFrames": 114422
+      },
+      {
+        "fullMs": 691.9545389999996,
+        "incrementalMs": 184.5766590000004,
+        "wins": 16,
+        "steps": 38126,
+        "avoided": 31200,
+        "bridge": 312,
+        "exactNumbers": 5246810,
+        "mismatches": 0,
+        "checkedFrames": 114422
+      },
+      {
+        "fullMs": 602.3456239999999,
+        "incrementalMs": 171.4852110000004,
+        "wins": 16,
+        "steps": 38126,
+        "avoided": 31200,
+        "bridge": 312,
+        "exactNumbers": 5246810,
+        "mismatches": 0,
+        "checkedFrames": 114422
+      },
+      {
+        "fullMs": 526.1145400000003,
+        "incrementalMs": 159.71332399999983,
+        "wins": 16,
+        "steps": 38126,
+        "avoided": 31200,
+        "bridge": 312,
+        "exactNumbers": 5246810,
+        "mismatches": 0,
+        "checkedFrames": 114422
+      }
+    ],
+    "mean90": 624.0337576666667,
+    "mean91": 169.42239783333375,
+    "speedup": 3.6833014149672745,
+    "wins": 96
+  },
+  "flights": {
+    "cases": 96,
+    "frames": 221650,
+    "frameNumbers": 10181452,
+    "setupNumbers": 8592,
+    "modelNumbers": 10980,
+    "mismatches": 0,
+    "maxAbsoluteDifference": 0
+  },
+  "sections": {
+    "directCoordinates": [
+      344100,
+      344100
+    ],
+    "v90Ms": 257.03821054166673,
+    "v91Ms": 71.39321966666667,
+    "ratio": 3.600316833191896
+  },
+  "display": [
+    {
+      "frames": 40,
+      "bufferPixels": 5391360,
+      "hudPixels": 36475040,
+      "steps": 200,
+      "pausedPixels": 1199128
+    },
+    {
+      "frames": 30,
+      "bufferPixels": 3154680,
+      "hudPixels": 27356280,
+      "steps": 200,
+      "pausedPixels": 1199128
+    }
+  ],
+  "macJoules": null,
+  "physicalFlightValidation": false,
+  "physicalLanTest": false
+}

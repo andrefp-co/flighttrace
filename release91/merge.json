@@ -1,0 +1,652 @@
+{
+  "changes": {
+    ".gitignore": {
+      "before": "c4303d4dc215c31d7b4f565aebaadd9ad44bd0a813e7048c5fd4d006aaebfc00",
+      "after": "861169b5d18a7f07f88f770d9cc8ac26dc7d7d53e710a2088b61d37268cb9dc7",
+      "ops": [
+        [
+          0,
+          371
+        ],
+        "FlightTrace-91-Energy-*.json\n"
+      ]
+    },
+    "START-HERE.md": {
+      "before": "5ec17b21915df052cc1fae3347310bf0cb8aae0a923f1c4e2b42f9243e98e940",
+      "after": "91d0dff171cfc9b1c08f4657bbcd850878c205a02140ff35844ab4a820c38fc0",
+      "ops": [
+        "# FlightTrace 91 · XR engineering build\n\n**Flight release is on hold.** This edition uses the 96-part XR-AHE-1 Article 14 model. Studio 99 and R23 are separate projects. Keep the original 90 archive for comparisons. No paid API, cloud account or subscription is needed.\n\n## Start locally\n\nWith native Node.js 24 installed, open Terminal in the extracted FlightTrace-91 folder.\n\n~~~sh\nnode api/studio.cjs --offline\n~~~\n\nOpen [the XR workspace](http://127.0.0.1:8790/#xr14) on that computer. Keep Terminal open while working. Stop with Control-C. **Refine P82** and **Refine section** also need Python 3.11 or newer with NumPy and SciPy available in the selected interpreter. The local version keeps projects in the existing browser profile. Export a copy of an important revision before clearing site data.\n\n## Try a real change\n\n1. Open **Review → Compare full rerun**. Check the actual wing section at 350.5 mm. Stock contains 520,842 active triangles and nine repaired shells. All 11,320 review numbers should match.\n2. Return to **Design → Part**. Move P26 by 1 mm along Z. Apply and reopen **Review**. The check reclassifies 19,038 triangles. Review **Calculation details** and run the full comparison again.\n3. Select **32 sections** twice. A repeat can reuse a checked result on the same server. Changes to the recipe trigger separate checks. The wing trace is geometry only.\n4. Choose **Refine P82**. The 1 N study is limited to the pinned retaining bar, linear elasticity and fixed bore walls. The old coarse mesh is too stiff to support a clearance decision. Read [mesh evidence](docs/MESH-91.md).\n5. Open **Flight**, run the 12-second baseline, pause and scrub backward. Choose **Fly from here**, adjust the throttle, step and restore the original flight. [How the checkpoint check works](docs/REPLAY-91.md).\n6. Use **Save receipt** to share an edit with a matching 91 installation. The receiver recomputes from its own source. [Offline and direct transfer instructions](docs/DIRECT-91.md).\n\n## On an M2\n\nLeave the display on **Auto**. Under ordinary load on a Mac it targets 15 frames per second during motion. It drops to 12 under fair thermal pressure or Low Power Mode. The simulation still advances at 100 Hz in the default case. When macOS reports serious or critical pressure, stop work and allow cooling. A missing sensor reading gives no assurance about temperature.\n\nUse the following commands separately, from a cool machine. The first checks both CPU routes without elevated privileges. The second runs an opt-in energy measurement. Review the prompt before authorizing Apple's power sampler. Never run Node or FlightTrace with sudo.\n\n~~~sh\nnode tools/mac91.cjs --check\nnode tools/mac91.cjs --measure\n~~~\n\nThe local FlightTrace-91-Energy JSON reports CPU plus GPU joules per survey on this device and the route selection. [Read the sampling limits](docs/ENERGY-91.md). Existing [Metal calibration](docs/MAC-90.md) is separate. A timing result alone cannot establish energy savings.\n\n## Reproduce a comparison\n\nThe following commands assume the trusted 90 engineering folder is next to this one. Browser tests also need Python Playwright and a local Chromium executable. The full development suite needs the locked dependencies.\n\n~~~sh\nnode tools/build-cold88.cjs --check\nnode tools/compare91.cjs ../FlightTrace-90\nnode tools/cold91.cjs --rounds 9 --v90 ../FlightTrace-90\nnode tools/surveys91.cjs ../FlightTrace-90\nnode tools/replay91.cjs ../FlightTrace-90 --uncached-reference\nnode tools/flight-replay87.cjs\nnode --test --test-concurrency=1 tests/*91.test.cjs\npython3 -B tools/review91.py --section --mac --chromium /path/to/chromium\n~~~\n\nThe inherited flight-replay87 harness reports its historical method label. Without an argument it loads the current build on both sides and reintegrates every trajectory. The --mac browser check selects the Mac display policy in Chromium. Hardware measurement uses the local Apple Silicon command above.\n\n---\n\n## Archived release 90\n\n### FlightTrace 90 · XR engineering build\n",
+        [
+          40,
+          20188
+        ]
+      ]
+    },
+    "api/studio.cjs": {
+      "before": "c4e187585b691ab66aedd1a702c3ca69f7332f1bc7c2130643d79e21a2bd7b80",
+      "after": "41391193a7da5af229ccb4a65bcd0b392ae2a5a3d6f5e83d6aea7c22f4084a73",
+      "ops": [
+        [
+          0,
+          8331
+        ],
+        "const xrScripts = ['r14-parametric.js', 'r14-mesh.js', 'r14-properties.js','continuum-rc.js','continuum-build.js','continuum-wave.js','continuum-network.js','continuum-exchange.js','continuum-trace.js','continuum-answers.js','continuum-xr.js','continuum-passive.js','continuum-aero.js','continuum-tree.js','continuum-blocks.js','continuum-edits.js','continuum-selector.js','continuum-examples.js','continuum-structure.js','continuum-flow.js','continuum-turn.js','continuum-six.js','continuum-nonlinear.js','continuum-review.js','continuum-desk.js','continuum-panel.js','continuum-fleet.js','lift-path.js','flight-power.js','power-review.js','power-desk.js','continuum-ui.js','continuum-local.js','section87.js','revision87.js','route90.js','xr87.js','geometry88.js','power89.js','volume89.js','evidence89.js','replay91.js','r14-studio.js']\nconst xrStyles = ['continuum-ui.css','power-desk.css','revision87.css','review91.css','replay91.css']\n",
+        [
+          9229,
+          10449
+        ],
+        "  const mesh91 = require('./mesh-http91.cjs').create()\n",
+        [
+          10449,
+          13144
+        ],
+        "        if (route === '/engine/mesh91') {\n          if (!offline || !local || req.method !== 'POST' ||\n              req.headers['sec-fetch-site'] !== 'same-origin' ||\n              req.headers['content-type'] !== 'application/json' ||\n              req.headers['x-flighttrace'] !== 'review91') return refuse()\n          return await mesh91(req,res,{send,refuse})\n        }\n",
+        [
+          13144,
+          20602
+        ]
+      ]
+    },
+    "api/survey90.cjs": {
+      "before": "2e78ab036ccd8a7f8dac9e3eb15ddca9d5581c8e1d7b216bc1c9b8eab0e70896",
+      "after": "786361305d9ffd52bb84fff08dc57de7e2bb1a46bb977e82715727528d7326a5",
+      "ops": [
+        [
+          0,
+          176
+        ],
+        "const policy = require('./energy91.cjs')\n// Exact UTF-8 recipe, pinned source and backend. Successful results never leave\n// this process by reference. Retain the last edit and its undo, including QA.\nconst recent = new Map()\n",
+        [
+          176,
+          255
+        ],
+        "  recent.clear()\n  require('./stock91.cjs').clear()\n",
+        [
+          255,
+          506
+        ],
+        "async function review(raw, { signal, fresh = false } = {}) {\n",
+        [
+          552,
+          854
+        ],
+        "    const metal = Metal.enabled()\n    const key = (metal ? 'metal/' : 'cpu/') + M.sourceHash + '/' + raw\n    const reuse = !fresh && (metal || policy.shouldReuse())\n    if (reuse && recent.has(key)) {\n      signal?.throwIfAborted()\n      const value = recent.get(key)\n      recent.delete(key)\n      recent.set(key, value)\n      return { ...structuredClone(value), method: 'reuse', reason: 'Verified survey reused for this exact recipe' }\n    }\n    const parts = await require('./stock91.cjs').build(raw, { fresh: !reuse })\n",
+        [
+          966,
+          1108
+        ],
+        "    if (metal) {\n",
+        [
+          1135,
+          1648
+        ],
+        "    const verified = {\n",
+        [
+          1661,
+          1683
+        ],
+        "      method: 'solve',\n",
+        [
+          1683,
+          2009
+        ],
+        "    if (reuse && metal === Boolean(packed)) {\n      recent.set(key, structuredClone(verified))\n      if (recent.size > 2) recent.delete(recent.keys().next().value)\n    }\n    return verified\n",
+        [
+          2009,
+          2405
+        ]
+      ]
+    },
+    "desktop-worker.js": {
+      "before": "ce50c82ae6d1e0e4003b71f7c23bbf90aaeb89939b0a7b9e626eb2a990e8d9af",
+      "after": "72703ad95537d3ec8c91ca2c81cba77b7082886a6fe4d5ae9f1f5a80789c5da3",
+      "ops": [
+        [
+          0,
+          458
+        ],
+        "const cacheName = prefix + \"91-continuum-\" + version + (self.FLIGHTTRACE_PATCH === 61 ? '.6.1' : self.FLIGHTTRACE_PATCH === 60 ? '.6' : self.FLIGHTTRACE_PATCH === 51 ? '.5.1' : self.FLIGHTTRACE_PATCH ? '.' + self.FLIGHTTRACE_PATCH : '')\n",
+        [
+          695,
+          15883
+        ]
+      ]
+    },
+    "evidence89.js": {
+      "before": "3c14e2599a84d2dbc840f96d3bd2f7bc76c7baab28923b999797c8780a47d90f",
+      "after": "8d54723b6cd7474d7ed81777a32753a2ca3d59c3c6a98d4ddd276e10ad79003a",
+      "ops": [
+        [
+          0,
+          3402
+        ],
+        "    async function verify(raw, settings = {}) {\n",
+        [
+          3435,
+          4755
+        ],
+        "        const fresh = settings.full === true\n        const parts = fresh\n          ? M.build(source, d.edits)\n          : source.map((s, i) => {\n              const edit = d.edits[s.id]\n              if (prior && JSON.stringify(edit) === JSON.stringify(prior.d.edits[s.id]))\n                return prior.parts[i]\n              return M.apply(s, edit || {})\n            })\n",
+        [
+          5007,
+          5099
+        ],
+        "          full: fresh,\n",
+        [
+          5099,
+          5141
+        ],
+        "        if (fresh) {\n          need(!receipt && !audit.reused.length && !audit.section, 'full rerun unavailable')\n          G.reset()\n        }\n",
+        [
+          5141,
+          5334
+        ],
+        "        prior = fresh ? undefined : { parts, d }\n",
+        [
+          5363,
+          6025
+        ]
+      ]
+    },
+    "hub.html": {
+      "before": "addd10e51fe3908a2245b046ae932612b6f758bdc6960933d9ec59ee327af170",
+      "after": "37b549bfaf0b2543fb2ad19e790e98293d0df4364b775097044bc26ebc03e636",
+      "ops": [
+        [
+          0,
+          10598
+        ],
+        "            <div class=\"use86\"><span>FlightTrace 91</span><button data-lab865=\"books\">Standards</button><button data-lab865=\"legal\">Legal &amp; privacy</button><a href=\"SWORT-USE.txt\">Free use and licensing</a></div>\n",
+        [
+          10815,
+          43113
+        ],
+        "            <div><div class=\"cap\"><b>FlightTrace 91</b></div>\n",
+        [
+          43175,
+          52576
+        ]
+      ]
+    },
+    "index.html": {
+      "before": "0c791682eaf35d19abbae2b7eeb1f1f64db3fd3b3c209c336af87b9b526874cb",
+      "after": "bc520cd13062016371c0aa51aea57812547c8da1ad42f775f4bcd328934b3d20",
+      "ops": [
+        [
+          0,
+          1006
+        ],
+        "    <title>FlightTrace 91 | SWORT Engineering</title>\n",
+        [
+          1060,
+          104772
+        ]
+      ]
+    },
+    "power89.js": {
+      "before": "3983c0ede5daa4f54b60b072b11e83dac625238b2c14748cca726ce0ec48e0bf",
+      "after": "02b60e76d4d4925511fbec4944b303fdd98167b1a977a426a7a3936ad5b66522",
+      "ops": [
+        [
+          0,
+          209
+        ],
+        "  function create({ mac = false, small = false, economy = false } = {}) {\n",
+        [
+          266,
+          2661
+        ],
+        "      // Keep the 100 Hz integrator intact. Limit moving draws only.\n      if (economy && mode === 'auto' && mac)\n        return Math.min(preferred, level === 'fair' || lowPower ? 12 : 15)\n",
+        [
+          2661,
+          3103
+        ],
+        "                  ? economy ? 'Mac economy' : 'Mac budget'\n",
+        [
+          3136,
+          3968
+        ],
+        "  const policy = create({ mac, small, economy: true })\n",
+        [
+          4008,
+          6041
+        ]
+      ]
+    },
+    "r14-dynamics.js": {
+      "before": "67fdc61756815ad1229ee6005b3960110a6709c9d3e9d2464cdde15efe82e932",
+      "after": "072bfe1e0ce4d390626a586d435268e1aff99a5940ac69b9097662c7e24fabf6",
+      "ops": [
+        [
+          0,
+          23845
+        ],
+        "    const next = () =>\n",
+        [
+          23862,
+          24108
+        ],
+        "    // Preserve the RNG word and both filter coordinates of each Dryden axis.\n    next.checkpoint = () => {\n      const saved = state, rows = axes.map(row => row.slice())\n      return () => {\n        state = saved\n        rows.forEach(([a,b], i) => { axes[i][0] = a; axes[i][1] = b })\n      }\n    }\n    return next\n",
+        [
+          24108,
+          25158
+        ],
+        "  function create(model,options={},capture=false) {\n    return startFlight(model,options,undefined,capture===true)\n  }\n",
+        [
+          25232,
+          25442
+        ],
+        "  function startFlight(model, options, prepared, record = false) {\n    let scenario = [...scenarios, ...experiments].find(\n",
+        [
+          25551,
+          25667
+        ],
+        "    if (record) {\n      if (options.windAt != null || options.controlAt != null)\n        throw Error('External traces require a fresh flight.')\n      scenario = structuredClone(scenario)\n    }\n",
+        [
+          25667,
+          43224
+        ],
+        "    // A restore is a private function bound to this very instance. There is\n    // no public deserializer for solver state or foreign checkpoint payloads.\n    function checkpoint() {\n      const saved = { state: state.slice(), tick, assist, rolling, touchdown, slide,\n        groundStop, normalN, buffeting: buffeting.slice(), sample }\n      const restoreWind = turb?.checkpoint()\n      return () => {\n        state = saved.state.slice()\n        buffeting = saved.buffeting.slice()\n        ;({ tick, assist, rolling, touchdown, slide, groundStop, normalN, sample } = saved)\n        restoreWind?.()\n      }\n    }\n",
+        [
+          43224,
+          43284
+        ],
+        "      ...(record ? { checkpoint } : {}),\n",
+        [
+          43284,
+          44390
+        ]
+      ]
+    },
+    "r14-mesh.js": {
+      "before": "216db16b50f9508bdd84724fa87aaaedccfa6258e7c7c530e77d2fcdf337792f",
+      "after": "c4d789ba8960a53ba376ad62bcc30e5d67dcf61297f7311f4d3e16945644e46b",
+      "ops": [
+        [
+          0,
+          11742
+        ],
+        "    // A byte match proves equality to the finite, checked repair. Retain\n    // element comparison on mismatch for the original signed-zero semantics.\n    if (v instanceof Float32Array && sealed instanceof Float32Array &&\n        v.buffer instanceof ArrayBuffer && v.length && v.byteLength === sealed.byteLength) {\n      if (typeof Buffer !== 'undefined' && Buffer.from) {\n        const live = Buffer.from(v.buffer, v.byteOffset, v.byteLength)\n        if (live.equals(Buffer.from(sealed.buffer, sealed.byteOffset, sealed.byteLength))) return true\n      } else {\n        const x = new Uint32Array(v.buffer, v.byteOffset, v.length)\n        const y = new Uint32Array(sealed.buffer, sealed.byteOffset, sealed.length)\n        let i = 0\n        for (; i + 3 < x.length; i += 4)\n          if ((x[i]^y[i]) | (x[i+1]^y[i+1]) | (x[i+2]^y[i+2]) | (x[i+3]^y[i+3])) break\n        for (; i < x.length && x[i] === y[i]; i++) {}\n        if (i === x.length) return true\n      }\n    }\n",
+        [
+          11742,
+          50504
+        ]
+      ]
+    },
+    "r14-pilot.js": {
+      "before": "2aa29db4cece51f4017d4295f730edc86fabbc11102047a1883710506dea7933",
+      "after": "d1027314b77a3a0466d099e470f0ad8aedeb6f7c3ce174273ce78c30f214bb60",
+      "ops": [
+        [
+          0,
+          5881
+        ],
+        "      '<div class=\"xpScroll\"><div id=\"xpBranch91\" class=\"xpBlock\" hidden>' +\n      '<div class=\"xpPair\"><strong id=\"xpTrack91\">Flight history</strong><span id=\"xpCursor91\"></span></div>' +\n      '<p id=\"xpHint91\"></p><button id=\"xpFork91\">Fly from here</button>' +\n      '<button id=\"xpUndo91\" hidden>Restore original flight</button></div><div id=\"xpSetup\">' +\n",
+        [
+          5932,
+          25218
+        ],
+        "    let batch89 = null, alternate91 = null\n    function branchLabels91() {\n      const available = !!sim?.branch && (samples.length>1 || alternate91)\n      show('Branch91',!!available)\n      if(!available)return\n      const lock = !!(blocked89() || pending || playing)\n      show('Fork91',!alternate91)\n      show('Undo91',!!alternate91)\n      q('Fork91').disabled = lock || live() || sliding() || !!latest()?.state.stop\n      q('Undo91').disabled = lock\n      txt('Track91',alternate91?'Alternate flight':'Flight history')\n      txt('Cursor91',f(latest().state.t,2)+' s')\n      txt('Hint91',alternate91?\n        alternate91.prefix+' steps retained · '+alternate91.bridge+' rechecked. Resume to fly a new path. Reset clears both flights.':\n        playing?'Pause and rewind to test another input.':\n        live()?'Rewind to try a different input. The original flight stays available.':\n        sliding()?'Choose a point before touchdown.':\n        'Continue here with new controls. Restore the original at any time before reset.')\n    }\n",
+        [
+          25241,
+          25535
+        ],
+        "      branchLabels91()\n",
+        [
+          25535,
+          37193
+        ],
+        "        const start91 = globalThis.FTReplay91 && globalThis.SWORT_CONTINUUM?.enabled !== false\n          ? FTReplay91.record : R14Dynamics.create\n        next = start91(model, hasObserver ? {...opts,powerPack,batteryMassG}:opts)\n",
+        [
+          37287,
+          37510
+        ],
+        "      alternate91 = null\n",
+        [
+          37510,
+          41897
+        ],
+        "    q('Fork91').onclick = () => {\n      if (!active() || blocked89() || playing || pending || !sim?.branch || live() ||\n          sliding() || alternate91 || latest().state.stop) return\n      try {\n        const branch = sim.branch(index)\n        alternate91 = {samples,ended,throttle,...branch}\n        samples = samples.slice(0,index+1)\n        throttle = latest().control.throttle\n        warning = ended = ''\n      } catch(e) { warning=e.message }\n      pause()\n      draw()\n      change()\n    }\n    q('Undo91').onclick = () => {\n      if (!active() || blocked89() || playing || pending || !alternate91 || !sim?.canUndo) return\n      index = sim.undo()\n      ;({samples,ended,throttle} = alternate91)\n      alternate91 = null\n      warning = ''\n      pause()\n      draw()\n      change()\n    }\n",
+        [
+          41897,
+          52214
+        ],
+        "      a.download = 'SWORT-91-' +\n",
+        [
+          52247,
+          56021
+        ]
+      ]
+    },
+    "r14-properties.js": {
+      "before": "8e4e781b4235e8a676478b9c86419a9d1cad030b2a38b69698f57d2bd6bf9f25",
+      "after": "66a8f064c7878385712bfd95e98febb26c525401a51be7e24cc8a5e21155f17e",
+      "ops": [
+        [
+          0,
+          8676
+        ],
+        "  // Moving a panel normal to the projection may preserve its entire profile.\n  // Compare the ordered inputs, including signed zero, before reusing a union.\n  function sameProfile(a, b) {\n    return a === b || (Object.is(a.lo, b.lo) && Object.is(a.hi, b.hi) &&\n      Object.is(a.step, b.step) && Object.is(a.offset, b.offset) &&\n      Object.is(a.incidenceDeg, b.incidenceDeg) &&\n      identicalVertices(a.leading, b.leading) && identicalVertices(a.trailing, b.trailing))\n  }\n",
+        [
+          8676,
+          8839
+        ],
+        "        slices.every((slice, i) => sameProfile(slice, memo.keys[i]))) {\n      memo.keys = slices\n      hits++\n    } else {\n",
+        [
+          8917,
+          10774
+        ],
+        "  const seedHash88 = '765b91dae832704185c5ddee51b038f2bfb579feaafac23b2e55d2225df57a7e'\n",
+        [
+          10862,
+          10972
+        ],
+        "\"version\":\"c11b27a57380fccf619b79e03bca5cff915cf0037345396ca6e2f224e9d21de2\"",
+        [
+          11048,
+          402544
+        ]
+      ]
+    },
+    "r14-studio.js": {
+      "before": "a010f83a5e81c0b31d0095fdecf303bf8f96ded6f3aab4c13284e95b06baa73f",
+      "after": "e464a076def36eb2c0c8a45b85875b2792211c906e9f29daa2c97a4bc1c3cb99",
+      "ops": [
+        [
+          0,
+          45592
+        ],
+        "     ${globalThis.FTXR87?btn('xrRev87','Review changes · Continuum 91',null,'Compare this revision with a full rerun','xaWide xaPrimary'):''}\n",
+        [
+          45734,
+          72135
+        ],
+        "    const what = g.baseline ? 'Wing cross section' : g.sectionChanged ? 'Section changed' : 'Section unchanged'\n",
+        [
+          72249,
+          73180
+        ],
+        "    const trace=cut.segments.map(pair=>'M'+pair.map(([x,z])=>(x*800).toFixed(2)+','+(-z*800).toFixed(2)).join('L')).join('')\n    const margin=cut.segments.reduce((m,s)=>Math.max(m,Math.max(Math.abs(s[0][1]),Math.abs(s[1][1]))*800+4),72)\n    const summary = audit.recomputed.length===7?'7 linked checks calculated':audit.recomputed.length?audit.recomputed.length+' linked results updated':'All linked results reused'\n    return `<div role=\"region\" class=\"rev87 ftReview\" aria-label=\"Continuum revision check\">\n      <div class=\"ftLead\"><span>CONTINUUM &nbsp; / &nbsp; 91</span><span class=\"ftCaution\">Flight release on hold</span></div>\n      <div class=\"ftTop\">\n       <div id=\"xrGeometry88\" data-status=\"pass\" data-baseline=\"${g.baseline}\" data-rescanned=\"${g.scannedTriangles}\" data-reused=\"${g.reusedTriangles}\" data-section-changed=\"${g.sectionChanged}\">\n        <div class=\"ftTitle\">${what}${edits}</div>\n        <div class=\"ftLine\">${number(g.coordinates)} coordinates matched at 350.5 mm</div>\n        <svg viewBox=\"-4 ${-margin} 808 ${2*margin}\" role=\"img\" aria-label=\"Actual wing cross section at 350.5 millimetres\">\n          <path d=\"M0 0H800 M0 -12V12 M200 -8V8 M400 -12V12 M600 -8V8 M800 -12V12\" fill=\"none\" stroke=\"#706f6b\" stroke-width=\"1\" vector-effect=\"non-scaling-stroke\"/>\n          <path d=\"${trace}\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.15\" vector-effect=\"non-scaling-stroke\"/>\n        </svg>\n        <div class=\"ftSmall\"><span>${cut.ids.slice(0,5).map(esc).join(' · ')}</span><span>Chord ${fmt(cut.chordMm,2)} mm</span></div>\n       </div>\n       <div class=\"ftSummary\">\n        <div class=\"ftTitle\">${summary}</div>\n        <div class=\"ftMeter\" aria-hidden=\"true\"><progress max=\"${g.totalTriangles}\" value=\"${g.reusedTriangles}\"></progress></div>\n        <div class=\"ftSmall\"><span>${number(g.scannedTriangles)} scanned</span><span>${number(g.reusedTriangles)} reused</span></div>\n        ${btn('xrCheck87','Compare full rerun',null)}\n        <output id=\"xrAudit87\" aria-live=\"polite\">Verify all 11 review groups against a fresh solve.</output>\n       </div>\n      </div>\n      <div class=\"ftControls\" role=\"group\" aria-label=\"Independent checks\">\n        <div class=\"ftButtons\">\n         ${btn('xrVolume89','Check volume',null)}${btn('xrSurvey90','32 sections',null)}${btn('xrBar90','Coarse P82',null)}\n         ${btn('xrAdapt89','Refine section',null)}${btn('xrMesh91','Refine P82',null)}\n         <button type=\"button\" id=\"xrStop89\" hidden>Cancel</button>\n        </div>\n        <output id=\"xrStatus89\" aria-live=\"polite\">Choose a local check. Results apply to this revision only.</output>\n        <div id=\"xrHistory91\" hidden></div>\n      </div>\n      <details id=\"xrRoute90\"><summary>Calculation details &nbsp; · &nbsp; ${audit.reused.length} of 7 linked checks reused</summary>\n       <div class=\"ftTable\">${items.map(([name,hit,value,state])=>'<div><span>'+esc(name)+'</span><b>'+(state||(hit?'Reused':'Updated'))+'</b><span>'+esc(value)+'</span></div>').join('')}</div>\n       <div class=\"ftSmall\">Beam factors reused · ${rev87.route.factors||0} of 2. Lift and beam checks run on every review.</div>\n       <div class=\"ftTable\">${Object.entries(rev87.route.steps).map(([k,v])=>'<div><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>').join('')}</div>\n      </details>\n      <div class=\"ftShare\"><div><b>Revision receipt</b><div>Shares edits with the same 91 build. Replay checks results only.</div></div>\n       <div class=\"ftButtons\">${btn('xrSend89','Save receipt',null)}${btn('xrRead89','Check receipt',null)}</div>\n",
+        [
+          75611,
+          75692
+        ],
+        "      </div>\n      <div class=\"ftNote\">${hold?'Resolve the flagged design conditions in Impact. ':''}The wing trace shows geometry. Pressure, trajectory and hardware tests are separate. Stress and physical qualification remain open.</div>\n",
+        [
+          75857,
+          77895
+        ],
+        "    const buttons=['xrMesh91','xrSurvey90','xrBar90','xrVolume89','xrAdapt89','xrSend89','xrRead89','xrCheck87']\n",
+        [
+          77997,
+          80798
+        ],
+        "       return 'P82 · Coarse mesh only. Use Refine P82 before interpreting deflection. 1 N · both bore walls fixed · '+r.cells+' conforming tetrahedra · '+r.dofs+\n",
+        [
+          80910,
+          81160
+        ],
+        "        ' MPa. This mesh is too stiff for clearance decisions.'\n",
+        [
+          81231,
+          81268
+        ],
+        "    }))\n    hit('xrMesh91',()=>work('Refining P82 under a 1 N load. Checking reactions and displacement…',async(signal,guard)=>{\n      const history=$('xrHistory91')\n      history.hidden=true\n      history.replaceChildren()\n      const res=await fetch('/engine/mesh91',{method:'POST',mode:'same-origin',redirect:'error',signal,\n        headers:{'Content-Type':'application/json','X-FlightTrace':'review91'},body:stringify()})\n      if(!res.ok)throw Error('Start the local Studio with --offline to refine P82.')\n      const r=await res.json()\n      guard()\n      if(r.status!=='pass'||r.id!=='P82'||r.source!==R14Mesh.sourceHash||r.stressStatus!=='hold'||\n         r.designRelease!=='hold'||!Array.isArray(r.levels)||r.levels.length<4||r.levels.length>5||\n         !Number.isFinite(r.changePct)||!Number.isFinite(r.maxDisplacementMm))\n        throw Error(r.reason||'Refinement evidence incomplete.')\n      const table=document.createElement('table')\n      table.setAttribute('aria-label','P82 mesh convergence')\n      const row=(values,tag)=>{\n        const tr=table.insertRow()\n        for (const v of values) {\n          const c=document.createElement(tag)\n          c.textContent=v\n          tr.appendChild(c)\n        }\n      }\n      row(['Mesh','DOFs','Peak mm','Change'],'th')\n      for (const a of r.levels)\n        row([[a.span,a.width,a.layers].join(' × '),a.dofs.toLocaleString('en-US'),a.maxDisplacementMm.toFixed(5),\n          a.changesPct?.maxDisplacementMm==null?'—':a.changesPct.maxDisplacementMm.toFixed(3)+'%'],'td')\n      history.appendChild(table)\n      history.hidden=false\n      return 'P82 · '+(r.method==='reuse'?'Reused verified mesh':'Refined mesh')+' · '+r.maxDisplacementMm.toFixed(5)+\n        ' mm peak at 1 N. Last change '+r.changePct.toFixed(3)+'%. This checks mesh sensitivity. Peak stress and flight remain on hold.'\n",
+        [
+          81268,
+          103952
+        ]
+      ]
+    },
+    "tools/direct90.cjs": {
+      "before": "61ab758ac7ab393b3361f3af40be2f95d33947e57e64e23b3e5d6a8c2695449d",
+      "after": "e2dc184572159822269be74cd9a88b30fb0f97b90aaee66950044109c1ac96bc",
+      "ops": [
+        [
+          0,
+          3906
+        ],
+        "function invitation(raw, expected, wire) {\n",
+        [
+          3943,
+          3987
+        ],
+        "  requireThat(value?.protocol === (wire?.protocol ?? protocol), 'Wrong invitation format')\n",
+        [
+          4058,
+          6198
+        ],
+        "async function receive({ out, invite, bind = '127.0.0.1' }, wire) {\n",
+        [
+          6260,
+          6391
+        ],
+        "  // The 91 inbox allows repeated delivery only for identical verified bytes.\n  if (wire) wire.inspect(out)\n  requireThat(\n    (wire || !fs.existsSync(out)) && !fs.existsSync(invite),\n    'Choose new, unused filenames'\n  )\n",
+        [
+          6484,
+          7227
+        ],
+        "    protocol: wire?.protocol ?? protocol,\n",
+        [
+          7241,
+          8335
+        ],
+        "          req.url === (wire?.route ?? route) &&\n",
+        [
+          8366,
+          8665
+        ],
+        "      const verified = await (wire?.verify ?? verifyReceipt)(body)\n",
+        [
+          8714,
+          8801
+        ],
+        "      if (wire) result = wire.commit(out, body, verified)\n      else {\n        publish(out, body)\n        result = verified\n      }\n",
+        [
+          8850,
+          9409
+        ],
+        "async function send({ file, to, invite, pin }, wire) {\n  const peer = invitation(localFile(invite, 4096), to, wire)\n",
+        [
+          9513,
+          9981
+        ],
+        "      path: wire?.route ?? route,\n",
+        [
+          10000,
+          11375
+        ],
+        "  const delivery = wire ? wire.confirm(answer, bytes) : {}\n  return { ...checked, ...delivery, recipient: peer.cert.fingerprint256 }\n",
+        [
+          11436,
+          13861
+        ],
+        "module.exports = { address, invitation, receive, send, verifyReceipt, maxSize, localFile, publish }\n"
+      ]
+    },
+    "tools/energy90.cjs": {
+      "before": "294dbff0f986570c071d1b8d93d4cb19663ac91a1f5a4591f7f1a6f772bb25c0",
+      "after": "9572990e9d01900a379d6cf649c1690ab82c7f9004596c389820602232bd87b8",
+      "ops": [
+        [
+          0,
+          595
+        ],
+        "// The paired 91 workload has a fixed number of verified solves per block.\n// Only the sample count can vary. Preserve 90's exact default arguments.\nfunction sampleArgs(intervals = count) {\n  need(Number.isInteger(intervals) && intervals >= count && intervals <= 80, 'invalid sample count')\n  const bounded = args.slice()\n  bounded[bounded.indexOf('-n') + 1] = String(intervals)\n  return bounded\n}\nfunction reader(intervals = count) {\n  sampleArgs(intervals)\n",
+        [
+          615,
+          1669
+        ],
+        "    need(rows.length === intervals, 'incomplete sample stream')\n",
+        [
+          1729,
+          3455
+        ],
+        "function sample(launch, intervals = count) {\n",
+        [
+          3481,
+          3665
+        ],
+        "    const p = spawn('/usr/bin/sudo', sampleArgs(intervals), {\n",
+        [
+          3710,
+          3861
+        ],
+        "    const r = reader(intervals),\n",
+        [
+          3885,
+          4385
+        ],
+        "          limit = setTimeout(\n            () => stop(Error('Power sampler interrupted')),\n            4000 + intervals * rate\n          )\n",
+        [
+          4468,
+          5698
+        ],
+        "module.exports = { tick, reader, integrate, sample, compare, args: Object.freeze(args), sampleArgs }\n"
+      ]
+    },
+    "tools/stamp-research.py": {
+      "before": "b24f07bbdfb15838117750f977d64ff35d0b4183bc4a0912c28d85346794800a",
+      "after": "c65aa7c01704a0b9601caf19f4e8af63085096bb3a282f809cdde9f6e0789724",
+      "ops": [
+        [
+          0,
+          166
+        ],
+        "hashes=[hashlib.sha256((p/k).read_bytes()).hexdigest() for k in ['api/stock91.cjs','replay91.js','r14-pilot.js','api/mesh91.cjs','tools/mesh91.py','api/energy91.cjs','route90.js','fem90.js','bar-worker90.js','api/sections90.cjs','api/survey90.cjs','api/metal90.cjs','native/xr90.m','evidence89.js','volume89.js','power89.js','section87.js','geometry88.js','revision87.js','xr87.js','flight-power.js','power-review.js','continuum-local.js','continuum-fleet.js','continuum-ui.js','lift-path.js','continuum-passive.js','continuum-aero.js','continuum-tree.js','continuum-blocks.js','continuum-edits.js','continuum-selector.js','continuum-examples.js','continuum-structure.js','continuum-flow.js','continuum-turn.js','continuum-six.js','continuum-nonlinear.js','continuum-review.js','continuum-desk.js','impact-ui.js','linked.js','continuum-panel.js','continuum-rc.js','continuum-wave.js','continuum-network.js','circuit.js','continuum-exchange.js','continuum-xr.js','continuum-trace.js','continuum-answers.js','r14-studio.js','r14-dynamics.js','r14-mesh.js','r14-properties.js','r14-parametric.js','r14-environment.js','data/article-14.json','data/article-14-source.zip']]\n",
+        [
+          1234,
+          1360
+        ]
+      ]
+    }
+  },
+  "additions": {
+    "api/energy91.cjs": {
+      "sha256": "3f2d085c3948e271ec99f6cfa39919797766d264f5c08ad300a7e905a5931e75",
+      "shared": false
+    },
+    "api/mesh-http91.cjs": {
+      "sha256": "489db4d2202b2eefd50e33255a663e60d599428b96b8fe3162356c1db5d11290",
+      "shared": false
+    },
+    "api/mesh91.cjs": {
+      "sha256": "f4d2e7988ac1d2e663f11d25a75c7ee74ea7506f1a49b6c7a932c98a97fdd8bc",
+      "shared": false
+    },
+    "api/stock91.cjs": {
+      "sha256": "5b4cf86c3426aaeb789160b3a677b72d28b2465c14d873039268d726aa7b9479",
+      "shared": false
+    },
+    "docs/DIRECT-91.md": {
+      "sha256": "3070e40e78d4e86b8836e42cbcb2e3bce7e82340058e6825fe55e792b1d1cd4b",
+      "shared": false
+    },
+    "docs/ENERGY-91.md": {
+      "sha256": "0a9596fbb000498c72e8d1a3f5d47dd8fb5ac724d833171c254cab28f30058d8",
+      "shared": false
+    },
+    "docs/MESH-91.md": {
+      "sha256": "de47c136c043b22e3fa174cde1c4759a8fcf0c0cd2531b2385cfb1d20afc2383",
+      "shared": false
+    },
+    "docs/REPLAY-91.md": {
+      "sha256": "01ba7765ba878ffafa9c28ef5b5036d78bae5f50e5ba6e0f967d2bf6d2640e3f",
+      "shared": false
+    },
+    "docs/mesh-study91.json": {
+      "sha256": "6bda9b1ef9339a690faf1ccc58fca8867152adc04090b816931180add8dde498",
+      "shared": false
+    },
+    "docs/replay91.json": {
+      "sha256": "e119d655e4f61d25c1eb082fbbd336c7dc3ac7a59a503359d901b07e371c77f4",
+      "shared": false
+    },
+    "replay91.css": {
+      "sha256": "1e018deb6b7f74cd3e1df490f5a8fba6556184e4aa7306aac3f7828501b35169",
+      "shared": false
+    },
+    "replay91.js": {
+      "sha256": "e4030483edb743302089d491c241337832f09beb568c2240f62128d64b03f7ca",
+      "shared": false
+    },
+    "review91.css": {
+      "sha256": "1849153a0e22f14d0afd766ea22dd1556fd21ac606d6cd2ed518366d5f89c4fd",
+      "shared": false
+    },
+    "tests/efficiency91.test.cjs": {
+      "sha256": "673a8186d69cdc2defd158dd997ad2766b27043b4a3c2242e965d3d64c2d04e7",
+      "shared": false
+    },
+    "tests/energy91.test.cjs": {
+      "sha256": "d3b93d2a931ef0f8831ff790ad9c1a98b2fddc695899e03eef7668256f2beae0",
+      "shared": false
+    },
+    "tests/peer91.test.cjs": {
+      "sha256": "7ff540715cd9fef61a0a16aa135d544c11dd8a5face102e652bf90c6be0f5db5",
+      "shared": false
+    },
+    "tests/routes91.test.cjs": {
+      "sha256": "fc4e71708bdcd9a38d4d958538c6d99b57f8675fe4760659001c378aaf0bcf07",
+      "shared": false
+    },
+    "tests/xr-mesh91.test.cjs": {
+      "sha256": "bc87062ce38b816ab4692a3f8c38d26efb2f8c33dbde92f15b1ee5a9a7c2fc71",
+      "shared": false
+    },
+    "tests/xr-replay91.test.cjs": {
+      "sha256": "dd3ecaa957eabf22b8d5cf7eae11d102b4f2be6743deb17c0f94cd492c563d81",
+      "shared": false
+    },
+    "tools/check-display91.py": {
+      "sha256": "2381081b59460d5d25fec1268b2041e890f93b23abb3dd82f412b72be31d58ac",
+      "shared": false
+    },
+    "tools/check-replay91.py": {
+      "sha256": "6d3e124bab392577c318e52f30d3c2f233ac71193d40d8925d0ed7ba0a36d6c7",
+      "shared": false
+    },
+    "tools/cold91.cjs": {
+      "sha256": "a79d04c313826f5789472cde3b6f442e83d65aa242d38ffd7522c77b565940db",
+      "shared": false
+    },
+    "tools/compare91.cjs": {
+      "sha256": "a454387b53941f031a1853a24fe7763134ea4470b91bbf0aa75347f7cd188e9a",
+      "shared": false
+    },
+    "tools/mac91.cjs": {
+      "sha256": "e837cd43d2b347eeabe74221c0e77e5840bdd154f24d6392c4c0d7116a543ab0",
+      "shared": false
+    },
+    "tools/mesh-study91.py": {
+      "sha256": "064448f72e23b5b7ea3e83ea221c4f3156754573735da22ac2b5ea36d2cadb0e",
+      "shared": false
+    },
+    "tools/mesh91.py": {
+      "sha256": "c20369934493f11248c0b31c604a081322869a7560d8f7eaba0fa71eb18f6b45",
+      "shared": false
+    },
+    "tools/peer91.cjs": {
+      "sha256": "55f3cc9b481d83d0772ee226f5063414d70625ed1069818a09ac9f5da9df17ff",
+      "shared": false
+    },
+    "tools/replay91.cjs": {
+      "sha256": "3e1c056565db6d65cb802c2797a8fbe67be9507294c98f1f12ab7ccb51c41eeb",
+      "shared": false
+    },
+    "tools/review91.py": {
+      "sha256": "54044a1bc5f273e6fb6ea17dbb1edde907ef83f491f4fbf11e5cca2151df7069",
+      "shared": false
+    },
+    "tools/surveys91.cjs": {
+      "sha256": "043c47bb06dcc6b32eb0b45c4eeeb4c779428aad5d53a4c1316c1e24f6074511",
+      "shared": false
+    },
+    "tools/workload91.cjs": {
+      "sha256": "f7b4d25538e0a8467d98cda8243d70cfd12276ed4b37bb1c4f228461141f46cc",
+      "shared": false
+    }
+  },
+  "generated": {
+    "continuum-build.js": "6a805771a377489132c2879ae0812c0eec75bcb4b43a9a726911994afb691923"
+  }
+}

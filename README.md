@@ -26,7 +26,17 @@
 
 # SWORT FlightTrace
 
-## FlightTrace 90 · Local XR engineering preview
+## FlightTrace 91 · Review an XR revision locally
+
+[Launch FlightTrace 90 on swort.org](https://swort.org/flighttrace-90) · [Build 91](release91/README.md) · [Validation](release91/VALIDATION.md) · [Mac measurement](release91/additions/docs/ENERGY-91.md)
+
+Inspect the actual wing section, compare a design change with a full calculation, or rewind a simulated flight and try a new control input. A second installation can independently check a 301-byte example revision against its own matching aircraft source.
+
+Across four runs of 110 edits on the 96-part XR, 91 took **9.3% less time than 90** and ran **5.93× as fast as full recomputation** in aggregate. Late flight edits ran **3.68×** as fast as direct replay. First-load results varied against 90. These Linux benchmarks establish no Apple Silicon energy saving.
+
+**Structural review remains on hold.** Under a 1 N screening load, the refined P82 bar deflected about 22 times as much as the original coarse estimate. [Inspect the convergence study](release91/additions/docs/MESH-91.md) before using the model.
+
+## FlightTrace 90 · Live XR example
 
 [Rebuild from 89](release90/README.md) · [Validation record](release90/VALIDATION.md) · [Measure on Apple Silicon](release90/additions/docs/MAC-90.md) · [Structural limits](release90/additions/docs/FEM-90.md) · [Direct collaboration](release90/additions/docs/DIRECT-90.md)
 
