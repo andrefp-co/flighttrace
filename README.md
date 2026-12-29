@@ -26,6 +26,12 @@
 
 # SWORT FlightTrace
 
+## XR electronics and material studies
+
+Open **Electrical → XR electronics** or open [the local workbench](xr/xr-electronics.html) from a served checkout. Select a signal in the schematic or board. Compare the corresponding pads and traces with the simulated packet monitor. The design files and companion C example are included with the workbench. The receive-only board has no processor or actuator output. The code executes separately. All example measurements are simulated. This study has no fabrication or flight release.
+
+Select an editable solid in CAD and filter **Mass model** by material or density. The 145 choices include two legacy skin estimates, aircraft material scenarios and density references. Manual mass stays independent. See the [material assumptions](xr/materials.md) for limitations.
+
 ## FlightTrace 87 · Continuum
 
 Change the design, inspect what was recalculated and compare the result with a full rebuild.

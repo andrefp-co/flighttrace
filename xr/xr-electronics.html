@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#0d1116">
+<meta name="description" content="Inspect the SWORT T23 UART board and run its offline receiver against synthetic telemetry. Includes KiCad and C sources.">
+<title>XR Electronics Lab · SWORT</title>
+<link rel="stylesheet" href="xr-electronics.css">
+<script defer src="telemetry.js"></script>
+<script defer src="xr-data.js"></script>
+<script defer src="xr-electronics.js"></script>
+</head>
+<body>
+<header><div class="wrap">
+<a href="/" class="brand" aria-label="SWORT home"><svg width="31" height="27" viewBox="0 0 32 27" aria-hidden="true"><path d="M1 14H8L13 4L18 23L23 13H31" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></svg>SWORT</a>
+<span class="crumb">XR &nbsp;/&nbsp; Electronics</span>
+<a class="download" href="T23-source.zip" download="T23-source.zip"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M10 1V12 M5 7L10 12L15 7 M3 12V17H17V12"/></svg>Source ZIP</a>
+</div></header>
+<main class="wrap" id="lab">
+<div class="intro"><div><h1>XR Electronics Lab</h1><p>Follow the signal from the T23 bench board to the receiver software.</p></div>
+<span class="badge"><b></b> Simulated input</span></div>
+<noscript>Enable JavaScript to inspect the board and replay test frames. The source ZIP also works offline.</noscript>
+<div class="layout">
+<section class="editor">
+<nav id="views" aria-label="Design views">
+<button data-view="schematic" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M1 12H6V6H18V18H6V12M18 12H23"/></svg>Schematic</button>
+<button data-view="pcb"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15H9V9H16M12 21V16H21"/><circle cx="16" cy="9" r="1"/></svg>PCB</button>
+<button data-view="code"><svg viewBox="0 0 24 24"><path d="M7 6L1 12L7 18M17 6L23 12L17 18M15 2L9 22"/></svg>Software</button>
+</nav>
+<div class="tools">
+<span class="mono" id="sheet"></span>
+<select id="layer" aria-label="Visible copper" hidden><option value="both">Both sides</option><option value="F.Cu">Front</option><option value="B.Cu">Back</option></select>
+<select id="file" aria-label="Source file" hidden></select>
+<div id="zoom"><button id="less" aria-label="Zoom out">−</button><button id="fit" aria-label="Reset view">Fit</button><button id="more" aria-label="Zoom in">+</button></div>
+</div>
+<div id="stage"><svg role="group" id="drawing" aria-label="Select a circuit wire or a PCB pad"></svg><pre id="source" hidden tabindex="0"></pre></div>
+<div class="inspector">
+<div id="nets" role="group" aria-label="Highlight an electrical net"></div>
+<div class="selection"><strong id="focus"></strong><span id="pins" class="mono"></span></div>
+<p id="purpose"></p>
+</div>
+</section>
+<section class="scope">
+<div class="heading"><h2>Receiver replay</h2><span id="status" class="mono" role="status"></span></div>
+<div class="readings"><div>Temperature<strong id="temp"></strong></div><div>Bench rail<strong id="volt"></strong></div></div>
+<svg id="plot" viewBox="0 0 330 120" aria-label="Temperature and rail voltage over 5.8 seconds of test frames" role="img"></svg>
+<div class="playback">
+<button id="play">Play</button><button id="step" aria-label="Step one frame"><svg viewBox="0 0 22 22" width="16" height="16" fill="currentColor"><path d="M4 4V18L14 11ZM15 4H17V18H15Z"/></svg></button>
+<input id="seek" aria-label="Replay sample" type="range" min="0" step="1"><span class="mono" id="clock"></span>
+</div>
+<div class="stats"><div>Accepted<b id="good"></b></div><div>Errors<b id="errors"></b></div><div>Gaps<b id="dropped"></b></div><div>Timeouts<b id="timeouts"></b></div></div>
+<div class="packet">
+<div class="spread"><strong id="event"></strong><span class="mono" id="age"></span></div>
+<samp id="hex"></samp>
+<p id="hint"></p><button id="inspect">See related C code →</button></div>
+<div class="events"><h3>Jump to an event</h3><div id="jumps"></div></div>
+</section>
+</div>
+<section class="notes">
+<div><h3>Hardware boundary</h3><p>T23 is a passive 3.3 V UART test board. The receiver supplies the LED rail. The board has no processor, USB interface or flight connection.</p></div>
+<div><h3>Software boundary</h3><p>The browser runs the JavaScript receiver on synthetic frames. Readings are held between valid frames. The ZIP includes the C receiver and KiCad design.</p></div>
+<div><h3>Review status</h3><p>KiCad reported zero ERC messages, DRC violations or unconnected pads. The ZIP lists the checks it skipped. Hardware remains unbuilt and untested.</p></div>
+</section>
+</main>
+</body>
+</html>

@@ -687,6 +687,26 @@ globalThis.Designer = (() => {
           )
         )
       mat.value = a.material || ''
+      const filter = add(pick, 'input')
+      filter.type = 'search'
+      filter.placeholder = 'Filter materials or kg/m³'
+      filter.setAttribute('aria-label', 'Filter material options')
+      mat.parentElement.before(filter)
+      const materials = Array.from(mat.options)
+      filter.oninput = () => {
+        const chosen = mat.value
+        const terms = filter.value.toLowerCase().trim().split(/\s+/)
+        const show = materials.filter((o) => {
+          if (!o.value || o.value === chosen) return true
+          return terms.every((term) => o.text.toLowerCase().includes(term))
+        })
+        mat.replaceChildren(...show)
+        mat.value = chosen
+      }
+      filter.onkeydown = (e) => e.stopPropagation()
+      if (a.material?.includes(' · ')) {
+        add(pick, 'p', 'Density estimate only. Verify the actual stock or printed mass.')
+      }
       if (Object.hasOwn(Components.plyMm, a.material)) {
         numeric(pick, 'Uniform plies', a.plies ?? 1, 1, 128, 1, (v) => (a.plies = v))
         add(

@@ -1,0 +1,365 @@
+{
+ "name": "SWORT T23",
+ "width": 36,
+ "height": 22,
+ "units": "mm",
+ "components": [
+  {
+   "ref": "J1",
+   "value": "SOURCE",
+   "x": 3.5,
+   "y": 7,
+   "pads": [
+    {
+     "pin": "1",
+     "x": 3.5,
+     "y": 7.0,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1.0,
+     "net": "SOURCE_TX"
+    },
+    {
+     "pin": "2",
+     "x": 3.5,
+     "y": 9.54,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1.0,
+     "net": "GND"
+    }
+   ],
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
+  },
+  {
+   "ref": "R1",
+   "value": "1k",
+   "x": 12,
+   "y": 7,
+   "pads": [
+    {
+     "pin": "1",
+     "x": 11.0875,
+     "y": 7.0,
+     "w": 1.025,
+     "h": 1.4,
+     "drill": 0.0,
+     "net": "SOURCE_TX"
+    },
+    {
+     "pin": "2",
+     "x": 12.9125,
+     "y": 7.0,
+     "w": 1.025,
+     "h": 1.4,
+     "drill": 0.0,
+     "net": "RX_TAP"
+    }
+   ],
+   "footprint": "Resistor_SMD:R_0805_2012Metric"
+  },
+  {
+   "ref": "J2",
+   "value": "RECEIVER",
+   "x": 32.5,
+   "y": 7,
+   "pads": [
+    {
+     "pin": "1",
+     "x": 32.5,
+     "y": 7.0,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1.0,
+     "net": "RX_TAP"
+    },
+    {
+     "pin": "2",
+     "x": 32.5,
+     "y": 9.54,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1.0,
+     "net": "GND"
+    },
+    {
+     "pin": "3",
+     "x": 32.5,
+     "y": 12.08,
+     "w": 1.7,
+     "h": 1.7,
+     "drill": 1.0,
+     "net": "VIO_3V3"
+    }
+   ],
+   "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical"
+  },
+  {
+   "ref": "TP1",
+   "value": "RX",
+   "x": 20,
+   "y": 7,
+   "pads": [
+    {
+     "pin": "1",
+     "x": 20.0,
+     "y": 7.0,
+     "w": 1.5,
+     "h": 1.5,
+     "drill": 0.7,
+     "net": "RX_TAP"
+    }
+   ],
+   "footprint": "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm"
+  },
+  {
+   "ref": "TP2",
+   "value": "0V",
+   "x": 20,
+   "y": 9.54,
+   "pads": [
+    {
+     "pin": "1",
+     "x": 20.0,
+     "y": 9.539999,
+     "w": 1.5,
+     "h": 1.5,
+     "drill": 0.7,
+     "net": "GND"
+    }
+   ],
+   "footprint": "TestPoint:TestPoint_THTPad_D1.5mm_Drill0.7mm"
+  },
+  {
+   "ref": "C1",
+   "value": "100nF",
+   "x": 27,
+   "y": 13,
+   "pads": [
+    {
+     "pin": "1",
+     "x": 26.05,
+     "y": 13.0,
+     "w": 1.0,
+     "h": 1.45,
+     "drill": 0.0,
+     "net": "GND"
+    },
+    {
+     "pin": "2",
+     "x": 27.95,
+     "y": 13.0,
+     "w": 1.0,
+     "h": 1.45,
+     "drill": 0.0,
+     "net": "VIO_3V3"
+    }
+   ],
+   "footprint": "Capacitor_SMD:C_0805_2012Metric"
+  },
+  {
+   "ref": "R2",
+   "value": "1k",
+   "x": 20,
+   "y": 17,
+   "pads": [
+    {
+     "pin": "1",
+     "x": 19.0875,
+     "y": 17.0,
+     "w": 1.025,
+     "h": 1.4,
+     "drill": 0.0,
+     "net": "LED_A"
+    },
+    {
+     "pin": "2",
+     "x": 20.9125,
+     "y": 17.0,
+     "w": 1.025,
+     "h": 1.4,
+     "drill": 0.0,
+     "net": "VIO_3V3"
+    }
+   ],
+   "footprint": "Resistor_SMD:R_0805_2012Metric"
+  },
+  {
+   "ref": "D1",
+   "value": "RED",
+   "x": 12,
+   "y": 17,
+   "pads": [
+    {
+     "pin": "1",
+     "x": 11.0625,
+     "y": 17.0,
+     "w": 0.975,
+     "h": 1.4,
+     "drill": 0.0,
+     "net": "GND"
+    },
+    {
+     "pin": "2",
+     "x": 12.9375,
+     "y": 17.0,
+     "w": 0.975,
+     "h": 1.4,
+     "drill": 0.0,
+     "net": "LED_A"
+    }
+   ],
+   "footprint": "LED_SMD:LED_0805_2012Metric"
+  }
+ ],
+ "nets": [
+  "GND",
+  "SOURCE_TX",
+  "RX_TAP",
+  "VIO_3V3",
+  "LED_A"
+ ],
+ "tracks": [
+  {
+   "net": "SOURCE_TX",
+   "layer": "F.Cu",
+   "width": 0.3,
+   "points": [
+    [
+     3.5,
+     7
+    ],
+    [
+     11.0875,
+     7
+    ]
+   ]
+  },
+  {
+   "net": "RX_TAP",
+   "layer": "F.Cu",
+   "width": 0.3,
+   "points": [
+    [
+     12.9125,
+     7
+    ],
+    [
+     20,
+     7
+    ],
+    [
+     32.5,
+     7
+    ]
+   ]
+  },
+  {
+   "net": "GND",
+   "layer": "B.Cu",
+   "width": 0.5,
+   "points": [
+    [
+     3.5,
+     9.54
+    ],
+    [
+     20,
+     9.54
+    ],
+    [
+     32.5,
+     9.54
+    ]
+   ]
+  },
+  {
+   "net": "GND",
+   "layer": "F.Cu",
+   "width": 0.4,
+   "points": [
+    [
+     20,
+     9.54
+    ],
+    [
+     22.59,
+     9.54
+    ],
+    [
+     26.05,
+     13
+    ]
+   ]
+  },
+  {
+   "net": "GND",
+   "layer": "F.Cu",
+   "width": 0.4,
+   "points": [
+    [
+     20,
+     9.54
+    ],
+    [
+     13.56,
+     9.54
+    ],
+    [
+     11.0625,
+     12.0375
+    ],
+    [
+     11.0625,
+     17
+    ]
+   ]
+  },
+  {
+   "net": "VIO_3V3",
+   "layer": "F.Cu",
+   "width": 0.4,
+   "points": [
+    [
+     32.5,
+     12.08
+    ],
+    [
+     28.87,
+     12.08
+    ],
+    [
+     27.95,
+     13
+    ],
+    [
+     27.95,
+     14.5
+    ],
+    [
+     25.45,
+     17
+    ],
+    [
+     20.9125,
+     17
+    ]
+   ]
+  },
+  {
+   "net": "LED_A",
+   "layer": "F.Cu",
+   "width": 0.3,
+   "points": [
+    [
+     19.0875,
+     17
+    ],
+    [
+     12.9375,
+     17
+    ]
+   ]
+  }
+ ]
+}
