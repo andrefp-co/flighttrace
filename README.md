@@ -26,6 +26,14 @@
 
 # SWORT FlightTrace
 
+## FlightTrace 90 · Local XR engineering preview
+
+[Rebuild from 89](release90/README.md) · [Validation record](release90/VALIDATION.md) · [Measure on Apple Silicon](release90/additions/docs/MAC-90.md) · [Structural limits](release90/additions/docs/FEM-90.md) · [Direct collaboration](release90/additions/docs/DIRECT-90.md)
+
+Review a design change on the original 96-part XR, see which outputs were recalculated, then check them against a full rerun. The engineering edition also adds an optional Metal section index, a Mac energy sampler and one-time TLS receipt exchange.
+
+Three 110-edit runs matched every reviewed field. On Linux x64 the total time ratio was **4.64× vs full rebuilds**. The new engine used 0.3% less time than 89 in aggregate. The 32-section index ran **4.01×** as fast as direct cuts on the CPU. These timings establish no Mac energy savings. The structural check applies to four parts, with mesh convergence and flight release on hold.
+
 ## FlightTrace 89 · Local XR engineering release
 
 [Build from 88](release89/README.md) · [Reproduce the measurements](release89/VALIDATION.md) · [Mac controls](release89/additions/docs/POWER-89.md)

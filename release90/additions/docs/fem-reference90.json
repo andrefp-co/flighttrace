@@ -1,0 +1,194 @@
+[
+  {
+    "id": "P82",
+    "bands": 4,
+    "loadN": 1,
+    "displacementMm": {
+      "count": 114,
+      "maxAbsDifference": 8.59103131083469e-19,
+      "bound": 9.880953773282837e-15
+    },
+    "stressMPa": {
+      "count": 3060,
+      "maxAbsDifference": 2.47481497318973e-15,
+      "bound": 5.7059799990070856e-11
+    },
+    "referenceMs": 229.2984220002836
+  },
+  {
+    "id": "P82",
+    "bands": 4,
+    "loadN": 3,
+    "displacementMm": {
+      "count": 114,
+      "maxAbsDifference": 2.7533168730848047e-18,
+      "bound": 3.7217476276439257e-14
+    },
+    "stressMPa": {
+      "count": 3060,
+      "maxAbsDifference": 7.30171872113466e-15,
+      "bound": 2.1492056922103825e-10
+    },
+    "referenceMs": 237.09910800016587
+  },
+  {
+    "id": "P82",
+    "bands": 8,
+    "loadN": 1,
+    "displacementMm": {
+      "count": 186,
+      "maxAbsDifference": 1.4878471128964312e-18,
+      "bound": 3.483512931570537e-14
+    },
+    "stressMPa": {
+      "count": 3348,
+      "maxAbsDifference": 4.4403787355939665e-15,
+      "bound": 2.011629966668424e-10
+    },
+    "referenceMs": 473.08308899982876
+  },
+  {
+    "id": "P82",
+    "bands": 8,
+    "loadN": 3,
+    "displacementMm": {
+      "count": 186,
+      "maxAbsDifference": 5.660584023943092e-18,
+      "bound": 1.1100333611479215e-13
+    },
+    "stressMPa": {
+      "count": 3348,
+      "maxAbsDifference": 1.2645959591542809e-14,
+      "bound": 6.410129118649966e-10
+    },
+    "referenceMs": 383.2840199997918
+  },
+  {
+    "id": "P82",
+    "bands": 12,
+    "loadN": 1,
+    "displacementMm": {
+      "count": 258,
+      "maxAbsDifference": 1.6539689825656853e-18,
+      "bound": 7.788201683975106e-14
+    },
+    "stressMPa": {
+      "count": 3636,
+      "maxAbsDifference": 6.730968090572035e-15,
+      "bound": 4.4974636428717815e-10
+    },
+    "referenceMs": 856.4739309999823
+  },
+  {
+    "id": "P82",
+    "bands": 12,
+    "loadN": 3,
+    "displacementMm": {
+      "count": 258,
+      "maxAbsDifference": 1.11835542270358e-17,
+      "bound": 3.5892317351242075e-13
+    },
+    "stressMPa": {
+      "count": 3636,
+      "maxAbsDifference": 2.9851844585954965e-14,
+      "bound": 2.0726786906337263e-09
+    },
+    "referenceMs": 999.1666420000911
+  },
+  {
+    "id": "P83",
+    "bands": 8,
+    "loadN": 1,
+    "displacementMm": {
+      "count": 186,
+      "maxAbsDifference": 7.853251024665799e-19,
+      "bound": 3.0126189193313197e-14
+    },
+    "stressMPa": {
+      "count": 3348,
+      "maxAbsDifference": 3.817802381367261e-15,
+      "bound": 1.7397014329954457e-10
+    },
+    "referenceMs": 471.4798850000079
+  },
+  {
+    "id": "P83",
+    "bands": 8,
+    "loadN": 3,
+    "displacementMm": {
+      "count": 186,
+      "maxAbsDifference": 5.825422259353354e-18,
+      "bound": 9.048826359850856e-14
+    },
+    "stressMPa": {
+      "count": 3348,
+      "maxAbsDifference": 1.7645820774822858e-14,
+      "bound": 5.22544123564618e-10
+    },
+    "referenceMs": 415.4100250002557
+  },
+  {
+    "id": "P76",
+    "bands": 8,
+    "loadN": 1,
+    "displacementMm": {
+      "count": 186,
+      "maxAbsDifference": 1.2938876128577616e-20,
+      "bound": 1.370981229514743e-18
+    },
+    "stressMPa": {
+      "count": 3348,
+      "maxAbsDifference": 8.359265138884215e-18,
+      "bound": 1.873742340420259e-14
+    },
+    "referenceMs": 424.1193940001722
+  },
+  {
+    "id": "P76",
+    "bands": 8,
+    "loadN": 3,
+    "displacementMm": {
+      "count": 186,
+      "maxAbsDifference": 6.019120366450009e-20,
+      "bound": 7.792176823321502e-18
+    },
+    "stressMPa": {
+      "count": 3348,
+      "maxAbsDifference": 2.4793862540308077e-17,
+      "bound": 1.0648487139733951e-13
+    },
+    "referenceMs": 449.76547799979016
+  },
+  {
+    "id": "P77",
+    "bands": 8,
+    "loadN": 1,
+    "displacementMm": {
+      "count": 186,
+      "maxAbsDifference": 1.2901611666391613e-20,
+      "bound": 2.3679784298319724e-18
+    },
+    "stressMPa": {
+      "count": 3348,
+      "maxAbsDifference": 9.084317221494966e-18,
+      "bound": 3.235834465224261e-14
+    },
+    "referenceMs": 594.8090980000416
+  },
+  {
+    "id": "P77",
+    "bands": 8,
+    "loadN": 3,
+    "displacementMm": {
+      "count": 186,
+      "maxAbsDifference": 6.10627999216495e-20,
+      "bound": 8.992338342085496e-18
+    },
+    "stressMPa": {
+      "count": 3348,
+      "maxAbsDifference": 3.2956601720242665e-17,
+      "bound": 1.2288960446159308e-13
+    },
+    "referenceMs": 426.4684730001136
+  }
+]

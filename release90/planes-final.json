@@ -1,0 +1,66 @@
+{
+  "source": "67af50bdb0158d3d120608f3cca9b9d9d34444add0d3b95758f6b4857e4e7d7f",
+  "platform": "linux",
+  "arch": "x64",
+  "node": "v24.24.0",
+  "backend": "portable CPU",
+  "triangles": 520842,
+  "coordinatesPerSurvey": 344100,
+  "stations": 32,
+  "segments": 86025,
+  "notes": "Time starts with validated positions in memory. CPU survey includes immutable snapshot capture, all interval checks and normalized binary64 coordinates. Reference independently computes 32 full cuts. Explicit differential comparisons after timing.",
+  "medianFullMs": 333.2620260000001,
+  "medianIndexedMs": 83.15675149999993,
+  "ratio": 4.00763642143958,
+  "wins": 8,
+  "samples": [
+    {
+      "round": 1,
+      "moved": false,
+      "fullMs": 374.81672599999996,
+      "indexedMs": 139.37586700000008
+    },
+    {
+      "round": 1,
+      "moved": true,
+      "fullMs": 337.214238,
+      "indexedMs": 107.3245260000001
+    },
+    {
+      "round": 2,
+      "moved": false,
+      "fullMs": 485.664634,
+      "indexedMs": 67.72240299999999
+    },
+    {
+      "round": 2,
+      "moved": true,
+      "fullMs": 311.550612,
+      "indexedMs": 82.90767099999994
+    },
+    {
+      "round": 3,
+      "moved": false,
+      "fullMs": 313.2601450000002,
+      "indexedMs": 91.85269300000027
+    },
+    {
+      "round": 3,
+      "moved": true,
+      "fullMs": 329.3098140000002,
+      "indexedMs": 77.33140000000003
+    },
+    {
+      "round": 4,
+      "moved": false,
+      "fullMs": 413.32300799999985,
+      "indexedMs": 57.827541999999994
+    },
+    {
+      "round": 4,
+      "moved": true,
+      "fullMs": 311.27192700000023,
+      "indexedMs": 83.40583199999992
+    }
+  ]
+}
