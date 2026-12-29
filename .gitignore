@@ -6,3 +6,6 @@ node_modules/
 .wrangler/
 .dev.vars*
 .env*
+
+# Optional private XR startup data
+/data/xr88.bin

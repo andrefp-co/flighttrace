@@ -26,6 +26,23 @@
 
 # SWORT FlightTrace
 
+## FlightTrace 88 · Independent section checks
+
+[Production runs FlightTrace 87](https://swort.org/). This branch contains the 88 engineering release, a standalone demonstration and a local build recipe. Private CAD files and precomputed geometry stay outside the public repository.
+
+**Try it.** Open [section-review.html](section-review.html) from a downloaded checkout. Raise the tip, change the skin, then move the sensor across the cut. Watch which triangles are classified again. The independent checker compares every endpoint after each edit. Use **Compare with full rerun** for a separate control.
+
+| Change | What the 88 build does |
+|---|---|
+| Open a 96-part XR | Validate 96 sources and nine repairs. Use matching geometry records and defer the revision audit until Review opens. |
+| Move P26 up 1 mm | Reclassify 19,038 of 520,842 triangles. All 7,588 section coordinates matched at 350.5 mm in the baseline-to-P26 test. |
+| Add 20 g to avionics | Reuse all classifications, recheck every section output and update affected calculations. |
+| Fly | Default to 30 fps or choose 20 or 60 fps. Preserve the 100 Hz integration step. Pause on tab hide. |
+
+[XR validation and timings](release88/VALIDATION.md) · [Build and test](release88/README.md) · [Independent checker](geometry88.js) · [Changed geometry and pressure methods](release88/additions/docs/GEOMETRY-88.md) · [Startup controls](release88/additions/docs/COLD-88.md)
+
+These results address numerical consistency. The independent checker covers a single geometric section, and the optional pressure experiment covers a two-dimensional harmonic model. Neither establishes physical flight performance.
+
 ## FlightTrace 87 · Continuum
 
 Change the design, inspect what was recalculated and compare the result with a full rebuild.

@@ -1,0 +1,627 @@
+{
+  "platform": "Linux x86-64, Node 24.24.0, shared runner",
+  "unit": "ms",
+  "source": "67af50bdb0158d3d120608f3cca9b9d9d34444add0d3b95758f6b4857e4e7d7f",
+  "cold": {
+    "source": "67af50bdb0158d3d120608f3cca9b9d9d34444add0d3b95758f6b4857e4e7d7f",
+    "node": "v24.24.0",
+    "platform": "linux",
+    "arch": "x64",
+    "parts": 96,
+    "verifiedRepairs": 9,
+    "triangles": 520842,
+    "rounds": 12,
+    "counts": [
+      {
+        "numbers": 11320,
+        "values": 12533
+      },
+      {
+        "numbers": 11320,
+        "values": 12533
+      }
+    ],
+    "timing": "Fresh Node processes in rotating order. First including setup covers imports, source I/O and verification, optional seed decoding and hashing, repair, build and expanded review. Only 88 seeded pays the extra independent geometry verification for both revisions. OS disk caches may be warm. Excludes Node launch, comparison, UI and IPC. Second P33 shifts 1 mm along Z.",
+    "medians": {
+      "direct": {
+        "importMs": 54.03958850000001,
+        "loadMs": 1666.7958354999998,
+        "firstNumericalMs": 1954.2199555000002,
+        "independentMs": 0.001892500000394648,
+        "firstReviewMs": 1954.2217685,
+        "firstIncludingSetupMs": 3564.351144,
+        "firstCpuMs": 2051.022,
+        "nextP33Ms": 958.0368504999997
+      },
+      "seeded": {
+        "importMs": 72.0046135,
+        "loadMs": 1713.5995655000002,
+        "firstNumericalMs": 986.0272105000004,
+        "independentMs": 300.2715269999999,
+        "firstReviewMs": 1298.9996345,
+        "firstIncludingSetupMs": 4235.6424885,
+        "firstCpuMs": 2044.0595,
+        "nextP33Ms": 412.2475709999999
+      },
+      "v87": {
+        "importMs": 80.43530050000001,
+        "loadMs": 4224.3511045,
+        "firstNumericalMs": 1517.262881,
+        "independentMs": 0.0016524999996363476,
+        "firstReviewMs": 1517.2645129999996,
+        "firstIncludingSetupMs": 6012.183629499999,
+        "firstCpuMs": 3569.8315000000002,
+        "nextP33Ms": 423.4849420000005
+      }
+    },
+    "speedups": {
+      "direct": {
+        "firstIncludingSetupMs": 0.8415136909400186,
+        "firstCpuMs": 1.0034062120011673,
+        "firstReviewMs": 1.5044051719477216,
+        "nextP33Ms": 2.3239357073131184
+      },
+      "v87": {
+        "firstIncludingSetupMs": 1.4194266031241791,
+        "firstCpuMs": 1.746442067855657,
+        "firstReviewMs": 1.1680253579008992,
+        "nextP33Ms": 1.0272587925084478
+      }
+    },
+    "samples": [
+      {
+        "round": 1,
+        "mode": "direct",
+        "importMs": 43.588483999999994,
+        "loadMs": 1920.770907,
+        "firstNumericalMs": 721.1399529999999,
+        "independentMs": 0.0030350000001817534,
+        "firstReviewMs": 721.1429880000001,
+        "firstIncludingSetupMs": 2685.502379,
+        "firstCpuMs": 1434.218,
+        "nextP33Ms": 444.37163499999997
+      },
+      {
+        "round": 1,
+        "mode": "seeded",
+        "importMs": 55.003787999999986,
+        "loadMs": 712.275668,
+        "firstNumericalMs": 449.61628700000006,
+        "independentMs": 475.7496990000002,
+        "firstReviewMs": 925.3659860000002,
+        "firstIncludingSetupMs": 1692.6454420000002,
+        "firstCpuMs": 1044.726,
+        "nextP33Ms": 282.1113809999997
+      },
+      {
+        "round": 1,
+        "mode": "v87",
+        "importMs": 43.88755600000002,
+        "loadMs": 2404.023718,
+        "firstNumericalMs": 1135.471654,
+        "independentMs": 0.0020629999999073334,
+        "firstReviewMs": 1135.4737169999999,
+        "firstIncludingSetupMs": 3583.384991,
+        "firstCpuMs": 1701.444,
+        "nextP33Ms": 630.1243049999998
+      },
+      {
+        "round": 2,
+        "mode": "v87",
+        "importMs": 49.98469300000002,
+        "loadMs": 1928.7872360000001,
+        "firstNumericalMs": 1067.231648,
+        "independentMs": 0.0018719999998211279,
+        "firstReviewMs": 1067.2335199999998,
+        "firstIncludingSetupMs": 3046.0054489999998,
+        "firstCpuMs": 1695.25,
+        "nextP33Ms": 107.88415699999996
+      },
+      {
+        "round": 2,
+        "mode": "seeded",
+        "importMs": 210.34853500000008,
+        "loadMs": 3279.1976280000003,
+        "firstNumericalMs": 1987.5673099999995,
+        "independentMs": 241.24713500000053,
+        "firstReviewMs": 2228.814445,
+        "firstIncludingSetupMs": 5718.360608000001,
+        "firstCpuMs": 2647.768,
+        "nextP33Ms": 1322.9254530000007
+      },
+      {
+        "round": 2,
+        "mode": "direct",
+        "importMs": 45.728920000000016,
+        "loadMs": 1214.9502750000001,
+        "firstNumericalMs": 2291.2486579999995,
+        "independentMs": 0.0019020000004275062,
+        "firstReviewMs": 2291.2505600000004,
+        "firstIncludingSetupMs": 3551.929755,
+        "firstCpuMs": 2123.711,
+        "nextP33Ms": 1480.1277210000003
+      },
+      {
+        "round": 3,
+        "mode": "seeded",
+        "importMs": 69.02395500000011,
+        "loadMs": 1156.3663179999999,
+        "firstNumericalMs": 3792.919607,
+        "independentMs": 265.12257000000045,
+        "firstReviewMs": 4058.0421770000003,
+        "firstIncludingSetupMs": 5283.43245,
+        "firstCpuMs": 2174.352,
+        "nextP33Ms": 586.0480950000001
+      },
+      {
+        "round": 3,
+        "mode": "v87",
+        "importMs": 96.431287,
+        "loadMs": 3914.163644,
+        "firstNumericalMs": 1711.2539770000003,
+        "independentMs": 0.0015219999995679245,
+        "firstReviewMs": 1711.2554989999999,
+        "firstIncludingSetupMs": 5721.8504299999995,
+        "firstCpuMs": 3429.299,
+        "nextP33Ms": 1043.2997189999996
+      },
+      {
+        "round": 3,
+        "mode": "direct",
+        "importMs": 43.12104999999997,
+        "loadMs": 3071.032399,
+        "firstNumericalMs": 2878.325333,
+        "independentMs": 0.0017530000004626345,
+        "firstReviewMs": 2878.3270860000002,
+        "firstIncludingSetupMs": 5992.480535000001,
+        "firstCpuMs": 3134.706,
+        "nextP33Ms": 1190.0976620000001
+      },
+      {
+        "round": 4,
+        "mode": "direct",
+        "importMs": 62.350257,
+        "loadMs": 1779.5120740000002,
+        "firstNumericalMs": 795.6840419999999,
+        "independentMs": 0.0021540000002460147,
+        "firstReviewMs": 795.6861960000001,
+        "firstIncludingSetupMs": 2637.5485270000004,
+        "firstCpuMs": 1436.897,
+        "nextP33Ms": 2044.4558430000002
+      },
+      {
+        "round": 4,
+        "mode": "v87",
+        "importMs": 165.108338,
+        "loadMs": 6839.410101,
+        "firstNumericalMs": 4162.649596,
+        "independentMs": 0.0015219999986584298,
+        "firstReviewMs": 4162.651117999999,
+        "firstIncludingSetupMs": 11167.169557,
+        "firstCpuMs": 4428.789,
+        "nextP33Ms": 202.90064900000107
+      },
+      {
+        "round": 4,
+        "mode": "seeded",
+        "importMs": 74.71011300000009,
+        "loadMs": 3313.914399,
+        "firstNumericalMs": 461.5429399999998,
+        "independentMs": 320.65181500000017,
+        "firstReviewMs": 782.194755,
+        "firstIncludingSetupMs": 4170.819267,
+        "firstCpuMs": 1697.944,
+        "nextP33Ms": 438.7577449999999
+      },
+      {
+        "round": 5,
+        "mode": "v87",
+        "importMs": 64.43931400000002,
+        "loadMs": 3366.4896479999998,
+        "firstNumericalMs": 1184.9823880000004,
+        "independentMs": 0.005267999999887252,
+        "firstReviewMs": 1184.9876560000002,
+        "firstIncludingSetupMs": 4615.916618,
+        "firstCpuMs": 2352.971,
+        "nextP33Ms": 970.069101
+      },
+      {
+        "round": 5,
+        "mode": "direct",
+        "importMs": 24.433966999999996,
+        "loadMs": 2491.1318789999996,
+        "firstNumericalMs": 1061.204804,
+        "independentMs": 0.0018830000003617897,
+        "firstReviewMs": 1061.2066870000003,
+        "firstIncludingSetupMs": 3576.7725330000003,
+        "firstCpuMs": 1572.737,
+        "nextP33Ms": 960.1792999999998
+      },
+      {
+        "round": 5,
+        "mode": "seeded",
+        "importMs": 27.65429499999999,
+        "loadMs": 1292.997699,
+        "firstNumericalMs": 301.9400719999999,
+        "independentMs": 93.52087299999994,
+        "firstReviewMs": 395.4609449999998,
+        "firstIncludingSetupMs": 1716.1129389999999,
+        "firstCpuMs": 994.915,
+        "nextP33Ms": 248.845368
+      },
+      {
+        "round": 6,
+        "mode": "seeded",
+        "importMs": 72.20249100000001,
+        "loadMs": 1222.804276,
+        "firstNumericalMs": 575.803161,
+        "independentMs": 148.82944099999986,
+        "firstReviewMs": 724.6326019999999,
+        "firstIncludingSetupMs": 2019.639369,
+        "firstCpuMs": 829.373,
+        "nextP33Ms": 335.8294270000001
+      },
+      {
+        "round": 6,
+        "mode": "direct",
+        "importMs": 194.07762000000002,
+        "loadMs": 1565.031384,
+        "firstNumericalMs": 856.8270500000003,
+        "independentMs": 0.0020129999998061976,
+        "firstReviewMs": 856.8290630000001,
+        "firstIncludingSetupMs": 2615.938067,
+        "firstCpuMs": 1464.84,
+        "nextP33Ms": 1064.7261869999998
+      },
+      {
+        "round": 6,
+        "mode": "v87",
+        "importMs": 215.443559,
+        "loadMs": 5078.939433,
+        "firstNumericalMs": 2549.823294,
+        "independentMs": 0.0012719999995169928,
+        "firstReviewMs": 2549.8245659999993,
+        "firstIncludingSetupMs": 7844.207557999999,
+        "firstCpuMs": 3746.919,
+        "nextP33Ms": 485.2513530000015
+      },
+      {
+        "round": 7,
+        "mode": "direct",
+        "importMs": 269.83175299999994,
+        "loadMs": 3402.972246,
+        "firstNumericalMs": 3037.6751269999995,
+        "independentMs": 0.0015730000013718382,
+        "firstReviewMs": 3037.676700000001,
+        "firstIncludingSetupMs": 6710.480699000001,
+        "firstCpuMs": 2518.938,
+        "nextP33Ms": 2351.147864999999
+      },
+      {
+        "round": 7,
+        "mode": "seeded",
+        "importMs": 34.85593199999994,
+        "loadMs": 2408.842783,
+        "firstNumericalMs": 1095.6960710000003,
+        "independentMs": 392.70614599999953,
+        "firstReviewMs": 1488.4022169999998,
+        "firstIncludingSetupMs": 3932.100932,
+        "firstCpuMs": 1971.661,
+        "nextP33Ms": 592.2677590000003
+      },
+      {
+        "round": 7,
+        "mode": "v87",
+        "importMs": 15.867714999999976,
+        "loadMs": 4534.538565,
+        "firstNumericalMs": 1752.1089860000002,
+        "independentMs": 0.00156299999980547,
+        "firstReviewMs": 1752.110549,
+        "firstIncludingSetupMs": 6302.516829,
+        "firstCpuMs": 3710.364,
+        "nextP33Ms": 137.5982180000001
+      },
+      {
+        "round": 8,
+        "mode": "v87",
+        "importMs": 170.04722200000003,
+        "loadMs": 3263.6941730000003,
+        "firstNumericalMs": 1323.271785,
+        "independentMs": 0.0017419999994672253,
+        "firstReviewMs": 1323.2735269999994,
+        "firstIncludingSetupMs": 4757.014921999999,
+        "firstCpuMs": 3050.644,
+        "nextP33Ms": 361.71853099999953
+      },
+      {
+        "round": 8,
+        "mode": "seeded",
+        "importMs": 268.29397100000006,
+        "loadMs": 3802.484853,
+        "firstNumericalMs": 876.3583500000004,
+        "independentMs": 80.82098200000019,
+        "firstReviewMs": 957.1793320000006,
+        "firstIncludingSetupMs": 5027.958156000001,
+        "firstCpuMs": 3567.856,
+        "nextP33Ms": 385.7373969999999
+      },
+      {
+        "round": 8,
+        "mode": "direct",
+        "importMs": 326.9977120000001,
+        "loadMs": 1467.761991,
+        "firstNumericalMs": 1898.4658399999998,
+        "independentMs": 0.002763999999842781,
+        "firstReviewMs": 1898.4686039999997,
+        "firstIncludingSetupMs": 3693.228307,
+        "firstCpuMs": 2562.008,
+        "nextP33Ms": 551.7255589999995
+      },
+      {
+        "round": 9,
+        "mode": "seeded",
+        "importMs": 77.31849800000003,
+        "loadMs": 1918.1973509999998,
+        "firstNumericalMs": 634.8308310000002,
+        "independentMs": 474.76622099999986,
+        "firstReviewMs": 1109.597052,
+        "firstIncludingSetupMs": 3105.112901,
+        "firstCpuMs": 1695.776,
+        "nextP33Ms": 1397.3842379999996
+      },
+      {
+        "round": 9,
+        "mode": "v87",
+        "importMs": 99.42751400000009,
+        "loadMs": 5235.7060440000005,
+        "firstNumericalMs": 4477.938778999999,
+        "independentMs": 0.029935000000477885,
+        "firstReviewMs": 4477.968714,
+        "firstIncludingSetupMs": 9813.102272,
+        "firstCpuMs": 4071.965,
+        "nextP33Ms": 1533.1961269999993
+      },
+      {
+        "round": 9,
+        "mode": "direct",
+        "importMs": 1572.683869,
+        "loadMs": 1768.5602869999998,
+        "firstNumericalMs": 1950.698534,
+        "independentMs": 0.0018829999999070424,
+        "firstReviewMs": 1950.700417,
+        "firstIncludingSetupMs": 5291.944573,
+        "firstCpuMs": 2587.633,
+        "nextP33Ms": 955.8944009999996
+      },
+      {
+        "round": 10,
+        "mode": "direct",
+        "importMs": 126.75176199999999,
+        "loadMs": 1369.86139,
+        "firstNumericalMs": 1957.7413770000003,
+        "independentMs": 0.001742999999805761,
+        "firstReviewMs": 1957.74312,
+        "firstIncludingSetupMs": 3454.356272,
+        "firstCpuMs": 1839.575,
+        "nextP33Ms": 669.0081319999999
+      },
+      {
+        "round": 10,
+        "mode": "v87",
+        "importMs": 102.86473000000001,
+        "loadMs": 5127.731221,
+        "firstNumericalMs": 2800.4040110000005,
+        "independentMs": 0.0013719999988097697,
+        "firstReviewMs": 2800.4053829999993,
+        "firstIncludingSetupMs": 8031.001334,
+        "firstCpuMs": 4677.688,
+        "nextP33Ms": 2179.541459
+      },
+      {
+        "round": 10,
+        "mode": "seeded",
+        "importMs": 39.091692999999964,
+        "loadMs": 3075.195513,
+        "firstNumericalMs": 1689.3989809999998,
+        "independentMs": 279.8912389999996,
+        "firstReviewMs": 1969.2902199999994,
+        "firstIncludingSetupMs": 5083.577426,
+        "firstCpuMs": 3417.801,
+        "nextP33Ms": 234.5883729999996
+      },
+      {
+        "round": 11,
+        "mode": "v87",
+        "importMs": 41.90717799999999,
+        "loadMs": 6264.882537,
+        "firstNumericalMs": 1053.5659809999997,
+        "independentMs": 0.0014220000002751476,
+        "firstReviewMs": 1053.567403,
+        "firstIncludingSetupMs": 7360.357118,
+        "firstCpuMs": 4062.566,
+        "nextP33Ms": 210.00834699999996
+      },
+      {
+        "round": 11,
+        "mode": "direct",
+        "importMs": 27.259076000000007,
+        "loadMs": 1012.6665170000001,
+        "firstNumericalMs": 2721.645362,
+        "independentMs": 0.001623000000108732,
+        "firstReviewMs": 2721.6469850000003,
+        "firstIncludingSetupMs": 3761.5725780000002,
+        "firstCpuMs": 2232.584,
+        "nextP33Ms": 735.9382609999998
+      },
+      {
+        "round": 11,
+        "mode": "seeded",
+        "importMs": 71.806736,
+        "loadMs": 1356.1892060000005,
+        "firstNumericalMs": 2819.5833599999996,
+        "independentMs": 608.3752550000008,
+        "firstReviewMs": 3427.9586150000005,
+        "firstIncludingSetupMs": 4855.954557000001,
+        "firstCpuMs": 2116.458,
+        "nextP33Ms": 521.2376070000009
+      },
+      {
+        "round": 12,
+        "mode": "seeded",
+        "importMs": 905.663595,
+        "loadMs": 1509.0017800000003,
+        "firstNumericalMs": 1110.447765,
+        "independentMs": 775.35257,
+        "firstReviewMs": 1885.800335,
+        "firstIncludingSetupMs": 4300.46571,
+        "firstCpuMs": 2457.248,
+        "nextP33Ms": 330.8320999999996
+      },
+      {
+        "round": 12,
+        "mode": "direct",
+        "importMs": 39.056407999999976,
+        "loadMs": 954.016478,
+        "firstNumericalMs": 2134.3211840000004,
+        "independentMs": 0.002132999999957974,
+        "firstReviewMs": 2134.3233170000003,
+        "firstIncludingSetupMs": 3127.3962030000002,
+        "firstCpuMs": 1978.333,
+        "nextP33Ms": 947.2678959999998
+      },
+      {
+        "round": 12,
+        "mode": "v87",
+        "importMs": 21.42719999999997,
+        "loadMs": 3180.9618880000003,
+        "firstNumericalMs": 1290.663791,
+        "independentMs": 0.0017630000002100132,
+        "firstReviewMs": 1290.6655540000002,
+        "firstIncludingSetupMs": 4493.054642,
+        "firstCpuMs": 2780.11,
+        "nextP33Ms": 139.86700500000006
+      }
+    ]
+  },
+  "initialColdWithoutLocalCopy": {
+    "direct": {
+      "importMs": 50.13984549999999,
+      "loadMs": 1162.555875,
+      "firstNumericalMs": 990.2378784999996,
+      "independentMs": 0.0017530000000078871,
+      "firstReviewMs": 990.2393605,
+      "firstIncludingSetupMs": 2468.2574974999998,
+      "firstCpuMs": 1619.95,
+      "nextP33Ms": 688.1049225000002
+    },
+    "seeded": {
+      "importMs": 41.206953999999996,
+      "loadMs": 2101.5324499999997,
+      "firstNumericalMs": 679.243471,
+      "independentMs": 280.1989859999999,
+      "firstReviewMs": 956.167299,
+      "firstIncludingSetupMs": 3195.867977,
+      "firstCpuMs": 1851.1195,
+      "nextP33Ms": 265.18609749999996
+    },
+    "v87": {
+      "importMs": 49.43949149999999,
+      "loadMs": 2608.185496,
+      "firstNumericalMs": 1203.2261549999998,
+      "independentMs": 0.0018430000009175274,
+      "firstReviewMs": 1203.2277825,
+      "firstIncludingSetupMs": 4126.478618,
+      "firstCpuMs": 2406.5455,
+      "nextP33Ms": 333.14100800000006
+    }
+  },
+  "editing": [
+    {
+      "parts": 96,
+      "triangles": 520842,
+      "comparisons": 111,
+      "exactNumbers": 1264732,
+      "exactValues": 1399414,
+      "allEdits": {
+        "reference": {
+          "count": 110,
+          "median": 508.9190019999987,
+          "p95": 1466.202096000001,
+          "total": 72051.69856499997
+        },
+        "candidate": {
+          "count": 110,
+          "median": 86.31508400000439,
+          "p95": 567.2652450000023,
+          "total": 16876.301761000017
+        },
+        "ratioOfMedians": 5.896061017561807,
+        "totalSpeedup": 4.269400937799449
+      },
+      "fasterEdits": 107,
+      "withLoadAndFirst": {
+        "full": 75166.59592399995,
+        "fast": 20802.603642000013,
+        "ratio": 3.6133263517187912
+      }
+    },
+    {
+      "parts": 96,
+      "triangles": 520842,
+      "comparisons": 111,
+      "exactNumbers": 1264732,
+      "exactValues": 1399414,
+      "allEdits": {
+        "reference": {
+          "count": 110,
+          "median": 520.2595975000004,
+          "p95": 1204.1122710000018,
+          "total": 65482.80364900007
+        },
+        "candidate": {
+          "count": 110,
+          "median": 95.15968499999872,
+          "p95": 583.1394839999994,
+          "total": 16187.759802999972
+        },
+        "ratioOfMedians": 5.467226982729161,
+        "totalSpeedup": 4.045204799546418
+      },
+      "fasterEdits": 105,
+      "withLoadAndFirst": {
+        "full": 71106.89978900005,
+        "fast": 20277.657383999973,
+        "ratio": 3.5066624532825346
+      }
+    },
+    {
+      "parts": 96,
+      "triangles": 520842,
+      "comparisons": 111,
+      "exactNumbers": 1264732,
+      "exactValues": 1399414,
+      "allEdits": {
+        "reference": {
+          "count": 110,
+          "median": 473.2922954999958,
+          "p95": 1274.8800710000069,
+          "total": 63080.928369999994
+        },
+        "candidate": {
+          "count": 110,
+          "median": 84.3181745000038,
+          "p95": 354.32140699999945,
+          "total": 15332.743198999964
+        },
+        "ratioOfMedians": 5.613170568582156,
+        "totalSpeedup": 4.1141319300328645
+      },
+      "fasterEdits": 107,
+      "withLoadAndFirst": {
+        "full": 71310.07558599999,
+        "fast": 20532.098579999965,
+        "ratio": 3.473102143366005
+      }
+    }
+  ]
+}
