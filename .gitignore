@@ -9,3 +9,4 @@ node_modules/
 
 # Optional private XR startup data
 /data/xr88.bin
+/data/xr89.bin

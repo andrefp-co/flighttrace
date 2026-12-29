@@ -1,0 +1,309 @@
+{
+  "model_scope": "Fixed harmonic vertical section load only. Timings in milliseconds for a single host run.",
+  "host": {
+    "machine": "x86_64",
+    "os": "Linux",
+    "python": "3.12.16",
+    "numpy": "2.3.5",
+    "scipy": "1.17.0"
+  },
+  "stock": {
+    "interval": [
+      -0.037398940551429165,
+      -0.03738156142302664
+    ],
+    "radius": 8.689564201261326e-06,
+    "meets_target": true,
+    "nodes": 3650,
+    "review_nodes": 14297,
+    "triangles": 6997,
+    "mesh": "ad2558f585cc343e9b1efcc8e1cc976dd3aa15688dba4d2ba2c8d4941dab3c50",
+    "history": [
+      {
+        "nodes": 954,
+        "estimated_radius": 0.00030488527516404863,
+        "marked": 50,
+        "inserted": 140
+      },
+      {
+        "nodes": 1094,
+        "estimated_radius": 9.319475220035073e-05,
+        "marked": 134,
+        "inserted": 391
+      },
+      {
+        "nodes": 1485,
+        "estimated_radius": 4.07624730587159e-05,
+        "marked": 266,
+        "inserted": 746
+      },
+      {
+        "nodes": 2231,
+        "estimated_radius": 1.9061742933244417e-05,
+        "marked": 487,
+        "inserted": 1419
+      },
+      {
+        "nodes": 3650,
+        "estimated_radius": 8.689564119478489e-06,
+        "checked_radius": 8.689564201261326e-06
+      }
+    ],
+    "elapsed_ms": 1845.271889000287,
+    "model": "XR88/350.5mm/40-cosine-panels/1-16/vertical-harmonic-v1",
+    "source": "67af50bdb0158d3d120608f3cca9b9d9d34444add0d3b95758f6b4857e4e7d7f",
+    "design": "16e71b2ba9ef3ce7ecc41cc54e65df6b9817c534fbbf5de8f570f43e171762e5",
+    "polygon": "98742e53f3669f01737e2237cf4c1f4e4504f688428431f8380b6ed9a3a45c69",
+    "budget": 3655,
+    "target": "1/100000",
+    "sweeps": 32,
+    "fraction": 0.4,
+    "status": "pass",
+    "total_ms": 3567.027526001766,
+    "comparison": {
+      "p1_marking": {
+        "interval": [
+          -0.03740214027959905,
+          -0.03737748966996683
+        ],
+        "radius": 1.2325304816110385e-05,
+        "meets_target": false,
+        "nodes": 3653,
+        "review_nodes": 14360,
+        "triangles": 7054,
+        "mesh": "37a82784e4d57038f717068e30ddb80ba9279c16cc7b8be42bbe3b53b777785c",
+        "history": [
+          {
+            "nodes": 954,
+            "estimated_radius": 0.00030488527516404863,
+            "marked": 40,
+            "inserted": 100
+          },
+          {
+            "nodes": 1054,
+            "estimated_radius": 0.00011295837878060736,
+            "marked": 163,
+            "inserted": 427
+          },
+          {
+            "nodes": 1481,
+            "estimated_radius": 4.50215693244081e-05,
+            "marked": 382,
+            "inserted": 931
+          },
+          {
+            "nodes": 2412,
+            "estimated_radius": 2.0382182957105397e-05,
+            "marked": 499,
+            "inserted": 1241
+          },
+          {
+            "nodes": 3653,
+            "estimated_radius": 1.2325304735219058e-05,
+            "checked_radius": 1.2325304816110385e-05
+          }
+        ],
+        "elapsed_ms": 1325.7506390000344
+      },
+      "uniform": [
+        {
+          "interval": [
+            -0.037437907051309845,
+            -0.0373394426253036
+          ],
+          "radius": 4.923221300312531e-05,
+          "meets_target": false,
+          "nodes": 3655,
+          "review_nodes": 14298,
+          "triangles": 6988,
+          "mesh": "13ff7af91a8e698763d65683328bbd1eb680e1d00d3f149ba97a1084087c185a",
+          "elapsed_ms": 540.0587840013031
+        },
+        {
+          "interval": [
+            -0.037399572842664604,
+            -0.037381505965319244
+          ],
+          "radius": 9.033438672680085e-06,
+          "meets_target": true,
+          "nodes": 14298,
+          "review_nodes": 56548,
+          "triangles": 27952,
+          "mesh": "94302e9bcd737cfe9554c8660dc2bc52d9bdc76b2ff0cac5de103f868136f791",
+          "elapsed_ms": 2301.3366269988182
+        }
+      ],
+      "quadratic_reference": {
+        "dof": 49890,
+        "triangles": 24710,
+        "J": -0.03739098643836786,
+        "maxResidual": 7.105427357601002e-15
+      }
+    }
+  },
+  "p26": {
+    "interval": [
+      -0.03204561200751779,
+      -0.0320277400687564
+    ],
+    "radius": 8.935969380695354e-06,
+    "meets_target": true,
+    "nodes": 3648,
+    "review_nodes": 14279,
+    "triangles": 6983,
+    "mesh": "e850b84bf54ab6eeaf4989a4d79c3f523b9e0508b1e141051548e6913c0374fe",
+    "history": [
+      {
+        "nodes": 953,
+        "estimated_radius": 0.00031003278494591823,
+        "marked": 51,
+        "inserted": 148
+      },
+      {
+        "nodes": 1101,
+        "estimated_radius": 9.532267995801666e-05,
+        "marked": 133,
+        "inserted": 386
+      },
+      {
+        "nodes": 1487,
+        "estimated_radius": 4.102153261700482e-05,
+        "marked": 263,
+        "inserted": 736
+      },
+      {
+        "nodes": 2223,
+        "estimated_radius": 1.8961326527149242e-05,
+        "marked": 501,
+        "inserted": 1425
+      },
+      {
+        "nodes": 3648,
+        "estimated_radius": 8.935969299547248e-06,
+        "checked_radius": 8.935969380695354e-06
+      }
+    ],
+    "elapsed_ms": 1715.7680290001736,
+    "model": "XR88/350.5mm/40-cosine-panels/1-16/vertical-harmonic-v1",
+    "source": "67af50bdb0158d3d120608f3cca9b9d9d34444add0d3b95758f6b4857e4e7d7f",
+    "design": "78cf0b8b4c1552614bd9979a0fc311f338b253a01dabbcd2f46ea1afaa3e30d3",
+    "polygon": "9c43084439a398ab1fa67fbb70d40346822a1d758e5c09d5fbafdfc31fef2d79",
+    "budget": 3651,
+    "target": "1/100000",
+    "sweeps": 32,
+    "fraction": 0.4,
+    "status": "pass",
+    "total_ms": 3074.2950730018492,
+    "comparison": {
+      "p1_marking": {
+        "interval": [
+          -0.032049643887478496,
+          -0.03202336841902007
+        ],
+        "radius": 1.3137734229215494e-05,
+        "meets_target": false,
+        "nodes": 3650,
+        "review_nodes": 14343,
+        "triangles": 7043,
+        "mesh": "c14cd1f32741094e4842dd0f50f98ab4ded5f617db0143eeb7726ed3ea6d8f96",
+        "history": [
+          {
+            "nodes": 953,
+            "estimated_radius": 0.00031003278494591823,
+            "marked": 41,
+            "inserted": 103
+          },
+          {
+            "nodes": 1056,
+            "estimated_radius": 0.00011901933121447092,
+            "marked": 163,
+            "inserted": 432
+          },
+          {
+            "nodes": 1488,
+            "estimated_radius": 4.863817101353522e-05,
+            "marked": 369,
+            "inserted": 902
+          },
+          {
+            "nodes": 2390,
+            "estimated_radius": 2.2079743921334158e-05,
+            "marked": 506,
+            "inserted": 1260
+          },
+          {
+            "nodes": 3650,
+            "estimated_radius": 1.313773414865387e-05,
+            "checked_radius": 1.3137734229215494e-05
+          }
+        ],
+        "elapsed_ms": 1821.027685997251
+      },
+      "uniform": [
+        {
+          "interval": [
+            -0.03208610062826856,
+            -0.0319850305647361
+          ],
+          "radius": 5.053503176623287e-05,
+          "meets_target": false,
+          "nodes": 3651,
+          "review_nodes": 14282,
+          "triangles": 6980,
+          "mesh": "7b1ae1b93f832877c884f91a3d9cf50ac1b8e3514d291ac2283c9c4966f1f814",
+          "elapsed_ms": 644.2587120000098
+        },
+        {
+          "interval": [
+            -0.032046502520394225,
+            -0.032027634500382395
+          ],
+          "radius": 9.434010005915374e-06,
+          "meets_target": true,
+          "nodes": 14282,
+          "review_nodes": 56484,
+          "triangles": 27920,
+          "mesh": "f44bd0bde5c07b47a4f2dbf074a77eb82df764619bd3f5a544e3a2e2bdb88e0b",
+          "elapsed_ms": 2107.2348119996605
+        }
+      ],
+      "quadratic_reference": {
+        "dof": 50328,
+        "triangles": 24920,
+        "J": -0.03203750091940131,
+        "maxResidual": 6.414469766653668e-15
+      }
+    }
+  },
+  "held": {
+    "interval": [
+      -0.037694700655830006,
+      -0.037084930105334424
+    ],
+    "radius": 0.00030488527524779463,
+    "meets_target": false,
+    "nodes": 954,
+    "review_nodes": 3655,
+    "triangles": 1747,
+    "mesh": "242250838ec09360057d7244b29e3b79df1a41159eb8e8785584cfeb9eace5b3",
+    "history": [
+      {
+        "nodes": 954,
+        "estimated_radius": 0.00030488527516404863,
+        "checked_radius": 0.00030488527524779463
+      }
+    ],
+    "elapsed_ms": 221.11647299971082,
+    "model": "XR88/350.5mm/40-cosine-panels/1-16/vertical-harmonic-v1",
+    "source": "67af50bdb0158d3d120608f3cca9b9d9d34444add0d3b95758f6b4857e4e7d7f",
+    "design": "16e71b2ba9ef3ce7ecc41cc54e65df6b9817c534fbbf5de8f570f43e171762e5",
+    "polygon": "98742e53f3669f01737e2237cf4c1f4e4504f688428431f8380b6ed9a3a45c69",
+    "budget": 954,
+    "target": "1/100000000",
+    "sweeps": 32,
+    "fraction": 0.4,
+    "status": "hold",
+    "total_ms": 925.3936499990232,
+    "reason": "Requested radius not met within refinement limits."
+  }
+}

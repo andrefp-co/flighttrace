@@ -26,9 +26,25 @@
 
 # SWORT FlightTrace
 
+## FlightTrace 89 · Local XR engineering release
+
+[Build from 88](release89/README.md) · [Reproduce the measurements](release89/VALIDATION.md) · [Mac controls](release89/additions/docs/POWER-89.md)
+
+The first checked review of the 96-part XR took **5.99 s vs 8.82 s** in six paired Chromium trials. The 110-edit sequence ran four times with zero numerical differences. The ratio of total full-rerun time to incremental time was **4.46×**. Timing varies by host, and five of 440 individual edits took longer.
+
+| In the engineering build | What changes |
+|---|---|
+| Automatic display | Mac-aware frame budgets, smaller moving buffers and a local thermal hold. The flight solver stays at 100 Hz. |
+| First review | Validate the aircraft, load a 7.42 MB lossless index and check the active section. |
+| Volume check | Audit each changed part and reuse unchanged outer-grid cells. |
+| Refine section | Adapt the mesh to one bounded 2D load. |
+| Exchange results | Send a small edit and exact result digest to another trusted installation. |
+
+This branch contains the implementation, tests and local assembly instructions. The XR archive remains private. Thermal control was tested with simulated readings. Hardware temperature, flight safety and whole-aircraft accuracy remain unverified.
+
 ## FlightTrace 88 · Independent section checks
 
-[Production runs FlightTrace 87](https://swort.org/). This branch contains the 88 engineering release, a standalone demonstration and a local build recipe. Private CAD files and precomputed geometry stay outside the public repository.
+[Production runs FlightTrace 87](https://swort.org/). The previous branch contains the 88 engineering release, a standalone demonstration and a local build recipe. Private CAD files and precomputed geometry stay outside the public repository.
 
 **Try it.** Open [section-review.html](section-review.html) from a downloaded checkout. Raise the tip, change the skin, then move the sensor across the cut. Watch which triangles are classified again. The independent checker compares every endpoint after each edit. Use **Compare with full rerun** for a separate control.
 
