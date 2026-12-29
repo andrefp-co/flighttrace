@@ -292,5 +292,11 @@
   "flight-power.js",
   "power-review.js",
   "power-desk.js",
-  "power-desk.css"
+  "power-desk.css",
+  "xr/xr-electronics.html",
+  "xr/xr-electronics.css",
+  "xr/xr-electronics.js",
+  "xr/telemetry.js",
+  "xr/xr-data.js",
+  "xr/T23-source.zip"
 ]
