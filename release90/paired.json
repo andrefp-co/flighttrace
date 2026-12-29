@@ -1,0 +1,112 @@
+{
+  "node": "v24.24.0",
+  "platform": "linux",
+  "arch": "x64",
+  "note": "Gross process CPU and elapsed ms per checked revision. Two warm-up cycles then ten cycles in each isolated process. No energy measurement.",
+  "summary": {
+    "ms": {
+      "prior": 28.42466770416667,
+      "current": 28.04550510833333,
+      "percentLess": 1.3339209442288724,
+      "wins": 3
+    },
+    "cpuMs": {
+      "prior": 33.9670625,
+      "current": 35.516154166666674,
+      "percentLess": -4.560570012984422,
+      "wins": 3
+    }
+  },
+  "samples": [
+    {
+      "round": 1,
+      "incremental89": {
+        "mode": "incremental89",
+        "count": 40,
+        "ms": 16.740578625,
+        "cpuMs": 23.258850000000002
+      },
+      "continuum90": {
+        "mode": "continuum90",
+        "count": 40,
+        "ms": 19.512096874999997,
+        "cpuMs": 24.448325
+      }
+    },
+    {
+      "round": 2,
+      "continuum90": {
+        "mode": "continuum90",
+        "count": 40,
+        "ms": 26.675140925000004,
+        "cpuMs": 33.539875
+      },
+      "incremental89": {
+        "mode": "incremental89",
+        "count": 40,
+        "ms": 28.47506880000001,
+        "cpuMs": 36.441175
+      }
+    },
+    {
+      "round": 3,
+      "incremental89": {
+        "mode": "incremental89",
+        "count": 40,
+        "ms": 26.831176349999993,
+        "cpuMs": 31.00185
+      },
+      "continuum90": {
+        "mode": "continuum90",
+        "count": 40,
+        "ms": 22.619936374999998,
+        "cpuMs": 30.628575
+      }
+    },
+    {
+      "round": 4,
+      "continuum90": {
+        "mode": "continuum90",
+        "count": 40,
+        "ms": 38.235125974999995,
+        "cpuMs": 45.620525
+      },
+      "incremental89": {
+        "mode": "incremental89",
+        "count": 40,
+        "ms": 30.786946975,
+        "cpuMs": 35.862275
+      }
+    },
+    {
+      "round": 5,
+      "incremental89": {
+        "mode": "incremental89",
+        "count": 40,
+        "ms": 39.95537905,
+        "cpuMs": 44.76715
+      },
+      "continuum90": {
+        "mode": "continuum90",
+        "count": 40,
+        "ms": 32.10832792499999,
+        "cpuMs": 39.804950000000005
+      }
+    },
+    {
+      "round": 6,
+      "continuum90": {
+        "mode": "continuum90",
+        "count": 40,
+        "ms": 29.122402575000002,
+        "cpuMs": 39.054674999999996
+      },
+      "incremental89": {
+        "mode": "incremental89",
+        "count": 40,
+        "ms": 27.758856424999998,
+        "cpuMs": 32.471075
+      }
+    }
+  ]
+}

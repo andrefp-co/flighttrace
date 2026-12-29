@@ -1,0 +1,571 @@
+{
+  "changes": {
+    ".gitignore": {
+      "before": "6509317c0310428545a2b1ddc332df3cf9df2be2b4d55c43d3788fd08edfba63",
+      "after": "c4303d4dc215c31d7b4f565aebaadd9ad44bd0a813e7048c5fd4d006aaebfc00",
+      "ops": [
+        [
+          0,
+          335
+        ],
+        "\n*.fti\nFlightTrace-90-Energy-*.json\n"
+      ]
+    },
+    "README.md": {
+      "before": "77ea662855d980b88adb3159209f308af83bd7cadcdcf494968cd4489e538947",
+      "after": "6c1ce6fa198d917eb691467a7e45d4926eab47f76ea34d070abf341a45f44cd5",
+      "ops": [
+        "# FlightTrace 90 · XR engineering build\n",
+        [
+          40,
+          41
+        ],
+        "Run Studio on the computer that will do the work. With Node.js 24 installed, open Terminal in the extracted FlightTrace-90 folder and run\n",
+        [
+          179,
+          469
+        ],
+        "\n## Start with the 96-part XR\n\nOpen **Review** for the actual XR-AHE-1 Article 14 assembly. It has 96 occurrences, nine repaired shells and 520,842 active triangles. Version 90 is a separate engineering build. It does not replace the R23 aircraft or Studio 98.\n\n- Open **How Continuum handled this review** to see the route for each result. The solver can reuse a recent checked result or reconstruct the beam field from unchanged stiffness factors. **Compare full rerun** bypasses those shortcuts.\n- **Check 32 sections** finds triangle crossings once for a family of stations. The CPU checks every interval and reconstructs the points in double precision. Only this bulk operation can use Metal.\n- **Check P82 bar** tests a 1 N case on a conforming mesh in a dedicated worker. Read [structural assumptions and bounds](docs/FEM-90.md) first. The model remains on hold for mesh sensitivity and physical validation.\n- **Save receipt** exchanges a compact revision between matching installations. [Direct transfer](docs/DIRECT-90.md) is opt-in, short-lived and uses an explicit private network address. Never share invitations publicly. The receiver reconstructs the revision and checks it before saving.\n\n## Measure on Apple Silicon\n\nRun the measurement in Terminal from the extracted folder with native ARM64 Node.js 24. Close Studio and other heavy workloads. Wait until the machine has cooled. Stop with Control-C if it gets unusually hot.\n\n~~~sh\nnode tools/mac90.cjs --measure\n~~~\n\nOnly macOS powermetrics requests administrator access. Do not run Node with sudo. This command produces a local JSON file comparing gross CPU plus GPU joules per checked result. Open the standalone results report to inspect it. There is no cloud upload. For an exactness and speed check without administrator access use `node tools/mac90.cjs --check`. See [the test protocol](docs/MAC-90.md) for scope, requirements and limitations.\n",
+        [
+          469,
+          3090
+        ],
+        "node --test --test-concurrency=1 tests/*89.test.cjs tests/*90.test.cjs\n",
+        [
+          3142,
+          3466
+        ],
+        "node tools/cold90.cjs --rounds 9 --v89 ../FlightTrace-89\nnode tools/compare90.cjs ../FlightTrace-89\nnode tools/planes90.cjs\npython3 -B tools/review90.py --section --mac\n",
+        [
+          3594,
+          3640
+        ],
+        "The last two commands simulate a Mac browser identification. No hardware temperature is inferred. The packaged review includes the measured results in the validation90 folder. Older records below cover earlier versions.\n",
+        [
+          3860,
+          34506
+        ]
+      ]
+    },
+    "START-HERE.md": {
+      "before": "26a5f3ff6d3bdf090f29638d16b0cea67645bd6624fdd0e588e28e73f62fee88",
+      "after": "5ec17b21915df052cc1fae3347310bf0cb8aae0a923f1c4e2b42f9243e98e940",
+      "ops": [
+        "# FlightTrace 90 · XR engineering build\n",
+        [
+          40,
+          41
+        ],
+        "Run Studio on the computer that will do the work. With Node.js 24 installed, open Terminal in the extracted FlightTrace-90 folder and run\n",
+        [
+          179,
+          469
+        ],
+        "\n## Start with the 96-part XR\n\nOpen **Review** for the actual XR-AHE-1 Article 14 assembly. It has 96 occurrences, nine repaired shells and 520,842 active triangles. Version 90 is a separate engineering build. It does not replace the R23 aircraft or Studio 98.\n\n- Open **How Continuum handled this review** to see the route for each result. The solver can reuse a recent checked result or reconstruct the beam field from unchanged stiffness factors. **Compare full rerun** bypasses those shortcuts.\n- **Check 32 sections** finds triangle crossings once for a family of stations. The CPU checks every interval and reconstructs the points in double precision. Only this bulk operation can use Metal.\n- **Check P82 bar** tests a 1 N case on a conforming mesh in a dedicated worker. Read [structural assumptions and bounds](docs/FEM-90.md) first. The model remains on hold for mesh sensitivity and physical validation.\n- **Save receipt** exchanges a compact revision between matching installations. [Direct transfer](docs/DIRECT-90.md) is opt-in, short-lived and uses an explicit private network address. Never share invitations publicly. The receiver reconstructs the revision and checks it before saving.\n\n## Measure on Apple Silicon\n\nRun the measurement in Terminal from the extracted folder with native ARM64 Node.js 24. Close Studio and other heavy workloads. Wait until the machine has cooled. Stop with Control-C if it gets unusually hot.\n\n~~~sh\nnode tools/mac90.cjs --measure\n~~~\n\nOnly macOS powermetrics requests administrator access. Do not run Node with sudo. This command produces a local JSON file comparing gross CPU plus GPU joules per checked result. Open the standalone results report to inspect it. There is no cloud upload. For an exactness and speed check without administrator access use `node tools/mac90.cjs --check`. See [the test protocol](docs/MAC-90.md) for scope, requirements and limitations.\n",
+        [
+          469,
+          3090
+        ],
+        "node --test --test-concurrency=1 tests/*89.test.cjs tests/*90.test.cjs\n",
+        [
+          3142,
+          3466
+        ],
+        "node tools/cold90.cjs --rounds 9 --v89 ../FlightTrace-89\nnode tools/compare90.cjs ../FlightTrace-89\nnode tools/planes90.cjs\npython3 -B tools/review90.py --section --mac\n",
+        [
+          3594,
+          3640
+        ],
+        "The last two commands simulate a Mac browser identification. No hardware temperature is inferred. The packaged review includes the measured results in the validation90 folder. Older records below cover earlier versions.\n",
+        [
+          3860,
+          18210
+        ]
+      ]
+    },
+    "api/studio.cjs": {
+      "before": "af0061acfe6182b8288e30bfe323899959d19b24d6926dfe7cbf46b5c6778e20",
+      "after": "c4e187585b691ab66aedd1a702c3ca69f7332f1bc7c2130643d79e21a2bd7b80",
+      "ops": [
+        [
+          0,
+          8331
+        ],
+        "const xrScripts = ['r14-parametric.js', 'r14-mesh.js', 'r14-properties.js','continuum-rc.js','continuum-build.js','continuum-wave.js','continuum-network.js','continuum-exchange.js','continuum-trace.js','continuum-answers.js','continuum-xr.js','continuum-passive.js','continuum-aero.js','continuum-tree.js','continuum-blocks.js','continuum-edits.js','continuum-selector.js','continuum-examples.js','continuum-structure.js','continuum-flow.js','continuum-turn.js','continuum-six.js','continuum-nonlinear.js','continuum-review.js','continuum-desk.js','continuum-panel.js','continuum-fleet.js','lift-path.js','flight-power.js','power-review.js','power-desk.js','continuum-ui.js','continuum-local.js','section87.js','revision87.js','route90.js','xr87.js','geometry88.js','power89.js','volume89.js','evidence89.js','r14-studio.js']\n",
+        [
+          9144,
+          9216
+        ],
+        "const xrFiles = new Set([...xrScripts, ...xrStyles, 'r14-comparison.js','bar-worker90.js','fem90.js'].map((file) => '/' + file))\n",
+        [
+          9316,
+          10407
+        ],
+        "  const survey90 = require('./survey-http90.cjs').create()\n",
+        [
+          10407,
+          13043
+        ],
+        "        if (route === '/engine/survey90') {\n          if (!offline || !local || req.method !== 'POST' ||\n              req.headers['sec-fetch-site'] !== 'same-origin' ||\n              req.headers['content-type'] !== 'application/json' ||\n              req.headers['x-flighttrace'] !== 'review90') return refuse()\n          return await survey90(req,res,{send,refuse})\n        }\n",
+        [
+          13043,
+          20123
+        ]
+      ]
+    },
+    "continuum-structure.js": {
+      "before": "b2e01fa5351439f037e575662c1ae0ab6397d3fd099c1be34ca5bba648267300",
+      "after": "0db7ca73b2261da535572d982f7ae29df319beeded8a347c317131e6b0a4ffb0",
+      "ops": [
+        [
+          0,
+          1904
+        ],
+        "function elementSolve(side,c,cache){\n  const key=cache&&JSON.stringify([c.modulusMPa,c.widthUm,c.heightUm,side.map(s=>s[0])])\n  const factor=cache?.get(key)\n  const n=side.length*2,A=factor||new Float64Array(n*4),r=new Float64Array(n)\n",
+        [
+          2005,
+          2162
+        ],
+        "    const m=factor?null:[[12],[6*L,4*L*L],[-12,-6*L,12],[6*L,2*L*L,-6*L,4*L*L]]\n",
+        [
+          2230,
+          2328
+        ],
+        "      if(!factor) for(let j=Math.max(0,-d);j<=a;j++)A[(d+a)*4+a-j]+=m[a][j]*B\n",
+        [
+          2394,
+          2460
+        ],
+        "    if(!factor)for(let j=begin;j<=i;j++){\n",
+        [
+          2491,
+          2755
+        ],
+        "  if(cache && !factor)cache.set(key,A)\n",
+        [
+          2755,
+          5890
+        ],
+        "// A session exclusively owns its factors. The RHS and all reported stresses\n// are assembled anew. The caller independently certifies equilibrium.\nfunction solver(){\n  const factors=new Map()\n  function solve(model){\n    const {sides,c,scope}=prepare(model)\n    let hits=0\n    const cache={\n      get(key){const A=factors.get(key);if(A)hits++;return A},\n      set(key,A){if(factors.size>=8)factors.delete(factors.keys().next().value);factors.set(key,A)}\n    }\n    const rows=sides.map(side=>elementSolve(side,c,cache))\n    return {witness:{format,scope,rows},hits}\n  }\n  return Object.freeze({solve,reset:()=>factors.clear()})\n}\nconst api=Object.freeze({defaults,prepare,produce,certify,limits,solver})\n",
+        [
+          5957,
+          6067
+        ]
+      ]
+    },
+    "desktop-worker.js": {
+      "before": "ed0788e8065320fb3de7fc242b1b385acaaa3efd229996de5ccab737c7859efa",
+      "after": "ce50c82ae6d1e0e4003b71f7c23bbf90aaeb89939b0a7b9e626eb2a990e8d9af",
+      "ops": [
+        [
+          0,
+          458
+        ],
+        "const cacheName = prefix + \"90-continuum-\" + version + (self.FLIGHTTRACE_PATCH === 61 ? '.6.1' : self.FLIGHTTRACE_PATCH === 60 ? '.6' : self.FLIGHTTRACE_PATCH === 51 ? '.5.1' : self.FLIGHTTRACE_PATCH ? '.' + self.FLIGHTTRACE_PATCH : '')\n",
+        [
+          695,
+          15883
+        ]
+      ]
+    },
+    "evidence89.js": {
+      "before": "c3a09c2261c868941069aa407b61e2320905669c43bf94b4eea82812ccc12d06",
+      "after": "3c14e2599a84d2dbc840f96d3bd2f7bc76c7baab28923b999797c8780a47d90f",
+      "ops": [
+        [
+          0,
+          5007
+        ],
+        "        const { data, audit, receipt } = X.run(parts, JSON.parse(M.stringify(d, source)), {\n          verifySection: true,\n        })\n        const geometry = receipt || G.verify(parts, data.section, 350.5)\n",
+        [
+          5150,
+          5961
+        ]
+      ]
+    },
+    "geometry88.js": {
+      "before": "19e66fafabe04469b73d506810c086232e0cf6ad22437d55956c6847b1a9e713",
+      "after": "acc1f8730a3466330fab26a0022f77cef9dc0276b74035fa7cef826e28701a0d",
+      "ops": [
+        [
+          0,
+          6689
+        ],
+        "  function session(producer) {\n",
+        [
+          6711,
+          6772
+        ],
+        "      producer?.reset()\n",
+        [
+          6772,
+          7706
+        ],
+        "      // Dispatch only after this independent verifier has compared every\n      // source byte. The producer never supplies a dirty list or classification.\n      // Its own copy and edge walker reconstruct the expected section separately.\n      let slice\n      if (producer) {\n        const ids = Array.from(records.keys())\n        const steady =\n          previous &&\n          prior.order.length === ids.length &&\n          ids.every((id, i) => prior.order[i] === id)\n        const delta = new Set(changed)\n        slice = steady\n          ? producer.replace(parts.filter((p) => delta.has(p.id)))\n          : producer.update(parts, y)\n        section = slice.section\n      }\n",
+        [
+          7706,
+          7777
+        ],
+        "      prior = { ...result, records, order: Array.from(records.keys()) }\n      const receipt = Object.freeze({\n",
+        [
+          7843,
+          8166
+        ],
+        "      return producer ? { slice, receipt } : receipt\n",
+        [
+          8166,
+          8172
+        ],
+        "    if (producer)\n      return Object.freeze({\n        reset,\n        review(parts, y = 350.5) {\n          try {\n            return verify(parts, null, y)\n          } catch (e) {\n            reset()\n            throw e\n          }\n        },\n      })\n",
+        [
+          8172,
+          8220
+        ],
+        "  const create = () => session()\n  const checked = () =>\n    session(\n      (typeof module !== 'undefined' && module.exports\n        ? require('./section87')\n        : globalThis.FTSection87\n      ).create()\n    )\n  const api = Object.freeze({ create, checked })\n",
+        [
+          8260,
+          8378
+        ]
+      ]
+    },
+    "hub.html": {
+      "before": "c1b7ffc64d6ae248e98ed3da370a392485e8b465f9be8018950bbe356846b06b",
+      "after": "addd10e51fe3908a2245b046ae932612b6f758bdc6960933d9ec59ee327af170",
+      "ops": [
+        [
+          0,
+          10598
+        ],
+        "            <div class=\"use86\"><span>FlightTrace 90</span><button data-lab865=\"books\">Standards</button><button data-lab865=\"legal\">Legal &amp; privacy</button><a href=\"SWORT-USE.txt\">Free use and licensing</a></div>\n",
+        [
+          10815,
+          43113
+        ],
+        "            <div><div class=\"cap\"><b>FlightTrace 90</b></div>\n",
+        [
+          43175,
+          52576
+        ]
+      ]
+    },
+    "index.html": {
+      "before": "39d10c743e296ceab4c6517db4b21c28d1e269aba27034db9e8da1471a68ae0f",
+      "after": "0c791682eaf35d19abbae2b7eeb1f1f64db3fd3b3c209c336af87b9b526874cb",
+      "ops": [
+        [
+          0,
+          1006
+        ],
+        "    <title>FlightTrace 90 | SWORT Engineering</title>\n",
+        [
+          1060,
+          104772
+        ]
+      ]
+    },
+    "r14-pilot.js": {
+      "before": "34200f37235b18bb157abf28cecc13a5ed4e38af3be2e47b4ab19f91773688ff",
+      "after": "2aa29db4cece51f4017d4295f730edc86fabbc11102047a1883710506dea7933",
+      "ops": [
+        [
+          0,
+          52214
+        ],
+        "      a.download = 'SWORT-90-' +\n",
+        [
+          52247,
+          56021
+        ]
+      ]
+    },
+    "r14-studio.js": {
+      "before": "2e4c5a300124636bb48d7ea323b029e5714a10c599df0b854a872f94337e94b4",
+      "after": "a010f83a5e81c0b31d0095fdecf303bf8f96ded6f3aab4c13284e95b06baa73f",
+      "ops": [
+        [
+          0,
+          45592
+        ],
+        "     ${globalThis.FTXR87?btn('xrRev87','Review changes · Continuum 90',null,'Compare this revision with a full rerun','xaWide xaPrimary'):''}\n",
+        [
+          45734,
+          63474
+        ],
+        "    a.download = 'FlightTrace-90-XR-AHE-1-' + documentName() + '-' + name\n",
+        [
+          63548,
+          71145
+        ],
+        "      const result=revEngine.run(parts,d,{prepared:model,verifySection:true})\n",
+        [
+          71204,
+          71286
+        ],
+        "      const geometry = result.receipt || geometry88.verify(parts, result.data.section, 350.5)\n",
+        [
+          71362,
+          73227
+        ],
+        "     <div class=\"revTitle\"><div><small>FLIGHTTRACE 90  /  CONTINUUM</small>\n",
+        [
+          73303,
+          73642
+        ],
+        "     <details id=\"xrRoute90\"><summary>How Continuum handled this review</summary>\n     <p>${Object.entries(rev87.route.steps).map(([k,v])=>esc(k)+' · '+esc(v)).join('<br>')}</p>\n     <p>Beam factors reused · ${rev87.route.factors||0} of 2. Lift and beam checks run on every review.</p>\n     </details>\n     <p id=\"xrGeometry88\"  data-status=\"pass\" data-baseline=\"${g.baseline}\" data-rescanned=\"${g.scannedTriangles}\" data-reused=\"${g.reusedTriangles}\" data-section-changed=\"${g.sectionChanged}\"><strong>${what}${edits}</strong><br>Independent check at 350.5 mm · ${number(g.coordinates)} coordinates matched. Classified ${number(g.scannedTriangles)} of ${number(g.totalTriangles)} triangles and reused ${number(g.reusedTriangles)} prior classifications.</p>\n",
+        [
+          74097,
+          74775
+        ],
+        "       <p>Run one check at a time. The section solver needs local Python, NumPy and SciPy. Receipts include edits and require the same 90 build. A match verifies replay, not the sender’s identity.</p>\n",
+        [
+          74976,
+          75095
+        ],
+        "       ${btn('xrSurvey90','Check 32 sections',null)}${btn('xrBar90','Check P82 bar',null)}\n",
+        [
+          75095,
+          77464
+        ],
+        "    const buttons=['xrSurvey90','xrBar90','xrVolume89','xrAdapt89','xrSend89','xrRead89','xrCheck87']\n",
+        [
+          77543,
+          79634
+        ],
+        "    }))\n    hit('xrBar90',()=>work('Checking a 1 N screening load on P82…',async(signal,guard)=>{\n      const found=parts.filter(p=>p.id==='P82')\n      if(found.length!==1||found[0].edit?.omit)throw Error('Restore the P82 retaining bar first.')\n      const worker=new Worker('/bar-worker90.js')\n      try {\n       const r=await new Promise((resolve,reject)=>{\n        worker.onmessage=e=>resolve(e.data)\n        worker.onerror=()=>reject(Error('Local structural worker unavailable.'))\n        signal.addEventListener('abort',()=>reject(signal.reason),{once:true})\n        worker.postMessage({part:{id:'P82',pos:found[0].pos},loadN:1})\n       })\n       guard()\n       if(r.status!=='pass')throw Error(r.reason)\n       return 'P82 · 1 N screening load · both bore walls fixed · '+r.cells+' conforming tetrahedra · '+r.dofs+\n        ' free DOFs. Peak absolute components '+r.maxDisplacementMm.toPrecision(5)+' mm and '+r.maxStressMPa.toPrecision(5)+\n        ' MPa. Algebraic error bounds '+r.displacementErrorMm.toExponential(3)+' mm and '+r.stressErrorMPa.toExponential(3)+\n        ' MPa. HOLD · mesh convergence and physical loads unverified.'\n      } finally {worker.terminate()}\n    }))\n    hit('xrSurvey90',()=>work('Checking 32 stations across the XR…',async(signal,guard)=>{\n      const res=await fetch('/engine/survey90',{method:'POST',mode:'same-origin',redirect:'error',signal,\n        headers:{'Content-Type':'application/json','X-FlightTrace':'review90'},body:stringify()})\n      guard()\n      if(!res.ok)throw Error('Start the local Studio with --offline for the 32-section survey.')\n      const r=await res.json()\n      if(r.status!=='pass'||r.source!==R14Mesh.sourceHash||r.stations!==32||r.coordinates!==r.segments*4)\n        throw Error(r.reason||'Section survey incomplete.')\n      return r.stations+' stations · '+r.coordinates.toLocaleString('en-US')+' reconstructed coordinates · '+r.reason+\n        '. Geometry only. No pressure or lift prediction.'\n",
+        [
+          79634,
+          101529
+        ]
+      ]
+    },
+    "section87.js": {
+      "before": "8d0462fce349ed5c729368be3f02249940c7e2a3e508cb31aa9228e0fc3d5264",
+      "after": "5282ba36617d4460abbd50bfacad8afc12a9d6bf80a5249fd680f11c50798604",
+      "ops": [
+        [
+          0,
+          6704
+        ],
+        "    function evaluate(parts, y, base, changes, advance = false) {\n",
+        [
+          6753,
+          7317
+        ],
+        "            if (advance) entries.set(id, old)\n",
+        [
+          7317,
+          9055
+        ],
+        "        if (!base || advance) previous = { entries, blocks, section }\n",
+        [
+          9114,
+          10180
+        ],
+        "    // Apply explicit replacements to a private assembly. A replacement list is\n    // never used as evidence that a different assembly has the same geometry.\n    function replace(overrides) {\n      check(previous && Array.isArray(overrides), 'initialize the assembly first')\n      const y = previous.section.sectionYmm,\n        changes = new Map()\n      for (const { id, v } of overrides.length ? inputs(overrides, y) : []) {\n        check(previous.entries.has(id), 'unknown replacement')\n        changes.set(id, v)\n      }\n      return evaluate({ length: previous.entries.size }, y, previous, changes, true)\n    }\n    return freeze({ update, reset, prepare, replace })\n",
+        [
+          10226,
+          10397
+        ]
+      ]
+    },
+    "tools/measure88.cjs": {
+      "before": "f8ed88956210c8aba22a1089f5446a35242678f69199869f38a2479e37d3f663",
+      "after": "240e73b74ca5e29f983b8fd3bdf0832d75ae32e6305f69e028a063aa23bc44d5",
+      "ops": [
+        [
+          0,
+          1029
+        ],
+        "    XR: moduleAt('xr87'),\n    verify: moduleAt('geometry88'),\n",
+        [
+          1029,
+          2492
+        ],
+        "  const verifier = mode === 'fast' ? e.verify.create() : null\n  const session = e.XR.create(e)\n",
+        [
+          2601,
+          3166
+        ],
+        "    result = session.run(parts, d, { full, verifySection: !!verifier })\n",
+        [
+          3211,
+          3247
+        ],
+        "    if (verifier && !result.receipt) result.receipt = verifier.verify(parts, result.data.section)\n    result.verifyMs = result.checkedCutMs ?? performance.now() - start\n",
+        [
+          3374,
+          5227
+        ],
+        "    fasterEdits: rows.filter((r) => r.full > r.fast).length,\n    totalVerificationMs: sum(rows.map((r) => r.independentMs)),\n",
+        [
+          5342,
+          5863
+        ],
+        "module.exports = { makeRunner, engine, edits, pair, sum }\nif (require.main === module)\n  main().catch((e) => {\n    console.error(e)\n    process.exitCode = 1\n  })\n"
+      ]
+    },
+    "tools/stamp-research.py": {
+      "before": "b05419514296d72be19f0bf7205e66425a7f1d982488568a7bc5129a3dddbf0f",
+      "after": "b24f07bbdfb15838117750f977d64ff35d0b4183bc4a0912c28d85346794800a",
+      "ops": [
+        [
+          0,
+          166
+        ],
+        "hashes=[hashlib.sha256((p/k).read_bytes()).hexdigest() for k in ['route90.js','fem90.js','bar-worker90.js','api/sections90.cjs','api/survey90.cjs','api/metal90.cjs','native/xr90.m','evidence89.js','volume89.js','power89.js','section87.js','geometry88.js','revision87.js','xr87.js','flight-power.js','power-review.js','continuum-local.js','continuum-fleet.js','continuum-ui.js','lift-path.js','continuum-passive.js','continuum-aero.js','continuum-tree.js','continuum-blocks.js','continuum-edits.js','continuum-selector.js','continuum-examples.js','continuum-structure.js','continuum-flow.js','continuum-turn.js','continuum-six.js','continuum-nonlinear.js','continuum-review.js','continuum-desk.js','impact-ui.js','linked.js','continuum-panel.js','continuum-rc.js','continuum-wave.js','continuum-network.js','circuit.js','continuum-exchange.js','continuum-xr.js','continuum-trace.js','continuum-answers.js','r14-studio.js','r14-dynamics.js','r14-mesh.js','r14-properties.js','r14-parametric.js','r14-environment.js','data/article-14.json','data/article-14-source.zip']]\n",
+        [
+          1118,
+          1244
+        ]
+      ]
+    },
+    "xr87.js": {
+      "before": "21289e5403eca1017ea71f7959c1dd0d21d4a1fdc6c1e7cb105f1b4957631222",
+      "after": "6a917550e0c2f8f1df4b98a1e878a6d59ed4088432cae78a0a54ec534891fec5",
+      "ops": [
+        [
+          0,
+          198
+        ],
+        "    const reference = resolve('revision87', 'FTRevision87')\n    const router = resolve('route90', 'FTRoute90') || reference\n    return router.create({\n      reference,\n      geometry: resolve('geometry88', 'FTGeometry88'),\n",
+        [
+          256,
+          724
+        ]
+      ]
+    }
+  },
+  "additions": {
+    "api/metal90.cjs": {
+      "sha256": "3727a497bf8ba559f57e707a8c2beda718429bb93f58980687f1d77f45cd9e21",
+      "shared": false
+    },
+    "api/sections90.cjs": {
+      "sha256": "7bf817fb782aa66c39591e42f6dbc7e88793b7369d3e731946ec25c199dc62f3",
+      "shared": false
+    },
+    "api/survey-http90.cjs": {
+      "sha256": "2e11f79591dd179ddd46d7dbbfa40f361cf2819aaca82f4c5f3f97aa3bd49ada",
+      "shared": false
+    },
+    "api/survey90.cjs": {
+      "sha256": "2e78ab036ccd8a7f8dac9e3eb15ddca9d5581c8e1d7b216bc1c9b8eab0e70896",
+      "shared": false
+    },
+    "bar-worker90.js": {
+      "sha256": "182af20314e2b6271ed34d6da9dcd0cf4edb6894848d98feb9a2670417bdb727",
+      "shared": false
+    },
+    "docs/DIRECT-90.md": {
+      "sha256": "e4df97d0aaeea5208efa88e062054d72eec0c5c4c366db97de235198cd1beed3",
+      "shared": false
+    },
+    "docs/FEM-90.md": {
+      "sha256": "7c52625bed3a58bfb123ba0187958d9760c1bc27500844f1124cd32a1727eb6e",
+      "shared": false
+    },
+    "docs/MAC-90.md": {
+      "sha256": "6dfc49d92bb86a322b60bbe2e7ddec4d1b0558625944aeb765101b3013bb80d0",
+      "shared": false
+    },
+    "docs/fem-reference90.json": {
+      "sha256": "ce3f5a93b8151639addd219a2b4ecc8e393092d895d9f3c11a7d70a1f329a0e1",
+      "shared": false
+    },
+    "docs/fem90.json": {
+      "sha256": "b43e8a0df520e8739367f98c6d7c70ad1aaa752e1290dd0aefe703d68299799a",
+      "shared": false
+    },
+    "fem90.js": {
+      "sha256": "f02d875ff40df64721e404845f93e7f41b3f049988fafe6f8bc7d5a76a0175d4",
+      "shared": true
+    },
+    "native/xr90.m": {
+      "sha256": "a85a2535fff66c6bc2468c4f4b02b8c7fe89c73e828f97dac75b674f08fe5457",
+      "shared": false
+    },
+    "route90.js": {
+      "sha256": "6b8919911e0adb78b84a2ba0bf89c6796063eec9ecb04199a02ed993409e6337",
+      "shared": true
+    },
+    "tests/combined90.test.cjs": {
+      "sha256": "b56d7590b1403e2399799365ea724d1ce9483fca6549cb6a3cc35f6262fad650",
+      "shared": false
+    },
+    "tests/direct90.test.cjs": {
+      "sha256": "a88462b6bf38b3037a6701076f268961610332c9234818968320621cad838511",
+      "shared": false
+    },
+    "tests/fem90.test.cjs": {
+      "sha256": "126107f4c8d425faefd43becdf36509735739e3ced895de188ae0c2b8efa4402",
+      "shared": true
+    },
+    "tests/meter90.test.cjs": {
+      "sha256": "f009c73d67f9aaf7f94a638b465475ca885706663a8f83fc193d6e927fa15bf8",
+      "shared": true
+    },
+    "tests/routes90.test.cjs": {
+      "sha256": "b2f3a62000f238bfdce29ccca4ced71da097a599b73f7b035921448aaa605677",
+      "shared": false
+    },
+    "tests/xr-fem90.test.cjs": {
+      "sha256": "6f437f23b48ac2ab0c0fff71e961126b7030c3022bbd5d8bf15251f3375a15cf",
+      "shared": false
+    },
+    "tests/xr-route90.test.cjs": {
+      "sha256": "dfc45113d2188720ddf5e18630a7a369590bfd5cb03dd7f80f3b02ad37e8a9ff",
+      "shared": false
+    },
+    "tests/xr-sections90.test.cjs": {
+      "sha256": "a4c7d096579d8a34e4e32cceffadb44ada349fb573d48ee4f0a111b8744ee13c",
+      "shared": false
+    },
+    "tools/cold90.cjs": {
+      "sha256": "3d2f5925af3ad76030b4c2f409c2c519d28305d094d1e3492d54112e43cc7e56",
+      "shared": false
+    },
+    "tools/compare90.cjs": {
+      "sha256": "c2e6c019806fa2c87ee07992af6db5bc5893d7565a1fc00981f8b5178ca92504",
+      "shared": false
+    },
+    "tools/direct90.cjs": {
+      "sha256": "61ab758ac7ab393b3361f3af40be2f95d33947e57e64e23b3e5d6a8c2695449d",
+      "shared": false
+    },
+    "tools/energy90.cjs": {
+      "sha256": "294dbff0f986570c071d1b8d93d4cb19663ac91a1f5a4591f7f1a6f772bb25c0",
+      "shared": true
+    },
+    "tools/fem-reference90.py": {
+      "sha256": "3140b25c9e334333612f81010ba825b1d8f1f8a2590acaea5b5f2ea0d9b3cd4b",
+      "shared": false
+    },
+    "tools/fem90.cjs": {
+      "sha256": "fbcf1afab0ac10e7739b2eac827fb174aadb88111a9a7ee744bd91b6187fea22",
+      "shared": false
+    },
+    "tools/mac90.cjs": {
+      "sha256": "d62c11a6a65784373714148e306cae01982ad8a6068226a3efadf96cdc00a5d0",
+      "shared": false
+    },
+    "tools/planes90.cjs": {
+      "sha256": "52e59d9c713080b92bf9ee950d89edab085350a478965b15025effe9464b62a6",
+      "shared": false
+    },
+    "tools/review90.py": {
+      "sha256": "8e4ce9dc03ea5f3fdbe373f53ccb18e8dab8b037f55a472b1647d6ebc34b8352",
+      "shared": false
+    },
+    "tools/shader-audit90.py": {
+      "sha256": "59ff1ac87486030309b3a6f40a64fc26b190646399ba5d847b8b0e77a5fe747c",
+      "shared": false
+    },
+    "tools/workload90.cjs": {
+      "sha256": "7900280b44b58d180bc3875e312bd4c7222c2c8289a46de1be53aebca1652a3f",
+      "shared": false
+    }
+  },
+  "generated": {
+    "continuum-build.js": "afd7cd9fdffa942ef6f88135dc1c23af22607f0080791e094821d648fc6d3331"
+  }
+}
