@@ -1,0 +1,91 @@
+{
+  "id": "P82",
+  "patchMm": [
+    2,
+    2
+  ],
+  "pressureMPa": 0.25,
+  "loadN": 1,
+  "setting": "Standalone fixed bores, isotropic small-strain elasticity",
+  "quantity": "Mean downward displacement of loaded patch",
+  "levels": [
+    {
+      "span": 16,
+      "width": 2,
+      "layers": 1,
+      "half": true,
+      "dofs": 2037,
+      "residualN": 3.183231456205249e-12,
+      "independentResidualN": 4.0179699845044325e-12,
+      "reactionN": 1.000000000017934,
+      "workMismatchNmm": 4.195421787756004e-12,
+      "patchMeanMm": 0.37366933251521295
+    },
+    {
+      "span": 24,
+      "width": 4,
+      "layers": 2,
+      "half": true,
+      "dofs": 5835,
+      "residualN": 3.296918293926865e-12,
+      "independentResidualN": 4.429228468369462e-12,
+      "reactionN": 1.0000000002024843,
+      "workMismatchNmm": 7.214739916605595e-11,
+      "patchMeanMm": 0.3797869094978135,
+      "changePct": 1.637163248432083
+    },
+    {
+      "span": 32,
+      "width": 4,
+      "layers": 2,
+      "half": true,
+      "dofs": 6855,
+      "residualN": 3.559819106158102e-12,
+      "independentResidualN": 3.5777112609297612e-12,
+      "reactionN": 1.000000000033201,
+      "workMismatchNmm": 9.867773265170854e-12,
+      "patchMeanMm": 0.3806531415435115,
+      "changePct": 0.22808370273830203
+    },
+    {
+      "span": 48,
+      "width": 6,
+      "layers": 3,
+      "half": true,
+      "dofs": 18389,
+      "residualN": 2.8421709430404007e-12,
+      "independentResidualN": 3.4944497382533024e-12,
+      "reactionN": 1.0000000004573062,
+      "workMismatchNmm": 1.122307247136689e-10,
+      "patchMeanMm": 0.38153435907413374,
+      "changePct": 0.23150144697321462
+    },
+    {
+      "span": 64,
+      "width": 8,
+      "layers": 4,
+      "half": true,
+      "dofs": 35379,
+      "residualN": 3.5722536040339037e-12,
+      "independentResidualN": 3.993831829108511e-12,
+      "reactionN": 1.0000000002833611,
+      "workMismatchNmm": 7.89939780254656e-11,
+      "patchMeanMm": 0.38166095322237736,
+      "changePct": 0.03318027465490925
+    }
+  ],
+  "fullDomain32": {
+    "span": 32,
+    "width": 4,
+    "layers": 2,
+    "half": false,
+    "dofs": 13665,
+    "residualN": 4.249045559845399e-12,
+    "independentResidualN": 5.8702195123057355e-12,
+    "reactionN": 1.0000000001444531,
+    "workMismatchNmm": 4.2677250622347174e-11,
+    "patchMeanMm": 0.38064879380858313
+  },
+  "designRelease": "hold",
+  "stressStatus": "hold"
+}

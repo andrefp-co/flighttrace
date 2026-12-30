@@ -1,0 +1,606 @@
+{
+  "changes": {
+    ".gitignore": {
+      "before": "861169b5d18a7f07f88f770d9cc8ac26dc7d7d53e710a2088b61d37268cb9dc7",
+      "after": "fb3f2e6d982fad23747685aae18a5658e585c54824cb40f43310144576a65d5c",
+      "ops": [
+        [
+          0,
+          400
+        ],
+        "FlightTrace-92-Energy-*.json\n/data/lighting92.bin\n/tests/fixtures/review92/\n"
+      ]
+    },
+    "README.md": {
+      "before": "6c1ce6fa198d917eb691467a7e45d4926eab47f76ea34d070abf341a45f44cd5",
+      "after": "d6c5bab724eb3f7d7ee9743106c65435e41ea43a13ae68d0862b9e20633096f3",
+      "ops": [
+        "# FlightTrace 92 · Review the 96-part XR\n\nThe aircraft in this build is XR-AHE-1, Article 14. It is separate from Studio 99 and R23. **Flight release remains on hold.** The calculations compare simulations. They cannot clear the airframe for manufacture or flight.\n\n## Open the local workspace\n\nExtract the complete folder. Open Terminal there with native Node.js 24 installed. Run this command as your normal user and leave Terminal open.\n\n~~~sh\nnode api/studio.cjs --offline\n~~~\n\nOpen [the XR aircraft](http://127.0.0.1:8790/#xr14) and choose **Review → Compare full rerun**. Expect 96 parts, 520,842 active triangles and 11,320 matching numbers for the stock aircraft. Stop the local server with Control-C.\n\n| Task | How to inspect it |\n| --- | --- |\n| Trace a geometry change | In Design, select P26 and move it 1 mm in Z. Return to Review. The checker should revisit 19,038 triangles and reuse 501,804. Undo the change to return to stock. |\n| Inspect structure | Use **Refine P82** for the three point loads. Use **Bound P82** for mean displacement under a separate 1 N pad load. [Read the assumptions](docs/CONTACT-92.md). Local adaptive solves require Python 3.11 or newer, NumPy and SciPy. |\n| Try another flight | Open Flight, pause a recorded run, move back in time and select **Fly from here**. Change throttle and use **Restore original flight** to compare. |\n| Share a revision | **Save receipt** records the design. Use the [flight exchange guide](docs/FLIGHT-92.md) to send a control revision or check it offline. Both machines need this same build and approved design. |\n\n## Measure energy on an M2\n\nStart cool. Close Studio and other heavy apps, keep the power source fixed and run the benchmark in the extracted folder. Only Apple's power sampler asks for administrator access. Never run Node as root.\n\n~~~sh\nnode tools/mac92.cjs --measure\n~~~\n\nThe [measurement guide](docs/ENERGY-92.md) explains the paired comparison against the included 90 reference. The report stays on your Mac. Check the generated file with `node tools/confirm92.cjs FlightTrace-92-Energy-*.json` if the folder contains just one report. Keep the machine on Automatic display settings while using Studio. A faster result alone cannot establish lower energy.\n\n## Repeat the checks\n\nUse the original trusted FlightTrace-90 folder alongside this folder for the release comparisons. The energy command above includes its own independent reference. The browser checks need Playwright and Chromium. SymPy is optional for the symbolic cross-check.\n\n~~~sh\nnode tools/pack89.cjs --check\nnode tools/build-cold88.cjs --check\nnode tools/lighting92.cjs --check\nnode tools/cold92.cjs --rounds 18 --v90 ../FlightTrace-90\nnode tools/compare92.cjs ../FlightTrace-90\nnode tools/draw92.cjs ../FlightTrace-90\nnode tools/flight-study92.cjs\nnode tools/contact92.cjs | python3 -B tools/contact-symbolic92.py\nnode --test --test-concurrency=2 tests/*92.test.cjs\npython3 -B tools/startup92.py ../FlightTrace-90 --chromium /path/to/chromium\npython3 -B tools/review92.py --section --mac --chromium /path/to/chromium\n~~~\n\nThe private display data is derived from the source geometry. If it is missing or mismatched, Studio computes shading on demand. Keep the source ZIP, binary files, project data, invitations and private logs out of public uploads.\n\n---\n\n## Earlier releases\n\n",
+        [
+          0,
+          36484
+        ]
+      ]
+    },
+    "START-HERE.md": {
+      "before": "91d0dff171cfc9b1c08f4657bbcd850878c205a02140ff35844ab4a820c38fc0",
+      "after": "0211167d2b8f4464eda1fe4dfbec626b44a9157a7514dbe3746b213ed4326149",
+      "ops": [
+        "# FlightTrace 92 · Review the 96-part XR\n\nThe aircraft in this build is XR-AHE-1, Article 14. It is separate from Studio 99 and R23. **Flight release remains on hold.** The calculations compare simulations. They cannot clear the airframe for manufacture or flight.\n\n## Open the local workspace\n\nExtract the complete folder. Open Terminal there with native Node.js 24 installed. Run this command as your normal user and leave Terminal open.\n\n~~~sh\nnode api/studio.cjs --offline\n~~~\n\nOpen [the XR aircraft](http://127.0.0.1:8790/#xr14) and choose **Review → Compare full rerun**. Expect 96 parts, 520,842 active triangles and 11,320 matching numbers for the stock aircraft. Stop the local server with Control-C.\n\n| Task | How to inspect it |\n| --- | --- |\n| Trace a geometry change | In Design, select P26 and move it 1 mm in Z. Return to Review. The checker should revisit 19,038 triangles and reuse 501,804. Undo the change to return to stock. |\n| Inspect structure | Use **Refine P82** for the three point loads. Use **Bound P82** for mean displacement under a separate 1 N pad load. [Read the assumptions](docs/CONTACT-92.md). Local adaptive solves require Python 3.11 or newer, NumPy and SciPy. |\n| Try another flight | Open Flight, pause a recorded run, move back in time and select **Fly from here**. Change throttle and use **Restore original flight** to compare. |\n| Share a revision | **Save receipt** records the design. Use the [flight exchange guide](docs/FLIGHT-92.md) to send a control revision or check it offline. Both machines need this same build and approved design. |\n\n## Measure energy on an M2\n\nStart cool. Close Studio and other heavy apps, keep the power source fixed and run the benchmark in the extracted folder. Only Apple's power sampler asks for administrator access. Never run Node as root.\n\n~~~sh\nnode tools/mac92.cjs --measure\n~~~\n\nThe [measurement guide](docs/ENERGY-92.md) explains the paired comparison against the included 90 reference. The report stays on your Mac. Check the generated file with `node tools/confirm92.cjs FlightTrace-92-Energy-*.json` if the folder contains just one report. Keep the machine on Automatic display settings while using Studio. A faster result alone cannot establish lower energy.\n\n## Repeat the checks\n\nUse the original trusted FlightTrace-90 folder alongside this folder for the release comparisons. The energy command above includes its own independent reference. The browser checks need Playwright and Chromium. SymPy is optional for the symbolic cross-check.\n\n~~~sh\nnode tools/pack89.cjs --check\nnode tools/build-cold88.cjs --check\nnode tools/lighting92.cjs --check\nnode tools/cold92.cjs --rounds 18 --v90 ../FlightTrace-90\nnode tools/compare92.cjs ../FlightTrace-90\nnode tools/draw92.cjs ../FlightTrace-90\nnode tools/flight-study92.cjs\nnode tools/contact92.cjs | python3 -B tools/contact-symbolic92.py\nnode --test --test-concurrency=2 tests/*92.test.cjs\npython3 -B tools/startup92.py ../FlightTrace-90 --chromium /path/to/chromium\npython3 -B tools/review92.py --section --mac --chromium /path/to/chromium\n~~~\n\nThe private display data is derived from the source geometry. If it is missing or mismatched, Studio computes shading on demand. Keep the source ZIP, binary files, project data, invitations and private logs out of public uploads.\n\n---\n\n## Earlier releases\n\n",
+        [
+          0,
+          24185
+        ]
+      ]
+    },
+    "api/studio.cjs": {
+      "before": "41391193a7da5af229ccb4a65bcd0b392ae2a5a3d6f5e83d6aea7c22f4084a73",
+      "after": "6574f85ce9f94381d4152243f1f37ccd48add13ffc9c069016583f8e2c1ddf54",
+      "ops": [
+        [
+          0,
+          8331
+        ],
+        "const xrScripts = ['r14-parametric.js', 'r14-mesh.js', 'r14-properties.js','continuum-rc.js','continuum-build.js','continuum-wave.js','continuum-network.js','continuum-exchange.js','continuum-trace.js','continuum-answers.js','continuum-xr.js','continuum-passive.js','continuum-aero.js','continuum-tree.js','continuum-blocks.js','continuum-edits.js','continuum-selector.js','continuum-examples.js','continuum-structure.js','continuum-flow.js','continuum-turn.js','continuum-six.js','continuum-nonlinear.js','continuum-review.js','continuum-desk.js','continuum-panel.js','continuum-fleet.js','lift-path.js','flight-power.js','power-review.js','power-desk.js','continuum-ui.js','continuum-local.js','section87.js','revision87.js','route90.js','xr87.js','geometry88.js','power89.js','volume89.js','evidence89.js','replay91.js','mesh-bound92.js','r14-studio.js']\n",
+        [
+          9171,
+          9500
+        ],
+        "  xrScripts.filter((f) => f !== 'r14-mesh.js').map((f) => '<script src=\"' + f + '?v=86\"></script>').join('')\n",
+        [
+          9574,
+          15020
+        ],
+        "            file === '/data/lighting92.bin' ||\n",
+        [
+          15020,
+          16675
+        ],
+        "                  .replace('<script src=\"entry.js', '<script src=\"r14-mesh.js?v=92\"></script><script src=\"entry.js')\n",
+        [
+          16675,
+          21075
+        ]
+      ]
+    },
+    "desktop-worker.js": {
+      "before": "72703ad95537d3ec8c91ca2c81cba77b7082886a6fe4d5ae9f1f5a80789c5da3",
+      "after": "3b8a8e907dc0267414d8e4e0d6447e80d01d792c90017fae8aa6cda93215e944",
+      "ops": [
+        [
+          0,
+          458
+        ],
+        "const cacheName = prefix + \"92-continuum-\" + version + (self.FLIGHTTRACE_PATCH === 61 ? '.6.1' : self.FLIGHTTRACE_PATCH === 60 ? '.6' : self.FLIGHTTRACE_PATCH === 51 ? '.5.1' : self.FLIGHTTRACE_PATCH ? '.' + self.FLIGHTTRACE_PATCH : '')\n",
+        [
+          695,
+          15883
+        ]
+      ]
+    },
+    "geometry88.js": {
+      "before": "acc1f8730a3466330fab26a0022f77cef9dc0276b74035fa7cef826e28701a0d",
+      "after": "57fb998dc5bcff55fd94819d66a4d8736345ca90c0b29dad2fcac898975cabe6",
+      "ops": [
+        [
+          0,
+          2226
+        ],
+        "    // Nine finite binary32 coordinates always have a finite binary64 sum.\n    // Any infinity or NaN forces a nonfinite sum, including cancellation of\n    // opposite infinities. Keep the individual checks for binary64 input.\n    const narrow = v instanceof Float32Array\n",
+        [
+          2226,
+          2269
+        ],
+        "      if (narrow) {\n        const a = v[i] + v[i + 1] + v[i + 2]\n        const b = v[i + 3] + v[i + 4] + v[i + 5]\n        const c = v[i + 6] + v[i + 7] + v[i + 8]\n        if (!Number.isFinite(a + b + c)) fail('non-finite coordinate')\n      } else {\n        for (let j = 0; j < 9; j++) if (!Number.isFinite(v[i + j])) fail('non-finite coordinate')\n      }\n",
+        [
+          2365,
+          9659
+        ]
+      ]
+    },
+    "hub.html": {
+      "before": "37b549bfaf0b2543fb2ad19e790e98293d0df4364b775097044bc26ebc03e636",
+      "after": "11de505b4a755e878503d8588c96cf76f8ac1958f4441b3c82e3d7788a92c8a7",
+      "ops": [
+        [
+          0,
+          10598
+        ],
+        "            <div class=\"use86\"><span>FlightTrace 92</span><button data-lab865=\"books\">Standards</button><button data-lab865=\"legal\">Legal &amp; privacy</button><a href=\"SWORT-USE.txt\">Free use and licensing</a></div>\n",
+        [
+          10815,
+          43113
+        ],
+        "            <div><div class=\"cap\"><b>FlightTrace 92</b></div>\n",
+        [
+          43175,
+          52576
+        ]
+      ]
+    },
+    "index.html": {
+      "before": "bc520cd13062016371c0aa51aea57812547c8da1ad42f775f4bcd328934b3d20",
+      "after": "4b1bd79cc022bb202c23130145b12bc49a2a6806111044648364fca26925a9c9",
+      "ops": [
+        [
+          0,
+          1006
+        ],
+        "    <title>FlightTrace 92 | SWORT Engineering</title>\n",
+        [
+          1060,
+          104772
+        ]
+      ]
+    },
+    "project-scope76.js": {
+      "before": "2e24d0c1a8400f4f7be21f3030b54973e984bc2b6e5272f58de05a3ebb833d31",
+      "after": "b34d2c237bab0e4f5a010adf0073ad3a7002c0996529beb4de1cd6d91573fd00",
+      "ops": [
+        [
+          0,
+          5607
+        ],
+        "  // The direct aircraft URL needs only the XR workspace. A full Studio\n  // session would otherwise restore a second project and simulate Teton\n  // behind the aircraft. Named, recovery and ordinary routes stay unchanged.\n  const directXR92 = full && local && !param && !home && !location.search &&\n    !!document.querySelector('meta[name=\"flighttrace-local-only\"]') &&\n    /^#xr(?:14|-(?:design|flight|review|verify))$/.test(location.hash)\n  const simple = home || wing || project?.kind === 'xr' || directXR92\n",
+        [
+          5663,
+          5781
+        ],
+        "    directXR92,\n",
+        [
+          5781,
+          7901
+        ]
+      ]
+    },
+    "r14-cadview.js": {
+      "before": "e2335ec61c0dd9f03c2419045d130fbfac4cdf06a1bda271262bc69dc1f4713e",
+      "after": "e104b6c019205ff40311510fc5d713840a9f49d9af8855e17152055de5a4f9e4",
+      "ops": [
+        [
+          0,
+          1631
+        ],
+        "  function displayNormals(part) {\n    const lighting = globalThis.R14Mesh?.displayLighting92?.(part)\n    if (lighting) return lighting\n    const { pos, normal } = part\n",
+        [
+          1676,
+          39231
+        ],
+        "  if (typeof module !== 'undefined' && module.exports) module.exports = { displayNormals }\n  else globalThis.R14CadView = { create }\n",
+        [
+          39268,
+          39273
+        ]
+      ]
+    },
+    "r14-mesh.js": {
+      "before": "c4d789ba8960a53ba376ad62bcc30e5d67dcf61297f7311f4d3e16945644e46b",
+      "after": "dc62a763027b4b7e27fa58169eddd267a106e82fb50df7b8eb9a8f7ce442ea2c",
+      "ops": [
+        [
+          0,
+          4690
+        ],
+        "  // This dictionary is only reached after all three source digests match.\n  // Entries are in first-use order, so the extrema preserve signed-zero ties.\n  // Never cache derivatives of user-owned or edited buffers.\n  function expand92(table, indices) {\n    const words = new Uint32Array(3 * indices.length)\n    for (let i = 0, j = 0; i < indices.length; i++, j += 3) {\n      const at = 3 * indices[i]\n      words[j] = table[at]\n      words[j + 1] = table[at + 1]\n      words[j + 2] = table[at + 2]\n    }\n    return new Float32Array(words.buffer)\n  }\n  // Private loopback shading cache. Never feeds analysis, picking or export.\n  const lightingDigest92 = 'e013de3d8961d31f11c94acce1811dae5d510918a8b5747625df5e8e6a3ec166'\n  const lightingSlots92 = new WeakMap()\n  async function lightingPacket92() {\n    try {\n      const bytes = await file('lighting92.bin')\n      if (bytes.byteLength === 5567157 && await digest(bytes) === lightingDigest92)\n        return new Int8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)\n    } catch { /* optional, use the ordinary display calculation */ }\n  }\n  function installLighting92(sources, bytes) {\n    if (!bytes || !isIndexed89(sources)) return\n    const all = sources.concat(sources.map(s => conditioned.get(s)).filter(Boolean))\n    if (all.length !== 105 || all.reduce((n,g) => n + g.pos.length, 0) !== bytes.length) return\n    let at = 0\n    for (const g of all) {\n      const slot = lightingSlots92.get(Object.getOwnPropertyDescriptor(g, 'normal').get)\n      slot.bytes = bytes.subarray(at, at + g.pos.length)\n      at += g.pos.length\n    }\n  }\n  function displayLighting92(g) {\n    const d = Object.getOwnPropertyDescriptor(g, 'normal')\n    const slot = d?.get && lightingSlots92.get(d.get)\n    if (!slot?.bytes || slot.used() || d.set !== slot.put || g.id !== slot.id ||\n        globalThis.SWORT_CONTINUUM?.enabled === false) return null\n    const { table, indices, bytes, repaired } = slot\n    const keys = Object.keys(g.edit || {})\n    if (repaired ? !(g.edit?.recondition === true && g.edit.checked866 === true && keys.length === 2)\n                 : keys.length !== 0) return null\n    const pos = Object.getOwnPropertyDescriptor(g, 'pos')?.value\n    if (!(pos instanceof Float32Array) || !(pos.buffer instanceof ArrayBuffer) ||\n        pos.length !== 3 * indices.length) return null\n    const words = new Uint32Array(pos.buffer, pos.byteOffset, pos.length)\n    for (let i = 0, j = 0; i < indices.length; i++, j += 3) {\n      const k = 3 * indices[i]\n      if ((words[j]^table[k]) | (words[j+1]^table[k+1]) | (words[j+2]^table[k+2])) return null\n    }\n    return bytes.slice()\n  }\n  function indexedPart92(part, table, indices, edit) {\n    const points = new Float32Array(table.buffer, table.byteOffset, table.length)\n    const minMm = [Infinity, Infinity, Infinity]\n    const maxMm = [-Infinity, -Infinity, -Infinity]\n    for (let j = 0; j < 3; j++) {\n      for (let k = j; k < points.length; k += 3) {\n        const x = points[k]\n        if (!(Math.abs(x) <= 1e6)) throw Error(part.id + ' has an invalid vertex in mm.')\n        if (x < minMm[j]) minMm[j] = x\n        if (x > maxMm[j]) maxMm[j] = x\n      }\n    }\n    const sizeMm = maxMm.map((x, j) => x - minMm[j])\n    requireTrue(sizeMm.every((x) => x > 0), part.id + ' has zero extent.')\n    // Recheck collapsed triangles, including the original (unrepaired) facets.\n    const pos = expand92(table, indices)\n    let degenerate = 0\n    for (let k = 0; k < pos.length; k += 9) {\n      const ax = pos[k + 3] - pos[k], ay = pos[k + 4] - pos[k + 1]\n      const bx = pos[k + 6] - pos[k], by = pos[k + 7] - pos[k + 1]\n      if (ax * by !== ay * bx) continue\n      const az = pos[k + 5] - pos[k + 2], bz = pos[k + 8] - pos[k + 2]\n      if (ay * bz === az * by && az * bx === ax * bz) degenerate++\n    }\n    // A review reads positions, not shading normals. Their first consumer\n    // gets the same float32 array as the eager STL path. Keep the immutable\n    // dictionary rather than a second 19 MB snapshot of the public positions.\n    let cache\n    const put = function (value) {\n      Object.defineProperty(this, 'normal', { value, writable: true, enumerable: true, configurable: true })\n    }\n    const get = function () {\n      if (!cache) cache = geometry(part, expand92(table, indices), edit).normal\n      if (!Object.isSealed(this)) put.call(this, cache)\n      return cache\n    }\n    lightingSlots92.set(get, {\n      table, indices, put, id: part.id, repaired: !!edit.recondition, used: () => !!cache\n    })\n    return Object.defineProperty(\n      { id: part.id, part, pos, normal: null, minMm, maxMm, sizeMm, degenerate, edit },\n      'normal',\n      { get, set: put, configurable: true, enumerable: true }\n    )\n  }\n  function withEdit92(source, edit) {\n    const d = Object.getOwnPropertyDescriptor(source, 'normal')\n    if (!d?.get) return { ...source, edit }\n    const fields = Object.getOwnPropertyDescriptors(source)\n    fields.edit.value = edit\n    return Object.defineProperties({}, fields)\n  }\n",
+        [
+          4690,
+          5777
+        ],
+        "      const g = indexedPart92(part, table, indices, base ? { recondition: true } : {})\n",
+        [
+          6078,
+          9280
+        ],
+        "  async function read92(useIndex, progress, lighting = !node) {\n    const packet = useIndex && lighting ? lightingPacket92() : null\n    const [json, zip, pack89] = await Promise.all([\n      file('article-14.json'), file('article-14-source.zip'),\n      useIndex ? file('xr89.bin').catch(() => null) : null,\n    ])\n    const result = await unpack(json, zip, progress, null, pack89)\n    if (packet) installLighting92(result, await packet)\n    return result\n  }\n  // Only the explicit offline, loopback XR route starts a read during shell\n  // startup. No persistent cache. A failed read is retried by the normal path.\n  let opening92\n  function prepare92() {\n    if (node || globalThis.location?.hostname !== '127.0.0.1' ||\n        globalThis.location.hash !== '#xr14' ||\n        globalThis.SWORT_CONTINUUM?.enabled === false ||\n        !globalThis.document?.querySelector('meta[name=\"flighttrace-local-only\"]')) return\n    opening92 = read92(true).catch(() => null)\n    setTimeout(() => { opening92 = undefined }, 60000)\n  }\n",
+        [
+          9280,
+          9573
+        ],
+        "    const pending = opening92\n    opening92 = undefined\n    const early = local && enabled && pending ? await pending : null\n    const result = early || await read92(local && enabled, progress, options.lighting92 ?? !node)\n    if (early) progress?.(count, count)\n",
+        [
+          9829,
+          11373
+        ],
+        "      if (inspection(withEdit92(s, e)).modified) continue\n",
+        [
+          11432,
+          25658
+        ],
+        "      result = withEdit92(source, entry)\n",
+        [
+          25700,
+          51143
+        ],
+        "    cacheDigest89, isIndexed89, displayLighting92, lightingDigest92,\n",
+        [
+          51175,
+          51435
+        ],
+        "  else {\n    globalThis.R14Mesh = api\n    prepare92()\n  }\n",
+        [
+          51467,
+          51472
+        ]
+      ]
+    },
+    "r14-properties.js": {
+      "before": "66a8f064c7878385712bfd95e98febb26c525401a51be7e24cc8a5e21155f17e",
+      "after": "94aae876bac1ad5f9f3550e12c805132f7ab4b7ff13656150a4d0ff5d0b10fc1",
+      "ops": [
+        [
+          0,
+          11296
+        ],
+        "  const seedHash88 = '46a28173f718e161256d7b8632cfc7e0ec23ce25d3bb534eb04b9b685950b634'\n",
+        [
+          11384,
+          11494
+        ],
+        "\"version\":\"40814132fef6fecd48e0c7de81faf2b4dfa96c8a9219d910370b711029e7b38c\"",
+        [
+          11570,
+          403066
+        ]
+      ]
+    },
+    "r14-studio.js": {
+      "before": "e464a076def36eb2c0c8a45b85875b2792211c906e9f29daa2c97a4bc1c3cb99",
+      "after": "b20262216ffdf6d62e7bac3dd5ebd79ea2c336999fd568f3b5e79dd36e5e9e04",
+      "ops": [
+        [
+          0,
+          45592
+        ],
+        "     ${globalThis.FTXR87?btn('xrRev87','Review changes · Continuum 92',null,'Compare this revision with a full rerun','xaWide xaPrimary'):''}\n",
+        [
+          45734,
+          63474
+        ],
+        "    a.download = 'FlightTrace-92-XR-AHE-1-' + documentName() + '-' + name\n",
+        [
+          63548,
+          73687
+        ],
+        "      <div class=\"ftLead\"><span>CONTINUUM &nbsp; / &nbsp; 92</span><span class=\"ftCaution\">Flight release on hold</span></div>\n",
+        [
+          73814,
+          75541
+        ],
+        "         ${btn('xrAdapt89','Refine section',null)}${btn('xrMesh91','Refine P82',null)}${btn('xrBound92','Bound P82',null,'Bound mean displacement under a distributed 1 N load')}\n",
+        [
+          75628,
+          76510
+        ],
+        "      <div class=\"ftShare\"><div><b>Revision receipt</b><div>Shares edits with the same 92 build. Replay checks results only.</div></div>\n",
+        [
+          76647,
+          79119
+        ],
+        "    const buttons=['xrBound92','xrMesh91','xrSurvey90','xrBar90','xrVolume89','xrAdapt89','xrSend89','xrRead89','xrCheck87']\n",
+        [
+          79232,
+          82546
+        ],
+        "    }))\n    hit('xrBound92',()=>work('Checking P82 under a distributed 1 N load…',async(signal,guard)=>{\n      // The point-load study and the pressure-pad enclosure concern different outputs.\n      const history=$('xrHistory91')\n      history.hidden=true\n      history.replaceChildren()\n      const r=await FTBound92.review(parts,{signal})\n      guard()\n      if(r.status!=='pass'||r.source!==R14Mesh.sourceHash||r.id!=='P82'||r.stressStatus!=='hold'||\n         r.designRelease!=='hold'||r.loadN!==1||!(r.lowerMm>0&&r.upperMm>r.lowerMm&&r.upperMm<1))\n        throw Error(r.reason||'No P82 displacement interval accepted.')\n      return 'P82 · Mean downward displacement '+r.lowerMm.toFixed(6)+' to '+r.upperMm.toFixed(6)+\n        ' mm. The 1 N load is spread over a 2 × 2 mm pad with both bores fixed. This model differs from the three point loads. Stress and flight remain on hold.'\n",
+        [
+          82546,
+          101217
+        ],
+        "    if (platform?.directXR92) {\n      // Hand off to a real Studio session on exit. Preserve the requested\n      // destination on browser history navigation and leave saved work intact.\n      if (restoring !== true || !location.hash)\n        window.history.replaceState(null, '', location.pathname + '#cad')\n      location.reload()\n      return\n    }\n",
+        [
+          101217,
+          107078
+        ]
+      ]
+    },
+    "replay91.css": {
+      "before": "1e018deb6b7f74cd3e1df490f5a8fba6556184e4aa7306aac3f7828501b35169",
+      "after": "ad863d70eb8dbdfd6393920b75664e99b347369360913e08499f42b244ed75dd",
+      "ops": [
+        [
+          0,
+          40
+        ],
+        "    border-inline-start: 2px solid var(--suite-pass);\n",
+        [
+          84,
+          117
+        ],
+        "    background: var(--suite-panel);\n",
+        [
+          142,
+          168
+        ],
+        "    font: 12px var(--suite-mono);\n",
+        [
+          199,
+          239
+        ],
+        "    color: var(--suite-pass) !important;\n",
+        [
+          270,
+          342
+        ],
+        "    border: 1px solid var(--suite-outline) !important;\n",
+        [
+          384,
+          425
+        ],
+        "    background: var(--suite-well) !important;\n    color: var(--suite-ink) !important;\n",
+        [
+          492,
+          539
+        ],
+        "    background: var(--suite-hover) !important;\n",
+        [
+          575,
+          675
+        ],
+        "\n@layer flight74 {\n #xp75 #xpBranch91,#xp75 #xpBranch91 button {font-family:var(--suite-sans)!important}\n #xp75 #xpBranch91 button:focus-visible {outline:2px solid var(--suite-ink);outline-offset:2px}\n}\n"
+      ]
+    },
+    "review91.css": {
+      "before": "1849153a0e22f14d0afd766ea22dd1556fd21ac606d6cd2ed518366d5f89c4fd",
+      "after": "78e39e33b00b10da9beded3693f5c06450d6d1964799923209da2c1af8b11a33",
+      "ops": [
+        [
+          0,
+          30
+        ],
+        " --edge:var(--suite-line);--fg:var(--suite-ink);--sub:var(--suite-muted);--ok:var(--suite-pass);\n font-variant-numeric:tabular-nums;background:var(--suite-panel);border:1px solid var(--edge);border-radius:8px;\n",
+        [
+          189,
+          539
+        ],
+        "#xr75 .ftReview .ftCaution{color:var(--suite-hold);letter-spacing:normal;font-size:12px}\n",
+        [
+          618,
+          964
+        ],
+        "#xr75 .ftReview #xrGeometry88 {background:linear-gradient(var(--suite-line) 1px,transparent 1px),linear-gradient(90deg,var(--suite-line) 1px,transparent 1px),var(--suite-panel);background-size:24px 24px}\n",
+        [
+          1137,
+          1579
+        ],
+        "#xr75 .ftReview .ftMeter{height:5px;background:var(--suite-outline);border-radius:2px;overflow:hidden;margin:15px 0 7px}\n",
+        [
+          1687,
+          1762
+        ],
+        "#xr75 #xrReport75 .ftReview button:not([hidden]){border:1px solid var(--suite-outline)!important;border-radius:var(--suite-radius)!important;background:var(--suite-well)!important;color:var(--fg)!important;font-weight:550!important;min-height:38px!important;padding:9px 14px!important;white-space:normal;line-height:1.2;cursor:pointer}\n",
+        [
+          2059,
+          2132
+        ],
+        "#xr75 #xrReport75 .ftReview #xrCheck87{color:var(--suite-panel)!important;background:var(--fg)!important;border-color:transparent!important;width:100%;margin:16px 0 3px}\n#xr75 #xrReport75 .ftReview button:hover:not(:disabled){border-color:var(--fg)!important;filter:none}\n#xr75 #xrReport75 .ftReview #xrStop89{background:var(--suite-well)!important}\n",
+        [
+          2472,
+          2632
+        ],
+        "#xr75 .ftReview .ftControls .ftButtons button{flex:1;min-width:0;overflow-wrap:anywhere}\n#xr75 #xrReport75 .ftReview #xrStatus89 {white-space:normal;overflow-wrap:anywhere}\n@media(min-width:721px) and (max-width:960px){\n #xr75 .ftReview .ftControls .ftButtons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}\n #xr75 .ftReview .ftControls #xrStop89{grid-column:1/-1}\n}\n",
+        [
+          2686,
+          3024
+        ],
+        "#xr75 #xrReport75 .ftReview output[data-status=hold]{color:var(--suite-hold)}\n",
+        [
+          3092,
+          3336
+        ],
+        "#xr75 .ftReview .ftNote{padding:0 20px 15px;color:var(--suite-muted)}\n",
+        [
+          3395,
+          4168
+        ],
+        " #xr75 #xrReport75 .ftReview button:not([hidden]){background:var(--suite-well)!important;color:var(--suite-ink)!important;border:1px solid var(--suite-outline)!important;border-radius:var(--suite-radius)!important;font-weight:550!important}\n #xr75 #xrReport75 .ftReview #xrCheck87{background:var(--suite-ink)!important;color:var(--suite-panel)!important;border-color:transparent!important}\n #xr75 #xrReport75 .ftReview #xrStop89{background:var(--suite-well)!important}\n #xr75 #xrReport75 .ftReview button:hover:not(:disabled){border-color:var(--suite-ink)!important}\n #xr75 #xrReport75 .ftReview #xrCheck87:hover:not(:disabled){background:var(--suite-ink)!important}\n",
+        [
+          4739,
+          4742
+        ],
+        "#xr75 .ftReview .ftMeter progress {display:block;appearance:none;width:100%;height:100%;border:0;background:var(--suite-outline);accent-color:var(--ok)}\n#xr75 .ftReview .ftMeter progress::-webkit-progress-bar {background:var(--suite-outline)}\n",
+        [
+          4959,
+          5551
+        ],
+        "#xr75 #xrHistory91 tr:last-child td {font-weight:600;color:var(--suite-pass)}\n",
+        [
+          5619,
+          5633
+        ],
+        " #xr75 #xrReport75 .ftReview button:focus-visible {outline:2px solid var(--suite-pass)!important;outline-offset:2px}\n",
+        [
+          5740,
+          5811
+        ],
+        " #xr75 #xrReport75 .ftReview #xrMesh91 {border-color:var(--suite-outline)!important;color:var(--suite-ink)!important}\n @media(max-width:640px){#xr75 #xrReport75 .ftReview #xrStop89 {grid-column:1/-1}}\n",
+        [
+          6028,
+          6030
+        ],
+        "\n@layer xr75 {\n #xr75 #xrReport75 .ftReview {font-family:var(--suite-sans)!important;color:var(--suite-ink)!important;background:var(--suite-panel)!important;border-color:var(--suite-line)!important}\n #xr75 #xrReport75 .ftReview :is(button,output,summary,th,td,.ftLead,.ftTitle,.ftCaution,.ftShare,.ftSmall,.ftNote,.ftLine) {font-family:var(--suite-sans)!important}\n #xr75 #xrReport75 .ftReview button:not([hidden]):not(:disabled):hover {background:var(--suite-hover)!important;color:var(--suite-ink)!important}\n #xr75 #xrReport75 .ftReview #xrCheck87:not(:disabled):hover {background:var(--suite-ink)!important;color:var(--suite-panel)!important;opacity:.9}\n #xr75 #xrReport75 .ftReview .ftCaution,#xr75 #xrReport75 .ftReview output[data-status=\"hold\"] {color:var(--suite-hold)!important}\n #xr75 #xrReport75 .ftReview output:is([data-status=\"match\"],[data-status=\"pass\"]) {color:var(--suite-pass)!important}\n #xr75 #xrReport75 .ftReview #xrHistory91 td {font-family:var(--suite-mono)!important}\n #xr75 #xrReport75 .ftReview #xrGeometry88 svg {color:var(--suite-pass)!important}\n}\n"
+      ]
+    },
+    "suite-header.js": {
+      "before": "1064418b8a484563380096258416053ee34c13584b5473f10cc081b3c25a9b22",
+      "after": "c62c6e45946eaa42610f32384e3b626074b0389249e4e482d1285167fc7ab7e4",
+      "ops": [
+        [
+          0,
+          13508
+        ],
+        "        const xrTitle=id.startsWith('xr-')&&by('xr75')?.querySelector('.xaTitle strong')?.textContent\n        document.title=[xrTitle&&(R.active()?.name||xrTitle)||(type==='studio'?name:by('wTitle')?.textContent)||R.active()?.name||'Studio',panel||'', 'SWORT Engineering'].filter(Boolean).join(' | ')\n",
+        [
+          13669,
+          17646
+        ]
+      ]
+    },
+    "tools/direct90.cjs": {
+      "before": "e2dc184572159822269be74cd9a88b30fb0f97b90aaee66950044109c1ac96bc",
+      "after": "3bb04335dace96bc1ecf0fd6ea1b90a6b7b6f2b0cda9d50cdda102ba2614ac28",
+      "ops": [
+        [
+          0,
+          10028
+        ],
+        "  // Optional trusted protocol handler. Never taken from an invitation.\n  const checked = await (wire?.preflight ?? verifyReceipt)(bytes)\n",
+        [
+          10073,
+          14368
+        ]
+      ]
+    },
+    "tools/peer91.cjs": {
+      "before": "55f3cc9b481d83d0772ee226f5063414d70625ed1069818a09ac9f5da9df17ff",
+      "after": "b853826e30f1dce5f1ef17f12a9f3cc83eab18856f27ec11f658a5ba651b401f",
+      "ops": [
+        [
+          0,
+          7361
+        ],
+        "const inbox = Object.freeze({ inspect, accept, commit, confirm })\nmodule.exports = Object.freeze({ prepare, offline, receive, send, inbox })\n"
+      ]
+    },
+    "tools/stamp-research.py": {
+      "before": "c65aa7c01704a0b9601caf19f4e8af63085096bb3a282f809cdde9f6e0789724",
+      "after": "bea56465afd5f70a286b53e8b0fd0137d85d4040b496373b8a0e03cde9f285c8",
+      "ops": [
+        [
+          0,
+          166
+        ],
+        "hashes=[hashlib.sha256((p/k).read_bytes()).hexdigest() for k in ['r14-cadview.js', 'tools/lighting92.cjs', 'mesh-bound92.js', 'api/mesh92.cjs', 'tools/contact92.cjs', 'tools/contact92.py', 'tools/direct90.cjs', 'tools/peer91.cjs', 'tools/peer92.cjs', 'tools/flight92.cjs', 'tools/mac92.cjs', 'tools/workload92.cjs', 'tools/reference92.cjs', 'tools/reference92.json', 'tools/confirm92.cjs','api/stock91.cjs','replay91.js','r14-pilot.js','api/mesh91.cjs','tools/mesh91.py','api/energy91.cjs','route90.js','fem90.js','bar-worker90.js','api/sections90.cjs','api/survey90.cjs','api/metal90.cjs','native/xr90.m','evidence89.js','volume89.js','power89.js','section87.js','geometry88.js','revision87.js','xr87.js','flight-power.js','power-review.js','continuum-local.js','continuum-fleet.js','continuum-ui.js','lift-path.js','continuum-passive.js','continuum-aero.js','continuum-tree.js','continuum-blocks.js','continuum-edits.js','continuum-selector.js','continuum-examples.js','continuum-structure.js','continuum-flow.js','continuum-turn.js','continuum-six.js','continuum-nonlinear.js','continuum-review.js','continuum-desk.js','impact-ui.js','linked.js','continuum-panel.js','continuum-rc.js','continuum-wave.js','continuum-network.js','circuit.js','continuum-exchange.js','continuum-xr.js','continuum-trace.js','continuum-answers.js','r14-studio.js','r14-dynamics.js','r14-mesh.js','r14-properties.js','r14-parametric.js','r14-environment.js','data/article-14.json','data/article-14-source.zip']]\n",
+        [
+          1335,
+          1461
+        ]
+      ]
+    }
+  },
+  "additions": {
+    "api/mesh92.cjs": {
+      "sha256": "95f733f80cd30c175f5e4049313d0d4f6f3256693d5544d99d7eb93bf8177bb5",
+      "shared": false
+    },
+    "docs/CONTACT-92.md": {
+      "sha256": "d999d9485d92a185496f846222253cf3ad824c79ca95606638d18d7eff46a061",
+      "shared": false
+    },
+    "docs/ENERGY-92.md": {
+      "sha256": "cbab55b110ed93b30b4b989f03fa7cf0affc50b30ce447d8cd89601d5c10272a",
+      "shared": false
+    },
+    "docs/FLIGHT-92.md": {
+      "sha256": "48493669cce8fc2fd527b6adfa9d5af42a87039b57a548fc5719314442e67d0b",
+      "shared": false
+    },
+    "docs/contact92.json": {
+      "sha256": "c45764eacc67ec7c96674b6d57c1b1340a48478fc05958f72f41dbfa6f29afde",
+      "shared": false
+    },
+    "docs/flight-plans92.json": {
+      "sha256": "de8b1faa1b495a70777a9670330cf213b62c0cef58015d6c804755ddd89cb8c5",
+      "shared": false
+    },
+    "mesh-bound92.js": {
+      "sha256": "2c5fe760c470ff406427b696a32e3bec3750df714a9ec2682d4babe6bccbf8dd",
+      "shared": false
+    },
+    "tests/contact92.test.cjs": {
+      "sha256": "14bd6c439c6609b6931be88f707a77ae54f16c5a3ab8a1b751789fc6714676ff",
+      "shared": false
+    },
+    "tests/energy92.test.cjs": {
+      "sha256": "b65c1d104ff5a28cfb7982a83398e15932474e9a525e14881cb9de8fb0861bb9",
+      "shared": false
+    },
+    "tests/flight92.test.cjs": {
+      "sha256": "7bb43d69754467ad0f4d40e35a30f0a6aeb348bb564842b55f7919549037756a",
+      "shared": false
+    },
+    "tests/indexed92.test.cjs": {
+      "sha256": "6ddd5edce0b99db7e276853c3da8107be24f40196c4c186a490cd35a9045a426",
+      "shared": false
+    },
+    "tests/lighting92.test.cjs": {
+      "sha256": "aa9e51a84192ec52c16d6769d1ae63c817d55460f1ec6cd53723a6b289dd0a51",
+      "shared": false
+    },
+    "tests/samples92.test.cjs": {
+      "sha256": "5f2bd31ebf818c39351b4087ed4f0ea672c7e0367f55d41ddda97c7c98c7269b",
+      "shared": false
+    },
+    "tools/cold92.cjs": {
+      "sha256": "9dc85d293482219d5340b9b213818083c58bdcedc20a508825a49232a21275a4",
+      "shared": false
+    },
+    "tools/compare92.cjs": {
+      "sha256": "5a523cb1be55b080d18ada4d9ac8b56b0e24676edf439088e492a8c6434a9441",
+      "shared": false
+    },
+    "tools/confirm92.cjs": {
+      "sha256": "e73e05b0b6ffde198f835b1236ecfe8761108117dcc9166ae81f0b097e7a6da3",
+      "shared": false
+    },
+    "tools/contact-symbolic92.py": {
+      "sha256": "0785276c927b77a26622ea6667914782098a37dc033c63e7a4a356fed8a325d7",
+      "shared": false
+    },
+    "tools/contact92.cjs": {
+      "sha256": "7b82e1523023dcfb9891b71df66cd0f6830740f3eab59270a6004820f072c1f3",
+      "shared": false
+    },
+    "tools/contact92.py": {
+      "sha256": "4e02ab8c21b185994c4a9cd0190c0a9aab6af2b360803901a5582a3165dfdc73",
+      "shared": false
+    },
+    "tools/draw92.cjs": {
+      "sha256": "d955a6e0be2c50e06b928f1f4393dbe41d945511d84bfc3696311cf064a06e19",
+      "shared": false
+    },
+    "tools/flight-study92.cjs": {
+      "sha256": "67bfb963fc71db27a635b2e2e28452e0c063cc0345e1674fcd520833eee24661",
+      "shared": false
+    },
+    "tools/flight92.cjs": {
+      "sha256": "ccdff64ccb648a2b0e90cca37083e57a84f45cb9a0968c6b0a7a1df9df57c458",
+      "shared": false
+    },
+    "tools/lighting92.cjs": {
+      "sha256": "f1e7f996f50febb72db17c4381d2cba53c93a1b60cc07890d40bbcbd8e6a2f33",
+      "shared": false
+    },
+    "tools/mac92.cjs": {
+      "sha256": "2c3487a5bf35c048df1a3d92aa97d38160656f94c71657f8dcf527deb9a9c533",
+      "shared": false
+    },
+    "tools/peer92.cjs": {
+      "sha256": "5d1b1a7165288a3c9e01b2946463f93edbe8237a59e1920c8e457a78adc40287",
+      "shared": false
+    },
+    "tools/reference92.cjs": {
+      "sha256": "5f95e92f7198aea4383f6e5034f37ced259b5eea6fff62d24cd1ac1397341137",
+      "shared": false
+    },
+    "tools/reference92.json": {
+      "sha256": "90c9e5d0dac1815234f5114cfc068a640016f537a5c9878b02796cc46ae4d8b0",
+      "shared": false
+    },
+    "tools/review92.py": {
+      "sha256": "794402ec745403604fcc398450f4dd33158bd9c255890f21a7bb3cd25018ca3f",
+      "shared": false
+    },
+    "tools/startup92.py": {
+      "sha256": "885c2594612fcef647f24c3a1fb52bffbfb392df1eb6d64916fd7288a736b428",
+      "shared": false
+    },
+    "tools/workload92.cjs": {
+      "sha256": "a79c3143fa06b2a0dfd49cb0725413027dc4fbf6eafab8fc28858d21bb8cc48c",
+      "shared": false
+    }
+  },
+  "generated": {
+    "continuum-build.js": "4c94f480b58323226ced46d431f8dde0f46d1d242c37884674a7cf4f50b616df",
+    "data/lighting92.bin": "e013de3d8961d31f11c94acce1811dae5d510918a8b5747625df5e8e6a3ec166"
+  }
+}
