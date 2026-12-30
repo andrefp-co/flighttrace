@@ -8,7 +8,7 @@ The input was the registered XR assembly from the pinned 88 engineering release.
 
 | Measurement | Full rerun | 88 | 89 | Full / 89 | 89 wins over full |
 |---|---:|---:|---:|---:|---:|
-| Navigation to first review, desktop Chromium | 8.819 s | — | 5.988 s | 1.47× | 6/6 |
+| Navigation to first review, desktop Chromium | 8.819 s | n/a | 5.988 s | 1.47× | 6/6 |
 | Fresh process, first series | 1,149.68 ms | 1,211.52 ms | 828.47 ms | 1.39× | 9/12 |
 | Fresh process, second series | 380.32 ms | 314.17 ms | 287.99 ms | 1.32× | 12/12 |
 

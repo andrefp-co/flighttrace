@@ -351,12 +351,12 @@
               aria-label="Top view showing the fixed cut and sensor position"
             ></svg>
             <div class="key">
-              <span style="--ink: #65dfcd">Cut A–A</span><span style="--ink: #ffbf60">Sensor</span
+              <span style="--ink: #65dfcd">Cut A-A</span><span style="--ink: #ffbf60">Sensor</span
               ><span style="--ink: #587da4">Edited panel</span>
             </div>
           </figure>
           <figure>
-            <figcaption><strong>Section A–A</strong><small id="chord"></small></figcaption>
+            <figcaption><strong>Section A-A</strong><small id="chord"></small></figcaption>
             <svg
               id="slice"
               viewBox="0 0 700 171"
@@ -386,11 +386,11 @@
             <dl>
               <div>
                 <dt>Parts re-sliced</dt>
-                <dd id="scans">—</dd>
+                <dd id="scans">-</dd>
               </div>
               <div>
                 <dt>Segments</dt>
-                <dd id="count">—</dd>
+                <dd id="count">-</dd>
               </div>
             </dl>
           </div>
@@ -526,7 +526,7 @@
           line +
           ' 30V241" stroke="#65dfcd" stroke-width="3" stroke-dasharray="10 5"/><text x="' +
           line +
-          '" y="20" text-anchor="middle" fill="#65dfcd">A–A · 350.5</text>'
+          '" y="20" text-anchor="middle" fill="#65dfcd">A-A · 350.5</text>'
         el('plan').innerHTML = plan
         let cut = grid('detail') + '<path d="M25 103H673" stroke="#7295a5" stroke-dasharray="8 6"/>'
         const point = ([a, b]) =>
@@ -580,12 +580,12 @@
           el('reason').textContent = !key
             ? 'Start by raising the tip. It sits beyond the cut.'
             : result.reused
-              ? 'The edited tip stays outside A–A. Its geometry changed while the cut stayed identical.'
+              ? 'The edited tip stays outside A-A. Its geometry changed while the cut stayed identical.'
               : key === 'skin'
-                ? 'The mid-panel crosses A–A. Its new profile changes the cut.'
+                ? 'The mid-panel crosses A-A. Its new profile changes the cut.'
                 : active('sensor')
-                  ? 'The sensor now crosses A–A. Its outline joins the section.'
-                  : 'The sensor left A–A. Its old outline was removed.'
+                  ? 'The sensor now crosses A-A. Its outline joins the section.'
+                  : 'The sensor left A-A. Its old outline was removed.'
           el('scans').textContent = result.scanned.length + ' / ' + parts.length
           el('count').textContent = result.section.segments.length
           el('verify').disabled = false
@@ -595,7 +595,7 @@
           el('reason').textContent = e.message
           el('plan').replaceChildren()
           el('slice').replaceChildren()
-          for (const id of ['chord', 'count', 'scans', 'contributors']) el(id).textContent = '—'
+          for (const id of ['chord', 'count', 'scans', 'contributors']) el(id).textContent = '-'
         }
       }
       function matches(a, b) {

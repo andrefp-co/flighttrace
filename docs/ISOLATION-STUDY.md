@@ -116,7 +116,7 @@ The [electrical model](../compute.js), [decision rules](../isolation.js), [NASA 
 
 1. D. Shen, C. Lyu, D. Yang, G. Hinds, S. Xu and M. Bai (2025). [Detection of connection faults and estimation of contact resistance in lithium-ion battery packs with canonical variable analysis and local Mahalanobis distance](https://doi.org/10.1016/j.energy.2025.134625). *Energy*.
 2. Y. Wen and D. Schröder (2026). [Understanding the Limits of Voltage-Based Parametrization of DFN Models](https://doi.org/10.1149/1945-7111/ae9df5). *Journal of The Electrochemical Society*, 173, 170506.
-3. Y. Guo et al. (2026). [Constrained Bayesian Experimental Design via Online Planning](https://proceedings.mlr.press/v306/guo26g.html). *Proceedings of the 43rd International Conference on Machine Learning*, 306, 37961–37984.
+3. Y. Guo et al. (2026). [Constrained Bayesian Experimental Design via Online Planning](https://proceedings.mlr.press/v306/guo26g.html). *Proceedings of the 43rd International Conference on Machine Learning*, 306, 37961-37984.
 4. X. Ni, M. Ornik, G. Chou and S. Coogan (2026). [Safe, Real-Time Active Model Discrimination and Fault Diagnosis for Nonlinear Systems via Differentiable Reachability](https://doi.org/10.1109/LRA.2026.3747586). *IEEE Robotics and Automation Letters*.
 5. NASA Ames Research Center. [DXC’10 Industrial Track Sample Data](https://data.nasa.gov/dataset/dxc10-industrial-track-sample-data). Diagnostic Problem I.
 6. NASA Ames Research Center. [DXC’10 Industrial Track Competition Data](https://data.nasa.gov/dataset/dxc10-industrial-track-competition-data). Revised Diagnostic Problem I archive, 1 April 2011.

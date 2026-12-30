@@ -402,8 +402,8 @@ function windowTo(a, b, remember = true) {
 }
 function intervalLabel() {
   return end - start < 3
-    ? start.toFixed(5) + ' – ' + end.toFixed(5) + ' s'
-    : stamp(start) + ' – ' + stamp(end)
+    ? start.toFixed(5) + ' to ' + end.toFixed(5) + ' s'
+    : stamp(start) + ' to ' + stamp(end)
 }
 
 $('back').onclick = () => {

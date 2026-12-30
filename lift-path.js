@@ -44,7 +44,7 @@
     return sums.map(([a, b], i) => a * (den / b) * (i === 0 || i === 3 ? 3n : 1n))
   }
   function classify(m, s, depth = 32) {
-    need(Number.isInteger(depth) && depth >= 8 && depth <= 40, 'Choose 8–40 subdivision levels.')
+    need(Number.isInteger(depth) && depth >= 8 && depth <= 40, 'Choose 8 to 40 subdivision levels.')
     const c = controls(m, s),
       regions = []
     function walk([a, b, f, d], l, h, n) {

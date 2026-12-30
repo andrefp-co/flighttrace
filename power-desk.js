@@ -183,10 +183,10 @@
       say('at', 'Best range at ' + n(a.speedMps, 2) + ' m/s')
       say('slow', 'Best endurance at ' + n(b.speedMps, 2) + ' m/s')
       say('watts', n(a.powerW) + ' W')
-      say('window', n(r.lowMps) + ' – ' + n(r.highMps) + ' m/s')
+      say('window', n(r.lowMps) + ' to ' + n(r.highMps) + ' m/s')
       say(
         'rho',
-        (stress ? r.densityRangeKgM3.map((y) => n(y, 3)).join(' – ') : n(r.densityKgM3, 3)) +
+        (stress ? r.densityRangeKgM3.map((y) => n(y, 3)).join(' to ') : n(r.densityKgM3, 3)) +
           ' kg/m³'
       )
       const margin = x.usableWh - a.whPerKm * 60

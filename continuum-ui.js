@@ -110,8 +110,8 @@
           'At ' + read('loadFactor') + ' g with ' + read('addedPct') + '% added mass.'
         )
         graph(packet)
-        show('peak', r.peakCL.map(number).join(' – '))
-        show('speed', r.minSpeedMps.map(number).join(' – ') + ' m/s')
+        show('peak', r.peakCL.map(number).join(' to '))
+        show('speed', r.minSpeedMps.map(number).join(' to ') + ' m/s')
         show('check', 'Checked locally. Both output intervals and the limit decision agree.')
         const T = globalThis.ContinuumLiftPath
         const route = {

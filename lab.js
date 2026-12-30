@@ -270,11 +270,11 @@
         baseline.name +
         ' · ' +
         stamp(baseline.start) +
-        ' – ' +
+        ' to ' +
         stamp(baseline.end) +
         ' · median ' +
         fmt(baseline.center)
-      : 'Rolling reference · previous 12–40 bins' +
+      : 'Rolling reference · previous 12 to 40 bins' +
         (referenceModel ? ' · stored reference applies only to ' + referenceModel.key : '')
     $('floor').disabled = Boolean(baseline)
     try {
@@ -306,7 +306,7 @@
         node(
           'strong',
           stamp(e.start) +
-            ' – ' +
+            ' to ' +
             stamp(e.end) +
             '  /  ' +
             e.direction +
