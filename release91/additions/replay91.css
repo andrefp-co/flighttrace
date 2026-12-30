@@ -1,0 +1,30 @@
+@layer flight74 {
+  #xp75 #xpBranch91 {
+    border-inline-start: 2px solid #9dc5ad;
+    padding: 13px;
+    gap: 8px;
+    background: #161a18;
+  }
+  #xp75 #xpCursor91 {
+    font: 12px var(--xp-mono);
+    font-variant-numeric: tabular-nums;
+    color: #bddeca !important;
+  }
+  #xp75 #xpBranch91 button {
+    width: 100%;
+    min-height: 35px;
+    border: 1px solid #485c50 !important;
+  }
+  #xp75 #xpBranch91 button:enabled {
+    background: #253c30 !important;
+    color: #e8f3ed !important;
+  }
+  #xp75 #xpBranch91 button:enabled:hover {
+    background: #334d3e !important;
+  }
+  @media (pointer: coarse) {
+    #xp75 #xpBranch91 button {
+      min-height: 44px;
+    }
+  }
+}
