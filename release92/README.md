@@ -1,8 +1,8 @@
 # FlightTrace 92 · Verified XR revisions
 
-[FlightTrace 91 on swort.org](https://swort.org/flighttrace-91) · [Benchmarks](VALIDATION.md) · [Energy](additions/docs/ENERGY-92.md) · [Flight exchange](additions/docs/FLIGHT-92.md) · [P82 derivation](additions/docs/CONTACT-92.md)
+[FlightTrace 92 on swort.org](https://swort.org/flighttrace-92) · [Benchmarks](VALIDATION.md) · [Energy](additions/docs/ENERGY-92.md) · [Flight exchange](additions/docs/FLIGHT-92.md) · [P82 derivation](additions/docs/CONTACT-92.md)
 
-FlightTrace 92 is a local engineering release for the 96-part XR-AHE-1 Article 14 aircraft. Use the same shape and loads on both computers, send a small control change, and check every recorded flight sample independently. The browser example currently runs version 91. The existing [Studio](https://swort.org/studio) retains Studio 99 and R23.
+FlightTrace 92 includes a public XR route and a local engineering release for the 96-part XR-AHE-1 Article 14 aircraft. Use the same shape and loads on both computers, send a small control change, and check every recorded flight sample independently. The browser example currently runs version 91. The existing [Studio](https://swort.org/studio) retains Studio 99 and R23.
 
 ## Build a local copy
 
