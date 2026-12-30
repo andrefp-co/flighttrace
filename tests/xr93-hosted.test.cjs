@@ -89,10 +89,12 @@ async function read(name, size) {
   assert.equal(n, size, name + ' truncated')
   return output
 }
+let shared
+const current = () => (shared ||= obtain())
 const sha = (data) => createHash('sha256').update(data).digest('hex')
-async function obtain() {
+async function obtain(manifest = fixture) {
   const files = {}
-  for (const [name, size, digest] of fixture) {
+  for (const [name, size, digest] of manifest) {
     const bytes = await read(name, size)
     assert.equal(sha(bytes), digest, 'Unexpected public asset ' + name)
     files[name] = bytes
@@ -101,12 +103,13 @@ async function obtain() {
 }
 // Recover complete, standalone CommonJS-capable modules from these exact
 // pinned builds. Do not load DOM scripts or insert hooks into physics code.
-function stage(root, files) {
+function stage(root, files, legacy = false) {
   const delta = JSON.parse(fs.readFileSync(path.join(base, 'public-capture.json'), 'utf8'))
   const write = (name, data) =>
     fs.writeFileSync(path.join(root, name), data, { flag: 'wx', mode: 0o600 })
   const put = (name, bytes) => {
     write(name, bytes)
+    if (legacy) return
     if (Object.hasOwn(delta, name)) {
       const patch = delta[name]
       assert.equal(sha(bytes), patch.source, name + ' before capture')
@@ -123,8 +126,9 @@ function stage(root, files) {
   fs.mkdirSync(path.join(root, 'capture', 'data'), { recursive: true, mode: 0o700 })
   fs.mkdirSync(path.join(root, 'data'), { mode: 0o700 })
   for (const name of ['data/article-14.json', 'data/article-14-source.zip']) put(name, files[name])
-  for (const name of ['mesh', 'properties'])
-    put('r14-' + name + '.js', files['static/xr92/' + name + '.js'])
+  const target = legacy ? 'static/xr90/' : 'static/xr92/'
+  put('r14-mesh.js', files[target + 'mesh.js'])
+  put('r14-properties.js', files[legacy ? 'r14-properties.js' : target + 'properties.js'])
   const groups = {
     studio: { R14Dynamics: 'r14-dynamics', R14Environment: 'r14-environment', XRLink: 'linked' },
     checks: {
@@ -141,8 +145,9 @@ function stage(root, files) {
     },
   }
   for (const [bundle, names] of Object.entries(groups)) {
-    const text = files['static/xr92/' + bundle + '.js'].toString('utf8')
+    const text = files[target + bundle + '.js'].toString('utf8')
     for (const [id, name] of Object.entries(names)) {
+      if (legacy && id === 'FTReplay91') continue
       const marker = (id === 'FlightPower' ? 'window.' : 'globalThis.') + id + '='
       const at = text.indexOf(marker)
       assert(at > 0 && at === text.lastIndexOf(marker), id)
@@ -152,6 +157,7 @@ function stage(root, files) {
       put(name + '.js', "'use strict';" + text.slice(begin, end + 4) + ';\n')
     }
   }
+  if (legacy) return
   write('check.cjs', fs.readFileSync(path.join(base, 'xr93-replay.cjs')))
   write('capture/design93.js', fs.readFileSync(path.join(base, 'additions/design93.js')))
 }
@@ -160,7 +166,7 @@ test(
   'XR93 reproducible design and flight comparison on public 92 kernels',
   { skip: enabled() ? false : 'offline by default', timeout: 600000 },
   async () => {
-    const files = await obtain()
+    const files = await current()
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ft-xr93-'))
     try {
       stage(root, files)
@@ -197,6 +203,80 @@ test(
           ...actual,
         })
       )
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true })
+    }
+  }
+)
+
+// Matrix runs separately. A slow sample is a measurement, never a failure.
+const extra = [
+  ['r14-properties.js', 389742, '47fce030499fb50b71c0a9cf9c9f7863f7b2cc38d9c93f3392e24e8b83d61356'],
+  [
+    'static/xr90/mesh.js',
+    26291,
+    '3ccb490ce12fdab8cd4a05189c40830834abfea1abaf4e7be427d42184a304d1',
+  ],
+  [
+    'static/xr90/checks.js',
+    308975,
+    '3bb982e3e1da99e0a26c9663b7cd83db9d0a83a5009219274cde48732722487c',
+  ],
+  [
+    'static/xr90/studio.js',
+    1719760,
+    'b9a61ea9a7f79b4e80e8d1ead78cf8172a4388d7a0c25bcbcc8bde8027aeb12a',
+  ],
+  [
+    'static/xr90/points-b498996a.bin',
+    7417908,
+    'b498996ad8042ed52b3c5c198073f8709bcc5260ffb152151985505e1f432da7',
+  ],
+]
+const compareHosts =
+  enabled() &&
+  (gha ? env.GITHUB_EVENT_NAME === 'pull_request' : ['1', 'smoke'].includes(env.FT93_MATRIX))
+test(
+  'XR93 edit matrix versus public FlightTrace 90',
+  { skip: compareHosts ? false : 'same-repository release PR or local opt-in', timeout: 700000 },
+  async () => {
+    const files = { ...(await current()), ...(await obtain(extra)) }
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ft-matrix93-'))
+    try {
+      stage(root, files)
+      stage(path.join(root, 'v90'), files, true)
+      const save = (relative, data) =>
+        fs.writeFileSync(path.join(root, relative), data, { flag: 'wx', mode: 0o600 })
+      for (const version of ['v90', 'capture'])
+        save(version + '/data/xr89.bin', files['static/xr90/points-b498996a.bin'])
+      save('matrix.cjs', fs.readFileSync(path.join(base, 'xr93-matrix.cjs')))
+      const rounds = !gha && env.FT93_MATRIX === 'smoke' ? 1 : 11
+      const run = spawnSync(
+        process.execPath,
+        ['--permission', '--allow-fs-read=' + root, path.join(root, 'matrix.cjs'), String(rounds)],
+        {
+          cwd: root,
+          env: {},
+          encoding: 'utf8',
+          timeout: 320000,
+          maxBuffer: 131072,
+        }
+      )
+      if (run.error) throw run.error
+      assert.equal(run.status, 0, run.stderr.slice(-2600) || 'Matrix failed')
+      const { summary, edits } = JSON.parse(run.stdout)
+      assert.equal(edits.length, 110)
+      assert.equal(summary.rounds, rounds)
+      console.log(
+        'XR93 matrix milliseconds',
+        JSON.stringify({
+          fixture: sha(JSON.stringify([...fixture, ...extra])),
+          node: process.version,
+          run: gha ? env.GITHUB_RUN_ID : undefined,
+          ...summary,
+        })
+      )
+      for (const row of edits) console.log('XR93 median', JSON.stringify(row))
     } finally {
       fs.rmSync(root, { recursive: true, force: true })
     }

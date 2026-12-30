@@ -13,7 +13,7 @@ FT93_LIVE=1 node --test tests/xr93-hosted.test.cjs
 
 Ordinary local tests skip this network-dependent case. The existing Test FlightTrace job runs it on pushes to the release/flighttrace-93 branch and pull requests from that branch in this repository into main. Main pushes run it when the event lists the release files or names FlightTrace 93 in the commit title or message. Check the job log for **XR93 independent replay**. A skipped check provides no cross-host evidence.
 
-The only external inputs are the public register and archive from data/ and four public JavaScript bundles from static/xr92/. The runner accepts exact byte counts and SHA-256 hashes before loading any fixture code. It refuses redirects and alternate remote hosts. The local mirror must match those same hashes. Changed assets, missing files, an unavailable site or an arithmetic discrepancy fail the selected run. A hash mismatch needs a separate review of the changed build.
+The design and flight replay reads the public register and archive from data/ and four public JavaScript bundles from static/xr92/. The runner accepts exact byte counts and SHA-256 hashes before loading any fixture code. It refuses redirects and alternate remote hosts. The local mirror must match those same hashes. Changed assets, missing files, an unavailable site or an arithmetic discrepancy fail the selected run. A hash mismatch needs a separate review of the changed build.
 
 ## What is compared
 
@@ -29,3 +29,15 @@ The fixture uses private temporary directories that are deleted after the run. A
 Compare the fixture, candidate module and result hashes from independent runs. The GitHub run ID and commit identify the remote job. Two matching host logs establish reproducibility for those inputs and builds. They do not demonstrate interactive peer transport, execution on a Mac, physical fidelity or independent validation of the shared solver. Different CPU or runtime math can legitimately cause an exact comparison to fail.
 
 The log records cumulative wall time inside the full build and solve and inside the candidate session across the design sequence. These diagnostic times omit fixture acquisition, opening sessions, result comparisons, digest creation and flight histories. The full path runs first per case. Runner contention and warm-up affect these figures. They do not establish a cold-start speedup or energy savings.
+
+## Optional FlightTrace 90 and 93 edit comparison
+
+The release branch's same-repository pull request into main runs a second check. To run it alone against a local mirror, use the following command. For an explicit live read, replace the FT93_PAGES assignment with FT93_LIVE=1. FT93_MATRIX=smoke limits a local check to one round.
+
+~~~sh
+FT93_PAGES=/absolute/path/to/pages92 FT93_MATRIX=1 node --test --test-name-pattern='XR93 edit matrix' tests/xr93-hosted.test.cjs
+~~~
+
+This check reads five additional pinned assets. FlightTrace 90 loads the original root r14-properties.js and its static/xr90/ mesh, checks and Studio bundles. Both engines get the same static/xr90/points-b498996a.bin dictionary and Article 14 archive. The 90 engine retains unchanged parts and performs incremental reviews. The 93 candidate must use both snapshots. Each keeps its own module tree, state and geometry. Every pair must agree on all design groups and the complete wing section receipt.
+
+Eleven rounds repeat the 110 edits in order. Each round begins with an untimed stock review on both engines. The engine that runs first alternates by edit and round. The job log prints **XR93 matrix milliseconds** for the totals, then **XR93 median** for each label with both medians, individual losses and ties. A loss means 93 took longer. No speed threshold determines success. The sample timings include recipe validation, applying the edit, numerical review and independent section verification. They exclude downloads, opening sessions, stock reviews, cross-version comparisons and browser rendering. Other activity on a shared runner can affect timings. These measurements do not measure joules, thermal behavior or startup.
