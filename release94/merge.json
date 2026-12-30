@@ -1,0 +1,415 @@
+{
+  "changes": {
+    "README.md": {
+      "before": "0da416405d3aee5bc39336752ee15e525d5c3b06d5debed4d7a69944e66f4c4f",
+      "after": "6541a13de9bda1ca4a14a21cf734b7b9842b13d4476f26213a24f7495bc78704",
+      "ops": [
+        "# FlightTrace 94 · XR engineering workspace\n\nRun `node api/studio.cjs --offline` from this extracted folder with Node.js 24. [Open the 96-part XR](http://127.0.0.1:8790/#xr14). In **Review**, choose **Compare full rerun** or **Bound P82**. The same project, controls and engineering colors carry over from 93. **Flight release remains on hold.**\n\n| Task | Local command or guide |\n| --- | --- |\n| Check every revision and two gust histories in portable mode | `node validation94/verify-replay.cjs` |\n| Time 15 passes against 93 | `node tools/matrix94.cjs` |\n| Require measured energy for the design workload | `node tools/energy94.cjs --edits --measure` |\n| Use the Linux, Apple or external meter protocol | [Measurement instructions](docs/ENERGY-94.md) |\n| Refine and certify the prescribed P82 load | [Structural assumptions and limits](docs/ADAPTIVE-94.md) |\n| Reopen or send a revision directly | [Workstation instructions](docs/REVIEW-94.md) |\n| Rehearse a local two-process transfer | `node tools/pair94.cjs portable` |\n\nThe drop in elapsed time on a previously reviewed revision includes bounded in-memory reuse. First encounters and repeated edits should be reported separately. The command-line review store and direct peer exchange are opt-in. The browser does not listen for connections. The article is XR-AHE-1 Article 14, distinct from the newer R23 product.\n\n---\n\n",
+        [
+          0,
+          41034
+        ]
+      ]
+    },
+    "START-HERE.md": {
+      "before": "d42316b291f70794641a3e9caa5da0e3626fe5173fe0f5678d2df4afc72b6596",
+      "after": "c86011693120d6752d63c5c0fde266e80bb7e15eb1fa4e14b45fbf7ff9e72096",
+      "ops": [
+        "# FlightTrace 94 · XR engineering workspace\n\nRun `node api/studio.cjs --offline` from this extracted folder with Node.js 24. [Open the 96-part XR](http://127.0.0.1:8790/#xr14). In **Review**, choose **Compare full rerun** or **Bound P82**. The same project, controls and engineering colors carry over from 93. **Flight release remains on hold.**\n\n| Task | Local command or guide |\n| --- | --- |\n| Check every revision and two gust histories in portable mode | `node validation94/verify-replay.cjs` |\n| Time 15 passes against 93 | `node tools/matrix94.cjs` |\n| Require measured energy for the design workload | `node tools/energy94.cjs --edits --measure` |\n| Use the Linux, Apple or external meter protocol | [Measurement instructions](docs/ENERGY-94.md) |\n| Refine and certify the prescribed P82 load | [Structural assumptions and limits](docs/ADAPTIVE-94.md) |\n| Reopen or send a revision directly | [Workstation instructions](docs/REVIEW-94.md) |\n| Rehearse a local two-process transfer | `node tools/pair94.cjs portable` |\n\nThe drop in elapsed time on a previously reviewed revision includes bounded in-memory reuse. First encounters and repeated edits should be reported separately. The command-line review store and direct peer exchange are opt-in. The browser does not listen for connections. The article is XR-AHE-1 Article 14, distinct from the newer R23 product.\n\n---\n\n",
+        [
+          0,
+          28735
+        ]
+      ]
+    },
+    "api/studio.cjs": {
+      "before": "0b5a2a2fbf6d7cd84dbfbb65cfa366d1c453a6845ad10d90eec136a3234ac102",
+      "after": "3c0647c284df48d2004ba1c64078c9822f24e9e75d5a506277796147f1c4879b",
+      "ops": [
+        [
+          0,
+          8331
+        ],
+        "const xrScripts = ['r14-parametric.js', 'r14-mesh.js', 'r14-properties.js','continuum-rc.js','continuum-build.js','continuum-wave.js','continuum-network.js','continuum-exchange.js','continuum-trace.js','continuum-answers.js','continuum-xr.js','continuum-passive.js','continuum-aero.js','continuum-tree.js','continuum-blocks.js','continuum-edits.js','continuum-selector.js','continuum-examples.js','continuum-structure.js','continuum-flow.js','continuum-turn.js','continuum-six.js','continuum-nonlinear.js','continuum-review.js','continuum-desk.js','continuum-panel.js','continuum-fleet.js','lift-path.js','flight-power.js','power-review.js','power-desk.js','continuum-ui.js','continuum-local.js','section87.js','revision87.js','route90.js','xr87.js','geometry88.js','power89.js','budget94.js','volume89.js','evidence89.js','replay91.js','mesh-bound92.js','design93.js','apply94.js','design94.js','adaptive94.js','r14-studio.js']\nconst xrStyles = ['continuum-ui.css','power-desk.css','revision87.css','review91.css','replay91.css','consistency94.css']\n",
+        [
+          9305,
+          16789
+        ],
+        "                  .replace('<script src=\"entry.js', '<script src=\"r14-mesh.js?v=94\"></script><script src=\"entry.js')\n",
+        [
+          16906,
+          21306
+        ]
+      ]
+    },
+    "geometry88.js": {
+      "before": "240363e8ce079f2edd887a2b7ed3882c1f0ba1f2a4a937e75db4f3ce379ce851",
+      "after": "ae45fc35c6ce8f22fc7121caa2d73604152a617df8071a923506596a0fe6bdfe",
+      "ops": [
+        [
+          0,
+          7741
+        ],
+        "  function session(producer, retain = false) {\n    // Only private geometry tokens can address this table. Each entry was\n    // independently classified at the stored plane. Weak keys allow eviction.\n    let cuts = retain ? new WeakMap() : null\n",
+        [
+          7772,
+          7833
+        ],
+        "      if (cuts) cuts = new WeakMap()\n",
+        [
+          7833,
+          8515
+        ],
+        "        let block\n        if(!v) block=null\n        else if(input && old?.pos===v) block=old\n        else {\n          const priorCut = input && cuts?.get(part)\n          if(priorCut && same(priorCut.y,y)) {\n            // Identical coordinates can come from two different recipes.\n            // Preserve the accurate membership of the changed part list.\n            block = old && old.pos.length===v.length &&\n              old.pos.BYTES_PER_ELEMENT===v.BYTES_PER_ELEMENT &&\n              equalRange(v,old.pos,0,v.length) ? old : priorCut.block\n          } else {\n            block=inspect(v,old,y,stats,!!input)\n            if(input && cuts) cuts.set(part,{y,block})\n          }\n        }\n",
+        [
+          8616,
+          9661
+        ],
+        "      // Unchanged frozen output AND the same independently verified ordered\n      // contributors are both required. Never trust caller-provided sections.\n      const retained = cuts && previous && producer && section===prior.section &&\n        parts.length===prior.parts && prior.active.length===active.length &&\n        active.every(([id,b],i)=>id===prior.active[i][0] && b===prior.active[i][1])\n      const result = retained ? {...prior,identical:true} : validate(section,y,parts.length,active,prior)\n      prior = { ...result, section, active, records, order: Array.from(records.keys()) }\n",
+        [
+          9804,
+          10556
+        ],
+        "  const checked = (retain = false) =>\n",
+        [
+          10580,
+          10714
+        ],
+        "      ).create(),retain\n",
+        [
+          10731,
+          10915
+        ]
+      ]
+    },
+    "hub.html": {
+      "before": "942f45d6b066e81cceb48b18eae207a6644c42b1c5865b835e65a6ed68820be4",
+      "after": "9d54f7adad58e1889bca1791253ec711577780c69a94a37ad38308034c762b9f",
+      "ops": [
+        [
+          0,
+          10598
+        ],
+        "            <div class=\"use86\"><span>FlightTrace 94</span><button data-lab865=\"books\">Standards</button><button data-lab865=\"legal\">Legal &amp; privacy</button><a href=\"SWORT-USE.txt\">Free use and licensing</a></div>\n",
+        [
+          10815,
+          43113
+        ],
+        "            <div><div class=\"cap\"><b>FlightTrace 94</b></div>\n",
+        [
+          43175,
+          52576
+        ]
+      ]
+    },
+    "index.html": {
+      "before": "fac1494f0c629e8504688215a6fdb0b22a64c2f1a9dbd3777898653b062e612c",
+      "after": "8fa94e73c9ab597e758f5c8c01cf9b48bf651dc97e766d1d5a96cbbcf2a3f413",
+      "ops": [
+        [
+          0,
+          1006
+        ],
+        "    <title>FlightTrace 94 | SWORT Engineering</title>\n",
+        [
+          1060,
+          104772
+        ]
+      ]
+    },
+    "r14-cadview.js": {
+      "before": "e104b6c019205ff40311510fc5d713840a9f49d9af8855e17152055de5a4f9e4",
+      "after": "a3abb41f68fd0a43c355da28481743f5f6c6c9f8787ba41ec58f1d22662aab2d",
+      "ops": [
+        [
+          0,
+          30914
+        ],
+        "    const gate94 = globalThis.FTBudget94?.paintGate()\n    function scheduled94(now) {\n      if (!dead && !restoring && !document.hidden && !held89 && gate94 && !gate94(now, !!(drag || wheelTimer))) {\n        handle = requestAnimationFrame(scheduled94)\n        return\n      }\n      render()\n    }\n",
+        [
+          30914,
+          30937
+        ],
+        "      if (!dead && !handle) handle = requestAnimationFrame(scheduled94)\n",
+        [
+          31004,
+          39492
+        ]
+      ]
+    },
+    "r14-dynamics.js": {
+      "before": "072bfe1e0ce4d390626a586d435268e1aff99a5940ac69b9097662c7e24fabf6",
+      "after": "cae08a654ed407fe50edafd28d9009e0f4287ffb8cf3e0954ead2f81964d1808",
+      "ops": [
+        [
+          0,
+          11798
+        ],
+        "  function properties(model){return airframe94(model,wingSolution)}\n  // A local cache for the fixed three-row model. Every scalar used by\n  // assembleLattice and finishLattice is compared without decimal rounding.\n  // The independent reference still uses the original traced computation.\n  function create94(){\n    let prior,answer,solved=0,reused=0\n    function direct(m){\n      const keys=[m.spanM,m.chordM,m.areaM2,m.cgMm[0],m.cgMm[1]]\n      for(const p of m.wingStations)keys.push(p.xLeadMm,p.xTrailMm,p.yMm)\n      if(prior && keys.length===prior.length && keys.every((v,i)=>Object.is(v,prior[i])))reused++\n      else{\n        answer=lattice(m)\n        prior=keys\n        solved++\n      }\n      const v=answer\n      return {...v,angle:v.angle.slice(),roll:v.roll.slice(),pitch:v.pitch.slice()}\n    }\n    return {properties:m=>airframe94(m,direct),wingStats:()=>({reused,solved}),\n      reset94(){prior=answer=undefined;solved=reused=0}}\n  }\n  function airframe94(model,wingSolution) {\n",
+        [
+          11829,
+          45360
+        ],
+        "    create94, properties, resetWing, wingStats, wingAudit, prepare,\n",
+        [
+          45418,
+          45617
+        ]
+      ]
+    },
+    "r14-studio.js": {
+      "before": "443cca492aad0e339579b9c47c711c0683817f50fcd993bb0200730d34720a59",
+      "after": "a3f10d2a128856f6c0684c72c6637b7f723c270aa50007cdbd40a364970246d6",
+      "ops": [
+        [
+          0,
+          24204
+        ],
+        "    await new Promise(r => setTimeout(r, pressure89?.restMs?.() ?? ((pressure89?.fps() ?? 30) <= 20 ? 15 : 5)))\n",
+        [
+          24288,
+          45727
+        ],
+        "     ${globalThis.FTXR87?btn('xrRev87','Review changes · Continuum 94',null,'Compare this revision with a full rerun','xaWide xaPrimary'):''}\n",
+        [
+          45869,
+          63609
+        ],
+        "    a.download = 'FlightTrace-94-XR-AHE-1-' + documentName() + '-' + name\n",
+        [
+          63683,
+          71447
+        ],
+        "      const fast = globalThis.FTDesign94 && globalThis.SWORT_CONTINUUM?.enabled !== false &&\n",
+        [
+          71540,
+          71669
+        ],
+        "        ? (design93 ||= FTDesign94.editor(sources)).run(recipe, {parts, prepared:model})\n",
+        [
+          71758,
+          74381
+        ],
+        "      <div class=\"ftLead\"><span>CONTINUUM &nbsp; / &nbsp; 94</span><span class=\"ftCaution\">Flight release on hold</span></div>\n",
+        [
+          74508,
+          77295
+        ],
+        "      <div class=\"ftShare\"><div><b>Revision receipt</b><div>Shares edits with the same 94 build. Replay checks results only.</div></div>\n",
+        [
+          77432,
+          81085
+        ],
+        "        report('hold', power?.blocked()?'Cooling hold. Retry when the device recovers.':\n",
+        [
+          81178,
+          83660
+        ],
+        "      const r=await FTAdaptive94.review(parts,{signal,targetMillionths:37000,beforeLevel:async()=>{\n        guard()\n        await new Promise(resolve=>setTimeout(resolve,power?.restMs?.()??5))\n        guard()\n      }})\n",
+        [
+          83713,
+          109141
+        ]
+      ]
+    },
+    "tools/stamp-research.py": {
+      "before": "4dd7d8db6ec8b4e3b94861d85efb5998d82f67cbf0b9abb7712b9178a4e74f1e",
+      "after": "2e51ee112b41b1ec5e1179931f3657ed13aaf61a9727e50d8ecdf463bf825c40",
+      "ops": [
+        [
+          0,
+          166
+        ],
+        "hashes=[hashlib.sha256((p/k).read_bytes()).hexdigest() for k in ['design94.js', 'apply94.js', 'budget94.js', 'adaptive94.js', 'consistency94.css', 'tools/peer94.cjs', 'tools/reopen94.cjs', 'tools/energy94.cjs', 'tools/workload94.cjs', 'tools/confirm94.cjs', 'design93.js', 'tools/energy93.cjs', 'tools/workload93.cjs', 'tools/meters93.cjs', 'tools/confirm93.cjs', 'r14-cadview.js', 'tools/lighting92.cjs', 'mesh-bound92.js', 'api/mesh92.cjs', 'tools/contact92.cjs', 'tools/contact92.py', 'tools/direct90.cjs', 'tools/peer91.cjs', 'tools/peer92.cjs', 'tools/flight92.cjs', 'tools/mac92.cjs', 'tools/workload92.cjs', 'tools/reference92.cjs', 'tools/reference92.json', 'tools/confirm92.cjs','api/stock91.cjs','replay91.js','r14-pilot.js','api/mesh91.cjs','tools/mesh91.py','api/energy91.cjs','route90.js','fem90.js','bar-worker90.js','api/sections90.cjs','api/survey90.cjs','api/metal90.cjs','native/xr90.m','evidence89.js','volume89.js','power89.js','section87.js','geometry88.js','revision87.js','xr87.js','flight-power.js','power-review.js','continuum-local.js','continuum-fleet.js','continuum-ui.js','lift-path.js','continuum-passive.js','continuum-aero.js','continuum-tree.js','continuum-blocks.js','continuum-edits.js','continuum-selector.js','continuum-examples.js','continuum-structure.js','continuum-flow.js','continuum-turn.js','continuum-six.js','continuum-nonlinear.js','continuum-review.js','continuum-desk.js','impact-ui.js','linked.js','continuum-panel.js','continuum-rc.js','continuum-wave.js','continuum-network.js','circuit.js','continuum-exchange.js','continuum-xr.js','continuum-trace.js','continuum-answers.js','r14-studio.js','r14-dynamics.js','r14-mesh.js','r14-properties.js','r14-parametric.js','r14-environment.js','data/article-14.json','data/article-14-source.zip']]\n",
+        [
+          1765,
+          1891
+        ]
+      ]
+    },
+    "validation94/portable/geometry88.js": {
+      "before": "5347d92427263a7e41453c7cd469c9bc30821b8fd564fe73a63925d1231c48da",
+      "after": "c4348ce275b9e51771e39048a00a093b604ac4f21418a659c8604c1812679081",
+      "ops": [
+        [
+          0,
+          7792
+        ],
+        "  function session(producer, retain = false) {\n    // Only private geometry tokens can address this table. Each entry was\n    // independently classified at the stored plane. Weak keys allow eviction.\n    let cuts = retain ? new WeakMap() : null\n",
+        [
+          7823,
+          7884
+        ],
+        "      if (cuts) cuts = new WeakMap()\n",
+        [
+          7884,
+          8566
+        ],
+        "        let block\n        if(!v) block=null\n        else if(input && old?.pos===v) block=old\n        else {\n          const priorCut = input && cuts?.get(part)\n          if(priorCut && same(priorCut.y,y)) {\n            // Identical coordinates can come from two different recipes.\n            // Preserve the accurate membership of the changed part list.\n            block = old && old.pos.length===v.length &&\n              old.pos.BYTES_PER_ELEMENT===v.BYTES_PER_ELEMENT &&\n              equalRange(v,old.pos,0,v.length) ? old : priorCut.block\n          } else {\n            block=inspect(v,old,y,stats,!!input)\n            if(input && cuts) cuts.set(part,{y,block})\n          }\n        }\n",
+        [
+          8667,
+          9712
+        ],
+        "      // Unchanged frozen output AND the same independently verified ordered\n      // contributors are both required. Never trust caller-provided sections.\n      const retained = cuts && previous && producer && section===prior.section &&\n        parts.length===prior.parts && prior.active.length===active.length &&\n        active.every(([id,b],i)=>id===prior.active[i][0] && b===prior.active[i][1])\n      const result = retained ? {...prior,identical:true} : validate(section,y,parts.length,active,prior)\n      prior = { ...result, section, active, records, order: Array.from(records.keys()) }\n",
+        [
+          9855,
+          10607
+        ],
+        "  const checked = (retain = false) =>\n",
+        [
+          10631,
+          10765
+        ],
+        "      ).create(),retain\n",
+        [
+          10782,
+          10966
+        ]
+      ]
+    },
+    "validation94/portable/r14-dynamics.js": {
+      "before": "760db9bd72c32a32d3fe181d86aa38ee6218d839631f27ce632685cb8a481242",
+      "after": "977ffcdf43fa0ab4902b1bf560926e96bbe8a2c2deef6d64e98c0a506b01e540",
+      "ops": [
+        [
+          0,
+          11849
+        ],
+        "  function properties(model){return airframe94(model,wingSolution)}\n  // A local cache for the fixed three-row model. Every scalar used by\n  // assembleLattice and finishLattice is compared without decimal rounding.\n  // The independent reference still uses the original traced computation.\n  function create94(){\n    let prior,answer,solved=0,reused=0\n    function direct(m){\n      const keys=[m.spanM,m.chordM,m.areaM2,m.cgMm[0],m.cgMm[1]]\n      for(const p of m.wingStations)keys.push(p.xLeadMm,p.xTrailMm,p.yMm)\n      if(prior && keys.length===prior.length && keys.every((v,i)=>Object.is(v,prior[i])))reused++\n      else{\n        answer=lattice(m)\n        prior=keys\n        solved++\n      }\n      const v=answer\n      return {...v,angle:v.angle.slice(),roll:v.roll.slice(),pitch:v.pitch.slice()}\n    }\n    return {properties:m=>airframe94(m,direct),wingStats:()=>({reused,solved}),\n      reset94(){prior=answer=undefined;solved=reused=0}}\n  }\n  function airframe94(model,wingSolution) {\n",
+        [
+          11880,
+          45422
+        ],
+        "    create94, properties, resetWing, wingStats, wingAudit, prepare,\n",
+        [
+          45480,
+          45679
+        ]
+      ]
+    },
+    "validation94/verify-replay.cjs": {
+      "before": "20477e1966a59cdd8aa1003e4936d10530931319050ed3dcc90ea8b13b71ad1b",
+      "after": "98ef8c537c9b19b17793b97692c7737aaa4c64f490d7f1f527f941fa81d788d1",
+      "ops": [
+        [
+          0,
+          547
+        ],
+        "const Design = require('./portable/design94')\n",
+        [
+          593,
+          7244
+        ]
+      ]
+    }
+  },
+  "additions": {
+    "adaptive94.js": {
+      "sha256": "c3be63dd599719eae303b28ccb9149200404dfc7fbc982844c5082959bafe2a2",
+      "shared": false
+    },
+    "apply94.js": {
+      "sha256": "ce622331419853c7eb645d5db1eb942a6aa6e7b88c0d773805101fc28b8eb849",
+      "shared": false
+    },
+    "budget94.js": {
+      "sha256": "9d327105b15c6a74b3fccd05b70aec48ff8a09ac310a52bd85314e3523925314",
+      "shared": false
+    },
+    "consistency94.css": {
+      "sha256": "db5cff21b16a9e865f0b218f56b791caac26086d4f8b39d37870f19fa0e34c99",
+      "shared": false
+    },
+    "design94.js": {
+      "sha256": "a0b9c7361ab898b624d38117ab0ba57b856592043e5e7b4fd27e3f5d728a2e95",
+      "shared": false
+    },
+    "docs/ADAPTIVE-94.md": {
+      "sha256": "c369464d40da8debf6c5dc7b1d9c39e67d5c5d80e6249297aa23da6d2f0f088a",
+      "shared": false
+    },
+    "docs/ENERGY-94.md": {
+      "sha256": "2bd7c9295d0eef2421729545d8f2a2ba00116ed2ed17bf2f5ea2059175fbfeae",
+      "shared": false
+    },
+    "docs/REVIEW-94.md": {
+      "sha256": "125ae23fcece42bbe8e92bcdea614bee228656eec1d689f525e95f0ca832469c",
+      "shared": false
+    },
+    "tests/adaptive94.test.cjs": {
+      "sha256": "edd81bd2fcd94c1be02952d825426f56b7f807d5c0f95c1159abbc2a297db2a8",
+      "shared": false
+    },
+    "tests/budget94.test.cjs": {
+      "sha256": "3d6156ee25e4a8e3b7bac0e3963d5a40ec64688743d196dbcbca3ad1ab5531ba",
+      "shared": false
+    },
+    "tests/design94.test.cjs": {
+      "sha256": "ce6164a9b9b1e80a2070dbf136d8c39b6575badd64595d3fdf294ab2d0b7f86d",
+      "shared": false
+    },
+    "tests/energy94.test.cjs": {
+      "sha256": "85d2c08c90553ce4864564ae36799de845d3b92823096cc88019014fba5fdaa1",
+      "shared": false
+    },
+    "tests/peer94.test.cjs": {
+      "sha256": "dab02a108d48f38e7533ef6c5149c0de70e777ffddc927cc09a233d6666548b8",
+      "shared": false
+    },
+    "tests/translation94.test.cjs": {
+      "sha256": "0dc4d3cd0eab91a16c2e3b86a1fc1620cfc04a0b3d131247fa6084faafff5c52",
+      "shared": false
+    },
+    "tools/adaptive94.cjs": {
+      "sha256": "c57bf11ef4bbc85c92492d1ee0090440afa4f362522bcdb53ec15e1482623642",
+      "shared": false
+    },
+    "tools/confirm94.cjs": {
+      "sha256": "f5d14c6ca608899d908ff31bbdaef560649b8adf036e496ab5870fce62bfa1dc",
+      "shared": false
+    },
+    "tools/energy94.cjs": {
+      "sha256": "721da1bca5fe8bf5424501ec079b215179f42a3365973a31deeed76d0fe1999c",
+      "shared": false
+    },
+    "tools/fit-adaptive94.py": {
+      "sha256": "dfbfa6a45af81d97ca5b20e2ff20ddc6c7abbe8d2e02fdda798c1f61e72e75ea",
+      "shared": false
+    },
+    "tools/matrix94.cjs": {
+      "sha256": "540a8a42840b81feb5c1db876a1d777ffa3ef80c645a159814313d36092d5ca3",
+      "shared": false
+    },
+    "tools/pair94.cjs": {
+      "sha256": "ff4e1b08faf3a183c74dd4010f5d97101749c4ace9a167fdb5dac014a64d2004",
+      "shared": false
+    },
+    "tools/peer94.cjs": {
+      "sha256": "82310c179be1a335d65679f68d63672de726ed7e3848aad1619b68382be8d913",
+      "shared": false
+    },
+    "tools/reopen94.cjs": {
+      "sha256": "d1153dc301d43c0817e111da9556cb3a9492e6020776f00c9fa8f3e29c5f0c8f",
+      "shared": false
+    },
+    "tools/translation94.cjs": {
+      "sha256": "5f1b71bdc9f5e8b6168a3d379119a98ddbc329bf921d3d7d4215e3b59e0be5b0",
+      "shared": false
+    },
+    "tools/workload94.cjs": {
+      "sha256": "5e506774476158fb55b90ff549d159b9a82d78bc9ff6b590112b3d102f770273",
+      "shared": false
+    },
+    "validation94/portable/apply94.js": {
+      "sha256": "63ff3c7296893e18b35a70a549242a53decaf96e5a39628805d526339df563da",
+      "shared": false
+    },
+    "validation94/portable/design94.js": {
+      "sha256": "3de517c01dcf4447f8aa57d60dc5ae3bb5c54eec535f48a08cdea70c093ca3a9",
+      "shared": false
+    }
+  },
+  "generated": {
+    "continuum-build.js": "b0e9084c35c188d58a669bd46749abe23c41081045b9e14ab5c78bbf97de1da1"
+  }
+}

@@ -1,0 +1,38 @@
+name: XR 94 portability
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/xr94-portability.yml'
+      - 'release94/**'
+      - 'tests/xr94-hosted.test.cjs'
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: >-
+      github.repository == 'andrefp-co/flighttrace' &&
+      github.event.repository.private == false &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'release/flighttrace-94'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2025, ubuntu-24.04-arm, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: release93/math
+      - run: node node_modules/assemblyscript/bin/asc.js kernel.ts --runtime stub --noAssert -O3 -o kernel.wasm
+        working-directory: release93/math
+      - run: node --test tests/xr94-hosted.test.cjs
+        env:
+          FT94_REPLAY_PROFILE: portable
