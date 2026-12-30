@@ -107,4 +107,4 @@ cat /tmp/nasa.json >> data/nasa-results.js
 node tests/evidence.cjs /tmp/alfa.json
 ```
 
-The default onset run also exports data/model.js, a full-data refit for new local CSV files. Its in-sample scores are excluded from every result table. The [viewer](research.html) uses held-out picks for archived clips. [ALFA results](data/alfa-results.js) include relative times and rounded four-channel traces derived from Keipour, Mousaei and Scherer, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [DASHlink results](data/nasa-results.js) contain aggregates only.
+The default onset run also exports data/model.js, a full-data refit for new local CSV files. Its in-sample scores are excluded from every result table. The [viewer](../research.html) uses held-out picks for archived clips. [ALFA results](../data/alfa-results.js) include relative times and rounded four-channel traces derived from Keipour, Mousaei and Scherer, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [DASHlink results](../data/nasa-results.js) contain aggregates only.
