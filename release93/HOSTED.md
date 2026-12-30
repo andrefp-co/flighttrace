@@ -41,3 +41,15 @@ FT93_PAGES=/absolute/path/to/pages92 FT93_MATRIX=1 node --test --test-name-patte
 This check reads five additional pinned assets. FlightTrace 90 loads the original root r14-properties.js and its static/xr90/ mesh, checks and Studio bundles. Both engines get the same static/xr90/points-b498996a.bin dictionary and Article 14 archive. The 90 engine retains unchanged parts and performs incremental reviews. The 93 candidate must use both snapshots. Each keeps its own module tree, state and geometry. Every pair must agree on all design groups and the complete wing section receipt.
 
 Eleven rounds repeat the 110 edits in order. Each round begins with an untimed stock review on both engines. The engine that runs first alternates by edit and round. The job log prints **XR93 matrix milliseconds** for the totals, then **XR93 median** for each label with both medians, individual losses and ties. A loss means 93 took longer. No speed threshold determines success. The sample timings include recipe validation, applying the edit, numerical review and independent section verification. They exclude downloads, opening sessions, stock reviews, cross-version comparisons and browser rendering. Other activity on a shared runner can affect timings. These measurements do not measure joules, thermal behavior or startup.
+
+## Keep the arithmetic profile fixed when exchanging evidence
+
+The native jobs use the operating system math library selected by Node. Both the reference and incremental runs agreed on each machine, yet Linux ARM flight hashes and Windows flight and design hashes differed from the Linux x64 record. A native receipt from one environment must remain on hold if it does not match the receiving environment.
+
+The explicit portable replay uses Node 24 with `--no-use-std-math-pow`. This selects V8's implementation of exponentiation in both arms. It has a separate [reference](xr93-portable.json) from a full Linux x64 calculation. No numbers are rounded and no tolerances are added. The original native reference and the native Linux x64 job remain in place. The separate speed comparison still runs with normal native math for both 90 and 93. Compare receipts only within the same profile. This is an engine-specific option. Repeat the cross-host check before adopting a different Node or browser version.
+
+~~~sh
+FT93_REPLAY_PROFILE=portable FT93_LIVE=1 node --test tests/xr93-hosted.test.cjs
+~~~
+
+For an offline engineering build use the same flag on both computers, including the command that creates the design receipt. For example, run `node --no-use-std-math-pow tools/compare93.cjs` for the full cross-version comparison. A browser tab does not inherit Node flags.

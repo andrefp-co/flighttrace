@@ -170,9 +170,14 @@ test(
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ft-xr93-'))
     try {
       stage(root, files)
+      // Keep the original native replay and its reference intact. Explicit
+      // portable jobs use the same version of V8's exponentiation routine
+      // for the independent rebuild and captured replay on every OS.
+      const portable = env.FT93_REPLAY_PROFILE === 'portable'
+      const flags = portable ? ['--no-use-std-math-pow'] : []
       const run = spawnSync(
         process.execPath,
-        ['--permission', '--allow-fs-read=' + root, path.join(root, 'check.cjs')],
+        [...flags, '--permission', '--allow-fs-read=' + root, path.join(root, 'check.cjs')],
         {
           cwd: root,
           env: {},
@@ -184,11 +189,13 @@ test(
       if (run.error) throw run.error
       assert.equal(run.status, 0, run.stderr.slice(-2400) || 'Replay failed')
       const { measurement, ...actual } = JSON.parse(run.stdout)
-      const expected = JSON.parse(fs.readFileSync(path.join(base, 'xr93-expected.json'), 'utf8'))
+      const truth = portable ? 'xr93-portable.json' : 'xr93-expected.json'
+      const expected = JSON.parse(fs.readFileSync(path.join(base, truth), 'utf8'))
       assert.deepStrictEqual(actual, expected)
       console.log(
         'XR93 independent replay',
         JSON.stringify({
+          profile: portable ? 'portable' : 'native',
           platform: process.platform,
           arch: process.arch,
           node: process.version,

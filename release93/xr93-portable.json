@@ -1,0 +1,21 @@
+{
+  "parts": 96,
+  "triangles": 520842,
+  "groups": 11,
+  "edits": 110,
+  "numbers": 1264732,
+  "baselineDigest": "00b4eac5543f6335f5e3cee50d4b787fc9dfdc63317528b4a3ee52a86c2fe668",
+  "p26Digest": "e84e0624405c328f4f1a687e18c00d42c04af545ca8d535e9a5ebe6f4aeff6ba",
+  "allDesigns": "10e1fbaaf1ca923d8c67ed75fef66538cca483ed77adcf16241bc24e348256db",
+  "framesPerFlight": 1201,
+  "flights": [
+    {
+      "digest": "b21cf4f485a5b386c6aed6466e3f986117851b2729f83e39dd016c294a6b7bfb",
+      "numbers": 63734
+    },
+    {
+      "digest": "f40eef12ed7bc83c6f89bf07845f34fb203edc91ef24835aeb2b61fcbfe27d74",
+      "numbers": 63734
+    }
+  ]
+}
