@@ -26,9 +26,15 @@
 
 # SWORT FlightTrace
 
+## FlightTrace 93 · Review only the parts that changed
+
+[Launch the live 92 XR](https://swort.org/flighttrace-92) · [Build 93](release93/README.md) · [Compare 110 edits](release93/VALIDATION.md) · [Replay on a second host](release93/HOSTED.md) · [Measure your computer](release93/additions/docs/ENERGY-93.md)
+
+Continuum 93 keeps local snapshots of the 96-part aircraft. The comparison replays a stock design, one edit per part and 14 additional changes against FlightTrace 90. Review results stay separate from the physical flight release decision.
+
 ## FlightTrace 92 · Check a design change on another workstation
 
-[Open the live XR in 91](https://swort.org/flighttrace-91) · [Build 92](release92/README.md) · [Compare results](release92/VALIDATION.md) · [Check a flight](release92/additions/docs/FLIGHT-92.md) · [Measure on M2](release92/additions/docs/ENERGY-92.md)
+[Open the live XR in 92](https://swort.org/flighttrace-92) · [Build 92](release92/README.md) · [Compare results](release92/VALIDATION.md) · [Check a flight](release92/additions/docs/FLIGHT-92.md) · [Measure on M2](release92/additions/docs/ENERGY-92.md)
 
 The local release prepares the 96-part XR for review, verifies a revised flight on a second installation and encloses one structural output under an explicit distributed load. The two installations used in testing ran on one Linux host. Physical Mac power and cross-computer measurements are open.
 
@@ -70,7 +76,7 @@ This branch contains the implementation, tests and local assembly instructions. 
 
 ## FlightTrace 88 · Independent section checks
 
-[Production runs FlightTrace 87](https://swort.org/). The previous branch contains the 88 engineering release, a standalone demonstration and a local build recipe. Private CAD files and precomputed geometry stay outside the public repository.
+[FlightTrace 87 archive](https://swort.org/). The previous branch contains the 88 engineering release, a standalone demonstration and a local build recipe. Private CAD files and precomputed geometry stay outside the public repository.
 
 **Try it.** Open [section-review.html](section-review.html) from a downloaded checkout. Raise the tip, change the skin, then move the sensor across the cut. Watch which triangles are classified again. The independent checker compares every endpoint after each edit. Use **Compare with full rerun** for a separate control.
 

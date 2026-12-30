@@ -1,0 +1,34 @@
+{
+  "r14-properties.js": {
+    "source": "c3abf59ee306ccfaefad876069a3185d3cba38a310396621e827583fd4f6b948",
+    "target": "d6d751c638e7fb6b8756df3e8fc47f80dfb66a002e05ee8eb6d1fc195bb37091",
+    "edits": [
+      [
+        "function r6(e){",
+        "  const inputs93 = new WeakMap()\n  function capture93(g) {\n    const info = r6(g)\n    const key = Object.freeze({\n      id: g.id,\n      part: Object.freeze({ id: g.part.id, material: g.part.material, group: g.part.group, number: g.part.number }),\n      edit: Object.freeze({ omit: g.edit?.omit, massG: g.edit?.massG }),\n      minMm: Object.freeze([...g.minMm]),\n      maxMm: Object.freeze([...g.maxMm]),\n    })\n    inputs93.set(key, info)\n    return key\n  }\n\nfunction r6(e){const compiled=inputs93.get(e);if(compiled)return compiled;"
+      ],
+      ["compute:m6,computeFresh:g6", "capture93,compute:m6,computeFresh:g6"]
+    ]
+  },
+  "geometry88.js": {
+    "source": "0ff942bf27c61f30410dac6e4b3bbdbd4f7696236ceb03b689c418b879ae1290",
+    "target": "a5a1ab3859f10d339c929b99e6962517bd583da0376ad59e4499b1d6331c36b4",
+    "edits": [
+      ["function S(l,g,r,s){", "function S(l,g,r,s,captured=false){"],
+      ["const t=l instanceof Float32Array?", "const t=captured?l:l instanceof Float32Array?"],
+      [
+        "function u(l){let g;",
+        "  const inputs93 = new WeakMap()\n  function capture93(part) {\n    const v = O(part)\n    const id = part.id\n    const token = Object.freeze({ id })\n    const pos = !v ? null : v instanceof Float32Array ? new Float32Array(v) : new Float64Array(v)\n    inputs93.set(token, { id, pos, edit: { omit: !v } })\n    return token\n  }\n\nfunction u(l){let g;"
+      ],
+      [
+        "const M=O(C),x=e?.get(A),N=M?S(M,x,o,f):null;",
+        "const input=inputs93.get(C),M=input?input.pos:O(C),x=e?.get(A),N=!M?null:input&&x?.pos===M?x:S(M,x,o,f,!!input);"
+      ],
+      [
+        "m=A?l.replace(i.filter(x=>M.has(x.id))):l.update(i,o)",
+        "const materialize=p=>inputs93.get(p)||p;m=A?l.replace(i.filter(x=>M.has(x.id)).map(materialize)):l.update(i.map(materialize),o)"
+      ],
+      ["const h=Object.freeze({create:()=>u(),", "const h=Object.freeze({capture93,create:()=>u(),"]
+    ]
+  }
+}
