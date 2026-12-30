@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, windows-2025, ubuntu-24.04-arm]
+        os: [macos-15, windows-2025, ubuntu-24.04-arm, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     steps:
@@ -29,6 +29,10 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: release93/math
+      - run: node node_modules/assemblyscript/bin/asc.js kernel.ts --runtime stub --noAssert -O3 -o kernel.wasm
+        working-directory: release93/math
       - run: node --test tests/xr93-hosted.test.cjs
         env:
           FT93_REPLAY_PROFILE: portable

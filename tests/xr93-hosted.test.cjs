@@ -167,17 +167,21 @@ test(
   { skip: enabled() ? false : 'offline by default', timeout: 600000 },
   async () => {
     const files = await current()
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ft-xr93-'))
+    const root = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), 'ft-xr93-'))
     try {
       stage(root, files)
       // Keep the original native replay and its reference intact. Explicit
-      // portable jobs use the same version of V8's exponentiation routine
+      // portable jobs use the same scalar WebAssembly math implementation
       // for the independent rebuild and captured replay on every OS.
       const portable = env.FT93_REPLAY_PROFILE === 'portable'
-      const flags = portable ? ['--no-use-std-math-pow'] : []
+      if (portable) {
+        const math = require('../release93/math/stage.cjs')
+        math.stage(root)
+        math.stage(path.join(root, 'capture'))
+      }
       const run = spawnSync(
         process.execPath,
-        [...flags, '--permission', '--allow-fs-read=' + root, path.join(root, 'check.cjs')],
+        ['--permission', '--allow-fs-read=' + root, path.join(root, 'check.cjs')],
         {
           cwd: root,
           env: {},
@@ -248,7 +252,7 @@ test(
   { skip: compareHosts ? false : 'same-repository release PR or local opt-in', timeout: 700000 },
   async () => {
     const files = { ...(await current()), ...(await obtain(extra)) }
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ft-matrix93-'))
+    const root = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), 'ft-matrix93-'))
     try {
       stage(root, files)
       stage(path.join(root, 'v90'), files, true)

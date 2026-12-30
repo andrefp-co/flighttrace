@@ -46,10 +46,16 @@ Eleven rounds repeat the 110 edits in order. Each round begins with an untimed s
 
 The native jobs use the operating system math library selected by Node. Both the reference and incremental runs agreed on each machine, yet Linux ARM flight hashes and Windows flight and design hashes differed from the Linux x64 record. A native receipt from one environment must remain on hold if it does not match the receiving environment.
 
-The explicit portable replay uses Node 24 with `--no-use-std-math-pow`. This selects V8's implementation of exponentiation in both arms. It has a separate [reference](xr93-portable.json) from a full Linux x64 calculation. No numbers are rounded and no tolerances are added. The original native reference and the native Linux x64 job remain in place. The separate speed comparison still runs with normal native math for both 90 and 93. Compare receipts only within the same profile. This is an engine-specific option. Repeat the cross-host check before adopting a different Node or browser version.
+Selecting the same V8 power option was insufficient on ARM. The portable check therefore supplies a hash-pinned scalar WebAssembly implementation of the elementary functions to **both** the full and captured replay. It has no host imports. The code builds with a pinned AssemblyScript toolchain. Acorn identifies exponentiation expressions so that the operator and explicit function calls agree. Integer witness powers retain exact BigInt arithmetic. A module-local Math binding leaves the rest of the process alone. The normal application files and native timing runs are unchanged.
+
+The [portable reference](xr93-portable.json) comes from a full Linux x64 rebuild. Every field must match the independent full calculation on each host, and each resulting fingerprint must match this fixed reference. No rounding or tolerance is used. The original native Linux x64 job keeps its separate reference. Use the following commands from a trusted checkout.
 
 ~~~sh
+cd release93/math
+npm ci --ignore-scripts --no-audit --no-fund
+node node_modules/assemblyscript/bin/asc.js kernel.ts --runtime stub --noAssert -O3 -o kernel.wasm
+cd ../..
 FT93_REPLAY_PROFILE=portable FT93_LIVE=1 node --test tests/xr93-hosted.test.cjs
 ~~~
 
-For an offline engineering build use the same flag on both computers, including the command that creates the design receipt. For example, run `node --no-use-std-math-pow tools/compare93.cjs` for the full cross-version comparison. A browser tab does not inherit Node flags.
+The reference arithmetic can differ slightly from the native one. On the local Linux x64 run, eight design numbers changed, with the largest absolute numerical change in the power curve at 2.84 × 10⁻¹⁴ W. Across the two flight histories 28,683 numbers changed, with the largest absolute change in a yaw angle at 5.68 × 10⁻¹⁴ degrees. These observations are specific to this example. They are neither error bounds nor an instruction to accept any mismatched receipt. The portable check applies to this replay command only. It does not replace the browser engine or alter existing receipt formats.
