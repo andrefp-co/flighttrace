@@ -26,9 +26,15 @@
 
 # SWORT FlightTrace
 
+## FlightTrace 94 · Verify and reopen XR revisions
+
+[Open FlightTrace 93](https://swort.org/flighttrace-93) · [Build 94](release94/README.md) · [Measure energy](release94/additions/docs/ENERGY-94.md) · [Review on another workstation](release94/additions/docs/REVIEW-94.md)
+
+The 94 candidate rechecks changed geometry, remembers previously verified revisions and adapts drawing cadence to the device. Its comparison separates first edits from repeated work and reports metered energy only when a sensor is available.
+
 ## FlightTrace 93 · Review only the parts that changed
 
-[Launch the live 92 XR](https://swort.org/flighttrace-92) · [Build 93](release93/README.md) · [Compare 110 edits](release93/VALIDATION.md) · [Replay on a second host](release93/HOSTED.md) · [Measure your computer](release93/additions/docs/ENERGY-93.md)
+[Open the 92 XR](https://swort.org/flighttrace-92) · [Build 93](release93/README.md) · [Compare 110 edits](release93/VALIDATION.md) · [Replay on a second host](release93/HOSTED.md) · [Measure your computer](release93/additions/docs/ENERGY-93.md)
 
 Continuum 93 keeps local snapshots of the 96-part aircraft. The comparison replays a stock design, one edit per part and 14 additional changes against FlightTrace 90. Review results stay separate from the physical flight release decision.
 

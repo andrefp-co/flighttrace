@@ -1,0 +1,34 @@
+{
+  "r14-dynamics.js": {
+    "source": "428e368366d984277528fc2ac4e27acd11d46f5d2f5691f64b6a2edb3cba25ed",
+    "target": "de36f7e0802bd8cab463e6409fb3f6a3746f58a7704bfe252eeee326867bbcc5",
+    "edits": [
+      [
+        "function z(K){",
+        "  function create94(){\n    let prior,answer,solved=0,reused=0\n    function direct(m){\n      const keys=[m.spanM,m.chordM,m.areaM2,m.cgMm[0],m.cgMm[1]]\n      for(const p of m.wingStations)keys.push(p.xLeadMm,p.xTrailMm,p.yMm)\n      if(prior && keys.length===prior.length && keys.every((v,i)=>Object.is(v,prior[i])))reused++\n      else{\n        answer=C(m)\n        prior=keys\n        solved++\n      }\n      const v=answer\n      return {...v,angle:v.angle.slice(),roll:v.roll.slice(),pitch:v.pitch.slice()}\n    }\n    return {properties:m=>airframe94(m,direct),wingStats:()=>({reused,solved}),\n      reset94(){prior=answer=undefined;solved=reused=0}}\n  }\nfunction z(K){return airframe94(K,_)}function airframe94(K,wing94){"
+      ],
+      ["Ne=_(K)", "Ne=wing94(K)"],
+      ["properties:z,resetWing:I", "create94,properties:z,resetWing:I"]
+    ]
+  },
+  "geometry88.js": {
+    "source": "a14b4ca4ad8177823e9800ee5556cc78030a12cadd257f29e7b597d69b3a6bab",
+    "target": "7a90202de111f39366878cde712124b276baf4a0de0273b6c1c807e9f06662f9",
+    "edits": [
+      [
+        "function h(e){let i;function s(){i=void 0,e?.reset()}",
+        "function h(e,retain=false){let i,cuts=retain?new WeakMap():null;function s(){i=void 0;if(cuts)cuts=new WeakMap();e?.reset()}"
+      ],
+      [
+        ",W=I?k&&U?.pos===I?U:A(I,U,t,m,!!k):null;",
+        ";let W\n if(!I)W=null\n else if(k && U?.pos===I)W=U\n else {\n const saved=k && cuts?.get(M)\n if(saved && L(saved.y,t)) {\n W=U && U.pos.length===I.length && U.pos.BYTES_PER_ELEMENT===I.BYTES_PER_ELEMENT && S(I,U.pos,0,I.length) ? U : saved.block\n } else {\n W=A(I,U,t,m,!!k)\n if(k && cuts) cuts.set(M,{y:t,block:W})\n }\n }\n "
+      ],
+      [
+        "const T=g(n,t,r.length,l,i);i={...T,records:c,",
+        "const retained=cuts && a && e && n===i.section && r.length===i.parts && i.active.length===l.length && l.every(([id,b],j)=>id===i.active[j][0] && b===i.active[j][1])\n const T=retained?{...i,identical:true}:g(n,t,r.length,l,i);i={...T,section:n,active:l,records:c,"
+      ],
+      ["checked:()=>h(", "checked:(retain=false)=>h("],
+      ["FTSection87).create()),capture93:d", "FTSection87).create(),retain),capture93:d"]
+    ]
+  }
+}
