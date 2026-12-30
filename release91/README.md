@@ -1,10 +1,10 @@
 # FlightTrace 91 · Local engineering release
 
-[Open the live FlightTrace 90 example](https://swort.org/flighttrace-90) · [Validation record](VALIDATION.md) · [Timing data](results.json)
+[Open the live FlightTrace 91 example](https://swort.org/flighttrace-91) · [Validation record](VALIDATION.md) · [Timing data](results.json)
 
 FlightTrace 91 lets an engineer review a change on the 96-part XR-AHE-1, inspect the mesh sensitivity of the P82 retaining bar and rewind a simulated flight to try another control input. A colleague can check a small revision file against an independent local copy of the model.
 
-**Flight and structural release remain on hold.** The example uses the Article 14 assembly. The separate [Studio workspace](https://swort.org/studio) retains Studio 99 and R23. FlightTrace 91 is a local build.
+**Flight and structural release remain on hold.** The example uses the Article 14 assembly. The separate [Studio workspace](https://swort.org/studio) retains Studio 99 and R23. The live version runs the comparison and 32 sections in the browser. Its P82 refinement table is a saved study checked against the current geometry. Use the local version for a fresh refinement.
 
 ## Start with the engineering archive
 

@@ -1,0 +1,125 @@
+{
+  "r14-mesh.js": {
+    "sha256": "216db16b50f9508bdd84724fa87aaaedccfa6258e7c7c530e77d2fcdf337792f",
+    "source91": "c4d789ba8960a53ba376ad62bcc30e5d67dcf61297f7311f4d3e16945644e46b",
+    "ops": [
+      [
+        0,
+        11742
+      ],
+      [
+        12710,
+        51473
+      ]
+    ]
+  },
+  "r14-properties.js": {
+    "sha256": "8e4e781b4235e8a676478b9c86419a9d1cad030b2a38b69698f57d2bd6bf9f25",
+    "source91": "66a8f064c7878385712bfd95e98febb26c525401a51be7e24cc8a5e21155f17e",
+    "ops": [
+      [
+        0,
+        8676
+      ],
+      [
+        9153,
+        9316
+      ],
+      "        slices.every((slice, i) => slice === memo.keys[i])) hits++\n    else {\n",
+      [
+        9439,
+        11296
+      ],
+      "  const seedHash88 = 'e00e10e23cf7f23422368bfbc972dfe271cc66f133fdbb95ba2bcf3917158743'\n",
+      [
+        11384,
+        11494
+      ],
+      "\"version\":\"70ba13d25b8bbc51717ced649b1353d241ac95b5b0efcc539aca32fc8c0fcbb6\"",
+      [
+        11570,
+        403072
+      ]
+    ]
+  },
+  "xr87.js": {
+    "sha256": "6a917550e0c2f8f1df4b98a1e878a6d59ed4088432cae78a0a54ec534891fec5"
+  },
+  "r14-dynamics.js": {
+    "sha256": "67fdc61756815ad1229ee6005b3960110a6709c9d3e9d2464cdde15efe82e932",
+    "source91": "072bfe1e0ce4d390626a586d435268e1aff99a5940ac69b9097662c7e24fabf6",
+    "ops": [
+      [
+        0,
+        23851
+      ],
+      "    return () =>\n",
+      [
+        23874,
+        24120
+      ],
+      [
+        24435,
+        25485
+      ],
+      "  function create(model,options={}) { return startFlight(model,options) }\n",
+      [
+        25604,
+        25814
+      ],
+      "  function startFlight(model, options, prepared) {\n    const scenario = [...scenarios, ...experiments].find(\n",
+      [
+        25937,
+        26053
+      ],
+      [
+        26246,
+        43805
+      ],
+      [
+        44418,
+        44478
+      ],
+      [
+        44519,
+        45625
+      ]
+    ]
+  },
+  "revision87.js": {
+    "sha256": "6ae0420dd8239ba2a44b73fbe4edb45cd6cbdc14bb8cb4557138b468c1720746"
+  },
+  "linked.js": {
+    "sha256": "5fac4267621208c65bc833d7c8f10d88be59d4c19a5c8e0fbb506d616fc29b86"
+  },
+  "continuum-structure.js": {
+    "sha256": "0db7ca73b2261da535572d982f7ae29df319beeded8a347c317131e6b0a4ffb0"
+  },
+  "section87.js": {
+    "sha256": "5282ba36617d4460abbd50bfacad8afc12a9d6bf80a5249fd680f11c50798604"
+  },
+  "continuum-fleet.js": {
+    "sha256": "b6e3054ac5b08ca38f77820a58be96cfeefe0e5c2b76cebf1035adcc8d6a7717"
+  },
+  "flight-power.js": {
+    "sha256": "0d55bb9348767d6f93cf0b64848797f63f0075e6f3aa6ddeb798176890cdf3f6"
+  },
+  "continuum-trace.js": {
+    "sha256": "1bb45014c210828de9945ca0ced96592e79cfbe68ebbcd2a56ea013376961818"
+  },
+  "route90.js": {
+    "sha256": "6b8919911e0adb78b84a2ba0bf89c6796063eec9ecb04199a02ed993409e6337"
+  },
+  "geometry88.js": {
+    "sha256": "acc1f8730a3466330fab26a0022f77cef9dc0276b74035fa7cef826e28701a0d"
+  },
+  "data/article-14.json": {
+    "sha256": "954874990a41b9ed72969acd6d57592c68e3e77783bb34c7ff3a28afbea3ee17"
+  },
+  "data/article-14-source.zip": {
+    "sha256": "67af50bdb0158d3d120608f3cca9b9d9d34444add0d3b95758f6b4857e4e7d7f"
+  },
+  "data/xr89.bin": {
+    "sha256": "b498996ad8042ed52b3c5c198073f8709bcc5260ffb152151985505e1f432da7"
+  }
+}

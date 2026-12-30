@@ -26,9 +26,17 @@
 
 # SWORT FlightTrace
 
+## FlightTrace 92 · Check a design change on another workstation
+
+[Open the live XR in 91](https://swort.org/flighttrace-91) · [Build 92](release92/README.md) · [Compare results](release92/VALIDATION.md) · [Check a flight](release92/additions/docs/FLIGHT-92.md) · [Measure on M2](release92/additions/docs/ENERGY-92.md)
+
+The local release prepares the 96-part XR for review, verifies a revised flight on a second installation and encloses one structural output under an explicit distributed load. The two installations used in testing ran on one Linux host. Physical Mac power and cross-computer measurements are open.
+
+**Flight release remains on hold.** The [P82 derivation](release92/additions/docs/CONTACT-92.md) applies to the mean displacement of a loaded patch with both bore walls fixed. It gives no peak stress or aircraft clearance guarantee.
+
 ## FlightTrace 91 · Review an XR revision locally
 
-[Launch FlightTrace 90 on swort.org](https://swort.org/flighttrace-90) · [Build 91](release91/README.md) · [Validation](release91/VALIDATION.md) · [Mac measurement](release91/additions/docs/ENERGY-91.md)
+[Launch FlightTrace 91 on swort.org](https://swort.org/flighttrace-91) · [Build 91](release91/README.md) · [Validation](release91/VALIDATION.md) · [Mac measurement](release91/additions/docs/ENERGY-91.md)
 
 Inspect the actual wing section, compare a design change with a full calculation, or rewind a simulated flight and try a new control input. A second installation can independently check a 301-byte example revision against its own matching aircraft source.
 

@@ -1,0 +1,14 @@
+[
+  {
+    "scenario": "gust",
+    "steps": 1200,
+    "changes": []
+  },
+  {
+    "scenario": "gust",
+    "steps": 1200,
+    "changes": [
+      { "at": 1029, "length": 20, "pitch": 0.04, "roll": 0.12 }
+    ]
+  }
+]
