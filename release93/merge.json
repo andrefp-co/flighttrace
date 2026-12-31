@@ -1,0 +1,307 @@
+{
+  "changes": {
+    ".gitignore": {
+      "before": "fb3f2e6d982fad23747685aae18a5658e585c54824cb40f43310144576a65d5c",
+      "after": "d62e5035229b313bc53f9b472024ded9a6c0f79b522e83a5589cec531230b7f3",
+      "ops": [
+        [
+          0,
+          476
+        ],
+        "FlightTrace-93-Energy-*.json\n"
+      ]
+    },
+    "README.md": {
+      "before": "d6c5bab724eb3f7d7ee9743106c65435e41ea43a13ae68d0862b9e20633096f3",
+      "after": "0da416405d3aee5bc39336752ee15e525d5c3b06d5debed4d7a69944e66f4c4f",
+      "ops": [
+        "# FlightTrace 93 · XR engineering workspace\n\nOpen the extracted folder with Node.js 24. Run `node api/studio.cjs --offline` and open [the 96-part XR](http://127.0.0.1:8790/#xr14). Choose **Review → Compare full rerun**. The design, inspection and flight controls are unchanged. The current workspace uses Continuum 93. Flight release remains on hold.\n\n## Compare your computer with the pinned 90 build\n\n| Command | Check |\n| --- | --- |\n| `node tools/compare93.cjs` | Rebuild all 110 edits from the source and compare each field with both accelerated versions. |\n| `node tools/matrix93.cjs` | Measure the median time for each edit across 15 rounds. Redirect stdout to a JSON file to preserve the raw pairs. |\n| `node tools/energy93.cjs --edits` | Compare verified edit blocks. The program uses a supported local meter when available. |\n| `node tools/energy93.cjs` | Measure fresh-process review and a late gust control change separately. |\n\nRead [the energy procedure](docs/ENERGY-93.md) for macOS, Linux and external monitors. The 90 reference is reconstructed locally with pinned files. Keep measurement records private. The 92 instructions below describe inherited functionality and previous results.\n\n---\n\n",
+        [
+          0,
+          39824
+        ]
+      ]
+    },
+    "START-HERE.md": {
+      "before": "0211167d2b8f4464eda1fe4dfbec626b44a9157a7514dbe3746b213ed4326149",
+      "after": "d42316b291f70794641a3e9caa5da0e3626fe5173fe0f5678d2df4afc72b6596",
+      "ops": [
+        "# FlightTrace 93 · XR engineering workspace\n\nOpen the extracted folder with Node.js 24. Run `node api/studio.cjs --offline` and open [the 96-part XR](http://127.0.0.1:8790/#xr14). Choose **Review → Compare full rerun**. The design, inspection and flight controls are unchanged. The current workspace uses Continuum 93. Flight release remains on hold.\n\n## Compare your computer with the pinned 90 build\n\n| Command | Check |\n| --- | --- |\n| `node tools/compare93.cjs` | Rebuild all 110 edits from the source and compare each field with both accelerated versions. |\n| `node tools/matrix93.cjs` | Measure the median time for each edit across 15 rounds. Redirect stdout to a JSON file to preserve the raw pairs. |\n| `node tools/energy93.cjs --edits` | Compare verified edit blocks. The program uses a supported local meter when available. |\n| `node tools/energy93.cjs` | Measure fresh-process review and a late gust control change separately. |\n\nRead [the energy procedure](docs/ENERGY-93.md) for macOS, Linux and external monitors. The 90 reference is reconstructed locally with pinned files. Keep measurement records private. The 92 instructions below describe inherited functionality and previous results.\n\n---\n\n",
+        [
+          0,
+          27525
+        ]
+      ]
+    },
+    "api/studio.cjs": {
+      "before": "6574f85ce9f94381d4152243f1f37ccd48add13ffc9c069016583f8e2c1ddf54",
+      "after": "0b5a2a2fbf6d7cd84dbfbb65cfa366d1c453a6845ad10d90eec136a3234ac102",
+      "ops": [
+        [
+          0,
+          8331
+        ],
+        "const xrScripts = ['r14-parametric.js', 'r14-mesh.js', 'r14-properties.js','continuum-rc.js','continuum-build.js','continuum-wave.js','continuum-network.js','continuum-exchange.js','continuum-trace.js','continuum-answers.js','continuum-xr.js','continuum-passive.js','continuum-aero.js','continuum-tree.js','continuum-blocks.js','continuum-edits.js','continuum-selector.js','continuum-examples.js','continuum-structure.js','continuum-flow.js','continuum-turn.js','continuum-six.js','continuum-nonlinear.js','continuum-review.js','continuum-desk.js','continuum-panel.js','continuum-fleet.js','lift-path.js','flight-power.js','power-review.js','power-desk.js','continuum-ui.js','continuum-local.js','section87.js','revision87.js','route90.js','xr87.js','geometry88.js','power89.js','volume89.js','evidence89.js','replay91.js','mesh-bound92.js','design93.js','r14-studio.js']\n",
+        [
+          9189,
+          16775
+        ],
+        "                  .replace('<script src=\"entry.js', '<script src=\"r14-mesh.js?v=93\"></script><script src=\"entry.js')\n",
+        [
+          16892,
+          21292
+        ]
+      ]
+    },
+    "desktop-worker.js": {
+      "before": "3b8a8e907dc0267414d8e4e0d6447e80d01d792c90017fae8aa6cda93215e944",
+      "after": "6ddd0b1112096c185386358157b5da5eed61ddbce729a3c73a46c0e90f26782a",
+      "ops": [
+        [
+          0,
+          458
+        ],
+        "const cacheName = prefix + \"93-continuum-\" + version + (self.FLIGHTTRACE_PATCH === 61 ? '.6.1' : self.FLIGHTTRACE_PATCH === 60 ? '.6' : self.FLIGHTTRACE_PATCH === 51 ? '.5.1' : self.FLIGHTTRACE_PATCH ? '.' + self.FLIGHTTRACE_PATCH : '')\n",
+        [
+          695,
+          15883
+        ]
+      ]
+    },
+    "geometry88.js": {
+      "before": "57fb998dc5bcff55fd94819d66a4d8736345ca90c0b29dad2fcac898975cabe6",
+      "after": "240363e8ce079f2edd887a2b7ed3882c1f0ba1f2a4a937e75db4f3ce379ce851",
+      "ops": [
+        [
+          0,
+          3530
+        ],
+        "  function inspect(v, prev, y, stats, captured = false) {\n",
+        [
+          3570,
+          3899
+        ],
+        "    const pos = captured ? v : v instanceof Float32Array ? new Float32Array(v) : new Float64Array(v)\n",
+        [
+          3985,
+          7220
+        ],
+        "  // The snapshot key is opaque. No mutable view of its coordinates escapes.\n  // Ordinary arrays and uncaptured meshes still take the full comparison path.\n  const inputs93 = new WeakMap()\n  function capture93(part) {\n    const v = positions(part)\n    const id = part.id\n    const token = Object.freeze({ id })\n    const pos = !v ? null : v instanceof Float32Array ? new Float32Array(v) : new Float64Array(v)\n    inputs93.set(token, { id, pos, edit: { omit: !v } })\n    return token\n  }\n",
+        [
+          7220,
+          7861
+        ],
+        "        const input = inputs93.get(part)\n        const v = input ? input.pos : positions(part)\n",
+        [
+          7895,
+          7933
+        ],
+        "        const block = !v ? null : input && old?.pos === v ? old : inspect(v, old, y, stats, !!input)\n",
+        [
+          7992,
+          8779
+        ],
+        "        const materialize = (p) => inputs93.get(p) || p\n",
+        [
+          8779,
+          8802
+        ],
+        "          ? producer.replace(parts.filter((p) => delta.has(p.id)).map(materialize))\n          : producer.update(parts.map(materialize), y)\n",
+        [
+          8907,
+          10023
+        ],
+        "  const api = Object.freeze({ create, checked, capture93 })\n",
+        [
+          10072,
+          10190
+        ]
+      ]
+    },
+    "hub.html": {
+      "before": "11de505b4a755e878503d8588c96cf76f8ac1958f4441b3c82e3d7788a92c8a7",
+      "after": "942f45d6b066e81cceb48b18eae207a6644c42b1c5865b835e65a6ed68820be4",
+      "ops": [
+        [
+          0,
+          10598
+        ],
+        "            <div class=\"use86\"><span>FlightTrace 93</span><button data-lab865=\"books\">Standards</button><button data-lab865=\"legal\">Legal &amp; privacy</button><a href=\"SWORT-USE.txt\">Free use and licensing</a></div>\n",
+        [
+          10815,
+          43113
+        ],
+        "            <div><div class=\"cap\"><b>FlightTrace 93</b></div>\n",
+        [
+          43175,
+          52576
+        ]
+      ]
+    },
+    "index.html": {
+      "before": "4b1bd79cc022bb202c23130145b12bc49a2a6806111044648364fca26925a9c9",
+      "after": "fac1494f0c629e8504688215a6fdb0b22a64c2f1a9dbd3777898653b062e612c",
+      "ops": [
+        [
+          0,
+          1006
+        ],
+        "    <title>FlightTrace 93 | SWORT Engineering</title>\n",
+        [
+          1060,
+          104772
+        ]
+      ]
+    },
+    "r14-properties.js": {
+      "before": "94aae876bac1ad5f9f3550e12c805132f7ab4b7ff13656150a4d0ff5d0b10fc1",
+      "after": "a1c8cd0e23fcca560fd9c290f0ec8ec6dfa9877052a237bfbd2ecb04ef009b10",
+      "ops": [
+        [
+          0,
+          11296
+        ],
+        "  const seedHash88 = '614dc0b2a2ffee514fe499cd0ebdb6dc75acf54738fec40a9b934d247db571c4'\n",
+        [
+          11384,
+          11494
+        ],
+        "\"version\":\"7458f42b09f3ac3f5fbe5ea2748c2b7878b4046270ea871303dccbcca54c85b9\"",
+        [
+          11570,
+          391907
+        ],
+        "  // Capture only the private integrals and the scalar inputs of an occurrence.\n  // An opaque frozen record cannot silently become a different mutable mesh.\n  // Externally supplied vertex buffers retain their full content checks.\n  const inputs93 = new WeakMap()\n  function capture93(g) {\n    const info = describe(g)\n    const key = Object.freeze({\n      id: g.id,\n      part: Object.freeze({ id: g.part.id, material: g.part.material, group: g.part.group, number: g.part.number }),\n      edit: Object.freeze({ omit: g.edit?.omit, massG: g.edit?.massG }),\n      minMm: Object.freeze([...g.minMm]),\n      maxMm: Object.freeze([...g.maxMm]),\n    })\n    inputs93.set(key, info)\n    return key\n  }\n",
+        [
+          391907,
+          391932
+        ],
+        "    const compiled = inputs93.get(g)\n    if (compiled) return compiled\n",
+        [
+          391932,
+          402663
+        ],
+        "    // Identity is conferred only by identicalVertices and the descriptor key.\n    // Do not return the private record, even to a Studio consumer.\n    sameCapture93: (a,b) => inputs93.has(a) && inputs93.get(a) === inputs93.get(b),\n    capture93, compute, computeFresh, resetReuse, loadPreview, stage88, cold88,\n",
+        [
+          402732,
+          403066
+        ]
+      ]
+    },
+    "r14-studio.js": {
+      "before": "b20262216ffdf6d62e7bac3dd5ebd79ea2c336999fd568f3b5e79dd36e5e9e04",
+      "after": "443cca492aad0e339579b9c47c711c0683817f50fcd993bb0200730d34720a59",
+      "ops": [
+        [
+          0,
+          15885
+        ],
+        "    const properties = design93?.captured && !linked(trial) && globalThis.SWORT_CONTINUUM?.enabled !== false\n      ? design93.prepare(revised, trial)\n      : R14Properties.compute(revised, trial.equipment, trial)\n",
+        [
+          15963,
+          45592
+        ],
+        "     ${globalThis.FTXR87?btn('xrRev87','Review changes · Continuum 93',null,'Compare this revision with a full rerun','xaWide xaPrimary'):''}\n",
+        [
+          45734,
+          63474
+        ],
+        "    a.download = 'FlightTrace-93-XR-AHE-1-' + documentName() + '-' + name\n",
+        [
+          63548,
+          71032
+        ],
+        "  let rev87, design93\n",
+        [
+          71044,
+          71145
+        ],
+        "      // Keep full rebuilds independent. The editor computes its live model\n      // for CAD. Compare it with the recipe replay before displaying a receipt.\n      const fast = globalThis.FTDesign93 && globalThis.SWORT_CONTINUUM?.enabled !== false &&\n        !Object.values(d.edits).some((e) => e.native || e.joint)\n      if (!fast) design93 = undefined\n      const result = fast\n        ? (design93 ||= FTDesign93.editor(sources)).run(recipe, {parts, prepared:model})\n        : revEngine.run(parts,d,{prepared:model,verifySection:true})\n      if (fast) FTRevision87.compare(result.data.model, model)\n",
+        [
+          71223,
+          71458
+        ],
+        "      design93 = undefined\n",
+        [
+          71458,
+          73687
+        ],
+        "      <div class=\"ftLead\"><span>CONTINUUM &nbsp; / &nbsp; 93</span><span class=\"ftCaution\">Flight release on hold</span></div>\n",
+        [
+          73814,
+          76601
+        ],
+        "      <div class=\"ftShare\"><div><b>Revision receipt</b><div>Shares edits with the same 93 build. Replay checks results only.</div></div>\n",
+        [
+          76738,
+          78117
+        ],
+        "        design93 = undefined\n",
+        [
+          78117,
+          108418
+        ]
+      ]
+    },
+    "tools/stamp-research.py": {
+      "before": "bea56465afd5f70a286b53e8b0fd0137d85d4040b496373b8a0e03cde9f285c8",
+      "after": "4dd7d8db6ec8b4e3b94861d85efb5998d82f67cbf0b9abb7712b9178a4e74f1e",
+      "ops": [
+        [
+          0,
+          166
+        ],
+        "hashes=[hashlib.sha256((p/k).read_bytes()).hexdigest() for k in ['design93.js', 'tools/energy93.cjs', 'tools/workload93.cjs', 'tools/meters93.cjs', 'tools/confirm93.cjs', 'r14-cadview.js', 'tools/lighting92.cjs', 'mesh-bound92.js', 'api/mesh92.cjs', 'tools/contact92.cjs', 'tools/contact92.py', 'tools/direct90.cjs', 'tools/peer91.cjs', 'tools/peer92.cjs', 'tools/flight92.cjs', 'tools/mac92.cjs', 'tools/workload92.cjs', 'tools/reference92.cjs', 'tools/reference92.json', 'tools/confirm92.cjs','api/stock91.cjs','replay91.js','r14-pilot.js','api/mesh91.cjs','tools/mesh91.py','api/energy91.cjs','route90.js','fem90.js','bar-worker90.js','api/sections90.cjs','api/survey90.cjs','api/metal90.cjs','native/xr90.m','evidence89.js','volume89.js','power89.js','section87.js','geometry88.js','revision87.js','xr87.js','flight-power.js','power-review.js','continuum-local.js','continuum-fleet.js','continuum-ui.js','lift-path.js','continuum-passive.js','continuum-aero.js','continuum-tree.js','continuum-blocks.js','continuum-edits.js','continuum-selector.js','continuum-examples.js','continuum-structure.js','continuum-flow.js','continuum-turn.js','continuum-six.js','continuum-nonlinear.js','continuum-review.js','continuum-desk.js','impact-ui.js','linked.js','continuum-panel.js','continuum-rc.js','continuum-wave.js','continuum-network.js','circuit.js','continuum-exchange.js','continuum-xr.js','continuum-trace.js','continuum-answers.js','r14-studio.js','r14-dynamics.js','r14-mesh.js','r14-properties.js','r14-parametric.js','r14-environment.js','data/article-14.json','data/article-14-source.zip']]\n",
+        [
+          1659,
+          1785
+        ]
+      ]
+    }
+  },
+  "additions": {
+    "design93.js": {
+      "sha256": "d7d018f1e8971a0ad7b9c54c22604e4151f03d098a8bbb0f39c5876fbae84b62",
+      "shared": false
+    },
+    "docs/ENERGY-93.md": {
+      "sha256": "6c7b430c48620bc4803e0e033adebcd50713953b02c3e53248c21e2e7b8b48ac",
+      "shared": false
+    },
+    "tests/design93.test.cjs": {
+      "sha256": "e05a7e7de35ed7cde32facc3dc5a00cee150ad72a3bd83f4993ad2fff7991373",
+      "shared": false
+    },
+    "tests/energy93.test.cjs": {
+      "sha256": "6ef1ce551d16b518eb6fd849525a2eb26e730a3fe60cf64b9c92bb592511e225",
+      "shared": false
+    },
+    "tools/compare93.cjs": {
+      "sha256": "d9edc5d1db2bec1d0beb7cc93cc8248174edf8549ff21a66ab90419691361a9c",
+      "shared": false
+    },
+    "tools/confirm93.cjs": {
+      "sha256": "823a8fe6dac4448f479f0f880d08ff7ebd9315753e370e763103b931f8d9b3c6",
+      "shared": false
+    },
+    "tools/energy93.cjs": {
+      "sha256": "07e1d68034f97e0d2f9a348bc5e22dd7f21bdfd6c0fd46bde055c31ceaa76b7b",
+      "shared": false
+    },
+    "tools/matrix93.cjs": {
+      "sha256": "e37619c0daba00eb109cb53ee96cb026901473309b4700becb9ed8479aa49b8f",
+      "shared": false
+    },
+    "tools/meters93.cjs": {
+      "sha256": "3cdc4a3a0e296de562e48b294697f484f1afe81d11ff408c878ebd46a99737d3",
+      "shared": false
+    },
+    "tools/workload93.cjs": {
+      "sha256": "93e7fe85e3a154b22e9708f088bedd027a88b3debfd6b0d4183647ea537629e9",
+      "shared": false
+    }
+  },
+  "generated": {
+    "continuum-build.js": "88ca8637335d6f54c54c5a31ce7396c2551141a0ba738abf23dc691e0f52d7c7"
+  }
+}

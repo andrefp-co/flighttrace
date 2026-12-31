@@ -4,6 +4,16 @@ Release notes for FlightTrace, newest first. The current release is described at
 
 Each entry is kept as it was written for that release. Phrases such as "this branch" and "production" describe the state on that date, not today. The date under each heading is when the release was merged into `main`.
 
+## FlightTrace 92 · Check a design change on another workstation
+
+Merged 2026-12-30.
+
+[Open the live XR in 92](https://swort.org/flighttrace-92) · [Build 92](release92/README.md) · [Compare results](release92/VALIDATION.md) · [Check a flight](release92/additions/docs/FLIGHT-92.md) · [Measure on M2](release92/additions/docs/ENERGY-92.md)
+
+The local release prepares the 96-part XR for review, verifies a revised flight on a second installation and encloses one structural output under an explicit distributed load. The two installations used in testing ran on one Linux host. Physical Mac power and cross-computer measurements are open.
+
+**Flight release remains on hold.** The [P82 derivation](release92/additions/docs/CONTACT-92.md) applies to the mean displacement of a loaded patch with both bore walls fixed. It gives no peak stress or aircraft clearance guarantee.
+
 ## FlightTrace 91 · Review an XR revision locally
 
 Merged 2026-12-30.
@@ -48,7 +58,7 @@ This branch contains the implementation, tests and local assembly instructions. 
 
 Merged 2026-12-29.
 
-[Production runs FlightTrace 87](https://swort.org/). The previous branch contains the 88 engineering release, a standalone demonstration and a local build recipe. Private CAD files and precomputed geometry stay outside the public repository.
+[FlightTrace 87 archive](https://swort.org/). The previous branch contains the 88 engineering release, a standalone demonstration and a local build recipe. Private CAD files and precomputed geometry stay outside the public repository.
 
 **Try it.** Open [section-review.html](section-review.html) from a downloaded checkout. Raise the tip, change the skin, then move the sensor across the cut. Watch which triangles are classified again. The independent checker compares every endpoint after each edit. Use **Compare with full rerun** for a separate control.
 

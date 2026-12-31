@@ -30,15 +30,13 @@ FlightTrace is an engineering workspace that runs in the browser. One project fi
 
 Open [FlightTrace](https://swort.org/) and select the Teton current trace to inspect the first limit crossing at 13.2 seconds. Or [choose a course](https://swort.org/learn), move the slider and try a lab. All six courses work as a guest. Use a passkey on swort.org for a cloud account or a local profile to keep progress separate on one browser. [Interface guide and design research](docs/INTERFACE.md).
 
-## FlightTrace 92 · Check a design change on another workstation
+## FlightTrace 93 · Review only the parts that changed
 
-[Open the live XR in 91](https://swort.org/flighttrace-91) · [Build 92](release92/README.md) · [Compare results](release92/VALIDATION.md) · [Check a flight](release92/additions/docs/FLIGHT-92.md) · [Measure on M2](release92/additions/docs/ENERGY-92.md)
+[Launch the live 92 XR](https://swort.org/flighttrace-92) · [Build 93](release93/README.md) · [Compare 110 edits](release93/VALIDATION.md) · [Replay on a second host](release93/HOSTED.md) · [Measure your computer](release93/additions/docs/ENERGY-93.md)
 
-The local release prepares the 96-part XR for review, verifies a revised flight on a second installation and encloses one structural output under an explicit distributed load. The two installations used in testing ran on one Linux host. Physical Mac power and cross-computer measurements are open.
+Continuum 93 keeps local snapshots of the 96-part aircraft. The comparison replays a stock design, one edit per part and 14 additional changes against FlightTrace 90. Review results stay separate from the physical flight release decision.
 
-**Flight release remains on hold.** The [P82 derivation](release92/additions/docs/CONTACT-92.md) applies to the mean displacement of a loaded patch with both bore walls fixed. It gives no peak stress or aircraft clearance guarantee.
-
-Release notes for 87 to 91 are in the [changelog](CHANGELOG.md).
+Release notes for 87 to 92 are in the [changelog](CHANGELOG.md).
 
 ## Continuum: offline lift and cruise checks
 
@@ -276,7 +274,7 @@ The first lists the commands. The second reruns the bus margin study above and r
 | `docs/` | Handbook, methods, research notes, working paper and README images |
 | `tests/` | Node test files run by `npm test`, and browser checks in `tests/browser/` |
 | `tools/` | Scripts that regenerate data and inspect logs from the command line |
-| `release87/` to `release92/` | Hash-pinned build recipes for the engineering releases. They need private inputs that are not in this repository |
+| `release87/` to `release93/` | Hash-pinned build recipes for the engineering releases. They need private inputs that are not in this repository |
 | `CHANGELOG.md` | Release notes before the current one |
 
 ## Documentation
