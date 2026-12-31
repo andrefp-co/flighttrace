@@ -23,3 +23,16 @@ test('phase change stores a finite amount and is reversible in the idealization'
 test('hot ambient adds energy to a cold assembly',()=>{
  near(balance({jouleHeatingJ:800,heatRejectedJ:-300,packRiseK:3,heatCapacityJK:350,bufferChangeJ:50}),0)
 })
+const {pressureSpeedCeiling}=require('../xr/air-and-energy.js')
+test('the cold speed ceiling preserves pressure without increasing the hot target',()=>{
+ for(const h of [0,5,120,2000]){
+  const ref=density(h,25)
+  for(let c=-5;c<=55;c++){
+   const rho=density(h,c),v=pressureSpeedCeiling(17,ref,rho)
+   assert.ok(v<=17)
+   near(v*v*rho,Math.min(17*17*ref,17*17*rho))
+   near(v,17*Math.sqrt(Math.min(1,(273.15+c)/298.15)))
+  }
+ }
+ assert.throws(()=>pressureSpeedCeiling(12,1,0))
+})

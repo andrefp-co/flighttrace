@@ -30,3 +30,10 @@ function balance({jouleHeatingJ,heatRejectedJ,packRiseK,heatCapacityJK,bufferCha
  return finite(jouleHeatingJ)-finite(heatRejectedJ)-finite(packRiseK)*positive(heatCapacityJK)-finite(bufferChangeJ)
 }
 module.exports={density,dischargeBudget,reservoir,balance}
+
+// Upper speed for a dynamic-pressure constraint. Only reduce the ceiling when
+// density increases. Minimum speed, trim and contact checks are independent.
+function pressureSpeedCeiling(referenceSpeed,referenceDensity,currentDensity){
+ return positive(referenceSpeed)*Math.min(1,Math.sqrt(positive(referenceDensity)/positive(currentDensity)))
+}
+module.exports.pressureSpeedCeiling=pressureSpeedCeiling
