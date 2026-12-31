@@ -1214,6 +1214,19 @@ test('sketch draft survives reload, extrudes a hole and updates the same compone
     buffer: Buffer.from(log),
   })
   await page.waitForFunction(() => $('residuals').textContent.includes('1 samples'))
+  // A turbulence intensity switches the package to k-omega SST, and force.dat reads as drag.
+  await page.fill('#sFields [name=intensity]', '2')
+  await page.waitForFunction(() => $('sResults').textContent.includes('k-omega SST'))
+  await page.setInputFiles('#foamLog', {
+    name: 'force.dat',
+    mimeType: 'text/plain',
+    buffer: Buffer.from(
+      '# Force\n# Time total_x total_y total_z pressure_x pressure_y pressure_z viscous_x viscous_y viscous_z\n' +
+        '100 0.5 0 0 0.45 0 0 0.05 0 0\n200 0.49 0 0 0.44 0 0 0.05 0 0\n'
+    ),
+  })
+  await page.waitForFunction(() => /Drag 0\.4900 N[^]*Drag area/.test($('residuals').textContent))
+  assert.match(await page.innerText('#residuals'), /Changed 2\.0% since the previous saved time/)
   assert.deepEqual(page.problems, [])
 })
 test('fillet rebuild survives reload and mounted board follows valid edits only', async () => {

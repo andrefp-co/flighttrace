@@ -82,6 +82,58 @@ test('OpenFOAM package carries actual part geometry and bounds', () => {
   assert.ok(files['constant/triSurface/part.stl'].includes('vertex 0.1 0.03 0.025'))
   assert.match(files['system/snappyHexMeshDict'], /part.stl/)
 })
+test('OpenFOAM package stays laminar by default and adds k-omega SST on request', () => {
+  const flow = require('../external-flow'),
+    body = solid(sample)
+  const plain = flow(A, body, 10, 1.5e-5, 6)
+  assert.equal(plain.model, 'laminar')
+  assert.match(plain.files['constant/turbulenceProperties'], /simulationType laminar/)
+  assert.equal(plain.files['0/k'], undefined)
+  // The force report is a separate dictionary, so a failed report cannot stop the solve.
+  assert.doesNotMatch(plain.files['system/controlDict'], /forces/)
+  assert.match(plain.files['system/forces'], /type forces;[^}]*rhoInf 1\.225;/)
+  const sst = flow(A, body, 10, 1.5e-5, 6, { turbulence: 'kOmegaSST', intensity: 0.02, rho: 1.1 })
+  assert.equal(sst.model, 'kOmegaSST')
+  assert.match(sst.files['constant/turbulenceProperties'], /RASModel kOmegaSST/)
+  // k = 1.5 (I U)^2 = 0.06 and omega = k / (10 nu) = 400.
+  assert.match(sst.files['0/k'], /internalField uniform 0\.06\d*;/)
+  assert.match(sst.files['0/omega'], /internalField uniform 400(\.0\d*)?;/)
+  assert.match(sst.files['0/nut'], /nutkWallFunction/)
+  assert.match(sst.files['system/fvSchemes'], /div\(phi,omega\)/)
+  assert.match(sst.files['system/forces'], /rhoInf 1\.1;/)
+  assert.throws(() => flow(A, body, 10, 1.5e-5, 6, { turbulence: 'LES' }), /laminar or kOmegaSST/)
+  assert.throws(
+    () => flow(A, body, 10, 1.5e-5, 6, { turbulence: 'kOmegaSST', intensity: 0.5 }),
+    /intensity/
+  )
+})
+test('force report reader returns drag and drag area from force.dat', () => {
+  const read = require('../external-flow').forces
+  // Rows copied from a v2412 run of a 100 mm cube at 10 m/s, shortened to four significant figures.
+  const text = [
+    '# Force',
+    '# CofR            : (5.0e-02 5.0e-02 5.0e-02)',
+    '#',
+    '# Time            \ttotal_x total_y total_z\tpressure_x pressure_y pressure_z\tviscous_x viscous_y viscous_z',
+    '0     4.466e-02 0 0 0 0 0 4.466e-02 0 0',
+    '250   5.3377e-01 -7.67e-03 -9.6e-04 5.3159e-01 -7.64e-03 -9.5e-04 2.185e-03 -3.0e-05 -7.3e-06',
+    '300   5.3378e-01 -7.70e-03 -9.6e-04 5.3160e-01 -7.67e-03 -9.5e-04 2.185e-03 -3.0e-05 -7.3e-06',
+  ].join('\n')
+  const f = read(text, { speed: 10, rho: 1.225 })
+  assert.equal(f.time, 300)
+  assert.equal(f.dragN, 0.53378)
+  assert.equal(f.pressureDragN, 0.5316)
+  assert.ok(Math.abs(f.dragAreaM2 - (2 * 0.53378) / 122.5) < 1e-15)
+  assert.ok(Math.abs(f.changePct - 100 * (0.00001 / 0.53378)) < 1e-9)
+  assert.equal(read(text).dragAreaM2, undefined)
+  // The older bracketed layout lists pressure, viscous and porous force in that order.
+  const old =
+    '# Time forces(pressure viscous porous) moment(pressure viscous porous)\n' +
+    '100 (((1 0 0) (0.5 0 0) (0.25 0 0)) ((0 0 0) (0 0 0) (0 0 0)))\n'
+  assert.equal(read(old, { speed: 1, rho: 2 }).dragN, 1.75)
+  assert.equal(read(old).changePct, null)
+  assert.throws(() => read('# Force\n0 1 2 3 4 5 6 7 8 9\n'), /after time 0/)
+})
 test('moving an installed board changes branch drop, heat loss and protection', () => {
   const c = { ...D.defaults, route: 'cad' }
   const a = D.solve(c, 6, [0, 0, 0]),

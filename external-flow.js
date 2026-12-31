@@ -1,6 +1,8 @@
 'use strict'
-// OpenFOAM v1912, incompressible laminar external-flow study in SI units.
-function externalFlow(A, component, speed = 1, nu = 1.5e-5, n = 10) {
+// Incompressible steady external-flow study in SI units, in OpenFOAM v1912 dictionary syntax.
+// Meshed and solved on v1912 and v2412. The force report was run on v2412 only.
+// Laminar by default. options.turbulence 'kOmegaSST' adds a RANS closure with wall functions.
+function externalFlow(A, component, speed = 1, nu = 1.5e-5, n = 10, options = {}) {
   if (!component) throw Error('Select a solid in CAD first')
   const stl = A.stl([component])
   if (stl.badEdges) throw Error('Open or inconsistent edges · repair the part first')
@@ -13,6 +15,21 @@ function externalFlow(A, component, speed = 1, nu = 1.5e-5, n = 10) {
     n > 16
   )
     throw Error('Check positive speed, viscosity and resolution (6 to 16)')
+  const model = options.turbulence ?? 'laminar',
+    rho = options.rho ?? 1.225,
+    intensity = options.intensity ?? 0.01,
+    ratio = options.viscosityRatio ?? 10
+  if (!['laminar', 'kOmegaSST'].includes(model)) throw Error('Choose laminar or kOmegaSST')
+  if (
+    !(Number.isFinite(rho) && rho > 0) ||
+    !(intensity > 0 && intensity <= 0.3) ||
+    !(ratio >= 0.1 && ratio <= 1000)
+  )
+    throw Error('Check density, turbulence intensity (0 to 0.3) and viscosity ratio (0.1 to 1000)')
+  const ras = model === 'kOmegaSST'
+  // Free-stream values from intensity and eddy viscosity ratio: k = 1.5 (I U)^2, omega = k / (ratio nu).
+  const k = 1.5 * (intensity * speed) ** 2,
+    omega = k / (ratio * nu)
   const files = {}
   function put(path, body, type = 'dictionary') {
     files[path] =
@@ -70,14 +87,23 @@ function externalFlow(A, component, speed = 1, nu = 1.5e-5, n = 10) {
   put(
     'system/controlDict',
     `application simpleFoam;
- startFrom startTime; startTime 0; stopAt endTime; endTime 150; deltaT 1;
+ startFrom startTime; startTime 0; stopAt endTime; endTime ${ras ? 500 : 150}; deltaT 1;
  writeControl timeStep; writeInterval 50; writePrecision 10; runTimeModifiable false;`
+  )
+  // Kept out of controlDict so that a failed force report can never stop the solve.
+  put(
+    'system/forces',
+    `functions {
+ forces { type forces; libs ("libforces.so"); patches ("part.*"); rho rhoInf; rhoInf ${rho};
+ CofR ${vec(lo.map((v, i) => (v + hi[i]) / 2))}; log true; }
+ }`
   )
   put(
     'system/fvSchemes',
     `ddtSchemes { default steadyState; }
  gradSchemes { default Gauss linear; }
- divSchemes { default none; div(phi,U) bounded Gauss upwind; div((nuEff*dev2(T(grad(U))))) Gauss linear; }
+ divSchemes { default none; div(phi,U) bounded Gauss upwind; div(phi,k) bounded Gauss upwind;
+ div(phi,omega) bounded Gauss upwind; div((nuEff*dev2(T(grad(U))))) Gauss linear; }
  laplacianSchemes { default Gauss linear corrected; }
  interpolationSchemes { default linear; }
  snGradSchemes { default corrected; }
@@ -88,12 +114,31 @@ function externalFlow(A, component, speed = 1, nu = 1.5e-5, n = 10) {
     `solvers {
  p { solver GAMG; smoother GaussSeidel; tolerance 1e-7; relTol .05; }
  U { solver smoothSolver; smoother symGaussSeidel; tolerance 1e-8; relTol .1; }
+ "(k|omega)" { solver smoothSolver; smoother symGaussSeidel; tolerance 1e-8; relTol .1; }
  }
- SIMPLE { nNonOrthogonalCorrectors 1; residualControl { p 1e-5; U 1e-6; } }
- relaxationFactors { fields { p .3; } equations { U .7; } }`
+ SIMPLE { nNonOrthogonalCorrectors 1; residualControl { p 1e-5; U 1e-6; "(k|omega)" 1e-5; } }
+ relaxationFactors { fields { p .3; } equations { U .7; "(k|omega)" .7; } }`
   )
   put('constant/transportProperties', 'transportModel Newtonian;\nnu [0 2 -1 0 0 0 0] ' + nu + ';')
-  put('constant/turbulenceProperties', 'simulationType laminar;')
+  put(
+    'constant/turbulenceProperties',
+    ras
+      ? 'simulationType RAS;\nRAS { RASModel kOmegaSST; turbulence on; printCoeffs off; }'
+      : 'simulationType laminar;'
+  )
+  if (ras) {
+    const field = (name, dimensions, value, wall) =>
+      put(
+        '0/' + name,
+        `dimensions ${dimensions};
+ internalField uniform ${value};
+ boundaryField { inlet { type ${name === 'nut' ? 'calculated' : 'fixedValue'}; value uniform ${value}; } outlet { type ${name === 'nut' ? 'calculated; value uniform ' + value : 'zeroGradient'}; } sides { type ${name === 'nut' ? 'calculated; value uniform ' + value : 'zeroGradient'}; } "part.*" { type ${wall}; value uniform ${value}; } }`,
+        'volScalarField'
+      )
+    field('k', '[0 2 -2 0 0 0 0]', k, 'kqRWallFunction')
+    field('omega', '[0 0 -1 0 0 0 0]', omega, 'omegaWallFunction')
+    field('nut', '[0 2 -1 0 0 0 0]', k / omega, 'nutkWallFunction')
+  }
   put(
     '0/U',
     `dimensions [0 1 -1 0 0 0 0];
@@ -113,9 +158,17 @@ function externalFlow(A, component, speed = 1, nu = 1.5e-5, n = 10) {
 Flow along +X. Length scale ${L} m. Re ${re}. Kinematic pressure in m2/s2.
 Run blockMesh, snappyHexMesh -overwrite, then checkMesh in a fresh directory.
 Inspect the part wall, including thin details and holes, in ParaView. Check mesh convergence and domain sensitivity.
-Only run simpleFoam if the mesh and steady laminar assumptions are appropriate.
-No turbulence, compressibility, propeller or free-flight coupling. A completed run does not establish accuracy.\n`
-  return { files, re, count: stl.count, L }
+${
+  ras
+    ? `k-omega SST with wall functions on a mesh without boundary layers. Inlet intensity ${intensity}, eddy viscosity ratio ${ratio}.
+Only run simpleFoam if the mesh and a steady fully turbulent boundary layer are appropriate. Check y+ on the part.`
+    : 'Only run simpleFoam if the mesh and steady laminar assumptions are appropriate.'
+}
+After the solve, run simpleFoam -postProcess -dict system/forces for the force on the part at density ${rho} kg/m3.
+It writes postProcessing/forces/0/force.dat with one row per saved time. Drag area is 2 Fx / (rho U^2).
+Compare the saved times. A force that still changes between them has not converged.
+No ${ras ? '' : 'turbulence, '}compressibility, propeller or free-flight coupling. A completed run does not establish accuracy.\n`
+  return { files, re, count: stl.count, L, model, rho }
 }
 externalFlow.residuals = function (text) {
   const rows = []
@@ -129,5 +182,45 @@ externalFlow.residuals = function (text) {
   const good = rows.filter((r) => Object.keys(r).length === 5)
   if (!good.length) throw Error('Expected simpleFoam Ux, Uy, Uz and p residuals')
   return good
+}
+// Reads postProcessing/forces/0/force.dat. Flow is along +X, so drag is the X force.
+// Tested on the flat layout written by OpenFOAM v2412. Bracketed layouts are also split,
+// including the older pressure, viscous, porous order, but those were not run here.
+externalFlow.forces = function (text, { speed, rho = 1.225 } = {}) {
+  const legacy = /forces\(pressure/.test(text)
+  const rows = []
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.trim() || line.trim().startsWith('#')) continue
+    const n = line.replace(/[()]/g, ' ').trim().split(/\s+/).map(Number)
+    if (n.length < 10 || !n.every(Number.isFinite)) continue
+    const group = (i) => n.slice(i, i + 3)
+    const pressure = group(legacy ? 1 : 4),
+      viscous = group(legacy ? 4 : 7)
+    rows.push({
+      time: n[0],
+      pressure,
+      viscous,
+      total: legacy ? pressure.map((p, i) => p + viscous[i] + n[7 + i]) : group(1),
+    })
+  }
+  const solved = rows.filter((r) => r.time > 0)
+  if (!solved.length) throw Error('Expected force rows after time 0 in force.dat')
+  const last = solved.at(-1),
+    before = solved.at(-2)
+  const out = {
+    rows,
+    time: last.time,
+    dragN: last.total[0],
+    pressureDragN: last.pressure[0],
+    viscousDragN: last.viscous[0],
+    sideN: last.total.slice(1),
+    // Change of drag between the last two saved times. One saved time cannot show a trend.
+    changePct: before
+      ? (100 * Math.abs(last.total[0] - before.total[0])) / Math.abs(last.total[0])
+      : null,
+  }
+  if (Number.isFinite(speed) && speed > 0 && Number.isFinite(rho) && rho > 0)
+    out.dragAreaM2 = (2 * out.dragN) / (rho * speed * speed)
+  return out
 }
 if (typeof module !== 'undefined') module.exports = externalFlow

@@ -12,6 +12,8 @@
       ? [
           ['speed', 'Inlet · m/s', 0.02],
           ['nu', 'Viscosity · m²/s', 0.000015],
+          ['intensity', 'Turbulence intensity · % (0 = laminar)', 0],
+          ['rho', 'Density · kg/m³', 1.225],
         ]
       : beam
         ? [
@@ -41,7 +43,7 @@
     $('sBounds').hidden = !beam
     $('sFoam').hidden = beam
     $('sDesc').textContent = external
-      ? 'Selected part only. Laminar flow along +X. Inspect wall resolution and checkMesh before running simpleFoam.'
+      ? 'Selected part only. Flow along +X, laminar unless a turbulence intensity is set (k-omega SST). Inspect wall resolution and checkMesh before running simpleFoam.'
       : beam
         ? 'Rectangular cantilever · fixed root, point load at free end. Linear Euler-Bernoulli elements.'
         : 'Fully developed laminar flow between infinite plates. No slip, constant viscosity, steady 1D finite differences.'
@@ -56,12 +58,24 @@
         const state = Designer.save(),
           part = state?.parts[state.selected]
         if (!part) throw Error('Select a closed solid in CAD first.')
-        const [v, nu, n] = [...$('sFields').querySelectorAll('input')].map((el) => el.valueAsNumber)
-        out = externalFlow(Assembly, Assembly.build([part], state.params).components[0], v, nu, n)
+        const [v, nu, ti, rho, n] = [...$('sFields').querySelectorAll('input')].map(
+          (el) => el.valueAsNumber
+        )
+        if (!(ti >= 0)) throw Error('Turbulence intensity must be 0 or more.')
+        out = externalFlow(
+          Assembly,
+          Assembly.build([part], state.params).components[0],
+          v,
+          nu,
+          n,
+          ti > 0 ? { turbulence: 'kOmegaSST', intensity: ti / 100, rho } : { rho }
+        )
+        out.speed = v
         $('sResults').textContent = [
           part.name,
           out.count + ' triangles · ' + out.L.toPrecision(5) + ' m',
           'Re = ' + out.re.toPrecision(5),
+          out.model === 'kOmegaSST' ? 'k-omega SST with wall functions' : 'Laminar',
           'Case export only · run solver externally',
         ].join('\n')
         $('sFoam').disabled = false
@@ -144,8 +158,32 @@
     if (!file) return
     try {
       if (file.size > 8000000) throw Error('Use a solver log under 8 MB')
-      const rows = externalFlow.residuals(await file.text())
+      const text = await file.text()
       if (kind.value !== 'external') return
+      if (/^#\s*Force/m.test(text) || /total_x|forces\(pressure/.test(text)) {
+        // force.dat from the separate force report, read against the case on screen.
+        const f = externalFlow.forces(text, { speed: out?.speed, rho: out?.rho })
+        $('sPlot').hidden = true
+        $('residuals').textContent =
+          file.name +
+          ' · saved time ' +
+          f.time +
+          '\nDrag ' +
+          f.dragN.toPrecision(4) +
+          ' N (pressure ' +
+          f.pressureDragN.toPrecision(3) +
+          ', viscous ' +
+          f.viscousDragN.toPrecision(3) +
+          ')' +
+          (f.dragAreaM2 === undefined ? '' : '\nDrag area ' + f.dragAreaM2.toPrecision(4) + ' m²') +
+          '\n' +
+          (f.changePct === null
+            ? 'One saved time. No convergence trend.'
+            : 'Changed ' + f.changePct.toPrecision(2) + '% since the previous saved time.') +
+          '\nImported data for the inlet speed and density shown · geometry unverified'
+        return
+      }
+      const rows = externalFlow.residuals(text)
       $('sPlot').hidden = false
       const [c, w, h] = canvas('sPlot'),
         last = rows.at(-1)
