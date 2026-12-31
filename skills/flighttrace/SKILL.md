@@ -1,6 +1,6 @@
 ---
 name: flighttrace
-description: Run SWORT FlightTrace models without the browser. Use for light aircraft sizing and trim, point-mass flight simulation, accessory power bus margin, worksheet formulas over flight samples, netlist circuit solving, and reading or scanning CSV and PX4 ULog flight logs. Results are simulations or post-flight statistics, never operational guidance.
+description: Run SWORT FlightTrace models without the browser. Use for light aircraft sizing and trim, point-mass flight simulation, accessory power bus margin, worksheet formulas over flight samples, netlist circuit solving, reading or scanning CSV and PX4 ULog flight logs, and design review checks for added parts: drag change, sensor view blockage, electronics bay temperature, radome wall thickness, shared errors between height sources, and radar altimeter or camera footprints. Results are simulations or post-flight statistics, never operational guidance.
 ---
 
 # FlightTrace skill
@@ -68,6 +68,13 @@ The CLI reports errors with a non-zero exit status. HTTP errors include a code a
 | `ecad` | Pick generic library parts for a netlist, check their ratings against the solved run and return a KiCad netlist, a bill of materials and a SPICE deck. Parts are starting points, not qualified components. |
 | `log` | Parse a CSV or PX4 ULog recording and summarize every channel. |
 | `scan` | Scan one channel of a recording for statistical outliers. |
+| `drag` | Work out the change in drag, power and lift to drag when external parts are added or faired. You supply each part's drag area or frontal area and drag coefficient. |
+| `mask` | Find which directions of a sensor's view are blocked by aircraft geometry. Meshes marked `added: true` are compared against the rest. Accepts STL files. |
+| `bay` | Estimate the steady air temperature in an electronics bay from power, vent flow, walls and sunlight. |
+| `radome` | Find wall thicknesses that keep loss under a limit across a frequency band, a permittivity range and incidence angles. |
+| `heights` | List the error causes that height sources share and say which a cross-check cannot catch. |
+| `altimeter` | Simulate radar altimeter readings along a track over terrain, and compare them with a second source. |
+| `camera` | Compute footprint, ground sample distance, motion blur and overlap for a nadir camera. |
 
 ## Chaining
 
@@ -87,13 +94,15 @@ For logs, call `log` first to get the exact channel names, then `scan` with one 
 - `simulate` flies over a flat datum. The browser app adds terrain. Do not describe terrain clearance from this command.
 - A `scan` finding is a statistical outlier against recent history. It is not a diagnosed fault. If the result carries a `note` that nothing was evaluated, report that the scan could not run, not that the channel is clean.
 - Quote numbers as returned. Do not infer component ratings, certification status or flight readiness.
+- The review checks (`drag`, `mask`, `bay`, `radome`, `heights`, `altimeter`, `camera`) each return `notes` that state their assumptions. Repeat those notes with the result. A passing check means this model found no problem. It is not a measurement.
+- `heights` only examines the causes it is given. Never report sources as independent because it found no shared cause.
 - Do not use any output for operational or safety decisions.
 
 ## Limits
 
 - `simulate`: up to 600 s, sample rates 1, 2, 5, 10, 25 or 50 Hz, up to 1000 control steps.
 - `rows`: up to 100000 samples, each with a numeric `t`.
-- HTTP bodies are capped at 8 MiB for most commands and 32 MiB for log, scan and diagnose. Responses are capped at 16 MiB. Use `rows_out: false` for summaries.
+- HTTP bodies are capped at 8 MiB for most commands and 32 MiB for log, scan, diagnose and mask. Responses are capped at 16 MiB. Use `rows_out: false` for summaries.
 - Worksheet and monitor scripts are one assignment per line. Functions and channel names are listed in `docs/STUDIO.md`.
 
 ## Compare an electromechanical design

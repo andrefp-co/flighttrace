@@ -40,6 +40,13 @@ The first prints the catalogue of commands and inputs. The second flies the defa
 | `diagnose` | log input, optional `minV`, `maxA`, `compare` | Diagnostic evidence and matched residuals |
 | `log` | `csv`, `dataflash_base64` or `ulog_base64` | Source, duration, events and a summary of every channel |
 | `scan` | `csv`, `dataflash_base64` or `ulog_base64`, `channel`, `threshold`, `floor` | Outlier episodes with time, direction and score |
+| `drag` | `areaM2`, `cd0`, `massKg`, `spanM`, `speedMps`, `items` | Drag area, drag, power and lift to drag before and after external parts are added or faired |
+| `mask` | `originM`, `forward`, `right`, `azDeg`, `elDeg`, `meshes` | Directions of a sensor view blocked by geometry, and what an add-on newly blocks |
+| `bay` | `powerW`, `ambientC`, `flowM3s`, wall and film inputs, `parts`, `limitC` | Steady bay air temperature, part case temperatures and margin |
+| `radome` | `frequencyHz`, `permittivity`, `lossTangent`, `angleDeg`, `thicknessM`, `minPrintableM` | Wall thickness windows under a loss limit and the worst case for a given wall |
+| `heights` | `sources`, `estimator`, `gateM`, `biasM` | Shared error causes between height sources and which ones a cross-check cannot catch |
+| `altimeter` | `track`, `ground`, `halfAnglesDeg`, `mode`, `other`, `gateM` | Simulated radar altimeter readings over terrain and their disagreement with a second source |
+| `camera` | `aglM`, `focalMm`, sensor size and pixels, `speedMps`, `exposureS`, `frameHz` | Footprint, ground sample distance, motion blur and forward overlap |
 
 `node api/cli.cjs` and `GET /v1` return the same list with a description of every input. Treat that output as the reference. This table is a summary.
 
@@ -136,7 +143,7 @@ The command line exits with status 1 on invalid input and prints a local diagnos
 
 - Keep the listener on `127.0.0.1` and off public proxies. Every request requires the private header, including the catalogue. The API accepts native clients only. Requests with Origin or Sec-Fetch-Site headers are rejected.
 - The server admits two running jobs and two waiting jobs. Commands run in disposable threads with V8 heap limits, an 8-second sampled CPU budget and a 12-second wall limit. Older Node versions use an 8-second wall limit. Worker limits do not cap all process memory. Use the CLI on trusted inputs for larger studies.
-- Body limits are 8 MiB for most commands and 32 MiB for log, scan and diagnose. Results are capped at 16 MiB. Use `rows_out: false` for summaries. Rows are limited to 100,000, 128 channels per row and 1.2 million total fields. Tolerance sweeps have an additional 250,000-step estimate limit.
+- Body limits are 8 MiB for most commands and 32 MiB for log, scan, diagnose and mask. Results are capped at 16 MiB. Use `rows_out: false` for summaries. Rows are limited to 100,000, 128 channels per row and 1.2 million total fields. Tolerance sweeps have an additional 250,000-step estimate limit.
 - The header file is removed on normal process exit. A forced shutdown may leave an obsolete file. Limit access to the account running the server. The HTTP and Studio pairing credentials are separate.
 - Worksheet C++ export accepts up to 128 unique ASCII channel identifiers of 1 to 64 letters, digits and underscores, starting with a letter or underscore. Use `cpp_inputs` to map generated parameter IDs in `cpp_header` back to channel names.
 
@@ -149,6 +156,7 @@ Point the agent at `skills/flighttrace/SKILL.md`. In Claude Code, copy or link t
 - `simulate` uses a flat datum. Terrain, the 3D view and CAD mass properties from imported parts are browser features.
 - The accessory loads in `bus` are assumed values. The servo load that follows bank angle is illustrative.
 - `scan` reports statistical outliers. It does not diagnose faults. With fewer than about 12 time bins of history it evaluates nothing and says so in `note`.
+- The review checks (`drag`, `mask`, `bay`, `radome`, `heights`, `altimeter`, `camera`) are single calculations with stated assumptions. None is validated against a test article. [Review checks](REVIEW-CHECKS.md) gives the equations, worked examples and limits of each.
 - Results are simulations and post-flight statistics. They are not for operational decisions.
 
 ## Review a proposed change

@@ -343,6 +343,69 @@ function scan(input) {
     ...result,
   }
 }
+// The review checks report bad input as { ok: false, reason }. Here that becomes an error.
+function checked(result) {
+  if (!result.ok) fail(result.reason)
+  const { ok, ...rest } = result
+  return rest
+}
+const plain = (grid) => grid.map((cells) => Array.from(cells))
+function mask(input) {
+  const Mask = require('../sensor-mask')
+  if (!Array.isArray(input.meshes)) fail('meshes must be a list')
+  let meshes
+  try {
+    meshes = input.meshes.map((m) => {
+      if (m?.stl_base64 === undefined && m?.stl === undefined) return m
+      const data = m.stl ?? Buffer.from(String(m.stl_base64), 'base64')
+      return { ...Mask.fromStl(data, m.scale ?? 1), name: m.name, added: m.added }
+    })
+  } catch (e) {
+    fail(e.message)
+  }
+  const compare = meshes.some((m) => m?.added)
+  const r = checked(Mask[compare ? 'compare' : 'compute']({ ...input, meshes }))
+  // The full ray grid is large. Return it only on request.
+  const trim = ({ grid, rows, ...rest }) =>
+    input.grid_out ? { ...rest, rows, grid: plain(grid) } : rest
+  if (!compare) return trim(r)
+  return { ...r, before: trim(r.before), after: trim(r.after) }
+}
+function altimeter(input) {
+  const S = require('../height-sensors')
+  let ground
+  try {
+    ground = Number.isFinite(input.ground ?? 0)
+      ? () => input.ground ?? 0
+      : S.grid(object(input.ground, 'ground'))
+  } catch (e) {
+    fail(e.message)
+  }
+  const radar = checked(S.radar({ ...input, ground }))
+  const out = { ...radar }
+  if (input.other !== undefined) {
+    // A second height source over the same track, to compare against the radar reading.
+    const other = checked(
+      S.radar({
+        track: input.track,
+        ground,
+        halfAnglesDeg: [0.01, 0.01],
+        rings: 1,
+        mode: 'nadir',
+        ...object(input.other, 'other'),
+      })
+    )
+    out.other = other
+    out.disagreement = checked(
+      S.disagreement(radar.readings, other.readings, input.gateM ?? fail('gateM is required'))
+    )
+  }
+  if (input.rows_out === false) {
+    delete out.readings
+    if (out.other) delete out.other.readings
+  }
+  return out
+}
 // The catalogue is the contract: names, what each does and the inputs it reads.
 const commands = {
   isolation: {
@@ -519,6 +582,114 @@ const commands = {
     run: log,
     summary: 'Parse a CSV or PX4 ULog recording and summarize every channel.',
     input: { csv: 'CSV text', ulog_base64: 'A ULog file, base64 encoded' },
+  },
+  bay: {
+    run: (input) => checked(require('../bay-thermal').estimate(input)),
+    summary: 'Steady air temperature inside an electronics bay from power, airflow and walls.',
+    input: {
+      powerW: 'Heat released inside the bay',
+      ambientC: 'Outside air temperature',
+      pressurePa: 'Outside pressure. Default 101325',
+      flowM3s: 'Outside air passing through the bay. Default 0',
+      wallAreaM2: 'Wall area that conducts to outside air. Default 0',
+      wallThicknessM: 'Wall thickness, needed with wallAreaM2',
+      wallConductivityWmK: 'Wall conductivity, needed with wallAreaM2',
+      insideH: 'Inside film coefficient in W/m²K. Default 5',
+      outsideH: 'Outside film coefficient, or give airspeedMps and lengthM for a flat plate',
+      solarWm2: 'Sunlight on the skin, with absorptivity and sunlitAreaM2',
+      parts: 'Optional [{ name, powerW, thetaCA }] for case temperatures',
+      limitC: 'Optional temperature limit for a margin',
+    },
+  },
+  radome: {
+    run: (input) => checked(require('../radome').review(input)),
+    summary: 'Loss through a flat dielectric wall across frequency, permittivity and angle.',
+    input: {
+      frequencyHz: 'One frequency or [low, high]',
+      permittivity: 'Relative permittivity, one value or [low, high]',
+      lossTangent: 'Default 0',
+      angleDeg: 'Incidence angle from the wall normal, one value or [low, high]. Default 0',
+      polarization: 'TE or TM. Both are checked when omitted',
+      limitDb: 'Allowed one-way loss. Default 0.5',
+      thicknessM: 'Optional wall to judge against the limit',
+      minPrintableM: 'Optional thinnest wall the process can make',
+      maxThicknessM: 'Upper end of the thickness sweep. Default 0.01',
+    },
+  },
+  drag: {
+    run: (input) => checked(require('../drag-area').change(input)),
+    summary: 'Drag, power and lift to drag before and after adding or fairing external parts.',
+    input: {
+      areaM2: 'Wing reference area',
+      cd0: 'Zero-lift drag coefficient before the change',
+      massKg: 'Flight mass',
+      spanM: 'Wing span',
+      speedMps: 'True airspeed',
+      densityKgM3: 'Air density. Default 1.225',
+      oswald: 'Span efficiency. Default 0.8',
+      efficiency: 'Propulsive efficiency for the power change. Default 1',
+      items: '[{ name, dragAreaM2 or frontalAreaM2 and cd, covers: the same fields }]',
+    },
+  },
+  heights: {
+    run: (input) => checked(require('../height-sources').analyze(input)),
+    summary: 'Which error causes a set of height sources share, and what a cross-check can catch.',
+    input: {
+      sources: '[{ name, causes: [text], sigmaM, weight }], at least two',
+      estimator: 'median, mean or weighted. Default median',
+      gateM: 'Disagreement that raises a flag',
+      biasM: 'Size of the error each cause is assumed to inject',
+    },
+  },
+  mask: {
+    run: mask,
+    summary: 'Directions of a sensor view blocked by aircraft geometry, before and after add-ons.',
+    input: {
+      originM: 'Sensor origin [x, y, z] in the mesh frame',
+      forward: 'Boresight direction',
+      right: 'Direction of positive azimuth, perpendicular to forward',
+      azDeg: '[min, max, step]',
+      elDeg: '[min, max, step]. Positive toward forward x right',
+      meshes:
+        '[{ name, points, index } or { name, stl_base64, scale }]. added: true marks an add-on',
+      minRangeM: 'Ignore hits nearer than this. Default 0',
+      maxRangeM: 'Ignore hits beyond this',
+      grid_out: 'true returns every ray',
+    },
+  },
+  altimeter: {
+    run: altimeter,
+    summary: 'Simulated radar altimeter readings over terrain, optionally against a second source.',
+    input: {
+      track: '[{ t, x, y, z, yawRad }] with z above the terrain datum',
+      ground: 'A height in m, or { originM, stepM, heightsM } as a grid',
+      halfAnglesDeg: '[along, across] beam half angles',
+      mode: 'nearest, nadir or mean return. Default nearest',
+      biasM: 'Default 0',
+      sigmaM: 'Noise standard deviation. Default 0',
+      seed: 'Noise seed. Default 1',
+      dropouts: '[[start, end]] in s',
+      minM: 'Shortest reportable range',
+      maxM: 'Longest reportable range',
+      other: 'Optional second source { biasM, sigmaM, seed, dropouts } read at nadir',
+      gateM: 'Disagreement gate, needed with other',
+      rows_out: 'false omits the readings',
+    },
+  },
+  camera: {
+    run: (input) => checked(require('../height-sensors').camera(input)),
+    summary: 'Footprint, ground sample distance, motion blur and overlap of a nadir camera.',
+    input: {
+      aglM: 'Height above ground',
+      focalMm: 'Focal length',
+      sensorWidthMm: 'Sensor width, across track',
+      sensorHeightMm: 'Sensor height, along track',
+      widthPx: 'Image width',
+      heightPx: 'Image height',
+      speedMps: 'Optional ground speed',
+      exposureS: 'Optional exposure time, for blur',
+      frameHz: 'Optional frame rate, for forward overlap',
+    },
   },
   scan: {
     run: scan,

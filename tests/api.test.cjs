@@ -403,3 +403,154 @@ test('launch credentials use private, per-run files and stay out of terminal out
     fs.rmSync(home, { recursive: true, force: true })
   }
 })
+
+test('review checks run through the catalogue and refuse bad input as user errors', () => {
+  const bay = ft.run('bay', {
+    powerW: 10,
+    ambientC: 25,
+    wallAreaM2: 0.05,
+    wallThicknessM: 0.002,
+    wallConductivityWmK: 0.2,
+    outsideH: 25,
+  })
+  assert.equal(bay.ok, undefined)
+  assert.ok(Math.abs(bay.riseK - 50) < 1e-9)
+  assert.throws(
+    () => ft.run('bay', { powerW: 5, ambientC: 20 }),
+    (e) => e.user && /No heat path/.test(e.message)
+  )
+  const radome = ft.run('radome', {
+    frequencyHz: [24.0e9, 24.25e9],
+    permittivity: [2.6, 3.0],
+    lossTangent: 0.01,
+    angleDeg: [0, 30],
+    thicknessM: 0.0012,
+    minPrintableM: 0.0012,
+  })
+  assert.equal(radome.within, false)
+  assert.equal(radome.thinWallBuildable, false)
+  const drag = ft.run('drag', {
+    areaM2: 0.6,
+    cd0: 0.03,
+    massKg: 3,
+    spanM: 2,
+    speedMps: 18,
+    items: [
+      { name: 'fairing', frontalAreaM2: 0.003, cd: 0.1, covers: { frontalAreaM2: 0.002, cd: 1 } },
+    ],
+  })
+  assert.ok(drag.deltaDragN < 0)
+  const heights = ft.run('heights', {
+    sources: [
+      { name: 'lidar', causes: ['ground surface'] },
+      { name: 'radar', causes: ['ground surface'] },
+    ],
+    gateM: 0.3,
+    biasM: 0.1,
+  })
+  assert.deepEqual(heights.defeatedBy, ['ground surface'])
+  const camera = ft.run('camera', {
+    aglM: 60,
+    focalMm: 16,
+    sensorWidthMm: 23.5,
+    sensorHeightMm: 15.6,
+    widthPx: 6000,
+    heightPx: 4000,
+  })
+  assert.ok(Math.abs(camera.acrossM - 88.125) < 1e-9)
+  assert.throws(
+    () => ft.run('camera', {}),
+    (e) => e.user === true
+  )
+})
+test('mask command reads STL parts and compares the view with and without an add-on', () => {
+  const tri = (pts) =>
+    'solid p\n' +
+    pts
+      .map(
+        (t) =>
+          'facet normal 0 0 0\nouter loop\n' +
+          t.map((v) => 'vertex ' + v.join(' ')).join('\n') +
+          '\nendloop\nendfacet'
+      )
+      .join('\n') +
+    '\nendsolid p\n'
+  // Rectangles in millimetres, one metre ahead of the sensor.
+  const rect = (r0, r1) =>
+    tri([
+      [
+        [1000, r0, -200],
+        [1000, r1, -200],
+        [1000, r1, 200],
+      ],
+      [
+        [1000, r0, -200],
+        [1000, r1, 200],
+        [1000, r0, 200],
+      ],
+    ])
+  const input = {
+    originM: [0, 0, 0],
+    forward: [1, 0, 0],
+    right: [0, 1, 0],
+    azDeg: [-35, 35, 0.5],
+    elDeg: [-10, 10, 1],
+    meshes: [
+      { name: 'airframe', stl: rect(-1000, -600), scale: 0.001 },
+      {
+        name: 'pod',
+        stl_base64: Buffer.from(rect(300, 500)).toString('base64'),
+        scale: 0.001,
+        added: true,
+      },
+    ],
+  }
+  const r = ft.run('mask', input)
+  assert.equal(r.clearHalfAngleBeforeDeg, 30.5)
+  assert.equal(r.clearHalfAngleAfterDeg, 16.5)
+  assert.ok(r.newlyBlocked > 0)
+  assert.equal(r.after.grid, undefined)
+  const one = ft.run('mask', { ...input, meshes: [input.meshes[0]], grid_out: true })
+  assert.equal(one.clearHalfAngleDeg, 30.5)
+  assert.equal(one.grid.length, 21)
+  assert.ok(Array.isArray(one.grid[0]))
+  JSON.stringify(r)
+  assert.throws(
+    () => ft.run('mask', { ...input, meshes: [{ stl: 'not a mesh' }] }),
+    /whole triangles/
+  )
+  assert.throws(() => ft.run('mask', { ...input, meshes: 3 }), /meshes must be a list/)
+})
+test('altimeter command compares a wide beam with a nadir source over a terrain step', () => {
+  const track = Array.from({ length: 50 }, (_, i) => ({ t: i / 10, x: i, y: 0, z: 30 }))
+  // Terrain rises 6 m between y = 4 m and y = 5 m, beside the track.
+  const ground = {
+    originM: [-100, 4],
+    stepM: 1,
+    heightsM: [
+      [0, 0],
+      [6, 6],
+    ],
+  }
+  const r = ft.run('altimeter', {
+    track,
+    ground,
+    halfAnglesDeg: [15, 21.5],
+    rings: 12,
+    other: { biasM: 0 },
+    gateM: 0.5,
+    rows_out: false,
+  })
+  assert.equal(r.readings, undefined)
+  assert.ok(r.meanErrorM < -4.5)
+  assert.equal(r.other.meanErrorM, 0)
+  assert.equal(r.disagreement.overGatePct, 100)
+  const flat = ft.run('altimeter', { track, ground: 2, halfAnglesDeg: [15, 21.5], mode: 'nadir' })
+  assert.equal(flat.readings.length, 50)
+  assert.equal(flat.readings[0].readingM, 28)
+  assert.throws(() => ft.run('altimeter', { track, halfAnglesDeg: [15, 21.5], other: {} }), /gateM/)
+  assert.throws(
+    () => ft.run('altimeter', { track, ground: { stepM: 0 }, halfAnglesDeg: [15, 21.5] }),
+    /stepM/
+  )
+})

@@ -143,7 +143,7 @@ function create({ onKey = () => {}, budget = {} } = {}) {
       if (req.method !== 'POST') return reject(405, 'method', 'Use POST with a JSON body.')
       if (!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(req.headers['content-type'] || ''))
         return reject(415, 'content_type', 'Send application/json.')
-      const limit = ['log', 'scan', 'diagnose'].includes(name) ? 32 * MiB : 8 * MiB
+      const limit = ['log', 'scan', 'diagnose', 'mask'].includes(name) ? 32 * MiB : 8 * MiB
       const tooLarge = () =>
         reject(413, 'body_limit', 'This request exceeds ' + limit / MiB + ' MiB.')
       if (Number(req.headers['content-length']) > limit) return tooLarge()

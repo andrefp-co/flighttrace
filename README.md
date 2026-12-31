@@ -244,7 +244,7 @@ On Node.js 22.13+ install the locked dependencies with `npm ci --ignore-scripts`
 
 ## Use it from code or an AI agent
 
-The same models run without the browser. Thirteen commands (`atmosphere`, `study`, `board`, `diagnose`, `review`, `aircraft`, `simulate`, `bus`, `worksheet`, `circuit`, `ecad`, `log`, `scan`) take JSON and return JSON through a Node library, a command line and a local HTTP server.
+The same models run without the browser. Commands such as `aircraft`, `simulate`, `bus`, `worksheet`, `circuit`, `ecad`, `diagnose`, `log` and `scan`, plus the [review checks](docs/REVIEW-CHECKS.md) `drag`, `mask`, `bay`, `radome`, `heights`, `altimeter` and `camera`, take JSON and return JSON through a Node library, a command line and a local HTTP server.
 
 ```bash
 node api/cli.cjs
@@ -283,6 +283,7 @@ The first lists the commands. The second reruns the bus margin study above and r
 | --- | --- |
 | [Engineering handbook](docs/STUDIO.md) | Assembly editor, STEP import, bench equations, terrain and 4K output |
 | [API](docs/API.md) | Headless commands, command line, local server and agent skill |
+| [Review checks](docs/REVIEW-CHECKS.md) | Drag change, sensor view mask, bay temperature, radome wall, shared height errors, altimeter and camera models |
 | [Methods](docs/METHODS.md) | CSV and ULog formats, interval summary, detector limits, developer checks |
 | [Research plan](docs/RESEARCH.md) | Pilot benchmark, limitations and reproduction steps |
 | [Working paper](docs/PAPER.md) | ALFA and NASA dataset study and data sources |
