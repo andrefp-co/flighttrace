@@ -97,6 +97,9 @@ test('Revolutions preserve volume across the angular mesh limit, holes and proje
     near(solid.centroid[2], 0)
     assert.ok(solid.meshVolume < 0.98 * expected)
     near(C.mass(item, 'Aluminum'), expected * 2700)
+    // Printed filaments use the solid volume too. Foamed LW-ASA is the lightest stated case.
+    near(C.mass(item, 'ASA'), expected * 1070)
+    near(C.mass(item, 'LW-ASA'), expected * 430)
   }
 })
 test('Dense revolution STL refines the sweep in place, preserving mirrors, holes and the display pivot', () => {

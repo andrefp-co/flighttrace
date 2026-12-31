@@ -8,6 +8,10 @@ const Components = (() => {
     Steel: 7850,
     ABS: 1040,
     PLA: 1240,
+    // Printed filaments. Sources and limits are in docs/REVIEW-CHECKS.md.
+    ASA: 1070,
+    // Fully foamed, the lightest the maker states. Less foaming weighs up to 2.5 times more.
+    'LW-ASA': 430,
     Copper: 8960,
     Birch: 650,
   }
