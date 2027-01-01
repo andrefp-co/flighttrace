@@ -1,0 +1,186 @@
+[
+ [
+  0,
+  70759
+ ],
+ "chart114=p.at(-1)===\"ft114_breaks\"&&p[0]===\"time_s\"&&p.length<=8;\nconst rows114=new Float64Array(g.length),gapMarks114=new Map();\nconst labels114={\"altitude_m\":\"Altitude · m\",\"height_m\":\"Height · m\",\"speed_m_s\":\"Ground speed · m/s\",\"bus_v\":\"Bus · V\",\"battery_v\":\"Battery · V\",\"current_a\":\"Current · A\",\"roll_deg\":\"Roll · °\",\"pitch_deg\":\"Pitch · °\",\"yaw_deg\":\"Yaw · °\",\"satellites\":\"Satellites\",\"fix_type\":\"GPS fix\",\"airspeed_mps\":\"Airspeed · m/s\",\"climb_m_s\":\"Climb · m/s\",\"eph\":\"Horizontal error · m\",\"local_height_m\":\"Local height · m\",\"msl_altitude_m\":\"MSL altitude · m\",\"gps_error_m\":\"GPS error · m\",\"charge_pct\":\"Charge · %\",\"nav_state\":\"Nav state\",\"arming_state\":\"Arming state\",\"failsafe\":\"Failsafe\",\"landed\":\"Landed\",\"acceleration_m_s2\":\"Acceleration · m/s²\",\"throttle\":\"Throttle\",\"roll_rate_deg_s\":\"Roll rate · °/s\",\"pitch_rate_deg_s\":\"Pitch rate · °/s\",\"yaw_rate_deg_s\":\"Yaw rate · °/s\",\"accel_x\":\"IMU X · m/s²\",\"acc_x\":\"ACC X · m/s²\",\"vibe_x\":\"Vibe X · m/s²\",\"accel_y\":\"IMU Y · m/s²\",\"acc_y\":\"ACC Y · m/s²\",\"vibe_y\":\"Vibe Y · m/s²\",\"accel_z\":\"IMU Z · m/s²\",\"acc_z\":\"ACC Z · m/s²\",\"vibe_z\":\"Vibe Z · m/s²\"};\n",
+ [
+  70753,
+  80
+ ],
+ "chart114&&Object.hasOwn(labels114,j)?labels114[j]:",
+ [
+  70833,
+  819
+ ],
+ "rows114[R]=J",
+ [
+  71713,
+  58
+ ],
+ "if(chart114){\n  if(i0===I.length-1)continue;\n  const marker=I.at(-1).trim();\n  if(!/^g[0-9a-f]{1,2}$/.test(marker))throw Error(\"Invalid chart gap metadata.\");\n  if(!Y(i0).length)continue;\n  if((parseInt(marker.slice(1),16)&(1<<(i0-1)))!==0){\n    const label=P[i0],at=n.signals[label]?.t.length||0;\n    if(!gapMarks114.has(label))gapMarks114.set(label,[]);\n    gapMarks114.get(label).push(at);\n  }\n}\n",
+ [
+  71771,
+  480
+ ],
+ "rowLimit114=i(rows114.subarray(0,R),0);\nfor(let row=1;row<R;row++){\n  const delta=rows114[row]-rows114[row-1];\n  if(delta>rowLimit114+8*Number.EPSILON*Math.max(1,rows114[row]))\n    n.event(rows114[row],\"Row gap · \"+Number(delta.toPrecision(6))+\" s\");\n}\n",
+ [
+  72245,
+  347
+ ],
+ "H.quality.rowGapLimit_s=rowLimit114;\nif(chart114)for(const [key,indices] of gapMarks114){\n  const item=H.signals[key];if(!item)continue;\n  item.breaks??=new Uint8Array(item.t.length);\n  for(const idx of indices)if(idx>0&&idx<item.t.length)item.breaks[idx]=1;\n}\n",
+ [
+  72592,
+  10033
+ ],
+ "path,start,end,maxGap,detail=false){\n  let covered=0,chords=0,gaps=0,segments=0;\n  for(let idx=1;idx<path.length;idx++){\n    const a=path[idx-1],b=path[idx];\n    if(b.t>end)break;\n    if(a.t<start||b.t<=a.t)continue;\n    const distance=Math.hypot(b.e-a.e,b.n-a.n);\n    if(b.break||b.t-a.t>maxGap){chords+=distance;gaps++;continue;}\n    covered+=distance;segments++;\n  }\n  const length=segments?covered:null;\n  return detail?{length,chords,gaps}:length;\n}\n",
+ [
+  82792,
+  74074
+ ],
+ "0",
+ [
+  156867,
+  2017
+ ],
+ "i[R].break",
+ [
+  158882,
+  663
+ ],
+ "(i[D].break||s[D]-s[D-1]>y)",
+ [
+  159558,
+  131
+ ],
+ "i[S+1].break",
+ [
+  159686,
+  3839
+ ],
+ "// Channel gaps must cut both the route graphics and the distance integral.\nfunction markPositionBreaks114(log){\n  if(log.source!==\"CSV\")return;\n  function mark(points,axes){\n    if(!points?.length)return;\n    for(const keys of axes){\n      const field=keys.map(k=>log.signals[\"CSV · \"+k]).find(Boolean);\n      if(!field?.breaks)continue;\n      let index=1;\n      for(let j=1;j<field.t.length&&index<points.length;j++){\n        if(!field.breaks[j])continue;\n        while(index<points.length&&points[index].t<field.t[j])index++;\n        if(index<points.length)points[index].break=true;\n      }\n    }\n  }\n  const local=[[\"east_m\"],[\"north_m\"]],geo=[[\"lat\",\"latitude\",\"lat_deg\",\"latitude_deg\"],[",
+ [
+  71109,
+  43
+ ],
+ "]];\n  mark(log.geoPath,geo);\n  mark(log.path,local.every(([key])=>log.signals[\"CSV · \"+key])?local:geo);\n}\nfunction show(e,i,s=!1){markPositionBreaks114(e);\n$(\"sourceLabel114\").value=\"\";$(\"sourceName114\").checked=false;\n$(\"sourceName114\").disabled=!e.localName114;\ne.sourceId114=e.sourceId114||e.sha256||Array.from",
+ [
+  1190,
+  39
+ ],
+ "8)),b=>b",
+ [
+  18298,
+  39
+ ],
+ ";\n",
+ [
+  163549,
+  1473
+ ],
+ "0",
+ [
+  165023,
+  6177
+ ],
+ ",true",
+ [
+  171200,
+  268
+ ],
+ ".length,excluded_gap_chords_m:e.chords,position_gaps:e.gaps",
+ [
+  171468,
+  159
+ ],
+ "(e.length===null?(e.gaps?\"No continuous track\":\"\"):(e.length>=1e3?(e.length/1e3).toFixed(2)+\" km\":e.length.toFixed(1)+\" m\")+\" track\")+(e.gaps?\" · \"+e.chords.toFixed(1)+\" m across gaps excluded\":\"\")",
+ [
+  171699,
+  4153
+ ],
+ "break",
+ [
+  175848,
+  468
+ ],
+ "(k[c].break||route[c]-route[c-1]>n)",
+ [
+  176337,
+  3020
+ ],
+ "114-\"+(h||\"log-\"+(data?.sourceId114||\"session\").slice(0,12)+\"",
+ [
+  179378,
+  172
+ ],
+ "\n  try{\n    // A wide, chronological merge preserves unequal sampling rates without interpolation.\n    // The final field records breaks before each sample as a mask in column order.\n    const sourceNames=Object.fromEntries(Object.entries({\"altitude_m\":\"Altitude · m\",\"height_m\":\"Height · m\",\"speed_m_s\":\"Ground speed · m/s\",\"bus_v\":\"Bus · V\",\"battery_v\":\"Battery · V\",\"current_a\":\"Current · A\",\"roll_deg\":\"Roll · °\",\"pitch_deg\":\"Pitch · °\",\"yaw_deg\":\"Yaw · °\",\"satellites\":\"Satellites\",\"fix_type\":\"GPS fix\",\"airspeed_mps\":\"Airspeed · m/s\",\"climb_m_s\":\"Climb · m/s\",\"eph\":\"Horizontal error · m\",\"local_height_m\":\"Local height · m\",\"msl_altitude_m\":\"MSL altitude · m\",\"gps_error_m\":\"GPS error · m\",\"charge_pct\":\"Charge · %\",\"nav_state\":\"Nav state\",\"arming_state\":\"Arming state\",\"failsafe\":\"Failsafe\",\"landed\":\"Landed\",\"acceleration_m_s2\":\"Acceleration · m/s²\",\"throttle\":\"Throttle\",\"roll_rate_deg_s\":\"Roll rate · °/s\",\"pitch_rate_deg_s\":\"Pitch rate · °/s\",\"yaw_rate_deg_s\":\"Yaw rate · °/s\",\"accel_x\":\"IMU X · m/s²\",\"acc_x\":\"ACC X · m/s²\",\"vibe_x\":\"Vibe X · m/s²\",\"accel_y\":\"IMU Y · m/s²\",\"acc_y\":\"ACC Y · m/s²\",\"vibe_y\":\"Vibe Y · m/s²\",\"accel_z\":\"IMU Z · m/s²\",\"acc_z\":\"ACC Z · m/s²\",\"vibe_z\":\"Vibe Z · m/s²\"}).map(([key,name])=>[name,key]));\n    const cols=[...new Set(plotted())].map((name,index)=>{\n      const {lo,hi}=stats[name];\n      const title=sourceNames[name]||(name.startsWith(\"CSV · \")?name.slice(6):name",
+ [
+  70415,
+  51
+ ],
+ "^_|_$/g,\"\"));\n      return {name:title||\"signal_\"+index,signal:data.signals[name],pos:lo,end:hi};\n    });\n    if(new Set(cols.map(c=>c.name)).size!==cols.length||cols.some(c=>c.name===\"ft114_breaks\"))\n      throw Error(\"Two fields use the same export name. Choose different channels.\");\n    const parts=[[\"time_s\",...cols.map(c=>c.name),\"ft114_breaks\"].join(\",\")+\"\\r\\n\"];\n    let text=\"\",rows=0,first,last;\n    for(;;){\n      let clock=Infinity;\n      for(const field of cols)if(field.pos<field.end)clock=Math.min(clock,field.signal.t[field.pos]);\n      if(!Number.isFinite(clock))break;\n      if(++rows>500000)throw Error(\"Select a shorter interval to stay within 500,000 rows.\");\n      first??=clock;last=clock;\n      let mask=0;\n      const row=[clock];\n      for(let index=0;index<cols.length;index++){\n        const field=cols[index],signal=field.signal;\n        if(field.pos>=field.end||signal.t[field.pos]!==clock){row.push(\"\");continue;}\n        if(signal.breaks?.[field.pos])mask|=1<<index;\n        row.push(signal.v[field.pos++]);\n      }\n      row.push(\"g\"+mask.toString(16));\n      text+=row.join(\",\")+\"\\r\\n\";\n      if(text.length>1e6){parts.push(text);text=\"\";}\n    }\n    if(!(last>first))throw Error(\"Choose an interval with at least two distinct sample times.\");\n    parts.push(text);\n    if(parts.reduce((n,chunk)=>n+chunk.length,0)",
+ [
+  64453,
+  27
+ ],
+ "Select a shorter interval to keep the CSV under 48 MiB.\");\n    download(parts,\"csv\",\"text/csv\");\n  }catch(err){$(\"fields\").textContent=err.message;}\n",
+ [
+  179859,
+  81
+ ],
+ "applicationBuild:114,\nrecording:{id:data.sourceId114,sourceClock:data.clock||undefined,label:$(\"sourceLabel114\").value.trim()||undefined,\n  filename:$(\"sourceName114\").checked?data.localName114:undefined,\n  sha256:data.rawDigest114||data.sha256||null,mappedSha256:data.mappedDigest114||null,\n  fingerprintScope:data.rawDigest114?\"original file\":data.sha256?\"reference file\":\"session identifier only\"},\n",
+ [
+  179940,
+  823
+ ],
+ "fingerprint114(buffer){\n  if(!globalThis.crypto?.subtle)return null;\n  const bytes=",
+ [
+  9020,
+  37
+ ],
+ "buffer);\n  return Array.from(new Uint8Array(bytes),byte=>byte",
+ [
+  18298,
+  39
+ ],
+ ";\n}\n",
+ [
+  180748,
+  40
+ ],
+ "originalFile114=e,",
+ [
+  180788,
+  677
+ ],
+ "…\");\nlet rawDigest114=null,mappedDigest114=null,bytes114;\ntry{bytes114=await e.arrayBuffer();}catch{return w(\"Could not read this recording.\");}\nif(h!==job)return;\ntry{\n  if(e===originalFile114)rawDigest114=await fingerprint114(bytes114);\n  else{\n    mappedDigest114=await fingerprint114(bytes114);\n    rawDigest114=await fingerprint114(await originalFile114.arrayBuffer());\n  }\n}catch{ /* Reading is still useful on a non-secure offline origin. */ }\nif(h!==job)return;\nfunction f(y){if(!y.error){\n  y.sourceId114=rawDigest114;\n  y.rawDigest114=rawDigest114;\n  y.mappedDigest114=mappedDigest114;\n  y.localName114=i?null:originalFile114.name;\n}",
+ [
+  181488,
+  262
+ ],
+ "Promise.resolve(bytes114",
+ [
+  181764,
+  205
+ ],
+ "bytes114",
+ [
+  181990,
+  50
+ ],
+ "114",
+ [
+  182042,
+  16612
+ ],
+ "routeGap",
+ [
+  198686,
+  62
+ ],
+ "(E.break||E.t-p[u-1].t>C)",
+ [
+  198762,
+  15440
+ ]
+]

@@ -1,0 +1,144 @@
+[
+ [
+  0,
+  15014
+ ],
+ "Mason DBF battery workshop\",\"/mason\",\"design build fly endurance battery pack swap range lift cruise energy aircraft student AIAA",
+ [
+  15009,
+  91099
+ ],
+ "114-\"+d",
+ [
+  872780,
+  40
+ ],
+ ",3",
+ [
+  106154,
+  746248
+ ],
+ ".replace(/\"(?:[^\"\\\\]|\\\\.)*\"|[ \\t\\n\\r]+/g,w=>w[0]==='\"'?w:\"\")",
+ [
+  852402,
+  1625
+ ],
+ "Set a target distanc",
+ [
+  854049,
+  246
+ ],
+ "><label>Target · km<input type=\"number\" step=\"any\" min=\"0.001\" max=\"100000\" data-i=\"goal\" value=\"60\"></label></div",
+ [
+  854594,
+  32
+ ],
+ [
+  854304,
+  2858
+ ],
+ "restore\">Open case</button><input data-i=\"load",
+ [
+  866107,
+  44
+ ],
+ [
+  857154,
+  1414
+ ],
+ "Lift snapshot · \"+(G.loaded?\"with added load\":\"nominal\")+\" mass, area and span. Verify the remaining inputs",
+ [
+  858642,
+  1465
+ ],
+ "const goal=P(\"goal\").valueAsNumber;",
+ [
+  860107,
+  111
+ ],
+ "goal>0&&goal<=1e5?R.solve(u,m):{ok:false,reason:\"Use a positive target up to 100,000 km.\"}",
+ [
+  860230,
+  507
+ ],
+ "goal",
+ [
+  860739,
+  459
+ ],
+ "goal?goal+\" km covered\":\"Below \"+goal+\"",
+ [
+  861226,
+  366
+ ],
+ "goal",
+ [
+  861594,
+  46
+ ],
+ "\"+goal+\"",
+ [
+  861642,
+  303
+ ],
+ "goal\").oninput=o1,P(\"reset\").onclick=()=>{P(\"goal\").value=60;A()}",
+ [
+  861962,
+  1975
+ ],
+ "window.Workshop114?.bind(P,K,e,o1,G),{dispose(){window.Workshop114?.remember(P,K,G);",
+ [
+  863948,
+  2039
+ ],
+ "· nominal</button><button id=\"ct-loaded\" type=\"button\">Cruise · with load",
+ [
+  865993,
+  2781
+ ],
+ "loaded\").disabled=",
+ [
+  868771,
+  1431
+ ],
+ "loaded\").disabled=",
+ [
+  870199,
+  612
+ ],
+ "loaded\").onclick=()=>{if(z&&!D(\"loaded\").disabled){const a=z.packet.request.model;globalThis.FlightBench.open({...a,massKg:Number((a.massKg*(1+i1(\"addedPct\")/100)).toPrecision(15)),loaded:true})}",
+ [
+  870806,
+  1968
+ ],
+ "114",
+ [
+  872776,
+  44
+ ],
+ ",3",
+ [
+  872820,
+  42073
+ ],
+ "Mason DBF battery workshop\",\"/mason\",\"Compare two packs and test endurance assumptions",
+ [
+  914888,
+  2950
+ ],
+ "Mason DBF battery workshop\":\"aiaa design build fly aircraft energy lift cruise endurance range battery swap student",
+ [
+  917835,
+  7390
+ ],
+ "114",
+ [
+  925227,
+  26494
+ ],
+ "First 150 ms\":\"Full run · 1.5 seconds",
+ [
+  951775,
+  76748
+ ]
+]

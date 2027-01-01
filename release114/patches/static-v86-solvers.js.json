@@ -1,0 +1,11 @@
+[
+ [
+  0,
+  27542
+ ],
+ "f(\"SST / forces\",\"flowSST114\",()=>window.FTChecks.open(\"flow\",()=>{const e=Rt();if(e.parts.length!==1||!e.parts[0])throw Error(\"Select one closed solid in Setup.\");return {component:Assembly.build(e.parts,e.params).components[0],Assembly,Hardware,settings:e.settings}})",
+ [
+  27569,
+  35877
+ ]
+]

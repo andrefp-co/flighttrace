@@ -1,0 +1,75 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Five laps. Which pack? | FlightTrace × Mason AIAA</title>
+<link rel="stylesheet" href="/mason.css?v=114">
+<header><div class="wrap"><div class="mark"><a href="/" aria-label="FlightTrace home"><img src="/brand/wordmark-light-72h.png?v=86" alt="SWORT"></a><span>FlightTrace</span><small class="badge">Mason AIAA</small></div><div class="tools"><a download="FlightTrace-Mason-DBF.html" href="/FlightTrace-Mason-DBF.html">Download offline</a><a href="/studio?projects=1">Studio</a><button id="reset">Reset example</button><button id="open">Open case</button><input id="file" type="file" accept=".json" hidden><button id="save">Save case</button><button class="primary" id="print">Print review</button></div></div></header>
+<main class="wrap">
+<div class="head"><div><div class="tagline"><span class="ey">Mason AIAA &nbsp; / &nbsp; Design · Build · Fly</span><span class="chip" id="example">Illustrative data</span></div><h1>Five laps. Which pack?</h1><p>Compare the energy left after landing and the mass you carry on every lap.</p></div><button class="noprint" id="team">Start a blank team case</button></div>
+<nav aria-label="Workshop sections"><button data-view="comparison" aria-pressed="true">01 &nbsp; Pack trade</button><button data-view="air" aria-pressed="false">02 &nbsp; Airframe</button><button data-view="steps" aria-pressed="false">03 &nbsp; Workshop</button></nav>
+<div id="issue" role="alert"></div>
+<div id="comparison" class="grid">
+<section><div class="panel"><div class="row"><h2>Battery shortlist</h2><span class="ey">M2 / delivery</span></div>
+<div id="packs" class="pgrid"></div>
+<p class="note">Use the label voltage and capacity per pack. Each propulsion system has one pack. For multiple systems, use identical packs and their combined center position. Enter mean electrical power for all propulsion packs together.</p><details class="noprint" id="logs"><summary>Use a timed power log</summary>
+<p class="note">Trim the file from first throttle through the fifth crossing. Leave out landing. Use a plain CSV with a header of <code>time_s,power_w</code> or <code>time_s,voltage_v,current_a</code>. Sum all propulsion systems before import. Use positive discharge and elapsed seconds.</p>
+<p class="note">This tool integrates adjacent power samples by the trapezoid rule. It rejects blank readings, duplicate times and gaps over two seconds. It cannot detect all missing samples. Each import replaces that column’s mean draw and time and resets the stress test. Keep the original log.</p>
+<div class="tools pad"><button id="readA">Load A</button><button id="readB">Load B</button><button id="sample">Example CSV</button><input type="file" accept=".csv" id="log" hidden></div><p class="note" role="status" id="logstatus"></p></details>
+<p class="note" id="loginfo"></p>
+</div>
+<div class="panel"><h2>Mission assumptions</h2><div class="fields" id="mission"></div>
+<p class="note">Use the full time from first throttle to the fifth crossing. Landing energy is additional. The reserve is held back from the deliverable energy.</p></div></section>
+<section class="screen"><div class="panel dark">
+<div class="row"><h2>Energy above reserve</h2><span class="micro">After landing</span></div>
+<div id="summary" aria-live="polite"></div>
+<div class="line"></div>
+<div class="row"><label for="stress">Change in mean power &nbsp;<span class="readout" id="delta"></span></label><div class="tools"><button id="base" class="control">Base</button><button id="high" class="control">+15%</button></div></div>
+<input id="stress" type="range" min="-20" max="40" step="1" value="0">
+<div class="row micro"><span>−20%</span><span>+40%</span></div><div id="take" class="take"></div>
+</div>
+<div class="panel"><div class="row"><h2>Trade study</h2><button id="csv">Export CSV ↓</button></div><div id="results"></div><p class="note">The 100 Wh check uses total rated propulsion energy before any reductions. The clock check covers five laps in 300 s. A successful landing is required for a score.</p></div>
+</section></div>
+<div id="air" class="grid" hidden>
+<section><div class="panel"><h2>Loaded airframe</h2><p class="note">Include the boxed sensor, simulators and receiver battery. Exclude all propulsion packs. Measure positions aft of one common datum in millimeters.</p><div id="airFields" class="fields"></div></div>
+<div class="panel"><h2>Level cruise assumptions</h2><p class="note">Use your own geometry and assumptions. A cruise estimate alone cannot predict timed laps.</p><div class="fields" id="aero"></div></div></section>
+<section class="screen"><div class="panel"><div class="row"><h2>Mass and balance</h2><span class="ey">Loaded</span></div><div id="balance"></div><p class="note">Compare the computed CG with the team’s own limits. Check the physical balance and pack fit separately.</p></div>
+<div class="panel"><div class="row"><h2>FlightTrace cruise</h2><span class="ey">1 g / still air</span></div><div id="cruise"></div>
+<p class="note">This uses the FlightTrace cruise solver from swort.org with the mass and usable energy of each option. The power adjustment affects mission mean power only. The cruise reference uses its own aerodynamic inputs.</p><div class="tools pad"><button id="Arec">A · Cruise JSON</button><button id="Brec">B · Cruise JSON</button></div>
+<p class="note">Each cruise file uses the native flighttrace.power/1 format. It contains one steady-flight calculation. Save case keeps the whole comparison.</p></div></section></div>
+<div id="steps" class="grid guide" hidden><section class="panel"><h2>Ten minutes with the team</h2>
+<div class="steps"><span class="ey">0–1 min</span><div><h3>Vote before you calculate</h3><p>Which pack would you put on the airplane, and what measurement could change your mind? Start with the example so everyone sees the same result.</p></div></div>
+<div class="steps"><span class="ey">1–3 min</span><div><h3>Read the labels</h3><p>Confirm pack count and rated Wh. Try changing B to 7,000 mAh at 14.8 V. Its 103.6 Wh exceeds the total even though its usable energy is lower. Reset the example.</p></div></div>
+<div class="steps"><span class="ey">3–6 min</span><div><h3>Put the aircraft back into the decision</h3><p>Compare mass, CG and the separate cruise estimate under Airframe. Return to Pack trade and press +15%. Ask which margin changes sign, and how much average power would exhaust the budget.</p></div></div>
+<div class="steps"><span class="ey">6–9 min</span><div><h3>Hand the controls to a student</h3><p>Start a blank team case. Enter your own figures locally. Leave unknowns blank. If you only have a power estimate, label it as assumed in your notes and vary it. No measurements yet? The break-even watts tell you what to check next.</p></div></div>
+<div class="steps"><span class="ey">9–10 min</span><div><h3>Save the decision trail</h3><p>Save the case and name the assumption most likely to change the result. Compare with a separately measured energy log for the same payload, timing and pack before drawing conclusions. What still needs a spreadsheet?</p></div></div>
+<p class="note">The workshop is free. No login or installation is needed. Nothing is uploaded. Changes live in this tab until you save a case. The team owns the analysis and the decision.</p></section>
+<section class="panel"><h2>How to read the comparison</h2>
+<p>The two columns represent alternative installations. If you have a measured power log, open Use a timed power log under Battery shortlist. The example is fictional and contains no Mason aircraft data. The measured or estimated mean power and time for each option are independent inputs. Changing mass alone updates balance and the cruise calculation. It does not silently invent new lap times or mission power.</p>
+<h3>Energy margin in Wh</h3><p>Rated energy = pack count × nominal V × mAh ÷ 1,000. Usable budget = rated energy × deliverable fraction × (1 − reserve fraction). The deliverable fraction is the share you expect to extract under the relevant load before reserving any energy.</p>
+<p>Margin = usable budget − mean pack watts × power multiplier × timed seconds ÷ 3,600 − landing Wh. Break-even power = (budget − landing Wh) × 3,600 ÷ seconds. Negative margin means a reserve shortfall. Positive margin alone cannot establish feasibility.</p>
+<h3>Mass and cruise</h3><p>Loaded CG = sum of mass × station divided by total mass. The FlightTrace engine uses a parabolic drag polar and constant efficiency at standard sea level with zero wind, a 1.3× stall speed floor and a 40 m/s speed ceiling. It finds minimum electrical power and uses the post-reserve budget for endurance, before any landing debit. This is an ideal steady reference. It excludes launch, banked turns, voltage sag and thermal limits.</p>
+<h3>2026–27 Design/Build/Fly</h3><p>Mission 2 rewards payload weight relative to time. The students are responsible for design and analysis. Timing, total energy and the individual pack limit are partial checks. No score, full compliance, physical performance or flight clearance is implied.</p>
+<p><a href="https://aiaa.org/wp-content/uploads/2026/10/DBF-2027-Rules-Final.pdf" target="_blank" rel="noopener">AIAA rules</a> §§1.3, 3.2.3.2, 3.3.3.2 and 4.2.3 · <a href="https://aiaa.org/get-involved/university-students/dbf/" target="_blank" rel="noopener">Current competition updates</a> · <a href="https://swort.org/#review" target="_blank" rel="noopener">FlightTrace online</a>. Links require a connection.</p>
+<details><summary>Engine and attribution</summary><p>SWORT Aerospace · Mason workshop edition 1.0. The energy budget, CG, stress controls and two-pack comparison are workshop tools. FlightPower and PowerReview come from the FlightTrace hub.js build 8691, sampled December 31, 2026.</p><pre>MIT License
+
+Copyright (c) 2026 FlightTrace contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy 
+of this software and associated documentation files (the &quot;Software&quot;), to deal 
+in the Software without restriction, including without limitation the rights 
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell 
+copies of the Software, and to permit persons to whom the Software is 
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in 
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED &quot;AS IS&quot;, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR 
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, 
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE 
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER 
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, 
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE 
+SOFTWARE.</pre></details></section></div>
+<p hidden id="printNote">Student exercise only. Estimated power and time are independent inputs. The cruise estimate excludes launch, turns, sag and heating. Confirm with measurements and the current rules.</p>
+<footer><span>SWORT Aerospace &nbsp; / &nbsp; Student workshop &nbsp; 01</span><span>Estimates only · No flight clearance · Save before closing</span></footer>
+</main>
+<script defer src="/mason.js?v=114"></script></html>

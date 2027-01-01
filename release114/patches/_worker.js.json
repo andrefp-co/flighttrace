@@ -1,0 +1,11 @@
+[
+ [
+  0,
+  392318
+ ],
+ "const routing114={...tV,async fetch(request,env,ctx){const url=new URL(request.url);if(url.hostname===\"www.swort.org\"){url.hostname=\"swort.org\";url.protocol=\"https:\";url.port=\"\";return Response.redirect(url.href,308)}return tV.fetch(request,env,ctx)}};export{routing114",
+ [
+  392327,
+  6087
+ ]
+]

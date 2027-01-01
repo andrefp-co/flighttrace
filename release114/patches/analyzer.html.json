@@ -1,0 +1,46 @@
+[
+ [
+  0,
+  854
+ ],
+ "?v=114",
+ [
+  854,
+  44
+ ],
+ "?v=114",
+ [
+  898,
+  12210
+ ],
+ "is a gap over",
+ [
+  13115,
+  42
+ ],
+ "an interruption due to missing readings",
+ [
+  13198,
+  115
+ ],
+ "continuous horizontal segments. The straight-line distance between endpoints across a gap is reported separately",
+ [
+  13332,
+  1930
+ ],
+ "p>Each signal uses a column. Blank cells preserve different sample times. Keep the final gap flags column for reimport.</p>\n        <label for=\"sourceLabel114\">Report label (optional)</label>\n        <input id=\"sourceLabel114\" type=\"text\" maxlength=\"72\" placeholder=\"Run label\" autocomplete=\"off\">\n        <p><label class=\"reportFile114\"><input id=\"sourceName114\" type=\"checkbox\"> Include original filename in JSON</label",
+ [
+  15247,
+  103
+ ],
+ "interval, pinned comparison and local source fingerprint when available. Review event text before sharing",
+ [
+  15393,
+  7848
+ ],
+ "docs",
+ [
+  23240,
+  1953
+ ]
+]

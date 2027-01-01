@@ -1,0 +1,44 @@
+[
+ [
+  0,
+  22650
+ ],
+ "b.offsetY??0,z:b.offsetZ??",
+ [
+  22654,
+  133604
+ ],
+ "if(options.deltaCdA){\n  m.cd0+=options.deltaCdA/m.S\n  if(!(m.cd0>0))throw Error('The resulting parasite drag area must be positive.')\n }",
+ [
+  156256,
+  1230
+ ],
+ "if(!(m.cd0>0))throw Error('Nonpositive parasite drag area.')",
+ [
+  363196,
+  483
+ ],
+ [
+  157967,
+  204166
+ ],
+ "options.deltaCdA){\n  m.cd0+=options.deltaCdA/m.S\n  if(!(m.cd0>0))throw Error('The resulting parasite drag area must be positive.')\n }",
+ [
+  362128,
+  1070
+ ],
+ "if(!(m.cd0>0))throw Error('Nonpositive parasite drag area.')",
+ [
+  363196,
+  97841
+ ],
+ "}=q, b=cfg.block\n const deltaCdA=b.z?(b.deltaCdA??0):(q.opts.surveyDeltaCdA??0)\n if(!Number.isFinite(deltaCdA)||Math.abs(deltaCdA)>.1||[b.offsetY??0,b.offsetZ??0].some(v=>!Number.isFinite(v)||Math.abs(v)>1000))throw Error('Check payload offsets and signed drag area.')\n const opts={...q.opts,deltaCdA}\n const s=",
+ [
+  455310,
+  32
+ ],
+ [
+  461087,
+  1214
+ ]
+]

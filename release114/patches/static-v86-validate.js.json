@@ -1,0 +1,166 @@
+[
+ [
+  0,
+  21190
+ ],
+ "chart114=C.at(-1)===\"ft114_breaks\"&&C[0]===\"time_s\"&&C.length<=8;\nconst rows114=new Float64Array(d.length),gapMarks114=new Map();\nconst labels114={\"altitude_m\":\"Altitude · m\",\"height_m\":\"Height · m\",\"speed_m_s\":\"Ground speed · m/s\",\"bus_v\":\"Bus · V\",\"battery_v\":\"Battery · V\",\"current_a\":\"Current · A\",\"roll_deg\":\"Roll · °\",\"pitch_deg\":\"Pitch · °\",\"yaw_deg\":\"Yaw · °\",\"satellites\":\"Satellites\",\"fix_type\":\"GPS fix\",\"airspeed_mps\":\"Airspeed · m/s\",\"climb_m_s\":\"Climb · m/s\",\"eph\":\"Horizontal error · m\",\"local_height_m\":\"Local height · m\",\"msl_altitude_m\":\"MSL altitude · m\",\"gps_error_m\":\"GPS error · m\",\"charge_pct\":\"Charge · %\",\"nav_state\":\"Nav state\",\"arming_state\":\"Arming state\",\"failsafe\":\"Failsafe\",\"landed\":\"Landed\",\"acceleration_m_s2\":\"Acceleration · m/s²\",\"throttle\":\"Throttle\",\"roll_rate_deg_s\":\"Roll rate · °/s\",\"pitch_rate_deg_s\":\"Pitch rate · °/s\",\"yaw_rate_deg_s\":\"Yaw rate · °/s\",\"accel_x\":\"IMU X · m/s²\",\"acc_x\":\"ACC X · m/s²\",\"vibe_x\":\"Vibe X · m/s²\",\"accel_y\":\"IMU Y · m/s²\",\"acc_y\":\"ACC Y · m/s²\",\"vibe_y\":\"Vibe Y · m/s²\",\"accel_z\":\"IMU Z · m/s²\",\"acc_z\":\"ACC Z · m/s²\",\"vibe_z\":\"Vibe Z · m/s²\"};\n",
+ [
+  21184,
+  80
+ ],
+ "chart114&&Object.hasOwn(labels114,s)?labels114[s]:",
+ [
+  21264,
+  814
+ ],
+ "rows114[i]=S",
+ [
+  22139,
+  53
+ ],
+ "if(chart114){\n  if(F===A.length-1)continue;\n  const marker=A.at(-1).trim();\n  if(!/^g[0-9a-f]{1,2}$/.test(marker))throw Error(\"Invalid chart gap metadata.\");\n  if(!k(F).length)continue;\n  if((parseInt(marker.slice(1),16)&(1<<(F-1)))!==0){\n    const label=q[F],at=u.signals[label]?.t.length||0;\n    if(!gapMarks114.has(label))gapMarks114.set(label,[]);\n    gapMarks114.get(label).push(at);\n  }\n}\n",
+ [
+  22192,
+  460
+ ],
+ "rowLimit114=R(rows114.subarray(0,i),0);\nfor(let row=1;row<i;row++){\n  const delta=rows114[row]-rows114[row-1];\n  if(delta>rowLimit114+8*Number.EPSILON*Math.max(1,rows114[row]))\n    u.event(rows114[row],\"Row gap · \"+Number(delta.toPrecision(6))+\" s\");\n}\n",
+ [
+  22646,
+  347
+ ],
+ "y.quality.rowGapLimit_s=rowLimit114;\nif(chart114)for(const [key,indices] of gapMarks114){\n  const item=y.signals[key];if(!item)continue;\n  item.breaks??=new Uint8Array(item.t.length);\n  for(const idx of indices)if(idx>0&&idx<item.t.length)item.breaks[idx]=1;\n}\n",
+ [
+  22993,
+  83618
+ ],
+ ",interpolated=new Uint8Array(T),outside=new Uint8Array(T);\nlet interpolationCount=0;\n",
+ [
+  106612,
+  218
+ ],
+ "(h.breaks?.[m+1]||h.t[m+1]-h.t[m]>U+y)",
+ [
+  106849,
+  78
+ ],
+ "h.breaks?.[m+1]||k>U+y){t=!0,c++;continue}\ninterpolated[M]=1;interpolationCount++;",
+ [
+  106952,
+  186
+ ],
+ "!!_.breaks?.[v]",
+ [
+  107136,
+  63
+ ],
+ "(outside[M]=+outsideBand114(s,_.v[v],d),b+=outside[M])",
+ [
+  107217,
+  210
+ ],
+ "direct:M-interpolationCount,interpolated:interpolationCount,excluded:f+c",
+ [
+  107426,
+  435
+ ],
+ ",interpolated:interpolated.subarray(0,M),outside:outside.subarray(0,M)}}\n// Classify once. The summary, exports, and both rendering passes use these same flags.\nfunction outsideBand114(predicted,measured,band){\n  const residual=Math.abs(measured-predicted);\n  if(band===0)return residual>0;\n  const roundoff=8*Number.EPSILON*Math.max(Math.abs(predicted),Math.abs(measured),band);\n  return residual-band>roundoff;\n}\n",
+ [
+  107863,
+  200
+ ],
+ ",simulation_sample",
+ [
+  108063,
+  52
+ ],
+ "h.outside[C]",
+ [
+  108134,
+  37
+ ],
+ ",h.interpolated[C]?\"interpolated\":\"direct\"",
+ [
+  108171,
+  1344
+ ],
+ "// A dimension comes from a supported signal or an explicit CSV suffix, never the data values.\nfunction unit114(channel){\n  const csv=channel.startsWith(\"CSV · \");\n  let suffix=csv?channel.slice(6):channel.split(\" · \")[1];\n  if(!suffix)return null;\n  if(csv){\n    if(/_(m_s2|m_s_2)$/.test(suffix))suffix=\"m/s²\";\n    else if(/_(m_s|mps)$/.test(suffix))suffix=\"m/s\";\n    else if(/_deg_s$/.test(suffix))suffix=\"°/s\";\n    else suffix=suffix.split(\"_\").at(-1);\n  }\n  const units={v:[\"V\",1],mv:[\"V\",.001],uv:[\"V\",.000001],a:[\"A\",1],ma:[\"A\",.001],\n    ua:[\"A\",.000001],m:[\"m\",1],cm:[\"m\",.01],mm:[\"m\",.001],ft:[\"m\",.3048],\n    \"m/s\":[\"m/s\",1],kt:[\"m/s\",1852/3600],kph:[\"m/s\",1/3.6],\n    \"m/s²\":[\"m/s²\",1],\"°\":[\"°\",1],deg:[\"°\",1],rad:[\"°\",180/Math.PI],\n    \"°/s\":[\"°/s\",1],w:[\"W\",1],kw:[\"W\",1000],hz:[\"Hz\",1],kg:[\"kg\",1],\n    s:[\"s\",1],ms:[\"s\",.001],us:[\"s\",.000001],pa:[\"Pa\",1],kpa:[\"Pa\",1000],\n    \"°c\":[\"°C\",1],degc:[\"°C\",1],\"%\":[\"%\",1],pct:[\"%\",1],n:[\"N\",1]};\n  const key=suffix.toLowerCase();\n  if(!Object.hasOwn(units,key))return null;\n  const [dimension,factor]=units[key];\n  return {dimension,factor,symbol:({mv:\"mV\",uv:\"µV\",ma:\"mA\",ua:\"µA\",kw:\"kW\",kpa:\"kPa\"})[key]||(factor===1?dimension:suffix)};\n}\nfunction unitPlan114(sim,obs){\n  const target=unit114(sim),source=unit114(obs);\n  const known=!!(target&&source);\n  const incompatible=known&&target.dimension!==source.dimension;\n  const multiplier=known&&!incompatible?source.factor/target.factor:1;\n  return {known,incompatible,multiplier,target:target?.symbol||null,source:source?.symbol||null};\n}\nfunction convert114(signal,plan){\n  if(plan.incompatible)throw Error(\"Select channels with compatible units.\");\n  if(plan.multiplier===1)return signal;\n  return {...signal,v:Float64Array.from(signal.v,value=>value*plan.multiplier)};\n}\n",
+ [
+  109515,
+  1696
+ ],
+ "\nconst peerPlan=unitPlan114(p,a);\nif(peerPlan.incompatible||peerPlan.multiplier!==1)throw Error(\"Use the second measurement in \"+p+\" units. Convert it before importing.\")",
+ [
+  111210,
+  2818
+ ],
+ ";\nconst duplicate=!!w.sim?.digest&&w.sim.digest===w.obs?.digest;\nconst local=!W&&!!w.sim&&!!w.obs;\nconst unverified=local&&!!(w.sim.digestUnavailable||w.obs.digestUnavailable);\nconst lineage=n(\"lineage\");\nn(\"sourceDeclaration\").hidden=!local;\nlineage.disabled=duplicate||unverified;\nif(duplicate)lineage.value=\"same-source\";\nif(unverified)lineage.value=\"unconfirmed\";\nconst o=local&&lineage.value!==\"independent\";\nconst identicalChannel=duplicate&&n(\"simKey\").value===n(\"obsKey\").value;\nconst sourceNote=duplicate?(identicalChannel?\"Self-comparison. The recording and channel are identical.\":\"Shared recording. Both files have identical content.\"):\n  unverified?\"Cannot verify file identity here. Use HTTPS or localhost.\":\n  o?\"Choose an independent instrument only if you verified the sources. Different files alone do not establish independence.\":\n  \"Independence is user-declared. Check shared clocks, sensors and calibration.\";\nn(\"sourceNote\").textContent=sourceNote;\n",
+ [
+  114069,
+  166
+ ],
+ "const plan=unitPlan114(i,a);\nn(\"unitGuard\").hidden=!i||!a||plan.incompatible||i===a&&plan.known;\nn(\"unitText\").textContent=plan.multiplier!==1?\n  \"Convert measurements from \"+plan.source+\" to \"+plan.target+\" (× \"+P(plan.multiplier,8)+\"). Both signals measure the same quantity.\":\n  plan.known?\"I verified the quantity, reference frame and measurement point.\":\n  \"I verified that both channels measure the same quantity in matching units.\";\nif(H.size)return u(\"Reading local file…\");\n",
+ [
+  114318,
+  81
+ ],
+ "\nif(plan.incompatible)return u(\"Cannot compare \"+plan.target+\" with \"+plan.source+\". Choose matching physical dimensions.\",true);\n",
+ [
+  114399,
+  62
+ ],
+ "heck the selected quantities and units before comparing.\",true);\n",
+ [
+  114523,
+  213
+ ],
+ "convert114(w.obs.signals[a],plan),p);\nh.summary.sourceDeclaration=e?\"same-source\":W?\"synthetic\":lineage.value;\nh.summary.sameRecording=local&&!unverified&&w.sim.digest&&w.obs.digest?duplicate:null;\nh.summary.selfComparison=identicalChannel;\nh.summary.unitMapping={...plan,confirmed:!n(\"unitGuard\").hidden&&n(\"confirmed\").checked};\nh.summary.bandRule=\"Inclusive. Positive bands include a roundoff allowance of 8 epsilons times max(abs(measured), abs(simulated), band).\"",
+ [
+  114755,
+  648
+ ],
+ " · \"+v.direct+\" direct · \"+v.interpolated+\" interpolated · \"+v.excluded+\" excluded",
+ [
+  115403,
+  390
+ ],
+ "duplicate?sourceNote:\"\",plan.multiplier!==1?\"Measured values converted to \"+plan.target+\".\":\"\",",
+ [
+  115793,
+  647
+ ],
+ "Key\").value=n(\"obsKey\").value=\"Bus · V\",",
+ [
+  116434,
+  390
+ ],
+ "if(globalThis.crypto?.subtle)p.digest=await d.digest(a);\nelse p.digestUnavailable=true;\n",
+ [
+  116876,
+  770
+ ],
+ "114",
+ [
+  117648,
+  246
+ ],
+ ",sha256:w[o].digest||null}),t={schema:\"swort.validation.v1\",applicationBuild:114",
+ [
+  117928,
+  329
+ ],
+ "h.summary.sourceDeclaration===\"same-source\"?\"Consistency only. Both signals share a source.\":\nh.summary.sourceDeclaration===\"unconfirmed\"?\"Source unconfirmed. No independent band",
+ [
+  118304,
+  2450
+ ],
+ "h.outside[a0]",
+ [
+  120771,
+  511
+ ],
+ "h.outside[B]",
+ [
+  121298,
+  14339
+ ]
+]

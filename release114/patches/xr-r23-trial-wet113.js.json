@@ -1,0 +1,63 @@
+[
+ [
+  0,
+  155
+ ],
+ "let ambientStart114=false",
+ [
+  154,
+  1417
+ ],
+ "!ambientStart114",
+ [
+  1586,
+  21044
+ ],
+ "b.offsetY??0,z:b.offsetZ??",
+ [
+  22634,
+  133776
+ ],
+ "if(options.deltaCdA){\n  m.cd0+=options.deltaCdA/m.S\n  if(!(m.cd0>0))throw Error('The resulting parasite drag area must be positive.')\n }",
+ [
+  156408,
+  1230
+ ],
+ "if(!(m.cd0>0))throw Error('Nonpositive parasite drag area.')",
+ [
+  157636,
+  204735
+ ],
+ "options.deltaCdA){\n  m.cd0+=options.deltaCdA/m.S\n  if(!(m.cd0>0))throw Error('The resulting parasite drag area must be positive.')\n }",
+ [
+  156503,
+  152
+ ],
+ [
+  362518,
+  918
+ ],
+ "if(!(m.cd0>0))throw Error('Nonpositive parasite drag area.')",
+ [
+  157636,
+  483
+ ],
+ [
+  158129,
+  82
+ ],
+ [
+  363999,
+  98436
+ ],
+ "ambientStart114=q.opts.ambientStart!==false",
+ [
+  462433,
+  134
+ ],
+ "}=q, b=cfg.block\n const deltaCdA=b.z?(b.deltaCdA??0):(q.opts.surveyDeltaCdA??0)\n if(!Number.isFinite(deltaCdA)||Math.abs(deltaCdA)>.1||[b.offsetY??0,b.offsetZ??0].some(v=>!Number.isFinite(v)||Math.abs(v)>1000))throw Error('Check payload offsets and signed drag area.')\n const opts={...q.opts,deltaCdA}",
+ [
+  462575,
+  1285
+ ]
+]

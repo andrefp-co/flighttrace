@@ -1,0 +1,265 @@
+[
+ [
+  0,
+  7299
+ ],
+ "builtIn\">Load XR113 · 302 bodies</button",
+ [
+  7272,
+  1794
+ ],
+ "etails class=\"box\" id=\"studyPack\">\n<summary>Battery profile</summary>\n<p>Survey uses its own pack. Enter measured values and an identifying label here.</p>\n<label>Pack ID<input id=\"packName\" maxlength=\"64\" value=\"Survey 6S\" required></label>\n<label>Open circuit · V<input id=\"packV\" type=\"number\" min=\"1\" max=\"120\" step=\"any\" required value=\"22.2\"></label>\n<label>Energy · Wh<input id=\"packWh\" type=\"number\" min=\"1\" max=\"5000\" step=\"any\" required value=\"73.26\"></label>\n<label>Resistance · mΩ<input id=\"packR\" type=\"number\" min=\"0\" max=\"500\" step=\"any\" required value=\"30\"></label>\n<label>Installed · g<input id=\"packMass\" type=\"number\" min=\"1\" max=\"3000\" step=\"any\" required value=\"482\"></label>\n</details",
+ [
+  9062,
+  40
+ ],
+ "p id=\"packText\"></p>\n<details id=\"mount114\">\n<summary>Install an add-on</summary>\n<label>Geometry<select id=\"addition\"><option value=\"none\">None</option><option value=\"box\">Solid block</option><option value=\"stl\">STL in mm</option></select></label>\n<div id=\"addInputs\" hidden>\n<input type=\"file\" aria-label=\"Add-on STL in millimetres\" accept=\".stl\" id=\"partMesh\" hidden>\n<div id=\"addSize\"><p>Dimensions in mm</p><div class=\"triple\"><label>X<input type=\"number\" id=\"sizeX\" value=\"40\" step=\"any\" min=\".1\" max=\"500\" required></label><label>Y<input type=\"number\" id=\"sizeY\" value=\"12\" step=\"any\" min=\".1\" max=\"500\" required></label><label>Z<input type=\"number\" id=\"sizeZ\" value=\"5\" step=\"any\" min=\".1\" max=\"500\" required></label></div></div>\n<p>Bounding box centre in mm. X points aft, Y right and Z up.</p>\n<div class=\"triple\"><label>X<input id=\"atX\" type=\"number\" min=\"-100\" max=\"1150\" value=\"450\" step=\"any\" required></label><label>Y<input id=\"atY\" type=\"number\" min=\"-900\" max=\"900\" value=\"10\" step=\"any\" required></label><label>Z<input id=\"atZ\" type=\"number\" min=\"-250\" max=\"300\" value=\"-115\" step=\"any\" required></label></div>\n<label>Mass · g<input id=\"addonG\" type=\"number\" min=\".01\" max=\"500\" step=\"any\" value=\"50\" required></label>\n<p>One closed solid. Check clearances separately. The mass is distributed uniformly.</p>\n</div>\n<label>ΔCᴅA · m²<input type=\"number\" id=\"dragChange\" min=\"-.02\" max=\".05\" step=\"any\" value=\"0\" required></label>\n<p>Enter the estimated change in drag area. Positive adds drag. No automatic fairing credit.</p>\n</details>\n",
+ [
+  9100,
+  365
+ ],
+ "LiDAR dropout · 250 ms",
+ [
+  9473,
+  69
+ ],
+ "Crop to ±15°",
+ [
+  9551,
+  62
+ ],
+ "details id=\"channelSetup\"><summary>Radar, camera and shared faults</summary>\n<p>Bias in metres. Delay and outages in ms. All outages start at mid-run.</p>\n<label>Radar bias<input type=\"number\" id=\"radarBias\" min=\"-10\" max=\"10\" value=\"0\" step=\"any\" required></label>\n<label>Radar delay<input type=\"number\" id=\"radarDelay\" min=\"0\" max=\"1000\" value=\"0\" step=\"any\" required></label>\n<label>Radar outage<input type=\"number\" id=\"radarDrop\" min=\"0\" max=\"10000\" value=\"0\" step=\"any\" required></label>\n<label>Camera bias<input type=\"number\" id=\"cameraBias\" min=\"-10\" max=\"10\" value=\"0\" step=\"any\" required></label>\n<label>Camera delay<input type=\"number\" id=\"cameraDelay\" min=\"0\" max=\"1000\" value=\"0\" step=\"any\" required></label>\n<label>Camera outage<input type=\"number\" id=\"cameraDrop\" min=\"0\" max=\"10000\" value=\"0\" step=\"any\" required></label>\n<label>All channels<input type=\"number\" id=\"sharedDrop\" min=\"0\" max=\"10000\" value=\"0\" step=\"any\" required></label>\n<label>Gate · m<input type=\"number\" id=\"gate\" min=\".001\" max=\"20\" value=\".1\" step=\"any\" required></label>\n<p>The simulated camera observes a known 1 m target. Radar uses the nearest of 19 level cone samples. Neither source proves absolute height.</p>\n</details>\n<p id=\"rangeWarn\" role=\"status\" hidden></p",
+ [
+  9610,
+  78
+ ],
+ " id=\"missionNote\"",
+ [
+  9688,
+  780
+ ],
+ "Load the 302-body XR113 from Survey data or import a registered R20 or R20B STEP for a 6-DOF study. Historic R23 STEP files (225 or 247 solids) open a separate lab. Files stay local",
+ [
+  10709,
+  2033
+ ],
+ " id=channelsBox hidden><h4>Sensor comparison</h4><div id=channels></div><p id=channelNote></p><button id=sensorCsv class=wide>Sensor traces CSV</button",
+ [
+  12720,
+  465
+ ],
+ "Opening the historical R23 study requires its original 225- or 247-solid file and checksum. The built-in XR113 trajectory uses a separate longitudinal simulation. Each variant is on hold. LiDAR rays use fixed assumed poses and the current body triangles. The Mid-360 housing gauge P141 is excluded. Self-intersection and beam divergence are unverified",
+ [
+  13265,
+  732
+ ],
+ "compares estimated height with LiDAR and a synthetic known-target camera. The cone remains level. Only LiDAR checks for blocked rays",
+ [
+  14046,
+  467
+ ],
+ "// Avoid presenting an unstyled shadow tree while the stylesheet is in flight.\n root.innerHTML='<div id=\"wait114\" role=\"status\" style=\"color:#edebe6;padding:18px;font:14px system-ui\">Preparing Survey…</div>'+html\n const sheet=document.createElement('link'),panel=root.querySelector('section'),wait=root.querySelector('#wait114')\n panel.hidden=true\n sheet.rel='stylesheet';sheet.href='/survey.css?v=114'\n sheet.onload=()=>{panel.hidden=false;wait.remove();draw()}\n sheet.onerror=()=>{\n  wait.textContent='Survey styling failed to load. '\n  const close",
+ [
+  31555,
+  35
+ ],
+ " close.textContent='Return to Studio';close.onclick=()=>hide();wait.append(close)\n  const retry",
+ [
+  31555,
+  35
+ ],
+ " retry.textContent='Retry';retry.onclick=()=>{wait.textContent='Retrying…';sheet.remove();root.prepend(sheet)}\n  wait.append(retry)\n }\n root.prepend(sheet)",
+ [
+  14583,
+  549
+ ],
+ ",variant=null,samples=[]\n const extra=['addition','atX','atY','atZ','sizeX','sizeY','sizeZ','addonG','partMesh','dragChange','packName','packV','packWh','packR','packMass','radarBias','radarDelay','radarDrop','cameraBias','cameraDelay','cameraDrop','sharedDrop','gate']\n settings.push(...extra)\n const val=id=>+$(id).value\n function arrange(){\n  const built=summary?.solver===114,legacy=!built&&!r23Ready\n  $('legacySettings').hidden=$('studyPack').hidden=!legacy\n  $('addInputs').hidden=$('addition').value==='none'\n  $('addSize').hidden=$('addition').value!=='box'\n  $('partMesh').hidden=$('addition').value!=='stl'\n  $('packText').textContent=built?'XR113 P137F · 22.2 V · 79.92 Wh · 30 mΩ · 496 g CAD · 45 A · full payload 86.8 W. Fixed XR113 profile.':\n     $('packName').value+' · '+val('packV')+' V · '+val('packWh')+' Wh · '+val('packR')+' mΩ · '+val('packMass')+' g · '+val('amp')+' A · '+val('aux')+' W'\n  $('missionNote').textContent=built?'Longitudinal flight, full payload, 16 m/s target. Up to 15 s of airborne sampling from 8 m. The camera is a virtual nadir source.':\n     '",
+ [
+  9689,
+  69
+ ],
+ "'\n  const h=val('height'), max=$('sensor').value==='Mid-360'?40:50\n  $('rangeWarn').hidden=!legacy||h<=max\n  $('rangeWarn').textContent='Height exceeds the '+max+' m LiDAR range'+(h>50?' and 50 m radar range':'')+'. Run anyway to test missing returns.'\n }\n function removeAddon(){\n  parts=parts.filter(p=>p.id!=='ADD1')\n  const old=$('parts').querySelector('option[value=\"ADD1\"]')\n  if(old){$('parts').value='all';old.remove()}\n  if(variant){$('metrics').textContent='Base aircraft · '+parts.length+' bodies. Run again to update mass and visibility.'}\n  variant=null\n }\n function channelReport(s){\n  $('channelsBox').hidden=!s?.channels\n  if(!s?.channels)return\n  const c=s.channels\n  const stream=ch=>fmt(ch.validHz,1)+' Hz · '+fmt(ch.longestGapMs,0)+' ms'\n  const gap=q=>q.compared?n(q.overGate)+' / '+n(q.compared):'No pairs'\n  rows('channels',{\n    'Geometry blocked':n(s.geometryBlocked)+' / '+n(s.raysTested),\n    'First hit':Object.entries(s.blockedBy).map(([k,v])=>k+' × '+n(v)).join(', ')||'None',\n    'Angular crop':n(s.cropped),\n    ",
+ [
+  21160,
+  51
+ ],
+ "\n    'Lost · recorded':s.radarLost+' · '+s.radarRecorded,\n    'LiDAR':stream(c.lidar),'Radar':stream(c.radar),'Camera':stream(c.camera),\n    'LiDAR / radar':gap(c.lidarRadar),'LiDAR / camera':gap(c.lidarCamera),'Radar / camera':gap(c.radarCamera),\n    'LiDAR p95 · truth':fmt(c.lidarTruth.p95AbsM,3)+' m','Radar p95 · truth':fmt(c.radarTruth.p95AbsM,3)+' m','Camera p95 · truth':fmt(c.cameraTruth.p95AbsM,3)+' m'\n  })\n  $('channelNote').textContent='Valid 100 Hz bins per second and longest gap. Camera uses 20 Hz frame hold. Pairs show readings over '+c.gateM+' m / compared. Absolute height unverified.'\n }\n $('sensorCsv').onclick=()=>{\n   if(!samples.length)return\n   const keys=Object.keys(samples[0])\n   save('sensor-traces.csv',keys.join(',')+'\\n'+samples.map(r=>keys.map(k=>r[k])",
+ [
+  27168,
+  42
+ ],
+ "builtIn').onclick=()=>{\n   newWorker();clearOutputs()\n   parts=[];summary=currentFile=null;locked(true);title90.textContent='XR113 · Survey';$('source').textContent='XR113 · Packaged reference'\n ",
+ [
+  17581,
+  88
+ ],
+ "XR113",
+ [
+  17679,
+  31
+ ],
+ " tab('cad');status('Loading local aircraft",
+ [
+  27790,
+  32
+ ],
+ "builtIn'})\n }\n",
+ [
+  15132,
+  489
+ ],
+ ";arrange()",
+ [
+  15621,
+  89
+ ],
+ "?v=114",
+ [
+  15710,
+  387
+ ],
+ ",'builtIn','cell','mode','field','import','startStep','startCloud",
+ [
+  16096,
+  466
+ ],
+ "if(points.length&&!grid&&+$('cell').value){\n    $('cell').value='0'\n    if(+$('field').value===5&&points[0]?.length<6)$('field').value='2'\n    draw()",
+ [
+  16555,
+  363
+ ],
+ ";removeAddon();samples=[];$('channelsBox').hidden=true",
+ [
+  16918,
+  1298
+ ],
+ "![92,114].includes(d.summary.solver)",
+ [
+  18237,
+  344
+ ],
+ "'Source':summary?.profile||'Native OCCT'",
+ [
+  18624,
+  58
+ ],
+ ".cg?{'Base",
+ [
+  18688,
+  34
+ ],
+ "Base ",
+ [
+  18722,
+  127
+ ],
+ "})})\n   $('native').hidden=summary?.solver===114",
+ [
+  18903,
+  394
+ ],
+ "||summary.solver===114",
+ [
+  19297,
+  203
+ ],
+ "variant){\n   variant=d.variant\n   if(d.added){parts.push(d.added);$('parts').add(new Option(d.added.name,d.added.id))}\n   rows('metrics',{'Source':summary.profile,'Study ID':variant.id.slice(0,12),'Bodies':variant.assemblySolids,\n    'Est. mass':fmt(variant.massKg,4)+' kg','CG · X':fmt(variant.cgMm[0])+' mm','CG · Y':fmt(variant.cgMm[1])+' mm','CG · Z':fmt(variant.cgMm[2])+' mm',\n    'Estimated Cᴅ₀':fmt(variant.cd0,5),'Drag area':fmt(variant.cd0*variant.areaM2,6)+' m²'})\n   draw(",
+ [
+  19487,
+  564
+ ],
+ "summary?.solver===114",
+ [
+  20056,
+  820
+ ],
+ "samples=d.samples||[];channelReport(stats)",
+ [
+  20875,
+  292
+ ],
+ [
+  21218,
+  112
+ ],
+ "if(points[0]?.length>=6){\n    rows('grid',{'Weighted returns':n(points.reduce((sum,p)=>sum+p[5],0)),'Source grid':points[0].length===8?points[0][6]+' m · '+points[0][7]:'Unknown cell size'})\n    if(points[0].length===8)$('mode').value=points[0][7]\n   }",
+ [
+  21326,
+  367
+ ],
+ "&&summary?.solver!==114",
+ [
+  21693,
+  585
+ ],
+ "arrange()\n  for(const k of settings){\n   const field=$(k)\n   if(field.closest('[hidden]')||field.tagName!=='INPUT'||field.checkValidity())continue\n   const container=field.closest('details')\n   if(container)container.open=true\n   field.reportValidity();return status('Check '+field.parentElement.textContent.trim()+'.',true)\n  }\n  const built=summary.solver===114\n  if(!built&&!$('packName').value.trim())return status('Identify the battery pack.',true)\n  if($('addition').value==='stl'&&!$('partMesh').files.length)return status('Select a closed STL in millimetres.',true",
+ [
+  22407,
+  34
+ ],
+ "const kind=$('addition').value,tuple=prefix=>['X','Y','Z'].map(k=>val(prefix+k))\n  knobs={type:'run'",
+ [
+  22577,
+  49
+ ],
+ "deltaCdA:val('dragChange'),\n    addon:kind==='none'?null:{kind,atMm:tuple('at'),dimsMm:kind==='box'?tuple('size'):null,massG:val('addonG')},\n    sharedMs:val('sharedDrop'),radarMs:val('radarDrop'),\n    channels:Object.fromEntries(['radarBias','radarDelay','cameraBias','cameraDelay','cameraDrop','gate'].map(k=>[k,val(k)])),\n    ...(built?{flight:'XR113 longitudinal',speed:16,aux:86.8,current:45}:{current:val('amp'),aux:val('aux'),flight:$('flight').value,\n     speed:val('speed'),height:val('height'),propulsion:$('loss').value,drag:val('drag'),\n     pack:{id:$('packName').value.trim(),volts:val('packV'),wh:val('packWh'),mohm:val('packR'),massG:val('packMass')}})}\n  tab('cad');status('Checking the review configuration…')\n  worker.postMessage({...knobs,addonFile:kind==='stl'?$('partMesh').files[0]:null}",
+ [
+  22760,
+  218
+ ],
+ "\n   const unavailable=+$('field').value===5&&points[0]?.length<6\n   if(unavailable)$('field').value='2'\n   status(unavailable?'Raw points have no per-cell count. Showing elevation.':",
+ [
+  22985,
+  58
+ ],
+ "\n   draw()\n  ",
+ [
+  23050,
+  1796
+ ],
+ "Load the 302-body XR113 from Survey data or import a registered R20 or R20B STEP for a 6-DOF study. Historic R23 STEP files (225 or 247 solids) open a separate lab. Files stay local",
+ [
+  25087,
+  1860
+ ],
+ "!arr?.length)return\n  const counts=!flight&&arr[0].length>=6,metadata=counts&&(grid||arr[0].length===8)\n  const headings=",
+ [
+  27021,
+  111
+ ],
+ "counts?',count':'')+(metadata?',cell_m,aggregation':'')\n  const lines=arr.map(r=>grid&&!flight?[...r,grid.cellSizeM,grid.aggregation].join(','):r.join(','))\n  save(flight?'flight.csv':counts",
+ [
+  26988,
+  32
+ ],
+ "headings+'\\n'+lines",
+ [
+  27179,
+  111
+ ],
+ "||summary?.profile,summary,variant",
+ [
+  27298,
+  100
+ ],
+ "samples,flightRelease:'HOLD',absoluteVerified:false",
+ [
+  27418,
+  1022
+ ],
+ "&&points[0]?.length<6",
+ [
+  28440,
+  430
+ ],
+ "arrange()",
+ [
+  28867,
+  114
+ ],
+ "||variant",
+ [
+  28981,
+  6847
+ ]
+]

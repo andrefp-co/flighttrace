@@ -1,0 +1,55 @@
+[
+ [
+  0,
+  648
+ ],
+ "?v=114",
+ [
+  648,
+  2626
+ ],
+ "<span id=\"unitText\"",
+ [
+  3273,
+  43
+ ],
+ " matching units.</span>",
+ [
+  3344,
+  39
+ ],
+ "sourceDeclaration\" hidden>\n            <label for=\"lineage\">Measurement",
+ [
+  3841,
+  300
+ ],
+ "p id=\"sourceNote",
+ [
+  5017,
+  31
+ ],
+ "</div",
+ [
+  3362,
+  450
+ ],
+ [
+  4141,
+  2470
+ ],
+ "the simulation channel’s units. The shaded band includes its limits at\n              twice the combined standard",
+ [
+  6688,
+  324
+ ],
+ "Confirm any offered unit conversion. Normalize unsupported units before importing",
+ [
+  5979,
+  32
+ ],
+ "p>\n              Exact samples are used when available. Linear interpolation excludes explicit breaks and\n              intervals longer than Max gap. No extrapolation. Aligned CSV marks direct and\n              interpolated samples. The report counts excluded samples.\n              A positive band includes its exact limit. To handle rounding, the test allows an extra\n              8 machine epsilons times the largest magnitude among the two samples and the limit",
+ [
+  7170,
+  2371
+ ]
+]

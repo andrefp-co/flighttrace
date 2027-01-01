@@ -1,0 +1,115 @@
+[
+ [
+  0,
+  14673
+ ],
+ "inline-flex!important;min-width:36px",
+ [
+  602544,
+  34
+ ],
+ [
+  4626,
+  33
+ ],
+ "#stage84",
+ [
+  480765,
+  36
+ ],
+ "3",
+ [
+  9565,
+  29
+ ],
+ [
+  14704,
+  748522
+ ],
+ "\n/* FlightTrace 114 • project navigation, sharing and keyboard access */\n@layer shell78 {\n  body #designer #modelTitle114 {\n    ",
+ [
+  547351,
+  28
+ ],
+ " width:1px!important; height:1px!important; overflow:hidden!important;\n    clip-path:inset(50%)!important; ",
+ [
+  617888,
+  28
+ ],
+ "; margin:0!important; padding:0!important;\n  }\n  body #studioBar #projectTitle114:not([hidden]) {\n    position:fixed!important; inset:45px 8px auto 8px!important; max-width:min(600px,calc(100vw - 16px))!important;\n    margin:0 auto!important; z-index:3000!important; color:#f5f4ef!important; background:#202022!important;\n    padding:11px 15px!important; line-height:1.4!important; font-size:14px!important; font-weight:600!important;\n    border:1px solid #5a5a5c!important; border-radius:7px!important; ",
+ [
+  706549,
+  29
+ ],
+ "\n    ",
+ [
+  662088,
+  32
+ ],
+ "; ",
+ [
+  739983,
+  29
+ ],
+ "; box-shadow:0 5px 18px #0008!important;\n  }\n  #studioPanel.stSearching #stResults.stChoices > strong {\n    color:#f6f5ef!important; background:#29292c!important; border-color:#414144!important; font-weight:600!important;\n  }\n  #projects76 #mason114 {\n    display:flex!important; ",
+ [
+  653094,
+  29
+ ],
+ " ",
+ [
+  671424,
+  29
+ ],
+ "!important; gap:12px!important;\n    min-height:54px!important; margin:9px 0 12px!important; padding:11px 14px!important;\n    background:#191919!important; color:#f1f0ec!important; font:550 15px/1.35 var(--suite-sans, sans-serif)!important;\n    border:1px solid #3a3938!important; ",
+ [
+  562796,
+  28
+ ],
+ " ",
+ [
+  471297,
+  31
+ ],
+ "\n  }\n  #projects76 #mason114 small {\n    display:block!important; color:#bcbcb9!important; font-size:12px!important; font-weight:400!important; margin-top:3px!important;\n    ",
+ [
+  706549,
+  29
+ ],
+ " line-height:1.35!important;\n  }\n  #projects76 #mason114 b {color:#ff925d!important; font-size:0!important; width:9px!important; height:9px!important; border:",
+ [
+  694249,
+  29
+ ],
+ " border-width:2px 2px 0 0!important; transform:rotate(45deg)!important; margin:0 5px!important; flex:none!important;}\n  #projects76 #mason114:hover, #projects76 #mason114:focus-visible {border-color:#ff925d!important;}\n  #projects76 #mason114:has(~ #pForm:not([hidden])) {display:none!important;}\n}\n@layer xr75 {\n  ",
+ [
+  611805,
+  28
+ ],
+ "[data-recent] {\n    grid-template-columns:24px minmax(0,1fr) 23% minmax(148px,auto)!important; min-height:54px!important;\n  }\n  #projects76 #pRecents time .localId114 {font:inherit!important; color:#f0eee9!important;}\n  ",
+ [
+  611805,
+  28
+ ],
+ "[data-recent] time {",
+ [
+  706549,
+  29
+ ],
+ " line-height:1.4!important;}\n  @media(max-width:760px) {\n    ",
+ [
+  611805,
+  28
+ ],
+ "[data-recent] {",
+ [
+  590680,
+  41
+ ],
+ "110px!important; padding:0 8px!important; gap:6px!important;}\n    ",
+ [
+  611805,
+  28
+ ],
+ "[data-recent] small {display:none!important;}\n    #projects76 #pRecents time .localId114 {display:block!important;}\n  }\n}\n"
+]

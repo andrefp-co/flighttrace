@@ -1,0 +1,47 @@
+# FlightTrace Studio 114
+
+This release targets the hosted Studio 113 Pages package. The existing open edition and the 113 aircraft geometry keep their original identities. The release adds the Mason AIAA Design/Build/Fly workshop at `/mason`, a self-contained workshop download, and links in Home, search, Projects and Electrical.
+
+## Build
+
+Use Python 3.11+ and Node 24 from the repository root. Supply the unchanged private Pages release 113 ZIP. The output directory and output ZIP must be new paths. The builder verifies the source ZIP, applies byte edits to the packaged resources, copies review modules and generates the aircraft profile, offline workshop and annotated paired table. It verifies all 50 changed assets against the checked-in hashes. A patch entry [offset, length] copies bytes from its named original. A string inserts UTF-8.
+
+```sh
+python3 -B release114/assemble.py ../SWORT-FlightTrace-113.zip ../studio114 --zip ../FlightTrace-114-Pages.zip
+```
+
+Use the resulting root ZIP for the existing swort.org Cloudflare Pages project. Preserve the deployed Worker bindings and account configuration. The repository root packaging command builds the separate open edition. The www host needs a DNS record, active certificate and Pages custom domain or an equivalent edge redirect. Validate a redirect that preserves the path and query. Retain the previous deployment for rollback.
+
+## Verify
+
+Use Python Playwright with Chromium installed. To select a browser, set CHROMIUM_PATH and pass --browser to ui114.py and ui_flow.py. Browser scripts use an ephemeral loopback site. They simulate a guest session and do not submit account data. Run with one browser suite at a time on a small machine.
+
+```sh
+node --test tests/release114.test.cjs
+node release114/tests/routes.mjs ../studio114
+node release114/tests/xr114.cjs ../studio114
+FLIGHTTRACE_SITE=../studio114 node --test release114/tests/survey_engine.cjs
+python3 -B release114/tests/workshop.py ../studio114
+python3 -B release114/tests/xr_browser.py ../studio114
+python3 -B release114/tests/ui114.py ../studio114 --offline
+python3 -B release114/tests/ui_flow.py ../studio114
+python3 -B release114/tests/survey_browser.py ../studio114
+python3 -B release114/tests/data_browser.py ../studio114
+```
+
+The public test is read-only. A failed hash means the returned bytes differ. Inspect the response and deployment version before attributing a cause.
+
+```sh
+for group in workshop engineering data survey
+do
+  python3 release114/test-production.py ../studio114 --group "$group"
+done
+```
+
+## Scope
+
+* Mason uses fictional examples. Enter measured data and confirm current competition rules. The A/B cases export to Cruise. Mission energy, mass and CG are separate calculations from level cruise.
+* The XR fault sweep carries the active pack and revision. Deck retains the 62.16 Wh reference with confirmation. Geometry changes can be screened with one box or closed STL in Survey. A camera target and radar returns are simulated. The systems may share undetectable errors.
+* The SST tool exports one selected solid to OpenFOAM for an external solve. Imported force tables require matched conditions, convergence and mesh review. The bay and radome tools are screening models.
+* Retain flight HOLD. 1,642 archived XR112 short-approach passes were lost on XR113. The 45 A ceiling is unchanged. A conditioned battery and a pack assumed at ambient are separate initial states. Neither establishes actual soak behavior.
+* The P181 density conflict and missing mass provenance need drawing, supplier or weigh-in evidence. Archive-only solver findings cannot be independently reproduced from this package.

@@ -1,0 +1,180 @@
+[
+ [
+  0,
+  452891
+ ],
+ " geometry",
+ [
+  452890,
+  97287
+ ],
+ "// Pair the received returns with two independent, explicitly synthetic nadir sources.\n// Output times are the common 100 Hz comparison clock. Native acquisition times stay visible.\nfunction surveySensors114({count,pose,radar,ground,valid,errors,durationS,speed,controls,seed,blankRadar,blankShared}) {\n  const H=globalThis.HeightSensors||(typeof require==='function'?require('./height-sensors.js'):null), c=controls||{}\n  const number=(key,fallback,min,max)=>{\n    const x=c[key]??fallback\n    if(!Number.isFinite(x)||x<min||x>max)throw Error('Check '+key)\n    return x\n  }\n  const radarDelay=number('radarDelay',0,0,1000)/1000\n  const cameraDelay=number('cameraDelay',0,0,1000)/1000\n  const radarBias=number('radarBias',0,-10,10), cameraBias=number('cameraBias',0,-10,10)\n  const gateM=number('gate',.1,.001,20)\n  const lostCamera=number('cameraDrop',0,0,10000)/1000\n  const center=pose(),atRadar=pose(),centerRadar=pose(),atCamera=pose(),zero=[0,0,0],radarTrack=[],samples=[]\n  // Camera is a virtual nadir imager at the tracked centre. Its altitude proxy uses\n  // the projected pixel width of a known one-metre target, not monocular scale recovery.\n  for(let i=0;i<count;i++){\n    const t=i/100, q=center(t,zero), truth=q[11]-ground(q[9],q[10])\n    const tr=t-radarDelay, tc=Math.floor((t-cameraDelay)*20+1e-8)/20\n    const sample={t,x:q[9],y:q[10],z:q[11],\n      rollDeg:Math.atan2(-q[5],-q[8])*180/Math.PI,pitchDeg:Math.asin(q[2])*180/Math.PI,yawDeg:Math.atan2(q[1],q[0])*180/Math.PI,\n      truthM:truth,lidarTime:valid[i]?t:null,lidarM:valid[i]?truth-errors[i]/valid[i]:null,\n      lidarReturns:valid[i],radarTime:tr<0?null:tr,radarM:null,cameraTime:tc<0?null:tc,cameraM:null,gsdM:null}\n    if(tr>=0){\n      const r=atRadar(tr,radar)\n      if(r[11]>ground(r[9],r[10]))radarTrack.push({t:tr,x:r[9],y:r[10],z:r[11],yawRad:Math.atan2(r[1],r[0]),slot:i,offsetM:r[11]-centerRadar(tr,zero)[11]})\n    }\n    if(tc>=0&&!blankShared(tc)&&!(tc>=durationS/2&&tc<durationS/2+lostCamera)){\n      const r=atCamera(tc,zero),agl=r[11]-ground(r[9],r[10])\n      const cam=H.camera({aglM:agl,focalMm:8.8,sensorWidthMm:13.2,sensorHeightMm:8.8,widthPx:4000,heightPx:2667,speedMps:speed,frameHz:20,exposureS:.001})\n      if(cam.ok){\n        const width=Math.round(16/cam.gsdAcrossM)/16\n        sample.gsdM=cam.gsdAcrossM\n        sample.cameraM=width>0?4000*8.8/(13.2*width)+cameraBias:null\n      }\n    }\n    samples.push(sample)\n  }\n  const beam=radarTrack.length?H.radar({track:radarTrack,ground,halfAnglesDeg:[15,21.5],rings:2,mode:'nearest',minM:.5,maxM:50,biasM:radarBias,sigmaM:0,seed}):{ok:true,readings:[]}\n  if(!beam.ok)throw Error(beam.reason)",
+ [
+  557433,
+  33
+ ],
+ "\n  for(let i=0;i<beam.readings.length;i++){\n    const r=beam.readings[i],p=radarTrack[i]\n    if(r.readingM===null)continue\n    radarInRange++\n    if(blankRadar(p.t)){radarLost++;continue}\n    samples[p.slot].radarM=r.readingM-p.offsetM\n  }\n  function stream(key){\n    const series=samples.map(r=>({t:r.t,readingM:r[key]})),perSecond=Array(Math.ceil(durationS)).fill(0)\n    let n=0,gap=0,max=0\n    for(const p of series){\n      if(p.readingM===null){gap++;max=Math.max(max,gap)}\n      else{gap=0;n++;perSecond[Math.floor(p.t)]++}\n    }\n    return {series,stats:{valid:n,missing:count-n,validHz:n/durationS,longestGapMs:Math.min(durationS*1000,max*10),perSecond}}\n  }\n  const a=stream('lidarM'),b=stream('radarM'),d=stream('cameraM'),truth=stream('truthM').series\n  const compare=(x,y)=>H.disagreement(x,y,gateM)\n  const summary={gateM,lidar:a.stats,radar:b.stats,camera:d.stats,lidarRadar:compare(a.series,b.series),\n    lidarCamera:compare(a.series,d.series),radarCamera:compare(b.series,d.series),\n    lidarTruth:compare(a.series,truth),radarTruth:compare(b.series,truth),cameraTruth:compare(d.series,truth),\n    notes:'Synthetic AGL at CG, 100 Hz availability clock. LiDAR uses terrain-corrected return errors per 10 ms bin. Radar uses a level nearest-return cone with vertical lever correction. Camera uses a virtual 1 m target, 8.8 mm lens, 13.2 mm sensor width, 4000 px and 20 Hz sample hold. Distinct bodies, beam footprints, latency and sample times can disagree. Absolute height is unverified.'}\n  return {summary,samples,radarInRange",
+ [
+  559220,
+  47
+ ],
+ "}\n}\n",
+ [
+  550176,
+  5013
+ ],
+ "ins100=Math.ceil(100*durationS-1e-8),valid=new Uint32Array(bins100),errors=new Float64Array(bins100)\n  const blackout=(t,ms)=>t>=durationS/2&&t<durationS/2+ms*.001\n  const sharedMs=value('sharedMs',0,0,10000),radarMs=value('radarMs',0,0,10000)\n  const blankShared=t=>blackout(t,sharedMs),blankRadar=t=>blankShared(t)||blackout(t,radarMs)\n  const blank=t=>blankShared(t)||blackout(t,blackoutMs)\n  const block=opt.airframe?.length?SensorMask.downward(opt.airframe,lidarMm,sf?null:'P141'):null\n  const blockedBy=Object.create(null)\n  let geometryBlocked=0, raysTested=0\n",
+ [
+  555245,
+  329
+ ],
+ "ock){\n      raysTested++\n      const id=block(az,el)\n      if(id){geometryBlocked++;blockedBy[id]=(blockedBy[id]||0)+1;continue}\n    ",
+ [
+  555563,
+  943
+ ],
+ "const slot=Math.min(bins100-1,Math.floor(100*t+1e-8))\n    valid[slot]++;errors[slot]+=err",
+ [
+  556501,
+  1151
+ ],
+ "Radar",
+ [
+  557652,
+  1769
+ ],
+ "const compare=surveySensors114({count:radarCount,pose:interpolator,radar,ground,valid,errors,durationS,speed:lengthM/durationS,controls:opt.channels,seed,blankRadar,blankShared})\n  Object.assign(stats,{geometryBlocked,raysTested,blockedBy,radarInRange:compare.radarInRange,radarLost:compare.radarLost,radarRecorded:compare.radarRecorded,\n    radarOutOrUnavailable:radarCount-compare.radarInRange,sharedMs,radarMs,channels:compare.summary,absoluteVerified:false})\n  if(geometryBlocked)warnings.push('Geometry blocked '+geometryBlocked+' rays. Review the assumed sensor pose.')\n  return {points,stats,samples:compare.sample",
+ [
+  559440,
+  6152
+ ],
+ ",ic=-1,im=-1,ia=-1,total=0",
+ [
+  565592,
+  1031
+ ],
+ "csv){ic=find(['count','pointcount']);im=find(['cellm']);ia=find(['aggregation'])}\n          if((im>=0||ia>=0)&&(ic<0||im<0||ia<0))fail('Incomplete grid metadata.')",
+ [
+  566609,
+  360
+ ],
+ "const row=",
+ [
+  566978,
+  80
+ ],
+ "\n      if(ic>=0){\n        const count=read(ic)\n        total+=count",
+ [
+  563616,
+  48
+ ],
+ "1||!Number.isSafeInteger(total))fail('Invalid point count on row '+line)\n        row.push(count)\n        if(im>=0){\n          const cell=read(im),agg=fields[ia]\n          if(!(cell>0)||!['min','mean','max'].includes(agg)||out.length&&(out[0][6]!==cell||out[0][7]!==agg))fail('Inconsistent grid metadata on row '+line)\n          row.push(cell,agg)\n        }\n      }\n      out.push(row",
+ [
+  567058,
+  1647
+ ],
+ ",weight=1]=row;\n      if(!Number.isSafeInteger(weight)||weight<1)fail('Invalid point weight.')\n      if(row.length>=8&&row[7]!==aggregation)fail('Use the original aggregation mode or reload raw points.')\n      if(row.length>=8&&(cellSizeM<row[6]||Math.abs(cellSizeM/row[6]-Math.round(cellSizeM/row[6]))>1e-8))fail('Use a whole multiple of the original grid size.')",
+ [
+  561906,
+  44
+ ],
+ [
+  568755,
+  325
+ ],
+ "weight,error===null?0:weight",
+ [
+  569098,
+  135
+ ],
+ "p[5]+=weight\n      if(!Number.isSafeInteger(n))fail('Point count overflow.')",
+ [
+  569240,
+  99
+ ],
+ "*weight/n;\n      p[3]+=(intensity-p[3])*weight",
+ [
+  569371,
+  32
+ ],
+ "=weight;p[4]=p[6]===weight?error:p[4]+(error-p[4])*weight",
+ [
+  569442,
+  380
+ ],
+ ",cellSizeM,aggregation",
+ [
+  569822,
+  29837
+ ],
+ "if(typeof importScripts==='function')importScripts('/sensor-mask.js?v=114','/height-sensors.js?v=114')\n// Survey 114. Base identities remain immutable. A variant is a new, reproducible\n// study of a registered aircraft, one optional solid and the selected battery.\nlet profile114=null,baseParts114=[],equipment114=[],xr114=null,variant114=null\nconst xrChecksum='0983208f63fc5f10d09377549f243b73a6aca17a048b78d75f57320cec9afaad'\nfunction checkValue(x,a,b,name){\n req(Number.isFinite(x)&&x>=a&&x<=b,'Check '+name+' ('+a+' to '+b+').')\n return x\n}\nfunction cube114(dims){\n const corners=Array.from({length:8},(_,i)=>dims.map((v,k)=>(i&(1<<k)?1:-1)*v/2))\n const faces=[[0,2,3,1],[4,5,7,6],[0,1,5,4],[2,6,7,3],[0,4,6,2],[1,3,7,5]]\n return faces.flatMap(([a,b,c,d])=>[a,b,c,a,c,d].flatMap(i=>corners[i]))\n}\nasync function attach114(a,file){\n if(!a||a.kind==='none')return null\n const {kind,atMm,massG,dimsMm}=a\n req(['box','stl'].includes(kind)&&Array.isArray(atMm)&&atMm.length===3,'Choose a box or STL and three placement coordinates.')\n atMm.forEach((x,i)=>checkValue(x,[-100,-900,-250][i],[1150,900,300][i],'centre in mm'))\n checkValue(massG,.01,500,'installed mass in g')\n let points,name\n if(kind==='stl'){\n  req(file&&file.size>0&&file.size<=10000000,'Select a closed STL in millimetres up to 10 MB.')\n  points=SensorMask.fromStl(new Uint8Array(await file.arrayBuffer())).points\n  req(points.length<=900000,'Limit the add-on to 100,000 triangles.')\n  // Each directed edge must have one oppositely directed neighbour.\n  const edges=new Map()\n  for(let j=0;j<points.length;j+=9){\n   const face=[0,3,6].map(k=>points.slice(j+k,j+k+3).join(','))\n   for(let m=0;m<3;m++){\n    const from=face[m],to=face[(m+1)%3],k=from+'>'+to\n    req(from!==to&&!edges.has(k),'Non-manifold or duplicate STL edge.')\n    edges.set(k,to+'>'+from)\n   }\n  }\n  for(const reverse of edges.values())req(edges.has(reverse),'Open or inconsistently wound STL. Supply a closed solid.')\n  name=file.name\n }else{\n  req(Array.isArray(dimsMm)&&dimsMm.length===3,'Set the box dimensions.')\n  points=cube114(dimsMm.map(x=>checkValue(x,.1,500,'box dimensions in mm')))\n  name='Added box'\n }\n const part={id:'ADD1',group:'payload',number:999,material:'PETG',title:name,color:'#ff914b',consistentWinding:true,watertight:true}\n let m=R14Mesh.geometry(part,Float32Array.from(points),{massG,native:true})\n req(!m.degenerate&&m.sizeMm.every(x=>x<=500.01),'Check add-on scale and triangles. Maximum extent is 500 mm.')\n const shift=atMm.map((x,i)=>x-(m.maxMm[i]+m.minMm[i])/2)\n m=R14Mesh.geometry(part,m.pos.map((x,i)=>x+shift[i%3]),m.edit)\n const integ=R14Properties.integrate(m)\n req(!m.degenerate&&!integ.sheet,'Use a closed solid with outward normals and positive volume.')\n const cov=integ.covariance,tr=cov[0][0]+cov[1][1]+cov[2][2]\n const tensor=cov.map((row,i)=>row.map((v,j)=>((i===j?tr:0)-v)*massG*1e-9))\n const [x,y,z]=integ.centerMm\n return {m,delta:{id:'ADD1',kg:massG/1000,x,y,z,tensor},record:{kind,name,atMm,massG,dimsMm:m.sizeMm,centroidMm:integ.centerMm,\n   triangles:m.pos.length/9,placedMeshSHA256:await digest(m.pos),massBasis:'Entered mass distributed uniformly over the solid. No interference or strength qualification.'}}\n}\nasync function builtIn114(){\n say('Loading XR113 geometry and trial settings…')\n const files=await Promise.all(['/xr/r23/cad113.json?v=114','/xr/r23/cad113.bin.gz','/survey-xr113.json?v=114'].map(p=>fetch(p)))\n req(files.every(f=>f.ok),'XR113 files unavailable. Reconnect or import a registered STEP.')\n const meta=await files[0].json(),recipe=await files[2].arrayBuffer()\n req(await digest(recipe)==='4825f952915cf2e49ff7348912c29fabe4e16b885acf79fd8fb23dc38f5ce275','XR113 recipe changed. Refresh Survey.')\n const q=JSON.parse(dec.decode(recipe))\n let raw=await files[1].arrayBuffer()\n if(new Uint8Array(raw)[0]===31)raw=await new Response(new Blob([raw",
+ [
+  411134,
+  49
+ ],
+ "gzip'))).arrayBuffer()\n req(meta.parts.length===302&&meta.checksum===xrChecksum&&await digest(raw)===xrChecksum,'XR113 source mismatch. Reload the application.')\n let off=0\n const meshes=meta.parts.map(p=>{\n   const v=new Float32Array(raw,off,p.n*3);off+=v.byteLength\n   const f=new Uint32Array(raw,off,p.sourceTriangles*3);off+=f.byteLength\n   const pos=new Float32Array(f.length*3)\n   for(let i=0;i<f.length;i++){\n     const k=3*f[i]\n     req(k+2<v.length,'Invalid XR113 face.')\n     for(let j=0;j<3;j++)pos[3*i+j]=v[k+j]\n   }\n   return {id:p.id,part:p,pos}\n })\n req(off===raw.byteLength,'Incomplete XR113 transfer.')\n registered=true;xr114=q;baseParts114=airframe=meshes;stepDigest=xrChecksum;profileName='XR113'\n profile114={solver:114,profile:profileName,stepDigest,sourceKind:'XR113 packaged assembly',warnings:['Longitudinal XR113 simulation, full payload. No wind or lateral motion.']}\n const parts=meshes.map(m=>({id:m.id,xyz:m.pos.slice(),name:m.part.name,color:m.part.printed?'#9ca5ab':'#d7b58b'}))\n postMessage({parts,summary:profile114",
+ [
+  604078,
+  32
+ ],
+ "async function variant(o){\n const added=await attach114(o.addon,o.addonFile)\n const deltaCdA=checkValue(o.deltaCdA??0,-.02,.05,'signed drag area in m²')\n const pack=xr114?{id:'XR113 P137F',volts:22.2,wh:79.92,mohm:30,massG:496,amps:45,aux:86.8,scope:'Pack mass from CAD. Load setting is regulated output.'}:\n  {...o.pack,amps:o.current,aux:o.aux}\n const record={baseSHA256:stepDigest,addon:added?.record||null,deltaCdA,pack}\n const id=await digest(new TextEncoder().encode(JSON.stringify(record)))\n if(id!==variant114?.id)fields.clear()\n airframe=added?[...baseParts114,added.m]:baseParts114\n variant114={id,...record}\n if(!xr114){\n   checkValue(pack.massG,1,3000,'battery mass in g')\n   const rows=structuredClone(equipment114), battery=rows.find(r=>r.id==='battery')\n   const parts=baseParts114.filter(m=>!m.part.reference)\n   if(battery)battery.massG=pack.massG\n   else{\n     const k=parts.findIndex(m=>m.id==='P137')\n     req(k>=0||pack.massG===482,'This register does not identify a battery mass. Keep 482 g or supply a supported register.')\n     if(k>=0)parts[k]={...parts[k],edit:{...parts[k].edit,massG:pack.massG}}\n   }\n   if(added)parts.push(added.m)\n   model=R14Properties.compute(parts,rows,{})\n   req(!model.holdIds.length&&!model.omittedIds.length&&model.areaM2>0,'Unresolved variant mass or planform.')\n   const cd0=o.drag+deltaCdA/model.areaM2\n   checkValue(cd0,.001,.4,'resulting drag coefficient')\n   variant114.cd0=cd0\n }\n return added\n}\nfunction describe114(added,model,scope){\n const a=added?.m\n postMessage({variant:{...variant114,scope,assemblySolids:airframe.length,massKg:model.massKg,cgMm:model.cgMm,\n   inertia:model.inertia,areaM2:model.areaM2},added:a?{id:a.id,name:a.part.title,xyz:a.pos.slice(),color:a.part.color}:null})\n}\nfunction returns114(rows,o,cg){\n return ",
+ [
+  606436,
+  113
+ ],
+ "\n   ",
+ [
+  606549,
+  44
+ ],
+ "cg,airframe,channels:o.channels,sharedMs:o.sharedMs,radarMs:o.radarMs})\n}\nasync function flyXR114(o,added){\n say('Computing the XR113 trajectory with the installed mass…')\n const q=structuredClone(xr114)\n q.cfg.aux=86.8\n if(added)q.cfg.deltas.push(added.delta)\n q.opts.surveyDeltaCdA=variant114.deltaCdA\n const r=await new Promise((resolve,reject)=>{\n   const w=new Worker('/xr/r23/trial-power113.js?v=114')\n   const t=setTimeout(()=>{w.terminate();reject(Error('XR trial timed out. Try a smaller study.'))},90000)\n   const clear=()=>{clearTimeout(t);w.terminate()}\n   w.onerror=e=>{clear();reject(Error(e.message||'XR worker unavailable.'))}\n   w.onmessage=e=>{clear();e.data.error?reject(Error(e.data.error)):resolve(e.data.data)}\n   w.postMessage({...q,id:114})\n })\n variant114.cd0=r.aero.cd0\n describe114(added,r.aircraft,'XR113 longitudinal path · 79.92 Wh · full survey payload')\n const i=r.rows.findIndex(s=>s.h_m>=8)\n req(i>=0,'XR113 did not reach 8 m. '+r.result.end+'. Check loading and drag.')\n const start=r.rows[i].t_s\n const segment=r.rows.slice(i).filter(p=>p.t_s-start<=15+1e-8&&p.h_m>3)\n req(segment.length>=2,'The XR113 trajectory is too short for a survey.')\n const trace=segment.map(p=>[Math.round((p.t_s-start)*1e9)/1e9,p.x_m-segment[0].x_m,0,p.h_m,0,p.pitch_deg,0,p.speed_mps,p.current_A,p.used_Wh,p.temp_C,p.load_g,p.elevon_deg,p.elevon_deg,p.throttle])\n postMessage({trace,screen:{wingCenterMm:r.aircraft.acMm,resolved:false,trimAvailable:!!r.trim?.ok},stop:'XR113 survey segment',warning:'Longitudinal simulation only.'})\n say('Testing each emitted ray against the current XR113 geometry…')\n const data=returns114(trace,o,r.cgMm)\n data.stats.flight={startS:start,end:r.result.end,source:'XR113 longitudinal solver',developerStatus:'HOLD'}\n data.stats.electrical={minV:Math.min(...segment.map(p=>p.bus_V)),states:segment.length,flags:[]}\n data.stats.stability={staticMargin:r.staticMargin,scope:'XR113 longitudinal simulation'}\n data.stats.warnings.push('XR113 longitudinal segment starts at 8 m on climb. The static actuator and wing model do not resolve add-on interference. No lateral motion or wind.')\n points=data.points;postMessage(data)\n}\n",
+ [
+  599658,
+  2922
+ ],
+ "equipment114=structuredClone(equipment);baseParts114=",
+ [
+  602580,
+  194
+ ],
+ "xr114=null;variant114=null;baseParts114=[];equipment114=[];",
+ [
+  602774,
+  2196
+ ],
+ "async function fly(o){\n req(registered&&(xr114||model)",
+ [
+  605009,
+  57
+ ],
+ "added=await variant(o)\n if(xr114)return flyXR114(o,added)\n describe114(added,model,'Registered legacy aircraft · 6-DOF",
+ [
+  605056,
+  482
+ ],
+ "o.pack.volts,wh:o.pack.wh,mohm:o.pack.mohm,amps,aux},batteryMassG:o.pack.massG",
+ [
+  605586,
+  120
+ ],
+ "variant114.cd0",
+ [
+  605712,
+  724
+ ],
+ "returns114(rows,o,model.cgMm",
+ [
+  606604,
+  461
+ ],
+ ",samples:simcloud.sample",
+ [
+  607064,
+  649
+ ],
+ "builtIn')await builtIn114()\n  if(d.type==='run')await ",
+ [
+  607718,
+  427
+ ]
+]

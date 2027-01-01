@@ -1,0 +1,205 @@
+{
+  "source": "297ef9bcd2eee9b8ec826d9d8a1fd074415ecfc321cb54a21684a7f94154fc98",
+  "edits": {
+    "_worker.js": {
+      "source": "_worker.js",
+      "patch": "_worker.js.json"
+    },
+    "analyzer.html": {
+      "source": "analyzer.html",
+      "patch": "analyzer.html.json"
+    },
+    "compute.js": {
+      "source": "compute.js",
+      "patch": "compute.js.json"
+    },
+    "desktop-worker.js": {
+      "source": "desktop-worker.js",
+      "patch": "desktop-worker.js.json"
+    },
+    "diagnosis.html": {
+      "source": "diagnosis.html",
+      "patch": "diagnosis.html.json"
+    },
+    "engine.js": {
+      "source": "engine.js",
+      "patch": "engine.js.json"
+    },
+    "hub.html": {
+      "source": "hub.html",
+      "patch": "hub.html.json"
+    },
+    "index.html": {
+      "source": "index.html",
+      "patch": "index.html.json"
+    },
+    "reader.js": {
+      "source": "reader.js",
+      "patch": "reader.js.json"
+    },
+    "static/v86/analyzer.css": {
+      "source": "static/v86/analyzer.css",
+      "patch": "static-v86-analyzer.css.json"
+    },
+    "static/v86/analyzer.js": {
+      "source": "static/v86/analyzer.js",
+      "patch": "static-v86-analyzer.js.json"
+    },
+    "static/v86/cad.js": {
+      "source": "static/v86/cad.js",
+      "patch": "static-v86-cad.js.json"
+    },
+    "static/v86/hub.js": {
+      "source": "static/v86/hub.js",
+      "patch": "static-v86-hub.js.json"
+    },
+    "static/v86/solvers.js": {
+      "source": "static/v86/solvers.js",
+      "patch": "static-v86-solvers.js.json"
+    },
+    "static/v86/studio.css": {
+      "source": "static/v86/studio.css",
+      "patch": "static-v86-studio.css.json"
+    },
+    "static/v86/studio113.js": {
+      "source": "static/v86/studio113.js",
+      "patch": "static-v86-studio113.js.json"
+    },
+    "static/v86/validate.js": {
+      "source": "static/v86/validate.js",
+      "patch": "static-v86-validate.js.json"
+    },
+    "static/v86/validation.js": {
+      "source": "static/v86/validation.js",
+      "patch": "static-v86-validation.js.json"
+    },
+    "studio.html": {
+      "source": "studio.html",
+      "patch": "studio.html.json"
+    },
+    "survey-engine-925.js": {
+      "source": "survey-engine-925.js",
+      "patch": "survey-engine-925.js.json"
+    },
+    "survey-ui-928.js": {
+      "source": "survey-ui-928.js",
+      "patch": "survey-ui-928.js.json"
+    },
+    "survey.css": {
+      "source": "survey.css",
+      "patch": "survey.css.json"
+    },
+    "survey.html": {
+      "source": "survey.html",
+      "patch": "survey.html.json"
+    },
+    "validate.html": {
+      "source": "validate.html",
+      "patch": "validate.html.json"
+    },
+    "validation.html": {
+      "source": "validation.html",
+      "patch": "validation.html.json"
+    },
+    "xr/r23/cad113.json": {
+      "source": "xr/r23/cad113.json",
+      "patch": "xr-r23-cad113.json.json"
+    },
+    "xr/r23/native113.js": {
+      "source": "xr/r23/native113.js",
+      "patch": "xr-r23-native113.js.json"
+    },
+    "xr/r23/near113.js": {
+      "source": "xr/r23/near113.js",
+      "patch": "xr-r23-near113.js.json"
+    },
+    "xr/r23/physics114.js": {
+      "source": "xr/r23/physics108.js",
+      "patch": "xr-r23-physics114.js.json"
+    },
+    "xr/r23/trial-fixed113.js": {
+      "source": "xr/r23/trial-fixed113.js",
+      "patch": "xr-r23-trial-fixed113.js.json"
+    },
+    "xr/r23/trial-light109.js": {
+      "source": "xr/r23/trial-light109.js",
+      "patch": "xr-r23-trial-light109.js.json"
+    },
+    "xr/r23/trial-power113.js": {
+      "source": "xr/r23/trial-power113.js",
+      "patch": "xr-r23-trial-power113.js.json"
+    },
+    "xr/r23/trial-wet113.js": {
+      "source": "xr/r23/trial-wet113.js",
+      "patch": "xr-r23-trial-wet113.js.json"
+    }
+  },
+  "copy": {
+    "_redirects": "additions/_redirects",
+    "bay-thermal.js": "../bay-thermal.js",
+    "checks114.css": "additions/checks114.css",
+    "checks114.js": "additions/checks114.js",
+    "drag-area.js": "../drag-area.js",
+    "height-sensors.js": "additions/height-sensors.js",
+    "height-sources.js": "../height-sources.js",
+    "mason.css": "additions/mason.css",
+    "mason.html": "additions/mason.html",
+    "mason.js": "additions/mason.js",
+    "radome.js": "../radome.js",
+    "sensor-mask.js": "additions/sensor-mask.js",
+    "ui114.js": "additions/ui114.js",
+    "workshop114.js": "additions/workshop114.js"
+  },
+  "hashes": {
+    "FlightTrace-Mason-DBF.html": "1e4dfbdb2ced890fcacab516541561a43ab499c8263368ccf4cc9ec344fa30a2",
+    "_redirects": "167106bd9eb5cebe2517d095a374823b7a58303648c0c073fe29418d71ca64ec",
+    "_worker.js": "65cbdc13997aaf2da88cd829a0eeb2618c29663b289ec54e38578b1bcc76ebc9",
+    "analyzer.html": "5ac2e9b823ed4f3891390aebda7c14060fa6b358a3df8122daa0732969f23bee",
+    "bay-thermal.js": "37ca95df32953c59445a3d2ebf0205c90ce9ec4a18c36231ada381a89dd38bf7",
+    "checks114.css": "c44aef9118447c69455aa3928ff4a9806d925ae67f33173075df41044747d846",
+    "checks114.js": "3065bf03f34218b59cb63ad94b1087d43757ad2c11182c3c71da92ef7ecc3157",
+    "compute.js": "32b64a9131ad07b7f107070a5094f54423cee250b412e52fc7fca609261e3f21",
+    "desktop-worker.js": "18e4c06fcfb239e81b6096e8e63a6f7b7f7d4fc3bbc4b436ef46b81af8c48175",
+    "diagnosis.html": "2cc956b5c746d270979f49ade85b59b519dbe2c75b8d2720b6967db481b13e0a",
+    "drag-area.js": "c0b5cd6543bfad18047366609cde0cc256ea39d1df29e5c02ee3a0ff3fa21013",
+    "engine.js": "073841cc0beb3aa9cebaeea5296878cfc5b7b8472d1c7c0bef0b5a7f773dc292",
+    "height-sensors.js": "c921fd515e6352e131a42db81dd794841d3578e9b5a93fb264f38d0f759ce09f",
+    "height-sources.js": "00b98d2fceecd6a157b112103fa73dcb0e091f759648edf09d00503c1e754aa5",
+    "hub.html": "25744315e4de1aa695c5b24e0fe7f002c42ec0cbbb81f4a6870e3d8e04212d89",
+    "index.html": "25744315e4de1aa695c5b24e0fe7f002c42ec0cbbb81f4a6870e3d8e04212d89",
+    "mason.css": "ec3af63568bb6242f6ef8c994a0d98cea5c1c6f53b516fe5b486fccec8154840",
+    "mason.html": "f995a974c1fa7551570b83e6ba2b8c9c1962e00bb95d212f4bd5cf355b01485a",
+    "mason.js": "6690152d92437aa9b73c22cfb192d1f824c12d737efec169926e518dc0680a30",
+    "radome.js": "6a24219bf064966863bf199825cad2454f5677c862bb87a4f6af41e791166a2b",
+    "reader.js": "d423e3a16c0be23bc5a4b3065b300a6616dff706962a443d3a3edc94f0d29d53",
+    "sensor-mask.js": "dd5f716bf98f5e778aa9b3e6638cf45f22e4f29c411c87497be23e539ee116c5",
+    "static/v86/analyzer.css": "567bfcfd68952bc9dd66053460e22c38cd2cda8874b50e61973e7f60de7240cf",
+    "static/v86/analyzer.js": "e8c217963cba08874251ade8f0b8bbdfc85c6de9da4e83114ce213f18d0c1aae",
+    "static/v86/cad.js": "7310b7a332131a1716d5d8bf1ca35590654766fa8521aeeaefd3769a36b5ae4f",
+    "static/v86/hub.js": "76cd9a11ce2e8627f264f3af9f076950e0a235be9bf7981727717b6ab62c4021",
+    "static/v86/solvers.js": "2bcc94c70a43300e1dc4533eca51cc53766d71d27a09ab5b02c99c9dd713d3d7",
+    "static/v86/studio.css": "48f6435b004a60464c6e185226f37b7b21624bd3d223e3f48ca60ae526dd902d",
+    "static/v86/studio113.js": "da4207474fb18c2a0801ca54d3ca364550f02e27d1c98dcb7774e9bbdff3c4b5",
+    "static/v86/validate.js": "6eecf014507d28f44cdda3c2116d3bb216aedc1e6d5f5d53c381d010e93fb8f2",
+    "static/v86/validation.js": "b0a05cceb68ecf4d9dc2e994b7fc48f94a86dea73aed21e821b172d70e518045",
+    "studio.html": "9b66d5f2bc091a08cddd04d0701db4fae4deb182f61168d30d5f7b1ca47e8353",
+    "survey-engine-925.js": "45825ca5ce01239d3536131e3b473e46fb805cb9793ae102a47d1c78c8338e2c",
+    "survey-ui-928.js": "de21519dad98ecda4df4a6564c6ef6b115c16a56f92d08f2165453f2676baf33",
+    "survey-xr113.json": "4825f952915cf2e49ff7348912c29fabe4e16b885acf79fd8fb23dc38f5ce275",
+    "survey.css": "fa787c2626d4539058425faace6953ec397d662052e46e5d06e2d8f7111deb85",
+    "survey.html": "5b2143a220c6cd45cf79067876aa6a4972ae52ec441d601d99ffce9d77a96aef",
+    "ui114.js": "d66c4edb4c0ee0e1772f0d0fd55ff6a9d531fd34ccb9d1fe3fab0aad2601db81",
+    "validate.html": "df2456445f962f368ec92be81ae2094a448bc7921a7ef313c5b569ffb9e98e5f",
+    "validation.html": "f950d7ecb982840d9e3020ac92e258190f522590a44d6415f01c5bd26ab0002b",
+    "workshop114.js": "7e9694e63382c5fd3c69c7604cfbe34d99023687099c031835800c20b2087260",
+    "xr/r23/c113/paired114.csv": "b6264ea597bb2ba19bd7ae4bd456679bf613b36a6c3774dfe75e3fdba5d5cf8e",
+    "xr/r23/cad113.json": "c369ef9720b1e4ca54abf9249f66f4df2ddd38a7a0e5464d446edef63e46d53f",
+    "xr/r23/native113.js": "b4242c8be5010a2a59bd2328e806312cec38e27e702bfc47c7df6fd944a5858b",
+    "xr/r23/near113.js": "e339e9da4edda039cccdb2c6abd908a9dcfceb88feed71b807f29c0aed1fb708",
+    "xr/r23/physics114.js": "b437485554b61c8158a6196f3ccbf429c1fd52f33d5cdb5d57abc2fb8b79ba41",
+    "xr/r23/trial-fixed113.js": "fd6cac44c8a2a67230b06bcdc76963a811bcb322fef2df50679e0f3923437893",
+    "xr/r23/trial-light109.js": "f92d307e71b3d1d28c55c7be94fbcd0c6e9fecccbe123f69bfe81b89cd3888b5",
+    "xr/r23/trial-power113.js": "7f715944e0f2371780d646d8b7641694cd784883a4149f3b98b7da36c3d6f678",
+    "xr/r23/trial-wet113.js": "ca662d09eb26affb43bc6a0797144216ac0b2a4c314cc3de895aa9aa1fca5355"
+  }
+}

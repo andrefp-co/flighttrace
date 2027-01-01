@@ -1,0 +1,36 @@
+[
+ [
+  0,
+  3052
+ ],
+ "chart114=c.at(-1)===\"ft114_breaks\"&&c[0]===\"time_s\"&&c.length<=8;\nconst rows114=new Float64Array(h.length),gapMarks114=new Map();\nconst labels114={\"altitude_m\":\"Altitude · m\",\"height_m\":\"Height · m\",\"speed_m_s\":\"Ground speed · m/s\",\"bus_v\":\"Bus · V\",\"battery_v\":\"Battery · V\",\"current_a\":\"Current · A\",\"roll_deg\":\"Roll · °\",\"pitch_deg\":\"Pitch · °\",\"yaw_deg\":\"Yaw · °\",\"satellites\":\"Satellites\",\"fix_type\":\"GPS fix\",\"airspeed_mps\":\"Airspeed · m/s\",\"climb_m_s\":\"Climb · m/s\",\"eph\":\"Horizontal error · m\",\"local_height_m\":\"Local height · m\",\"msl_altitude_m\":\"MSL altitude · m\",\"gps_error_m\":\"GPS error · m\",\"charge_pct\":\"Charge · %\",\"nav_state\":\"Nav state\",\"arming_state\":\"Arming state\",\"failsafe\":\"Failsafe\",\"landed\":\"Landed\",\"acceleration_m_s2\":\"Acceleration · m/s²\",\"throttle\":\"Throttle\",\"roll_rate_deg_s\":\"Roll rate · °/s\",\"pitch_rate_deg_s\":\"Pitch rate · °/s\",\"yaw_rate_deg_s\":\"Yaw rate · °/s\",\"accel_x\":\"IMU X · m/s²\",\"acc_x\":\"ACC X · m/s²\",\"vibe_x\":\"Vibe X · m/s²\",\"accel_y\":\"IMU Y · m/s²\",\"acc_y\":\"ACC Y · m/s²\",\"vibe_y\":\"Vibe Y · m/s²\",\"accel_z\":\"IMU Z · m/s²\",\"acc_z\":\"ACC Z · m/s²\",\"vibe_z\":\"Vibe Z · m/s²\"};\n",
+ [
+  3046,
+  80
+ ],
+ "chart114&&Object.hasOwn(labels114,t)?labels114[t]:",
+ [
+  3126,
+  812
+ ],
+ "rows114[E]=n",
+ [
+  3997,
+  53
+ ],
+ "if(chart114){\n  if(r===v.length-1)continue;\n  const marker=v.at(-1).trim();\n  if(!/^g[0-9a-f]{1,2}$/.test(marker))throw Error(\"Invalid chart gap metadata.\");\n  if(!p(r).length)continue;\n  if((parseInt(marker.slice(1),16)&(1<<(r-1)))!==0){\n    const label=x[r],at=e.signals[label]?.t.length||0;\n    if(!gapMarks114.has(label))gapMarks114.set(label,[]);\n    gapMarks114.get(label).push(at);\n  }\n}\n",
+ [
+  4050,
+  457
+ ],
+ "rowLimit114=O(rows114.subarray(0,E),0);\nfor(let row=1;row<E;row++){\n  const delta=rows114[row]-rows114[row-1];\n  if(delta>rowLimit114+8*Number.EPSILON*Math.max(1,rows114[row]))\n    e.event(rows114[row],\"Row gap · \"+Number(delta.toPrecision(6))+\" s\");\n}\n",
+ [
+  4501,
+  347
+ ],
+ "g.quality.rowGapLimit_s=rowLimit114;\nif(chart114)for(const [key,indices] of gapMarks114){\n  const item=g.signals[key];if(!item)continue;\n  item.breaks??=new Uint8Array(item.t.length);\n  for(const idx of indices)if(idx>0&&idx<item.t.length)item.breaks[idx]=1;\n}\n",
+ [
+  4848,
+  8533
+ ]
+]
