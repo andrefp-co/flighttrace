@@ -58,3 +58,7 @@ The Airframe tab includes a rotatable trainer with the entered span and rectangu
 Survey permits a documented P137F pack profile. It keeps the 6S configuration, mount, cooling and 438 g thermal core. Valid what-if and user-entered observations flow into the electrical and mass calculations and the export. The data source is a declaration. Installed capacity and current cannot exceed the reference limits.
 
 The service worker caches 197 keys, including both the standard and Survey trial-worker URLs. It reports public resource failures by path. To test the interrupted-download UI run `python3 release114/tests/offline_status.py ../studio114`. The tester deliberately fails a stylesheet request three times then verifies offline recovery and reuse.
+
+## Offline upgrade, revision 114.3
+
+The installer uses a new script URL. Previous resumable builds may have left partial caches. These do not qualify as complete offline installations. Full copies remain in service until the next download succeeds. The offline status test now simulates an interrupted 114.1 save followed by a 503 on the new release.

@@ -18,6 +18,8 @@ def run(site,pw,args):
     errors=[]
     p=b.new_page()
     p.on('pageerror',lambda e:errors.append(str(e)))
+    p.goto(url.split('#')[0]+'404.html')
+    p.evaluate("""async()=>{const cache=await caches.open('swort-public:%2F:installed:flighttrace-86.114');await cache.add('/mason')}""")
     p.goto(url)
     def status(text):
         p.locator('#offlineStatus').filter(has_text=text).wait_for(timeout=60000)
