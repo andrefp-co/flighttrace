@@ -66,7 +66,7 @@ function draw(){
   $('balance').innerHTML+='<svg viewBox="0 0 505 121" role="img" aria-label="Two computed CG stations against the entered range. Exact values in the table."><rect x="'+map(f.fore)+'" y="24" width="'+(map(f.aft)-map(f.fore))+'" height="68" fill="#dfebe4"/><g fill="#4c5950" font-size="13" font-family="mono,monospace"><text x="38" y="16">Forward</text><text x="463" y="16" text-anchor="end">Aft</text>'+last.map((r,i)=>'<text x="12" y="'+(48+32*i)+'">'+r.o+'</text><path stroke="#959d95" d="M38 '+(43+32*i)+'h425"/><circle cx="'+map(r.cg)+'" cy="'+(43+32*i)+'" r="6" fill="'+(i?'#305345':'#c34f1b')+'"/>').join('')+'<text x="38" y="112">'+n(lo)+' mm</text><text x="463" y="112" text-anchor="end">'+n(hi)+' mm</text></g></svg>';
  }
  $('cruise').innerHTML=table([['Best endurance speed',r=>units(r.ref?.speedMps,'m/s',2)],['Minimum draw',r=>units(r.ref?.powerW,'W',2)],['Ideal endurance',r=>units(r.ref?.enduranceMin,'min',2)]])+last.map(r=>r.ref?'':'<p class="note">'+r.o+' · '+esc(r.error||'Complete the pack, mass and cruise inputs.')+'</p>').join('');
- for(let r of last)$(r.o+'rec').disabled=!r.record;
+ for(let r of last)$(r.o+'rec').disabled=!r.record;trainer()
 }
 function view(id){for(let b of document.querySelectorAll('[data-view]')){let on=b.dataset.view===id;$(b.dataset.view).hidden=!on;b.setAttribute('aria-pressed',on)}}
 for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>view(b.dataset.view);
@@ -91,7 +91,7 @@ $('file').onchange=async e=>{
   }))throw Error();
   if(dirty&&!confirm('Replace the open case with the saved case?'))return;
   for(let k of inputs)$(k).value=d.inputs[k]??'';
-  counter++;$('logstatus').textContent='';for(let o of opts)sources[o]=/^CSV, [0-9]{1,6} samples$/.test(d.sources?.[o])?d.sources[o]:'Manual';mode=d.mode;dirty=false;view('comparison');draw();
+  fitted='A';counter++;$('logstatus').textContent='';for(let o of opts)sources[o]=/^CSV, [0-9]{1,6} samples$/.test(d.sources?.[o])?d.sources[o]:'Manual';mode=d.mode;dirty=false;view('comparison');draw();
  }catch{alert('Choose a valid Mason workshop case JSON. Your current inputs were kept.')}
 };
 for(let [i,o] of opts.entries())$(o+'rec').onclick=()=>{if(last[i].record)save('FlightTrace-'+o+'-cruise.json',JSON.stringify(last[i].record))};
@@ -132,5 +132,62 @@ $('log').onchange=async e=>{
   $('logstatus').textContent=o+' · Imported '+n(r.time,2)+' s at '+n(r.watts,2)+' W, or '+n(r.wh,3)+' Wh before landing. Confirm the time window.';
  }catch(err){$('logstatus').textContent=err.message+' Existing values kept.'}
 };
+// Small electric trainer. All geometry is in metres, +X aft from the nose datum.
+let fitted='A',az=34,elevation=33
+function trainer(){
+ const f=data(),r=last.find(t=>t.o===fitted)
+ const span=f.span,area=f.area,origin=f.origin
+ const mass=r?r.mass:f.kg,cg=r?r.cg:origin,station=r?f[fitted+'pos']:null
+ const svg=$('dbfSketch'),cap=$('dbfState')
+ for(const b of document.querySelectorAll('[data-pack]'))b.setAttribute('aria-pressed',b.dataset.pack===fitted)
+ svg.replaceChildren()
+ if(!all(span,area,origin,cg,mass)){
+   cap.textContent='Enter span, area, airframe mass and CG. For a fitted pack, include its count, mass and station.'
+   return
+ }
+ const c=area/span,half=span/2,length=.71*span,root=.19*length,tail=.92*length
+ const rad=Math.PI/180,a=az*rad,e=elevation*rad,s=Math.sin(a),co=Math.cos(a),sn=Math.sin(e),cs=Math.cos(e)
+ const transform=([x,y,z])=>[x*co+y*s,(x*s-y*co)*sn-z*cs,(x*s-y*co)*cs+z*sn]
+ const faces=[],corners=[]
+ function face(v,fill,stroke='#6d7776'){
+   let points=v.map(transform);corners.push(...points)
+   faces.push({points,fill,stroke,d:points.reduce((t,p)=>t+p[2],0)/points.length})
+ }
+ function body(v,h,palette){
+  const upper=v.map(([x,y,z])=>[x,y,z+h])
+  face(v,palette[2]);face(upper,palette[0])
+  v.forEach((q,i)=>{let j=(i+1)%v.length;face([q,v[j],upper[j],upper[i]],palette[1])})
+ }
+ const wing=['#e6ebe7','#aebbb9','#758380'],trim=['#394541','#24342e','#0f1714'],tip=['#f78541','#ba4c12','#733717']
+ const part=(x0,x1,y0,y1,z,h,col)=>body([[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],h,col)
+ for(const side of [-1,1]){
+  part(root,root+c,0,.91*half*side,-span*.019,.024*span,wing)
+  part(root,root+c,.91*half*side,half*side,-span*.019,.024*span,tip)
+  part(root+c*.78,root+c,.37*half*side,.88*half*side,.005*span,.002*span,trim)
+  part(tail-.052*span,tail+.042*span,0,side*span*.17,.012*span,.011*span,wing)
+ }
+ body([[0,0,0],[.08*length,-.039*span,0],[.42*length,-.037*span,0],[length,-.008*span,0],[length,.008*span,0],[.42*length,.037*span,0],[.08*length,.039*span,0]],.044*span,trim)
+ face([[tail-.061*span,0,.035*span],[tail+.003*span,0,.131*span],[length,0,.131*span],[length,0,.035*span]],'#c1ceca')
+ const pack=r&&station!==null,xx=station/1000,pt=cg/1000
+ const packStart=faces.length
+ if(pack)part(xx-.044*span,xx+.044*span,-.018*span,.018*span,.045*span,.034*span,tip)
+ for(const face of faces.slice(packStart))face.d+=span*5
+ const anchor=transform([pt,0,.105*span]);corners.push(anchor)
+ const limits=i=>[Math.min(...corners.map(p=>p[i])),Math.max(...corners.map(p=>p[i]))]
+ const [x0,x1]=limits(0),[y0,y1]=limits(1),scale=Math.min(536/(x1-x0),238/(y1-y0))
+ const project=([x,y])=>[300+scale*(x-(x0+x1)/2),158+scale*(y-(y0+y1)/2)]
+ const tag=(t,attr,text)=>{const el=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in attr)el.setAttribute(k,attr[k]);if(text)el.textContent=text;svg.append(el)}
+ for(const {points,fill,stroke} of faces.sort((a,b)=>a.d-b.d))
+  tag('polygon',{points:points.map(p=>project(p).join(',')).join(' '),fill,stroke,'stroke-width':.9})
+ const [cx,cy]=project(anchor)
+ tag('line',{x1:cx,x2:cx,y1:cy,y2:project(transform([pt,0,0]))[1],stroke:'#202422','stroke-dasharray':'4 3'})
+ tag('circle',{cx,cy,r:6,fill:'#fff',stroke:'#181f1b','stroke-width':3})
+ tag('text',{x:cx,y:cy-12,'text-anchor':'middle',fill:'#182821','font-size':16,'font-weight':700},'CG')
+ let warnings=[c>=tail-root?'Wing and tail overlap in this template.':'',pack&&(xx-.044*span<0||xx+.044*span>length)?'Pack marker outside body.':'',pt<0||pt>length?'CG outside body.':''].filter(Boolean)
+ cap.textContent=(pack?'Pack '+fitted+' · '+n(r.m*1000,0)+' g at '+n(station,1)+' mm':'No pack')+'   /   '+n(mass,3)+' kg   /   CG '+n(cg,2)+' mm   /   '+n(span,3)+' m span   /   '+n(area,3)+' m²'+(r?'   /   '+(all(f[fitted+'w'])?n(f[fitted+'w'])+' W · '+sources[fitted]:'Draw unknown'):'')+' '+warnings.join(' ')
+}
+for(const b of document.querySelectorAll('[data-pack]'))b.onclick=()=>{fitted=b.dataset.pack;trainer()}
+$('dbfTurn').oninput=()=>{az=Number($('dbfTurn').value);trainer()}
+$('dbfPitch').oninput=()=>{elevation=Number($('dbfPitch').value);trainer()}
 draw();
 })();

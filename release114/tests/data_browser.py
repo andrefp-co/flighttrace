@@ -56,6 +56,15 @@ def run(root, browser, url):
         response = page.goto(url + tool + ".html")
         assert response.ok, response.status
         expect(locate(f'script[src*="{tool}.js?v=114"]')).to_have_count(1)
+        # A navigation can finish before guest initialization. The ordinary file
+        # picker is blocked by <main inert> until initialLog() renders the demo.
+        # set_input_files bypasses that UI check, so wait for the actual ready state.
+        if tool == "analyzer":
+            expect(locate('main:not([inert]):not([aria-busy="true"])')).to_be_visible(timeout=18000)
+            expect(locate("#analysisBusy")).to_be_hidden()
+            expect(locate("#name")).to_have_text("Kitty Hawk survey")
+        elif tool == "validate":
+            expect(locate("#simName")).to_have_text("Synthetic · bus model", timeout=18000)
 
     def download(selector):
         with page.expect_download(timeout=6500) as event:

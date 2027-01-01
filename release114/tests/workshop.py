@@ -26,6 +26,13 @@ with ThreadingHTTPServer(('127.0.0.1',0),Site) as site,sync_playwright() as pw,t
  case=dl('#save');report=dl('#csv')
  assert '600' in report.read_text()
  p.click('[data-view=air]');packs=[dl('#'+side+'rec') for side in ['A','B']]
+ assert '4.740 kg' in p.inner_text('#dbfState')
+ p.click('[data-pack=B]');assert '4.890 kg' in p.inner_text('#dbfState')
+ p.click('[data-pack=none]');assert '4.200 kg' in p.inner_text('#dbfState') and '355.00 mm' in p.inner_text('#dbfState')
+ p.click('[data-pack=A]');p.fill('#span','2.1');assert '2.100 m span' in p.inner_text('#dbfState')
+ p.locator('#dbfTurn').press('ArrowRight')
+ assert p.locator('#dbfSketch polygon').count()>40
+ print('PASS 3D trainer, dynamic span and fit A, B and no pack')
  p.click('#team');p.set_input_files('#file',case);p.wait_for_timeout(150);assert p.input_value('#Aw')=='600'
  for size in [320,390,760,1024,1360]:
   p.set_viewport_size({'width':size,'height':850})
@@ -41,6 +48,12 @@ with ThreadingHTTPServer(('127.0.0.1',0),Site) as site,sync_playwright() as pw,t
  p.click('[data-i=exit]');p.wait_for_timeout(100);p.click('#ct-power')
  assert p.input_value('[data-i=usableWh]')=='54' and p.input_value('[data-i=goal]')=='10'
  print('PASS nominal/load and resume',p.inner_text('[data-i=status]'))
+ assert 'Edited' in p.locator('[data-i=usableWh] + small').inner_text()
+ p.reload(wait_until='domcontentloaded');p.click('#ct-open');p.fill('#ct-addedPct','50');p.wait_for_timeout(450);p.click('#ct-power')
+ assert p.input_value('[data-i=usableWh]')=='54' and p.input_value('[data-i=goal]')=='10'
+ p.click('[data-i=exit]');p.wait_for_timeout(120);p.click('#ct-loaded')
+ assert p.input_value('[data-i=usableWh]')!='54'
+ print('PASS Cruise reload and separation from loaded case')
  for pack in packs:
   raw=pack.read_text();pretty=Path(tmp)/'pretty.json';pretty.write_text(raw.replace(',"',',\n  "'))
   p.set_input_files('[data-i=load]',pretty);p.wait_for_timeout(150)

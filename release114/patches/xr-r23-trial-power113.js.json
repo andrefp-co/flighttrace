@@ -11,7 +11,16 @@
  "if(options.deltaCdA){\n  m.cd0+=options.deltaCdA/m.S\n  if(!(m.cd0>0))throw Error('The resulting parasite drag area must be positive.')\n }",
  [
   156256,
-  1230
+  395
+ ],
+ "// The Survey may derate the 6S P137F pack. All other studies keep the original capacity.\n const wh=options.surveyWh===undefined?79.92:checkNum('P137F energy (Wh)',options.surveyWh,1,79.92)",
+ [
+  156649,
+  43
+ ],
+ [
+  156698,
+  788
  ],
  "if(!(m.cd0>0))throw Error('Nonpositive parasite drag area.')",
  [

@@ -48,4 +48,13 @@ done
 
 ## Offline recovery update
 
-An interrupted batch now retries through six concurrent fetches. Each failed resource receives up to three individual attempts. Offline reads remain blocked until every required asset is present. Exercise transient and permanent failures with `node release114/tests/offline-retry.cjs ../studio114`. Cache recovery does not back up a project.
+Offline saves now use up to six concurrent fetches and resume interrupted copies. Each failed resource receives up to three individual attempts. Offline reads remain blocked until every required asset is present. Exercise transient and permanent failures with `node release114/tests/offline-retry.cjs ../studio114`. Cache recovery does not back up a project.
+
+
+## Workshop and battery profiles, revision 114.2
+
+The Airframe tab includes a rotatable trainer with the entered span and rectangular wing area. Swap the combined pack marker and inspect CG, takeoff mass, station and mean power. The body has illustrative proportions. This view is separate from the full-size simulator. Cruise drafts now survive reload within a tab, keyed to the project when provided and to the Lift inputs. Use Save case to transfer a calculation.
+
+Survey permits a documented P137F pack profile. It keeps the 6S configuration, mount, cooling and 438 g thermal core. Valid what-if and user-entered observations flow into the electrical and mass calculations and the export. The data source is a declaration. Installed capacity and current cannot exceed the reference limits.
+
+The service worker caches 197 keys, including both the standard and Survey trial-worker URLs. It reports public resource failures by path. To test the interrupted-download UI run `python3 release114/tests/offline_status.py ../studio114`. The tester deliberately fails a stylesheet request three times then verifies offline recovery and reuse.

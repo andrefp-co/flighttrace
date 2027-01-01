@@ -38,7 +38,7 @@ def exercise(browser, url):
     page.set_default_timeout(20000)
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.route("**/*", lambda r: r.continue_() if r.request.url.startswith(url) else r.abort())
-    sheet = "**/survey.css?v=114"
+    sheet = "**/survey.css?v=*"
     page.route(sheet, lambda r: r.abort())
     page.goto(url + "survey.html")
     ui = page.locator("#surveyDesk")
@@ -82,11 +82,48 @@ def exercise(browser, url):
     expect(q("packText")).to_contain_text("79.92 Wh")
     q("fault").select_option("blackout")
     base = run()
+    reference = base["variant"]["pack"]
+    assert reference["source"] == "reference" and reference["massG"] == 496
+    assert reference["wh"] == 79.92 and reference["amps"] == 45
+    assert reference["mohm"] == 30 and reference["verified"] is False
+    q("xrPack").locator("summary").click()
+    q("xrSource").select_option("screen")
+    expect(q("report")).to_be_disabled()
+    expect(q("packText")).to_contain_text("What-if study")
+    q("xrSource").select_option("measured")
+    expect(q("packText")).to_contain_text("unverified")
+    q("xrPackId").fill("QA-6S")
+    q("xrNote").fill("Fictional measurements for automated test")
+    q("xrWh").fill("80")
+    q("run").click()
+    expect(q("status")).to_contain_text("Check Energy")
+    q("xrWh").fill("74")
+    q("xrR").fill("28")
+    q("xrMass").fill("505")
+    q("xrAmps").fill("44")
+    measured = run()
+    mv = measured["variant"]
+    pack = mv["pack"]
+    assert pack["id"] == "QA-6S" and pack["source"] == "measured" and pack["verified"] is False
+    assert pack["note"] == "Fictional measurements for automated test"
+    assert pack["stationMm"] == [176,0,16.35] and pack["thermalCoreG"] == 438
+    assert measured["stats"]["electrical"]["pack"] == pack
+    solver = measured["stats"]["electrical"]["solverInputs"]
+    for key, expected in {"wh":74,"mohm":28,"volts":22.2,"amps":44}.items():
+        assert solver[key] == expected == pack[key] == measured["configuration"]["pack"][key]
+    assert math.isclose(mv["massKg"] - base["variant"]["massKg"],.009)
+    assert mv["id"] != base["variant"]["id"] and mv["cgMm"] != base["variant"]["cgMm"]
+    assert measured["trace"] != base["trace"] and measured["flightRelease"] == "HOLD"
+    q("xrSource").select_option("reference")
+    expect(q("packText")).to_contain_text("79.92 Wh")
+    q("xrPack").locator("summary").click()
+    print("SV-04 XR113 reference, measured inputs, capacity bounds, solver propagation and JSON passed")
     q("mount114").locator("summary").click()
     q("addition").select_option("box")
     expect(q("report")).to_be_disabled()
     box = run()
     v, b = box["variant"], base["variant"]
+    assert v["pack"] == reference
     assert v["assemblySolids"] == 303 and b["assemblySolids"] == 302
     assert v["baseSHA256"] == b["baseSHA256"] and v["id"] != b["id"]
     assert math.isclose(v["massKg"] - b["massKg"], 0.05)

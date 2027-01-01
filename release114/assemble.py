@@ -27,7 +27,7 @@ def build(original,target):
         rows=csv.reader(i);w=csv.writer(o)
         w.writerow(next(rows)+['scenarioId','revision','ratedWh','startProtocol','priorSoak','humidityPct','dwellS','packId'])
         for r in rows:w.writerow(r+['XR113-'+r[0],'XR113','79.92','conditioned','unrecorded','unrecorded','0','P137F'])
-    offline=(target/'mason.html').read_text().replace('<link rel="stylesheet" href="/mason.css?v=114">','<style>'+(target/'mason.css').read_text()+'</style>').replace('<script defer src="/mason.js?v=114"></script>','<script>'+(target/'mason.js').read_text()+'</script>')
+    offline=(target/'mason.html').read_text().replace('<link rel="stylesheet" href="/mason.css?v=1142">','<style>'+(target/'mason.css').read_text()+'</style>').replace('<script defer src="/mason.js?v=1142"></script>','<script>'+(target/'mason.js').read_text()+'</script>')
     for font,kind in [('plex-mono.woff2','font/woff2'),('plex-sans.woff2','font/woff2'),('wordmark-light-72h.png','image/png')]:
         offline=offline.replace('/brand/'+font+'?v=86','data:'+kind+';base64,'+base64.b64encode((target/'brand'/font).read_bytes()).decode())
     offline=offline.replace('<a download="FlightTrace-Mason-DBF.html" href="/FlightTrace-Mason-DBF.html">Download offline</a>','').replace('href="/"','href="https://swort.org/"').replace('href="/studio?','href="https://swort.org/studio?')

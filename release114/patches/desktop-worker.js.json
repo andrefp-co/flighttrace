@@ -9,7 +9,7 @@
   648,
   124
  ],
- "114\",\"static/v86/hub.js?v=114",
+ "114\",\"static/v86/hub.js?v=1142",
  [
   803,
   252
@@ -29,12 +29,12 @@
   1301,
   206
  ],
- "flighttrace",
+ "flighttrace-r1142",
  [
   1519,
   5771
  ],
- "...[\"ui114.js?v=114\",\"workshop114.js?v=114\",\"checks114.js?v=114\",\"checks114.css?v=114\",\"drag-area.js?v=114\",\"radome.js?v=114\",\"bay-thermal.js?v=114\",\"height-sources.js?v=114\",\"sensor-mask.js?v=114\",\"height-sensors.js?v=114\",\"mason.css?v=114\",\"mason.js?v=114\",\"compute.js?v=114\",\"engine.js?v=114\",\"reader.js?v=114\",\"survey-ui-928.js?v=114\",\"survey.css?v=114\",\"survey-engine-925.js?v=114\",\"survey-xr113.json?v=114\",\"mesh-repair.js?v=75\",\"solid-worker.js?v=8690\",\"xr/r23/studio98.css?v=114\",\"xr/r23/studio-link.js?v=114\",\"xr/r23/mav.js?v=114\",\"xr/r23/native113.js?v=114\",\"xr/r23/cad113.bin.gz\",\"xr/r23/cad113.json?v=114\",\"xr/r23/near113.js?v=114\",\"xr/r23/integration98.json\",\"xr/r23/control98.json\",\"xr/r23/physics114.js?v=114\",\"xr/r23/bench108.csv\",\"xr/r23/pitch.png\",\"xr/r23/r23.mavlink\",\"xr/r23/trial-light109.js?v=114\",\"xr/r23/trial-fixed113.js?v=114\",\"xr/r23/trial-power113.js?v=114\",\"xr/r23/trial-wet113.js?v=114\",\"xr/r23/trial109.js\",\"deck/design107.mjs?v=107\",\"xr/r23/FC1-front97.webp\",\"xr/r23/c113/Aircraft.svg\",\"xr/r23/c113/height-monitor.js\",\"xr/r23/c113/flare-monitor.js\",\"xr/r23/c107/controller.js\",\"xr/r23/c107/xrfc1-review.parm.txt\",\"xr/r23/c98/hwdef.dat.txt\",\"xr/r23/c98/Board.svg\",\"xr/r23/c98/Schematic.svg\",\"xr/r23/c98/XR-FC1.svg\",\"xr/r23/c98/Front.svg\",\"xr/r23/c98/Back.svg\",\"xr/r23/c98/Return.svg\"]",
+ "...[\"ui114.js?v=114\",\"workshop114.js?v=1142\",\"checks114.js?v=114\",\"checks114.css?v=114\",\"drag-area.js?v=114\",\"radome.js?v=114\",\"bay-thermal.js?v=114\",\"height-sources.js?v=114\",\"sensor-mask.js?v=114\",\"height-sensors.js?v=114\",\"mason.css?v=1142\",\"mason.js?v=1142\",\"compute.js?v=114\",\"engine.js?v=114\",\"reader.js?v=114\",\"survey-ui-928.js?v=1142\",\"survey.css?v=114\",\"survey-engine-925.js?v=1142\",\"survey-xr113.json?v=114\",\"mesh-repair.js?v=75\",\"solid-worker.js?v=8690\",\"xr/r23/studio98.css?v=114\",\"xr/r23/studio-link.js?v=114\",\"xr/r23/mav.js?v=114\",\"xr/r23/native113.js?v=114\",\"xr/r23/cad113.bin.gz\",\"xr/r23/cad113.json?v=114\",\"xr/r23/near113.js?v=114\",\"xr/r23/integration98.json\",\"xr/r23/control98.json\",\"xr/r23/physics114.js?v=114\",\"xr/r23/bench108.csv\",\"xr/r23/pitch.png\",\"xr/r23/r23.mavlink\",\"xr/r23/trial-light109.js?v=114\",\"xr/r23/trial-fixed113.js?v=114\",\"xr/r23/trial-power113.js?v=114\",\"xr/r23/trial-power113.js?v=1142\",\"xr/r23/trial-wet113.js?v=114\",\"xr/r23/trial109.js\",\"deck/design107.mjs?v=107\",\"xr/r23/FC1-front97.webp\",\"xr/r23/c113/Aircraft.svg\",\"xr/r23/c113/height-monitor.js\",\"xr/r23/c113/flare-monitor.js\",\"xr/r23/c107/controller.js\",\"xr/r23/c107/xrfc1-review.parm.txt\",\"xr/r23/c98/hwdef.dat.txt\",\"xr/r23/c98/Board.svg\",\"xr/r23/c98/Schematic.svg\",\"xr/r23/c98/XR-FC1.svg\",\"xr/r23/c98/Front.svg\",\"xr/r23/c98/Back.svg\",\"xr/r23/c98/Return.svg\"]",
  [
   7289,
   937
@@ -44,27 +44,27 @@
   8225,
   656
  ],
- "// Preserve atomic installation when the browser can handle a batch of resources.\n// On a transient failure, keep partial entries unreadable and retry with bounded concurrency.\nlet readable114=false\nasync function save(){\n const bucket=await caches.open(cacheName)\n if(await complete(bucket)){readable114=true;return}\n const rules={mode:\"same-origin\",credentials:\"omit\"}\n const check=",
- [
-  9019,
-  37
- ],
- "rules",
- [
-  9057,
-  51
- ],
- "\n const pretty=check.type===\"opaqueredirect\"\n const paths=[...[...pages,pageStudio].map(page=>pretty?pagePaths(page).at(-1):pagePaths(page)[0]),...assets]\n const requests=paths.map(path=>new Request(absolute(path),{...rules,redirect:\"error\",cache:assets.has(path)&&path",
- [
-  9303,
-  45
- ],
- "\n try{\n  await bucket.addAll(requests)\n }catch(batchFailure){\n  let cursor=0\n  const failed=[]\n  async function fill(){\n   while(cursor<requests.length){\n    const req=requests[cursor++]\n    let recorded=false\n    for(let attempt=0;attempt<3;attempt++){\n     if(attempt)await new Promise(done=>setTimeout(done,300*attempt))\n     try{\n      const res=await fetch(req,{cache:attempt?\"reload\":req.cache})\n      if(!res.ok||res.status===206||res.redirected)throw Error(\"Incomplete asset\")\n      await bucket.put(req,res)\n      recorded=true\n      break\n     }catch{}\n    }\n    if(!recorded)failed.push(new URL(req.url).pathname)\n   }\n  }\n  await Promise.all(Array.from({length:6},fill))\n  if(failed.length){\n   console.warn(\"FlightTrace offline save failed\",failed)\n   throw Error(\"Incomplete offline release\")\n  }\n }\n if(!await complete(bucket))throw Error(\"Incomplete offline release\")\n readable114=true\n}\n",
+ "// Preload only public release assets. Limit concurrent requests and resume this\n// exact build only. A partial set is never used as an offline fallback.\nlet readable114=false\nconst listeners114=new Set()\nfunction offlineError114(code,asset=\"\",status=0){\n const err=Error(\"Incomplete offline release\")\n err.issue={code,asset:asset.split(\"?\")[0],status}\n return err\n}\nfunction storageIssue114(err){\n return err?.name===\"QuotaExceededError\"?\"quota\":\"storage\"\n}\nasync function save(){\n let bucket,saved\n try{\n  bucket=await caches.open(cacheName)\n  if(await complete(bucket)){readable114=true;return}\n  saved=new Set((await bucket.keys()).map(key=>key.url))\n }catch(err){throw offlineError114(storageIssue114(err))}\n readable114=false\n const entries=[...[...pages,pageStudio].map(page=>pagePaths(page).slice().reverse()),...[...assets].map(path=>[path])]\n const queue=entries.filter(row=>!row.some(key=>saved.has(absolute(key))))\n let cursor=0,count=entries.length-queue.length,failed\n function progress(){\n  for(const fn of listeners114)fn({code:\"saving\",done:count,total:entries.length})\n }\n progress()\n async function get(row){\n  let issue\n  for(let attempt=0;attempt<3;attempt++){\n   if(attempt)await new Promise(done=>setTimeout(done,300*attempt))\n   for(const path of row){\n    const req=new Request(absolute(path),{mode:\"same-origin\",credentials:\"omit\",redirect:\"manual\",cache:\"reload\"})\n    let res\n    try{\n     res=await fetch(req,{signal:globalThis.AbortSignal?.timeout?.(20000)})\n    }catch(err){\n     issue=offlineError114(err?.name===\"TimeoutError\"?\"slow\":\"network\",path)\n     break\n    }\n    const redirect=res.type===\"opaqueredirect\"||res.redirected\n    if(redirect||res.status!==200){\n     issue=offlineError114(redirect?\"redirect\":\"http\",path,res.status)\n     if(redirect||res.status===404)continue\n     break\n    }\n    const media=res.headers?.get(\"content-type\")||\"\"\n    if(media&&((row.length>1&&!media.includes(\"text/html\"))||(row.length===1&&media.includes(\"text/html\")))){\n     issue=offlineError114(\"content\",path)\n     break\n    }\n    try{await bucket.put(req,res);return}\n    catch(err){\n     issue=offlineError114(storageIssue114(err),path)\n     if(issue.issue.code===\"quota\"||err?.name===\"SecurityError\")throw issue\n     break\n    }\n   }\n  }\n  throw issue\n }\n async function fill(){\n  while(!failed&&cursor<queue.length){\n   try{await get(queue[cursor++])}\n   catch(err){failed??=err;return}\n   count++\n   if(count%8===0||count===entries.length)progress()\n  }\n }\n await Promise.all(Array.from({length:6},fill))\n if(failed)throw failed\n if(!await complete(bucket))throw offlineError114(\"incomplete\")\n readable114=true\n}\n",
  [
   9431,
-  1214
+  729
  ],
- "if(!readable114){if(!await complete(e))return;readable114=true}",
+ "event=>{\n const port=event.ports[0]\n if(!port||event.origin!==scope.origin||!event",
+ [
+  10217,
+  43
+ ],
+ "\n const {type,details}=event.data||{}\n if(type!==\"save-shell\"&&type!==\"check-shell\")return\n const notify=value=>{try{port.postMessage(value)}catch{}}\n event.waitUntil((async()=>{\n  try{\n   if(type===\"save-shell\"){\n    if(details)listeners114.add(notify)\n    await prepare()\n   }\n   const ok=",
+ [
+  9951,
+  73
+ ],
+ "\n   notify(details?{code:ok?\"ready\":\"missing\",release:1142}:ok?\"ready\":\"missing\")\n  }catch(err){\n   notify(details?{...(err?.issue||{code:storageIssue114(err)}),release:1142}:\"unavailable\")\n  }finally{listeners114.delete(notify)}\n })())\n})\n",
+ [
+  10540,
+  105
+ ],
+ "if(!readable114){if(pending||!await complete(e))return;readable114=true}",
  [
   10645,
   1973

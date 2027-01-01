@@ -98,3 +98,22 @@ test('SV-07, preserve weights on coarsening and reject spurious resolution', () 
     assert.throws(()=>read('x,y,z,count\n0,0,0,'+n),/Invalid point count/)
   assert.throws(()=>read('x,y,z,count,cell_m\n0,0,0,2,3'),/Incomplete grid metadata/)
 })
+
+test('SV-04, XR113 P137F capacity defaults, measured capacity and invalid input checks', () => {
+  const {calculate}=require(path.join(site,'xr/r23/trial-power113.js'))
+  const request=structuredClone(require(path.join(site,'survey-xr113.json')))
+  request.cfg.aux=86.8
+  const base=calculate(request)
+  assert.equal(base.pack98.wh,79.92)
+  assert.equal(base.pack98.amps,45)
+  assert.equal(base.pack98.mohm,30)
+  request.opts.surveyWh=74
+  const depleted=calculate(request)
+  assert.equal(depleted.pack98.wh,74)
+  assert.equal(depleted.aircraft.massKg,base.aircraft.massKg)
+  assert.notEqual(depleted.rows[100].bus_V,base.rows[100].bus_V)
+  for(const invalid of [0,-1,NaN,Infinity,null,80,'74']){
+    request.opts.surveyWh=invalid
+    assert.throws(()=>calculate(request),/P137F energy/)
+  }
+})
