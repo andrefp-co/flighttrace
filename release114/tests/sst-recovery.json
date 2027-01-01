@@ -1,0 +1,144 @@
+{
+  "tag": "restart7",
+  "checkpointOnly": false,
+  "accepted": true,
+  "residualCheck": true,
+  "spreadPct": 5.440314689082157e-05,
+  "geometry": "53d7d0ba573ac2f9811e72f44924f44d2d92109ba9bd26a14950d62d19349ae7",
+  "cells": 249448,
+  "meshOK": true,
+  "stop": true,
+  "steps": 7.0,
+  "Fx_N": 3.4884011464,
+  "finalIterationInitialResiduals": {
+    "Ux": [
+      3.968332702e-07
+    ],
+    "Uy": [
+      9.658877124e-07
+    ],
+    "Uz": [
+      8.956530375e-07
+    ],
+    "p": [
+      9.385056804e-06,
+      3.167562058e-07
+    ],
+    "omega": [
+      9.786688837e-08
+    ],
+    "k": [
+      7.201628185e-07
+    ]
+  },
+  "pressure_N": 3.4769742537,
+  "viscous_N": 0.011426892709,
+  "dragArea_m2": 0.017578237069286972,
+  "yPlus": [
+    34.87387358,
+    278.5446809,
+    78.91974252
+  ],
+  "sampledForces_N": [
+    [
+      2.0,
+      3.488404368
+    ],
+    [
+      4.0,
+      3.4884030442
+    ],
+    [
+      6.0,
+      3.4884017215
+    ],
+    [
+      7.0,
+      3.4884011464
+    ]
+  ],
+  "precursorIterations": [
+    650,
+    400
+  ],
+  "meshSHA256": {
+    "boundary": "d5ff43105be652485372afa0b4c23db375b444288effd1b244c63ef6657e82fc",
+    "faces": "049fe7e9d84e067775fccf525a44109520985c4ca3bdd78e25a30b200a92106d",
+    "owner": "684feac103178784ff070facdde7f873107ba734c559fa2e5c63df7999405bf5",
+    "neighbour": "a6e60bbb4d0a889e53bc3d160d82f7f7f4da237c3303ae4c1a42336e88983c35",
+    "points": "3afe77accae415536580d13bad88f981f2a1b4486995039e5df8629e5487d826"
+  },
+  "parentTag": "650 checkpoint, 400 direct updates, least-squares initialization, 7 new SIMPLE iterations",
+  "confirmation": {
+    "steps": 100,
+    "passedOriginalLimits": 100,
+    "stricterProbeStop": false,
+    "limits": {
+      "p": 1e-07,
+      "U": 1e-08,
+      "turbulence": 1e-07
+    },
+    "peakInitialResiduals": {
+      "p": 8.528134106e-06,
+      "U": 9.440790859e-07,
+      "turbulence": 7.11732085e-07
+    },
+    "lastInitialResiduals": {
+      "i": 100,
+      "p": 1.704635515e-06,
+      "U": 3.590784252e-07,
+      "turbulence": 1.664924764e-07
+    },
+    "forceSamples_N": [
+      [
+        0.0,
+        3.4884011464
+      ],
+      [
+        10.0,
+        3.4883959185
+      ],
+      [
+        20.0,
+        3.4883910323
+      ],
+      [
+        30.0,
+        3.4883867269
+      ],
+      [
+        40.0,
+        3.4883831784
+      ],
+      [
+        50.0,
+        3.4883803996
+      ],
+      [
+        60.0,
+        3.4883782622
+      ],
+      [
+        70.0,
+        3.4883766211
+      ],
+      [
+        80.0,
+        3.4883753263
+      ],
+      [
+        90.0,
+        3.4883744077
+      ],
+      [
+        100.0,
+        3.4883737592
+      ]
+    ],
+    "totalSampleSpreadPct": 0.000785099358348709,
+    "peakChangeFromOriginalPct": 0.0007850931945885264
+  },
+  "approximateChangeFromMediumPct": 2.2059319367480956,
+  "gridIndependenceEstablished": false,
+  "physicalValidation": false
+}

@@ -48,3 +48,7 @@ The original sst_*.dat files retain the two successful coarse runs and the faile
 - [OpenFOAM under-relaxation](https://doc.openfoam.com/2212/tools/processing/numerics/solvers/under-relaxation/) describes limiting updates to stabilize steady iterations.
 - [NASA iterative convergence](https://www.grc.nasa.gov/www/wind/valid/tutorial/iterconv.html) and [spatial convergence](https://www.grc.nasa.gov/www/wind/valid/tutorial/spatconv.html) motivate monitoring residuals, forces and mesh sensitivity separately.
 - [Dicholkar and colleagues, Aerospace Science and Technology 161, 2025](https://doi.org/10.1016/j.ast.2025.110153) investigated a different residual stabilization method for bluff bodies. These calculations use the native SIMPLE relaxation controls.
+
+## Follow-up on the finest grid
+
+A [continuation and confirmation run](SST-recovery.md) subsequently met the original stopping criteria on the same 249,448 cells. Its 3.488401 N force is 2.206% above the 133,396-cell value. The initial failed checkpoint remains a regression case. No matched fine-grid force difference for both shapes is established.
