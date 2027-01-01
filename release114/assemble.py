@@ -39,7 +39,7 @@ def build(original,target):
                   'static/v86/studio113.js','static/v86/hub.js','xr/r23/native113.js'):
         f=target/entry
         text=f.read_bytes().decode()
-        for name in ('desktop-worker.js','hub.js','studio113.js','native113.js','twin115.js','checks114.js'):
+        for name in ('desktop-worker.js','hub.js','studio113.js','native113.js','twin115.js','checks114.js','survey-ui-928.js'):
             text=text.replace(name+'?v=1144',name+'?v=1145')
         text=text.replace('cad113.json?v=114"','cad113.json?v=1145"').replace("cad113.json?v=114'","cad113.json?v=1145'")
         text=text.replace('native113"?".js?v=1144','native113"?".js?v=1145')

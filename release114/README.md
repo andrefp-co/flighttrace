@@ -80,3 +80,5 @@ python3 -B release114/tests/offline_status.py ../studio114 --browser /path/to/ch
 ~~~
 
 For native STEP, the Python verification fixture uses CadQuery. The website reads the uploaded STEP assembly locally with the existing OpenCascade kernel. The flight study still needs explicit mass properties, aerodynamic inputs and component roles.
+
+If a Survey stylesheet request fails, the retry creates a new stylesheet link. The panel stays hidden until a successful stylesheet load. The browser regression interrupts two requests before recovery. For a same-mesh continuation of a stalled block solve, see [SST recovery](tests/SST-recovery.md).

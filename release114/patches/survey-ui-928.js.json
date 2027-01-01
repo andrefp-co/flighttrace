@@ -68,7 +68,7 @@
   14046,
   467
  ],
- "// Avoid presenting an unstyled shadow tree while the stylesheet is in flight.\n root.innerHTML='<div id=\"wait114\" role=\"status\" style=\"color:#edebe6;padding:18px;font:14px system-ui\">Preparing Survey…</div>'+html\n const sheet=document.createElement('link'),panel=root.querySelector('section'),wait=root.querySelector('#wait114')\n panel.hidden=true\n sheet.rel='stylesheet';sheet.href='/survey.css?v=1144'\n sheet.onload=()=>{panel.hidden=false;wait.remove();draw()}\n sheet.onerror=()=>{\n  wait.textContent='Survey styling failed to load. '\n  const close",
+ "// Avoid presenting an unstyled shadow tree while the stylesheet is in flight.\n root.innerHTML='<div id=\"wait114\" role=\"status\" style=\"color:#edebe6;padding:18px;font:14px system-ui\">Preparing Survey…</div>'+html\n const panel=root.querySelector('section'),wait=root.querySelector('#wait114')\n panel.hidden=true\n // A failed link may not fire load again when reattached, even on HTTP 200.\n function loadStyles(){\n const sheet=document.createElement('link')\n sheet.rel='stylesheet';sheet.href='/survey.css?v=1144'\n sheet.onload=()=>{panel.hidden=false;wait.remove();draw()}\n sheet.onerror=()=>{\n  wait.textContent='Survey styling failed to load. '\n  const close",
  [
   31555,
   35
@@ -78,7 +78,7 @@
   31555,
   35
  ],
- " retry.textContent='Retry';retry.onclick=()=>{wait.textContent='Retrying…';sheet.remove();root.prepend(sheet)}\n  wait.append(retry)\n }\n root.prepend(sheet)",
+ " retry.textContent='Retry';retry.onclick=()=>{wait.textContent='Retrying…';sheet.remove();loadStyles()}\n  wait.append(retry)\n }\n root.prepend(sheet)\n }\n loadStyles()",
  [
   14583,
   549

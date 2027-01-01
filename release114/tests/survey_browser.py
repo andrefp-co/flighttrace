@@ -59,6 +59,12 @@ def exercise(browser, url):
 
     expect(q("wait114")).to_contain_text("failed to load")
     expect(q("builtIn")).to_be_hidden()
+    # Two consecutive failures must keep the panel hidden. Each retry needs a new link.
+    failed = ui.locator('link[rel=stylesheet]').first.element_handle()
+    q("wait114").get_by_text("Retry").click()
+    expect(q("wait114")).to_contain_text("failed to load")
+    expect(q("builtIn")).to_be_hidden()
+    assert not failed.evaluate('el => el.isConnected')
     page.unroute(sheet)
     q("wait114").get_by_text("Retry").click()
     expect(q("builtIn")).to_be_visible()
