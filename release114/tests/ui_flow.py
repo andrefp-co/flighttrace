@@ -39,6 +39,11 @@ def run(site,pw,args):
             with ZipFile(download.path()) as z:
                 expected={'0/k','0/omega','0/nut','0/U','0/p','system/forces','system/blockMeshDict','system/snappyHexMeshDict','system/controlDict','system/fvSolution','system/fvSchemes','constant/transportProperties','constant/turbulenceProperties','constant/triSurface/part.stl','README.txt','collect.py','FlightTrace.json'}
                 ok=expected.issubset(z.namelist()) and z.testzip() is None and b'kOmegaSST' in z.read('constant/turbulenceProperties') and z.read('constant/triSurface/part.stl').count(b'facet normal')==12
+                fv=z.read('system/fvSolution')
+                assert b'endTime 1000;' in z.read('system/controlDict')
+                assert b'fields { p 0.2; }' in fv and b'equations { U 0.5; "(k|omega)" 0.5; }' in fv
+                assert b'residualControl { p 1e-5; U 1e-6; "(k|omega)" 1e-5; }' in fv
+                assert b'numerics=numerics' in z.read('collect.py')
                 check('SST case ZIP',[download.suggested_filename,len(z.namelist()),t.locator('#review114 output').inner_text()],ok)
             for name,drag in [('Baseline',1.0),('Modified',.8)]:
                 # Synthetic force table used only for verifying the UI parser.
@@ -59,13 +64,44 @@ def run(site,pw,args):
             check('Real force import, sampled trend and revision',record['deltaCdA_m2'],abs(record['deltaCdA_m2']-delta)<1e-11 and record['forceRecords']['before']['meta']['cells']==59872)
             t.get_by_text('Use ΔCdA for XR',exact=True).click()
             assert t.evaluate('JSON.parse(sessionStorage.xrDragRecord114).forceRecords.after.meta.convergedAt')==130
+            # New force files include a fingerprint of the solver and discretization.
+            # Keep the older, converged pair above as a compatibility check.
+            def load_native(name,fixture):
+                path=Path(__file__).parent/'sst_pairs'/(fixture+'.dat')
+                t.locator('#review114 input[aria-label="'+name+' force.dat"]').set_input_files(path)
+                force=float(path.read_text().splitlines()[-1].replace('(',' ').split()[1])
+                t.locator('#review114 output').filter(has_text=f'{name} · {force:.5f} N').wait_for(timeout=4000)
+                return force
+            load_native('Baseline','cad6')
+            t.get_by_text('Use ΔCdA for XR',exact=True).click()
+            assert 'Hold. Match' in t.locator('#review114 output').inner_text()
+            assert t.evaluate('JSON.parse(sessionStorage.xrDragRecord114).forceRecords.before.meta.convergedAt')==137
+            check('Rejected mixed solver settings',True)
+            for n,baseline,edited in [(6, 'cad6', 'modified')]:
+                if n!=6:
+                    load_native('Baseline',baseline)
+                    t.get_by_text('Use ΔCdA for XR',exact=True).click()
+                    assert 'Hold. Match' in t.locator('#review114 output').inner_text()
+                    check('Rejected mixed mesh resolutions',True)
+                before=load_native('Baseline',baseline)
+                after=load_native('Modified',edited)
+                t.get_by_text('Use ΔCdA for XR',exact=True).click()
+                pair=t.evaluate('JSON.parse(sessionStorage.xrDragRecord114)')
+                assert pair['forceRecords']['before']['meta']['n']==pair['forceRecords']['after']['meta']['n']==n
+                change=(after-before)/(.5*1.225*18**2)
+                check('Matched CAD height change at n='+str(n),pair['deltaCdA_m2'],abs(pair['deltaCdA_m2']-change)<1e-11)
+            load_native('Baseline','cad8')
+            t.get_by_text('Use ΔCdA for XR',exact=True).click()
+            assert 'Hold. Match' in t.locator('#review114 output').inner_text()
+            assert t.evaluate('JSON.parse(sessionStorage.xrDragRecord114)')==pair
+            check('Rejected mixed base resolutions',True)
             # A smooth last-force trend must not override a missed SIMPLE stop.
             held=Path(__file__).with_name('sst_held.dat')
             t.locator('#review114 input[aria-label="Baseline force.dat"]').set_input_files(held)
             t.locator('#review114 output').filter(has_text='249448 cells · HOLD').wait_for(timeout=4000)
             t.get_by_text('Use ΔCdA for XR',exact=True).click()
             assert 'Hold. Require' in t.locator('#review114 output').inner_text()
-            assert t.evaluate('JSON.parse(sessionStorage.xrDragRecord114).forceRecords.before.meta.cells')==59872
+            assert t.evaluate('JSON.parse(sessionStorage.xrDragRecord114)')==pair
             check('Rejected a real 500-step nonconverged force transfer',True)
             t.locator('#review114 [name=speed]').fill('19')
             t.locator('#review114 [type=submit]').click()

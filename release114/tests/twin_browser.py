@@ -44,7 +44,7 @@ def verify(browser,root,width,workdir,ids):
     for id in ids:
         page.fill('#keyTwin115',str(id))
         page.click('#runTwin115')
-        page.wait_for_function('()=>!document.querySelector("#runTwin115").disabled')
+        page.wait_for_function('()=>!document.querySelector("#runTwin115").disabled',timeout=150000)
         print(id,report.inner_text(),flush=True)
         assert 'HOLD' in report.inner_text()
         saved=json.loads(download('#saveTwin115').read_bytes())
@@ -56,11 +56,23 @@ def verify(browser,root,width,workdir,ids):
         if r['peak'] is not None:assert 0<=r['peak']<=45
         if r['gate']:assert 0<r['dist']<120 and r['peakG']<=3 and 0<r['sink']<=.35 and r['elev']>=3
         if id==21:assert row[9]=='climb / Current limited' and r['gate']==1
+    page.fill('#keyTwin115','0')
+    page.select_option('#modeTwin115','60')
+    assert page.input_value('#keyTwin115')=='594'
+    page.click('#runTwin115')
+    page.wait_for_function('()=>!document.querySelector("#runTwin115").disabled',timeout=150000)
+    assert 'Level tracking' in report.inner_text()
+    hot=json.loads(download('#saveTwin115').read_bytes())
+    assert hot['sample']['startC']==55 and hot['sample']['humidityPct']==60 and hot['sample']['watch']['both']>=285
+    page.fill('#keyTwin115','21')
+    page.click('#runTwin115')
+    assert 'Select a 55' in report.inner_text() and page.locator('#saveTwin115').is_disabled()
+    page.select_option('#modeTwin115','0')
     page.click('#closeTwin115')
     assert not controls.is_visible()
     page.click('#goTwin115')
     assert page.locator('#saveTwin115').is_disabled()
-    for kind,n in [('materials',8),('evidence',12)]:
+    for kind,n in [('materials',9),('evidence',12)]:
         path=download(f'a[href$="{kind}115.csv"]')
         records=list(csv.DictReader(path.open()))
         assert len(records)==n

@@ -19,6 +19,35 @@ def build(original,target):
         (target/name).write_bytes(result)
     for name,loc in recipe['copy'].items():
         (target/name).write_bytes((home/loc).read_bytes())
+
+    # Change design annotations only. An allocation is not a measured mass or material.
+    cad=target/'xr/r23/cad113.json'
+    obj=json.loads(cad.read_text())
+    by_id={v['id']:v for v in obj['parts']}
+    if len(by_id)!=302:raise ValueError('Unexpected assembly')
+    by_id['P181']['material']='HOLD · Legacy material conflict · confirm current specification'
+    for i in range(190,198):
+        by_id['P'+str(i)]['material']='HOLD · Fastener gauge · verify hardware specification'
+    for i in ['L01','L02']:
+        by_id[i]['group']='equipment'
+    traced=[v for v in obj['parts'] if v['material']=='Unspecified · mass allocated']
+    if len(traced)!=58:raise ValueError('Unexpected allocation count')
+    for v in traced:v['material']='Budget traced · material unverified'
+    cad.write_bytes(json.dumps(obj,ensure_ascii=False,separators=(',',':')).encode())
+    # Revise only changed script URLs. Fonts, style sheets and unrelated query keys stay pinned.
+    for entry in ('index.html','hub.html','studio.html','survey.html','diagnosis.html','desktop-worker.js',
+                  'static/v86/studio113.js','static/v86/hub.js','xr/r23/native113.js'):
+        f=target/entry
+        text=f.read_bytes().decode()
+        for name in ('desktop-worker.js','hub.js','studio113.js','native113.js','twin115.js','checks114.js'):
+            text=text.replace(name+'?v=1144',name+'?v=1145')
+        text=text.replace('cad113.json?v=114"','cad113.json?v=1145"').replace("cad113.json?v=114'","cad113.json?v=1145'")
+        text=text.replace('native113"?".js?v=1144','native113"?".js?v=1145')
+        text=text.replace('release!==1144','release!==1145').replace('release:1144','release:1145')
+        if entry=='desktop-worker.js':
+            text=text.replace('flighttrace-r1144-','flighttrace-r1145-')
+            text=text.replace('"flighttrace-r1143-86.114"?197:1','"flighttrace-r1143-86.114"?197:e===prefix+"flighttrace-r1144-86.114"?202:1')
+        f.write_bytes(text.encode())
     # Generate the flight input from the pinned aircraft configuration without shipping its geometry.
     p=target/'xr/r23/native113.js'
     if digest(p.read_bytes())!=recipe['hashes']['xr/r23/native113.js']:raise RuntimeError('Wrong aircraft version')

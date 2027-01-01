@@ -1,9 +1,10 @@
 scope,part_count,review_action,evidence_status
-All modeled components,302,Verify installed parts and mass against the assembly,HOLD
-Components with a mass allocation,223,Verify allocations with independent weighing,HOLD
-Components without a standalone mass,79,Confirm inclusion in parent mass before adding weight,HOLD
-Missing material descriptions,91,Obtain traceable material reports,HOLD
-Missing descriptions with a positive mass,58,Prioritize certification before assigning materials,HOLD
-Missing descriptions without a separate mass,33,Check parent and component records together,HOLD
-Conflicting material and implied density,1,Resolve description and density before changing the CAD material,HOLD
-Allocation and density product discrepancies,5,Check measured mass and density against the design revision,HOLD
+All modeled components,302,Verify identity and mass against the installation,HOLD
+Components with a mass allocation,223,Weigh separately or identify the assembly budget,HOLD
+Components without a standalone mass,79,Check the parent allocation before adding weight,HOLD
+Missing descriptions in the original model,91,Confirm specifications against the current revision,HOLD
+Previously unlabeled allocations traced to design records,58,All 58 traced including three recovered from an older revision. Weigh before release,HOLD
+Missing descriptions without a separate mass,33,Verify the assembly and avoid counting components twice,HOLD
+Plate material conflicts,1,Historical metal specification recovered. Verify current drawing and lot before changing physical properties,HOLD
+Fastener gauge label conflicts,8,Check historical hardware specifications against the current installation,HOLD
+Allocation and volume discrepancies traced to different geometry records,5,Confirm dimensions and actual mass before adjusting the mass budget,HOLD

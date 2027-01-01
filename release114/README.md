@@ -4,7 +4,7 @@ This release targets the hosted Studio 113 Pages package. The existing open edit
 
 ## Build
 
-Use Python 3.11+ and Node 24 from the repository root. Supply the unchanged private Pages release 113 ZIP. The output directory and output ZIP must be new paths. The builder verifies the source ZIP, applies byte edits to the packaged resources, copies review modules and generates the aircraft profile, offline workshop and annotated paired table. It verifies all 50 changed assets against the checked-in hashes. A patch entry [offset, length] copies bytes from its named original. A string inserts UTF-8.
+Use Python 3.11+ and Node 24 from the repository root. Supply the unchanged private Pages release 113 ZIP. The output directory and output ZIP must be new paths. The builder verifies the source ZIP, applies byte edits to the packaged resources, copies review modules and generates the aircraft profile, offline workshop and annotated paired table. It verifies all 54 release assets against the checked-in hashes. A patch entry [offset, length] copies bytes from its named original. A string inserts UTF-8.
 
 ```sh
 python3 -B release114/assemble.py ../SWORT-FlightTrace-113.zip ../studio114 --zip ../FlightTrace-114-Pages.zip
@@ -44,7 +44,7 @@ done
 * The XR fault sweep carries the active pack and revision. Deck retains the 62.16 Wh reference with confirmation. Geometry changes can be screened with one box or closed STL in Survey. A camera target and radar returns are simulated. The systems may share undetectable errors.
 * The SST tool exports one selected solid to OpenFOAM for an external solve. Imported force tables require matched conditions, convergence and mesh review. The bay and radome tools are screening models.
 * Retain flight HOLD. 1,642 archived XR112 short-approach passes were lost on XR113. The 45 A ceiling is unchanged. A conditioned battery and a pack assumed at ambient are separate initial states. Neither establishes actual soak behavior.
-* The P181 density conflict and missing mass provenance need drawing, supplier or weigh-in evidence. Archive-only solver findings cannot be independently reproduced from this package.
+* All 58 missing descriptions with positive allocations now have budget provenance. P181 and the fastener gauges require current drawing, supplier and weigh-in evidence. Archive-only solver findings cannot be independently reproduced from this package.
 
 ## Offline recovery update
 
@@ -63,13 +63,13 @@ The service worker caches 197 keys, including both the standard and Survey trial
 
 The installer uses a new script URL. Previous resumable builds may have left partial caches. These do not qualify as complete offline installations. Full copies remain in service until the next download succeeds. The offline status test now simulates an interrupted 114.1 save followed by a 503 on the new release.
 
-## Studio 114.4
+## Studio 114.5
 
 The UI uses Studio 113 typography and colors. The check compares shared captions, loaded fonts, spacing, theme values and new controls at 1350 and 390 CSS pixels. New text and dynamic results are tested separately. The offline installer enumerates 202 entries and changes the worker URL to invalidate cached styles.
 
-In the XR study open Performance and select **Compare cases**. Case 21 is one of the climbs lost to the current ceiling. The comparison recalculates the proposed installation locally in an isolated worker using the already public reference inputs. The tool keeps each result local and permits an individual JSON download. It uses the fixed scenario inputs, independent of edits in the current project. The original installation, visual aircraft, power studies and hot tests remain unchanged. The proposed installation has no assembled mechanical model. All release decisions remain on HOLD.
+In the XR study open Performance and select **Compare cases**. Case 21 is one of the climbs lost to the current ceiling. The comparison recalculates the proposed installation locally in an isolated worker using the already public reference inputs. The tool keeps each result local and permits an individual JSON download. It uses the fixed scenario inputs, independent of edits in the current project. The original installation, visual aircraft and historical results remain unchanged. Select Short approach or a five-minute mission at 55°C with 30% or 60% relative humidity. Use 5655 for cold-pack margin or 594 for a hot flight. The proposed installation has no assembled mechanical model. All release decisions remain on HOLD.
 
-The site includes a material review summary only. It contains aggregate counts without component records. Unresolved labels and density disagreements require traceable measurements. The ground evidence template starts blank. The reference driver bundle permits fresh offline verification, including reproduction of the AVL discrepancy. See [propulsion methods](propulsion/README.md) and [OpenFOAM results](tests/SST.md).
+The materials CSV contains aggregate counts. The native CAD marks the 58 allocations as traced and flags material conflicts for review. Budget provenance does not establish an alloy or actual weight. Unresolved labels and density disagreements require traceable measurements. The ground evidence template starts blank. The reference driver bundle permits fresh offline verification, including reproduction of the AVL discrepancy. See [propulsion methods](propulsion/README.md) and [OpenFOAM results](tests/SST.md).
 
 ~~~sh
 python3 -B release114/tests/style_parity.py ../studio113 ../studio114 --browser /path/to/chromium

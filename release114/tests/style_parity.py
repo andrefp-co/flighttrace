@@ -21,6 +21,10 @@ ROUTES = {
 # (e.g. release number, computed results) is intentionally outside this check.
 STYLES = """() => {
  const root = getComputedStyle(document.documentElement);
+ // Some browser engines omit custom properties from CSSStyleDeclaration iteration.
+ // Read the original design tokens explicitly, and check any additional enumerated ones.
+ const tokens = new Set([...root].filter(k=>k.startsWith('--suite-')));
+ for (const key of ['--suite-accent', '--suite-base', '--suite-bg', '--suite-dim', '--suite-edge', '--suite-fail', '--suite-heading', '--suite-hold', '--suite-hover', '--suite-ink', '--suite-label', '--suite-line', '--suite-mono', '--suite-muted', '--suite-outline', '--suite-panel', '--suite-pass', '--suite-radius', '--suite-sans', '--suite-small', '--suite-sub', '--suite-target', '--suite-title', '--suite-well']) if (root.getPropertyValue(key).trim()) tokens.add(key);
  const keys = ['fontFamily','fontSize','fontWeight','lineHeight','letterSpacing',
                'color','backgroundColor','textTransform'];
  const style = el => el ? keys.map(k=>getComputedStyle(el)[k]) : null;
@@ -33,7 +37,7 @@ STYLES = """() => {
  });
  return {
    text, fonts:[...document.fonts].filter(f=>f.status==='loaded').map(f=>[f.family,f.weight]),
-   suite:Object.fromEntries([...root].filter(k=>k.startsWith('--suite-')).map(k=>[k,root.getPropertyValue(k).trim()])),
+   suite:Object.fromEntries([...tokens].map(k=>[k,root.getPropertyValue(k).trim()])),
    selectors:Object.fromEntries(['body','h1','h2','#pCreate button span','#pCreate button small',
      '#mason114 span','#mason114 small','#review114 .params input'].map(s=>[s,style(document.querySelector(s))]))
  };

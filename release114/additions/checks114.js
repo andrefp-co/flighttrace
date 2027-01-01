@@ -88,7 +88,7 @@ function externalFlow(A, component, speed = 1, nu = 1.5e-5, n = 10, options = {}
   put(
     'system/controlDict',
     `application simpleFoam;
- startFrom startTime; startTime 0; stopAt endTime; endTime ${ras ? 500 : 150}; deltaT 1;
+ startFrom startTime; startTime 0; stopAt endTime; endTime ${ras ? 1000 : 150}; deltaT 1;
  writeControl timeStep; writeInterval 50; writePrecision 10; runTimeModifiable false;`
   )
   // Kept out of controlDict so that a failed force report can never stop the solve.
@@ -113,12 +113,12 @@ function externalFlow(A, component, speed = 1, nu = 1.5e-5, n = 10, options = {}
   put(
     'system/fvSolution',
     `solvers {
- p { solver GAMG; smoother GaussSeidel; tolerance 1e-7; relTol .05; }
+ p { solver GAMG; smoother GaussSeidel; tolerance 1e-7; relTol ${ras ? '0.05' : '.05'}; }
  U { solver smoothSolver; smoother symGaussSeidel; tolerance 1e-8; relTol .1; }
  "(k|omega)" { solver smoothSolver; smoother symGaussSeidel; tolerance 1e-8; relTol .1; }
  }
  SIMPLE { nNonOrthogonalCorrectors 1; residualControl { p 1e-5; U 1e-6; "(k|omega)" 1e-5; } }
- relaxationFactors { fields { p .3; } equations { U .7; "(k|omega)" .7; } }`
+ relaxationFactors { fields { p ${ras ? '0.2' : '.3'}; } equations { U ${ras ? '0.5' : '.7'}; "(k|omega)" ${ras ? '0.5' : '.7'}; } }`
   )
   put('constant/transportProperties', 'transportModel Newtonian;\nnu [0 2 -1 0 0 0 0] ' + nu + ';')
   put(
@@ -162,6 +162,7 @@ Inspect the part wall, including thin details and holes, in ParaView. Check mesh
 ${
   ras
     ? `k-omega SST with wall functions on a mesh without boundary layers. Inlet intensity ${intensity}, eddy viscosity ratio ${ratio}.
+SST allows 1,000 iterations with lower pressure, velocity and turbulence relaxation. Keep the original residual targets. A flat force trace alone is insufficient.
 Only run simpleFoam if the mesh and a steady fully turbulent boundary layer are appropriate. Check y+ on the part.`
     : 'Only run simpleFoam if the mesh and steady laminar assumptions are appropriate.'
 }
@@ -383,7 +384,8 @@ tags=re.findall(r'SIMPLE solution converged in (\d+) iterations',solve)
 count=re.search(r'^\s*cells:\s+(\d+)',check,re.M)
 wall=P('yplus.log').read_text() if P('yplus.log').exists() else ''
 yp=re.search(r'patch part y\+ : min = ([0-9.Ee+-]+), max = ([0-9.Ee+-]+), average = ([0-9.Ee+-]+)',wall)
-payload=dict(case['conditions'],geometry=case['files']['constant/triSurface/part.stl'],case=sha(p),force=sha(force),
+numerics=hashlib.sha256((sha('system/fvSchemes')+sha('system/fvSolution')).encode()).hexdigest()
+payload=dict(case['conditions'],numerics=numerics,geometry=case['files']['constant/triSurface/part.stl'],case=sha(p),force=sha(force),
     meshOK='Mesh OK.' in check,cells=int(count[1]) if count else None,convergedAt=int(tags[-1]) if tags else None,
     wallYPlus=list(map(float,yp.groups())) if yp else None)
 P('review.force.dat').write_bytes(b'# FlightTrace '+json.dumps(payload,separators=(',',':')).encode()+b'\n'+force.read_bytes())
@@ -437,6 +439,8 @@ print('Use review.force.dat in FlightTrace. Check mesh sensitivity, wall treatme
       throw Error('Hold. Require a successful mesh check, solver stop, y+ report and three final forces spanning at most 1%.')
     }
    }
+   if(a&&b&&(!Number.isInteger(a.n)||a.n<6||a.n>16||a.n!==b.n||a.numerics!==b.numerics))
+    throw Error('Hold. Match the base resolution and numerical settings for both revisions.')
    sessionStorage.setItem('xrDragRecord114',JSON.stringify(report));sessionStorage.setItem('xrDrag114',String(latest))
    const entry=document.getElementById('drag114')
    if(entry){entry.value=Number(latest.toPrecision(10));entry.dispatchEvent(new Event('input',{bubbles:true}));d.close()}
