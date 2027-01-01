@@ -42,7 +42,32 @@
  ",\"survey\",\"mason\",\"FlightTrace-Mason-DBF",
  [
   8225,
-  4393
+  656
+ ],
+ "// Preserve atomic installation when the browser can handle a batch of resources.\n// On a transient failure, keep partial entries unreadable and retry with bounded concurrency.\nlet readable114=false\nasync function save(){\n const bucket=await caches.open(cacheName)\n if(await complete(bucket)){readable114=true;return}\n const rules={mode:\"same-origin\",credentials:\"omit\"}\n const check=",
+ [
+  9019,
+  37
+ ],
+ "rules",
+ [
+  9057,
+  51
+ ],
+ "\n const pretty=check.type===\"opaqueredirect\"\n const paths=[...[...pages,pageStudio].map(page=>pretty?pagePaths(page).at(-1):pagePaths(page)[0]),...assets]\n const requests=paths.map(path=>new Request(absolute(path),{...rules,redirect:\"error\",cache:assets.has(path)&&path",
+ [
+  9303,
+  45
+ ],
+ "\n try{\n  await bucket.addAll(requests)\n }catch(batchFailure){\n  let cursor=0\n  const failed=[]\n  async function fill(){\n   while(cursor<requests.length){\n    const req=requests[cursor++]\n    let recorded=false\n    for(let attempt=0;attempt<3;attempt++){\n     if(attempt)await new Promise(done=>setTimeout(done,300*attempt))\n     try{\n      const res=await fetch(req,{cache:attempt?\"reload\":req.cache})\n      if(!res.ok||res.status===206||res.redirected)throw Error(\"Incomplete asset\")\n      await bucket.put(req,res)\n      recorded=true\n      break\n     }catch{}\n    }\n    if(!recorded)failed.push(new URL(req.url).pathname)\n   }\n  }\n  await Promise.all(Array.from({length:6},fill))\n  if(failed.length){\n   console.warn(\"FlightTrace offline save failed\",failed)\n   throw Error(\"Incomplete offline release\")\n  }\n }\n if(!await complete(bucket))throw Error(\"Incomplete offline release\")\n readable114=true\n}\n",
+ [
+  9431,
+  1214
+ ],
+ "if(!readable114){if(!await complete(e))return;readable114=true}",
+ [
+  10645,
+  1973
  ],
  "function isStudioRoute114(params) {\n  const allowed={\n    projects:/^1$/,project:/^[a-f0-9]{32}$/,v:/^(?:86|113|114)$/,\n    open:/^(?:cad|circuit|layout|tests|flight|electrical|firmware|code|bench|world|flow|drawing|telemetry)$/,\n    xr:/^23$/,legacy:/^14$/,view:/^(?:design|flight|verify|review)$/,\n    focus:/^(?:pcb|code|flight|power|controls)$/,cad:/^[a-zA-Z0-9_-]{1,64}$/,\n    reference:/^[a-zA-Z0-9_.-]{1,100}$/\n  };\n  if (!params.has(\"project\") && !params.has(\"projects\")) return false;\n  for(const [key,val] of params) {\n    if(!Object.hasOwn(allowed,key)||!allowed[key].test(val)||params.getAll(key).length!==1)return false;\n  }\n  return true;\n}\n",
  [

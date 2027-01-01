@@ -45,3 +45,7 @@ done
 * The SST tool exports one selected solid to OpenFOAM for an external solve. Imported force tables require matched conditions, convergence and mesh review. The bay and radome tools are screening models.
 * Retain flight HOLD. 1,642 archived XR112 short-approach passes were lost on XR113. The 45 A ceiling is unchanged. A conditioned battery and a pack assumed at ambient are separate initial states. Neither establishes actual soak behavior.
 * The P181 density conflict and missing mass provenance need drawing, supplier or weigh-in evidence. Archive-only solver findings cannot be independently reproduced from this package.
+
+## Offline recovery update
+
+An interrupted batch now retries through six concurrent fetches. Each failed resource receives up to three individual attempts. Offline reads remain blocked until every required asset is present. Exercise transient and permanent failures with `node release114/tests/offline-retry.cjs ../studio114`. Cache recovery does not back up a project.
