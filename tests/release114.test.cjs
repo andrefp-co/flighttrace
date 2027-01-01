@@ -8,7 +8,13 @@ const location114 = join(__dirname, '..', 'release114')
 const read = (file) => readFileSync(join(location114, file))
 const manifest = JSON.parse(read('release.json'))
 test('Studio 114 release recipe covers each changed asset exactly once', () => {
-  const generated = ['survey-xr113.json', 'FlightTrace-Mason-DBF.html', 'xr/r23/c113/paired114.csv']
+  const generated = [
+    'survey-xr113.json',
+    'FlightTrace-Reference-77.zip',
+    'xr/r23/twin115.js',
+    'FlightTrace-Mason-DBF.html',
+    'xr/r23/c113/paired114.csv',
+  ]
   assert.deepEqual(
     [...Object.keys(manifest.copy), ...Object.keys(manifest.edits), ...generated].sort(),
     Object.keys(manifest.hashes).sort()

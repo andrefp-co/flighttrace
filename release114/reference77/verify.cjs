@@ -1,0 +1,23 @@
+'use strict'
+const assert = require('node:assert/strict')
+const {createHash}=require('node:crypto')
+const {readFileSync}=require('node:fs')
+const path=require('node:path')
+const {fixture}=require('./tools/drivers77.cjs')
+const {records,assess}=require('./drivers77.js')
+const fingerprint=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex')
+const results=JSON.parse(readFileSync(process.argv[2]||path.join(__dirname,'results/replay.json'),'utf8'))
+assert.equal(results.length,5)
+for (const ref of records){
+  const f=fixture(ref.driver),seen=results.find(row=>row.driver===ref.driver)
+  assert.deepEqual(f,require('./fixtures/'+ref.driver+'.json'))
+  assert.equal(fingerprint(f),ref.fixtureSha256)
+  assert.equal(seen.fixtureSha256,ref.fixtureSha256)
+  const values=seen.metrics.map(m=>m.actual)
+  assert.equal(fingerprint({version:seen.version,values}),ref.outputSha256)
+  assert.equal(seen.outputSha256,ref.outputSha256)
+  assert.equal(seen.caseId,ref.caseId)
+  assert.equal(seen.status,ref.status)
+  assert.deepEqual(assess(seen.driver,values).metrics,seen.metrics)
+  console.log(ref.caseId,seen.version,'fixture and normalized result match. Reference assessment',seen.status)
+}

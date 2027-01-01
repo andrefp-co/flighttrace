@@ -1,0 +1,19 @@
+# Paired longitudinal study at 45 A
+
+The original 5,832 XR113 short-approach cases were recomputed from the scenario inputs. Every one of the first 35 columns matched the published archive exactly. The release therefore retains the original rows. The comparison worker evaluates the proposed installation locally when requested. No per-case study outputs for the proposal are bundled.
+
+## Model differences
+
+The proposed propulsion system uses two 11 × 7 inch propellers in place of the fan. Motor, mounts, propellers, routing, closeout and controller mass allowances increase gross mass by 576 g. An incremental 0.003 m² drag area is included. The wing station sweep adjustment changes from −66 to −155 mm with a 4° twist parameter. The native solver rebuilds the planform lattice. The span stays fixed. The model treats the change in sweep as mass-neutral, without reconstructing the distribution of wing material. The mechanical CAD, propeller clearance and mount strength are unverified. This is a design sensitivity calculation.
+
+The [APC 11 × 7E computational file](https://www.apcprop.com/files/PER3_11x7E.dat) supplied the nondimensional performance curves. The input SHA-256 is f81055914654dd7f04a7fe337fb895f7332a9070813b368afcd8b048c9a17587. The file curve.json describes modeled paired speed, force and shaft power for interpolation, with SI units at 1.225 kg/m³. The worker interpolates versus advance ratio and speed of rotation. It builds a 0.25 m/s by 0.1 N map and rounds each thrust demand upward for power accounting. The map limits rotational speed to 13,000 rpm. The [AT3520 KV550](https://store.tmotor.com/product/at3520-long-shaft-fixed-wing-motor.html) model assumes 1.1 A idle, 31 mΩ winding resistance at 20°C, 85°C winding temperature, 95% ESC efficiency and 97% voltage utilization. The existing fan factor becomes an installed thrust factor. Static thrust and jet-speed constants set the controller command scale only. The independent supply function limits actual thrust.
+
+Both vehicles use the same 6S, 79.92 Wh source, 20% reserve, 45 A total ceiling, 17.76 V floor, thermal derating and auxiliary loads. These short missions use dry air and start at the lower of ambient and 35°C. No 300-second soak was performed in this grid. A fixed winding-temperature assumption cannot predict motor temperature or installed thermal safety. A rejected trim has no transient peak current or voltage. Those fields stay blank.
+
+## Control and acceptance
+
+The climb control targets additional pitch within the same 14° angle-of-attack trip. A 14.1 m/s approach reference retains the density correction, and the flare trigger uses 1.40 m. The final speed loop adds proportional path error feedback near the high-angle trim boundary. After a 5,832-key trim scan, 54 cases above 12.9° trim were integrated again. Everywhere else the extra term is identically zero. This change uses the state and no case IDs. The study informed the revision, so an independent experimental or withheld validation set is still required.
+
+The comparison requires a successful runway stop, a distance above zero and below 120 m measured from the descending 10 m crossing, positive sink no higher than 0.35 m/s, at most 3 g, at least 3° elevon reserve and uninterrupted power within the source bounds. A joint pass is a longitudinal simulation result only. The separate standard lateral screen still had 44 growing conditions out of 756, including reduced yaw damping. Flight release remains on HOLD.
+
+Run the assembled worker with Node to recompute any scenario using the first nine CSV fields as numbers. The exported function accepts an array with the case ID, speed, ambient temperature, source resistance, load, installed factor, ballast, station and climb angle. The regression test in tests/twin_cases.cjs demonstrates this and checks the public scenario keys.

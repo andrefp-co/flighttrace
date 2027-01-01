@@ -1,0 +1,188 @@
+[
+  {
+    "schema": "swort.driver.run/1",
+    "driver": "ngspice",
+    "caseId": "EE-01",
+    "fixtureSha256": "9b712de4a9fbff16435fbc793b7a67bc38cf89d6c1e0bc935f641d388de5e0f8",
+    "observation": "software reference only",
+    "version": "44.2",
+    "status": "pass",
+    "metrics": [
+      {
+        "name": "At 1 ms",
+        "unit": "V",
+        "expected": 0.6321205588285577,
+        "actual": 0.6321206,
+        "error": 4.117144236648329e-8,
+        "tolerance": 0.000001,
+        "pass": true
+      },
+      {
+        "name": "At 5 ms",
+        "unit": "V",
+        "expected": 0.9932620530009145,
+        "actual": 0.9932621,
+        "error": 4.699908551231147e-8,
+        "tolerance": 0.000001,
+        "pass": true
+      }
+    ],
+    "outputSha256": "806b04ada4ab9feaf15a77c0d6072a0b3e397887abe3e588cb68f1d78589f47f"
+  },
+  {
+    "schema": "swort.driver.run/1",
+    "driver": "openfoam",
+    "caseId": "CFD-01",
+    "fixtureSha256": "c0d10143813ba698c71a87bf4d2d13fcfdfcc6b01a603e624455cf8f22cd2281",
+    "observation": "software reference only",
+    "version": "1912.200626",
+    "status": "pass",
+    "metrics": [
+      {
+        "name": "Max |Δu|",
+        "unit": "m/s",
+        "expected": 0,
+        "actual": 3.4266666171234306e-9,
+        "error": 3.4266666171234306e-9,
+        "tolerance": 0.000001,
+        "pass": true
+      },
+      {
+        "name": "Max crossflow",
+        "unit": "m/s",
+        "expected": 0,
+        "actual": 3.22186798899e-15,
+        "error": 3.22186798899e-15,
+        "tolerance": 1e-8,
+        "pass": true
+      }
+    ],
+    "outputSha256": "2f1cc063fa52532f2d85417844a9150ffcb2e344a6b4bb0f6a0535bf6aaf7e5c"
+  },
+  {
+    "schema": "swort.driver.run/1",
+    "driver": "avl",
+    "caseId": "AERO-01",
+    "fixtureSha256": "035d16fe292e23028914dd0bc9570ca1dfcaefd6ddf460bbfbda07ecb95f56db",
+    "observation": "software reference only",
+    "version": "3.40",
+    "status": "fail",
+    "metrics": [
+      {
+        "name": "AR 1",
+        "unit": "1/deg",
+        "expected": 0.029,
+        "actual": 0.025483744394586925,
+        "error": -0.0035162556054130767,
+        "tolerance": 0.0005,
+        "pass": false
+      },
+      {
+        "name": "AR 2",
+        "unit": "1/deg",
+        "expected": 0.044,
+        "actual": 0.04318422789649017,
+        "error": -0.000815772103509825,
+        "tolerance": 0.0005,
+        "pass": false
+      },
+      {
+        "name": "AR 3",
+        "unit": "1/deg",
+        "expected": 0.057,
+        "actual": 0.05488978467047323,
+        "error": -0.0021102153295267725,
+        "tolerance": 0.0005,
+        "pass": false
+      }
+    ],
+    "outputSha256": "f68e61e04a0873a421d1c36f9ac974c088b55fb6998c84a6aac5e0721f6d79f0"
+  },
+  {
+    "schema": "swort.driver.run/1",
+    "driver": "calculix",
+    "caseId": "FEA-01",
+    "fixtureSha256": "56b617d778f30ec2ca7e85322dbed97670a03c56114c191c40cfd6f1c1496d1e",
+    "observation": "software reference only",
+    "version": "2.23",
+    "status": "pass",
+    "metrics": [
+      {
+        "name": "Axial X",
+        "unit": "mm",
+        "expected": 0.00005,
+        "actual": 0.00005,
+        "error": 0,
+        "tolerance": 1e-10,
+        "pass": true
+      },
+      {
+        "name": "Lateral Y",
+        "unit": "mm",
+        "expected": -0.000015,
+        "actual": -0.000015,
+        "error": 0,
+        "tolerance": 1e-10,
+        "pass": true
+      },
+      {
+        "name": "Lateral Z",
+        "unit": "mm",
+        "expected": -0.000015,
+        "actual": -0.000015,
+        "error": 0,
+        "tolerance": 1e-10,
+        "pass": true
+      }
+    ],
+    "outputSha256": "794760c4a715d4d3a311c0bd4d101a7aa569068e65435d94ccd5505f80ff2643"
+  },
+  {
+    "schema": "swort.driver.run/1",
+    "driver": "kicad-cli",
+    "caseId": "PCB-01",
+    "fixtureSha256": "cfd3a612f2f8dcc28304cca434201923cec08eac9c4b844739dbdce0ab72b838",
+    "observation": "software reference only",
+    "version": "10.0.8",
+    "status": "pass",
+    "metrics": [
+      {
+        "name": "Control errors",
+        "unit": "count",
+        "expected": 0,
+        "actual": 0,
+        "error": 0,
+        "tolerance": 0,
+        "pass": true
+      },
+      {
+        "name": "Crossings",
+        "unit": "count",
+        "expected": 1,
+        "actual": 1,
+        "error": 0,
+        "tolerance": 0,
+        "pass": true
+      },
+      {
+        "name": "Other errors",
+        "unit": "count",
+        "expected": 0,
+        "actual": 0,
+        "error": 0,
+        "tolerance": 0,
+        "pass": true
+      },
+      {
+        "name": "Opens",
+        "unit": "count",
+        "expected": 0,
+        "actual": 0,
+        "error": 0,
+        "tolerance": 0,
+        "pass": true
+      }
+    ],
+    "outputSha256": "bb1108d4fc22d16ae96aca375bfc27a06471362d6fe15f8fd3f6e0086c124dce"
+  }
+]

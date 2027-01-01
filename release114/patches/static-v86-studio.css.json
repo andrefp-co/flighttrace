@@ -36,7 +36,22 @@
   617888,
   28
  ],
- "; margin:0!important; padding:0!important;\n  }\n  body #studioBar #projectTitle114:not([hidden]) {\n    position:fixed!important; inset:45px 8px auto 8px!important; max-width:min(600px,calc(100vw - 16px))!important;\n    margin:0 auto!important; z-index:3000!important; color:#f5f4ef!important; background:#202022!important;\n    padding:11px 15px!important; line-height:1.4!important; font-size:14px!important; font-weight:600!important;\n    border:1px solid #5a5a5c!important; border-radius:7px!important; ",
+ "; margin:0!important; padding:0!important;\n  }\n  body #studioBar #projectTitle114:not([hidden]) {\n    position:fixed!important; inset:45px 8px auto 8px!important; max-width:min(600px,calc(100vw - 16px))!important;\n    margin:0 auto!important; z-index:3000!important; ",
+ [
+  109278,
+  32
+ ],
+ "; background:var(--suite-well)!important;\n    padding:11px 15px!important; line-height:1.4!important; font-size:14px!important; font-weight:600!important;\n    ",
+ [
+  192475,
+  37
+ ],
+ "!important; ",
+ [
+  608035,
+  44
+ ],
+ " ",
  [
   706549,
   29
@@ -51,42 +66,77 @@
   739983,
   29
  ],
- "; box-shadow:0 5px 18px #0008!important;\n  }\n  #studioPanel.stSearching #stResults.stChoices > strong {\n    color:#f6f5ef!important; background:#29292c!important; border-color:#414144!important; font-weight:600!important;\n  }\n  #projects76 #mason114 {\n    display:flex!important; ",
+ "; box-shadow:0 5px 18px #0008!important;\n  }\n  #studioPanel.stSearching #stResults.stChoices > strong {\n    color:#f6f5ef!important; background:#29292c!important; border-color:#414144!important; font-weight:600!important;\n  }\n  /* Use the same row as the adjacent Studio project types, including its mobile grid. */\n  #projects76 #mason114 {\n    display:grid!important; width:100%!important; ",
  [
   653094,
   29
  ],
- " ",
+ "\n    grid-template-columns:28px minmax(0,1fr) 20px!important; gap:14px!important;\n    min-height:72px!important; margin:15px 0 0!important; padding:0 6px!important;\n    ",
  [
-  671424,
-  29
+  334958,
+  30
  ],
- "!important; gap:12px!important;\n    min-height:54px!important; margin:9px 0 12px!important; padding:11px 14px!important;\n    background:#191919!important; color:#f1f0ec!important; font:550 15px/1.35 var(--suite-sans, sans-serif)!important;\n    border:1px solid #3a3938!important; ",
+ "suite-line)!important; ",
  [
-  562796,
-  28
+  109278,
+  32
+ ],
+ ";\n    font:400 15",
+ [
+  18148,
+  35
  ],
  " ",
  [
   471297,
   31
  ],
- "\n  }\n  #projects76 #mason114 small {\n    display:block!important; color:#bcbcb9!important; font-size:12px!important; font-weight:400!important; margin-top:3px!important;\n    ",
+ "\n    ",
  [
-  706549,
-  29
+  601536,
+  32
  ],
- " line-height:1.35!important;\n  }\n  #projects76 #mason114 b {color:#ff925d!important; font-size:0!important; width:9px!important; height:9px!important; border:",
+ " ",
  [
-  694249,
-  29
+  662088,
+  32
  ],
- " border-width:2px 2px 0 0!important; transform:rotate(45deg)!important; margin:0 5px!important; flex:none!important;}\n  #projects76 #mason114:hover, #projects76 #mason114:focus-visible {border-color:#ff925d!important;}\n  #projects76 #mason114:has(~ #pForm:not([hidden])) {display:none!important;}\n}\n@layer xr75 {\n  ",
+ ";\n  }\n  #projects76 #mason114 + #pCreate {margin-top:0!important;}\n  #projects76 #mason114 small {\n    display:block!important; ",
+ [
+  25010,
+  35
+ ],
+ "\n    font:400 12",
+ [
+  18148,
+  35
+ ],
+ " margin-top:4px!important;\n  }\n  #projects76 #mason114 b {\n    ",
+ [
+  591188,
+  26
+ ],
+ "; ",
+ [
+  25010,
+  35
+ ],
+ " font:300 20",
+ [
+  18148,
+  35
+ ],
+ "\n  }\n  #projects76 #mason114:hover,#projects76 #mason114:focus-visible {background:#18181a!important;}\n  @media(max-width:760px){#projects76 #mason114{min-height:56px!important;margin-top:6px!important;}}\n  #projects76 #mason114:has(~ #pForm:not([hidden])) {display:none!important;}\n}\n@layer xr75 {\n  ",
  [
   611805,
   28
  ],
- "[data-recent] {\n    grid-template-columns:24px minmax(0,1fr) 23% minmax(148px,auto)!important; min-height:54px!important;\n  }\n  #projects76 #pRecents time .localId114 {font:inherit!important; color:#f0eee9!important;}\n  ",
+ "[data-recent] {\n    grid-template-columns:24px minmax(0,1fr) 23% minmax(148px,auto)!important; min-height:54px!important;\n  }\n  #projects76 #pRecents time .localId114 {font:inherit!important; ",
+ [
+  109278,
+  32
+ ],
+ ";}\n  ",
  [
   611805,
   28

@@ -47,7 +47,7 @@ function draw(){
  $('issue').textContent=errors.join(' · ');for(const k of ['save','csv','print'])$(k).disabled=errors.length>0;
  $('summary').innerHTML='<div class="results">'+last.map((r,i)=>{
   let ratio=all(r.net)?Math.min(100,100*r.debit/r.budget):0;
-  let bar=all(r.net)?'<div class="bar" aria-hidden="true"><i style="width:'+ratio+'%;background:'+(r.net<0?'#f47350':i?'#b4d6c9':'#ff9158')+'"></i><i class="remain" style="width:'+(100-ratio)+'%"></i></div><p class="note">'+n(r.debit)+' of '+n(r.budget)+' Wh used</p>':'<p class="note">Awaiting mission inputs</p>';
+  let bar=all(r.net)?'<div class="bar" aria-hidden="true"><i style="width:'+ratio+'%;background:'+(r.net<0?'var(--suite-fail)':i?'var(--key)':'var(--suite-hold)')+'"></i><i class="remain" style="width:'+(100-ratio)+'%"></i></div><p class="note">'+n(r.debit)+' of '+n(r.budget)+' Wh used</p>':'<p class="note">Awaiting mission inputs</p>';
   return '<div class="result"><b class="'+(i?'mint':'orange')+'">'+r.o+' &nbsp; / &nbsp; '+esc(r.name)+'</b><div class="bign '+(r.net<0?'warn':'')+'">'+signed(r.net,2)+' <small>Wh</small></div>'+bar+'<div class="note"><span class="warn">'+r.flags.join(' · ')+'</span></div></div>'
  }).join('')+'</div>';
  let msg=[];
@@ -63,7 +63,7 @@ function draw(){
  $('balance').innerHTML=table([['Pack mass',r=>units(r.m*1000,'g',0)],['Total mass',r=>units(r.mass,'kg',3)],['CG from datum',r=>units(r.cg,'mm',2)],['Team limits',r=>r.okcg==null?'—':r.okcg?'Within':'Outside',r=>r.okcg===false]]);
  if(all(a.cg,b.cg,f.fore,f.aft)&&f.fore<=f.aft){
   let lo=Math.min(f.fore,a.cg,b.cg)-5,hi=Math.max(f.aft,a.cg,b.cg)+5,map=v=>38+425*(v-lo)/(hi-lo);
-  $('balance').innerHTML+='<svg viewBox="0 0 505 121" role="img" aria-label="Two computed CG stations against the entered range. Exact values in the table."><rect x="'+map(f.fore)+'" y="24" width="'+(map(f.aft)-map(f.fore))+'" height="68" fill="#dfebe4"/><g fill="#4c5950" font-size="13" font-family="mono,monospace"><text x="38" y="16">Forward</text><text x="463" y="16" text-anchor="end">Aft</text>'+last.map((r,i)=>'<text x="12" y="'+(48+32*i)+'">'+r.o+'</text><path stroke="#959d95" d="M38 '+(43+32*i)+'h425"/><circle cx="'+map(r.cg)+'" cy="'+(43+32*i)+'" r="6" fill="'+(i?'#305345':'#c34f1b')+'"/>').join('')+'<text x="38" y="112">'+n(lo)+' mm</text><text x="463" y="112" text-anchor="end">'+n(hi)+' mm</text></g></svg>';
+  $('balance').innerHTML+='<svg viewBox="0 0 505 121" role="img" aria-label="Two computed CG stations against the entered range. Exact values in the table."><rect x="'+map(f.fore)+'" y="24" width="'+(map(f.aft)-map(f.fore))+'" height="68" fill="#29292b"/><g fill="#edebe6" font-size="13" font-family="IBM Plex Mono,ui-monospace,monospace"><text x="38" y="16">Forward</text><text x="463" y="16" text-anchor="end">Aft</text>'+last.map((r,i)=>'<text x="12" y="'+(48+32*i)+'">'+r.o+'</text><path stroke="#9d9d99" d="M38 '+(43+32*i)+'h425"/><circle cx="'+map(r.cg)+'" cy="'+(43+32*i)+'" r="6" fill="'+(i?'#91d7b6':'#ffc53d')+'"/>').join('')+'<text x="38" y="112">'+n(lo)+' mm</text><text x="463" y="112" text-anchor="end">'+n(hi)+' mm</text></g></svg>';
  }
  $('cruise').innerHTML=table([['Best endurance speed',r=>units(r.ref?.speedMps,'m/s',2)],['Minimum draw',r=>units(r.ref?.powerW,'W',2)],['Ideal endurance',r=>units(r.ref?.enduranceMin,'min',2)]])+last.map(r=>r.ref?'':'<p class="note">'+r.o+' · '+esc(r.error||'Complete the pack, mass and cruise inputs.')+'</p>').join('');
  for(let r of last)$(r.o+'rec').disabled=!r.record;trainer()
@@ -149,7 +149,7 @@ function trainer(){
  const rad=Math.PI/180,a=az*rad,e=elevation*rad,s=Math.sin(a),co=Math.cos(a),sn=Math.sin(e),cs=Math.cos(e)
  const transform=([x,y,z])=>[x*co+y*s,(x*s-y*co)*sn-z*cs,(x*s-y*co)*cs+z*sn]
  const faces=[],corners=[]
- function face(v,fill,stroke='#6d7776'){
+ function face(v,fill,stroke='#69696b'){
    let points=v.map(transform);corners.push(...points)
    faces.push({points,fill,stroke,d:points.reduce((t,p)=>t+p[2],0)/points.length})
  }
@@ -158,7 +158,7 @@ function trainer(){
   face(v,palette[2]);face(upper,palette[0])
   v.forEach((q,i)=>{let j=(i+1)%v.length;face([q,v[j],upper[j],upper[i]],palette[1])})
  }
- const wing=['#e6ebe7','#aebbb9','#758380'],trim=['#394541','#24342e','#0f1714'],tip=['#f78541','#ba4c12','#733717']
+ const wing=['#edebe6','#b4b3af','#9d9d99'],trim=['#49494b','#39393b','#232325'],tip=['#f78541','#ba4c12','#733717']
  const part=(x0,x1,y0,y1,z,h,col)=>body([[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],h,col)
  for(const side of [-1,1]){
   part(root,root+c,0,.91*half*side,-span*.019,.024*span,wing)
@@ -180,9 +180,9 @@ function trainer(){
  for(const {points,fill,stroke} of faces.sort((a,b)=>a.d-b.d))
   tag('polygon',{points:points.map(p=>project(p).join(',')).join(' '),fill,stroke,'stroke-width':.9})
  const [cx,cy]=project(anchor)
- tag('line',{x1:cx,x2:cx,y1:cy,y2:project(transform([pt,0,0]))[1],stroke:'#202422','stroke-dasharray':'4 3'})
+ tag('line',{x1:cx,x2:cx,y1:cy,y2:project(transform([pt,0,0]))[1],stroke:'#edebe6','stroke-dasharray':'4 3'})
  tag('circle',{cx,cy,r:6,fill:'#fff',stroke:'#181f1b','stroke-width':3})
- tag('text',{x:cx,y:cy-12,'text-anchor':'middle',fill:'#182821','font-size':16,'font-weight':700},'CG')
+ tag('text',{x:cx,y:cy-12,'text-anchor':'middle',fill:'#edebe6','font-size':16,'font-weight':700},'CG')
  let warnings=[c>=tail-root?'Wing and tail overlap in this template.':'',pack&&(xx-.044*span<0||xx+.044*span>length)?'Pack marker outside body.':'',pt<0||pt>length?'CG outside body.':''].filter(Boolean)
  cap.textContent=(pack?'Pack '+fitted+' · '+n(r.m*1000,0)+' g at '+n(station,1)+' mm':'No pack')+'   /   '+n(mass,3)+' kg   /   CG '+n(cg,2)+' mm   /   '+n(span,3)+' m span   /   '+n(area,3)+' m²'+(r?'   /   '+(all(f[fitted+'w'])?n(f[fitted+'w'])+' W · '+sources[fitted]:'Draw unknown'):'')+' '+warnings.join(' ')
 }

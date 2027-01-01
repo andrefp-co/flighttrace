@@ -4,37 +4,37 @@
   26,
   570
  ],
- "?v=114\",\"static/v86/analyzer.js?v=114\",\"static/v86/cad.js?v=114",
+ "?v=1144\",\"static/v86/analyzer.js?v=114\",\"static/v86/cad.js?v=114",
  [
   648,
   124
  ],
- "114\",\"static/v86/hub.js?v=1143",
+ "114\",\"static/v86/hub.js?v=1144",
  [
   803,
   252
  ],
- "?v=114\",\"static/v86/studio.css?v=114\",\"static/v86/studio113.js?v=114",
+ "?v=114\",\"static/v86/studio.css?v=1144\",\"static/v86/studio113.js?v=1144",
  [
-  1117,
-  129
+  1118,
+  128
  ],
  "?v=114",
  [
   1246,
   55
  ],
- "?v=114",
+ "?v=1144",
  [
   1301,
   206
  ],
- "flighttrace-r1143",
+ "flighttrace-r1144",
  [
   1519,
   5771
  ],
- "...[\"ui114.js?v=114\",\"workshop114.js?v=1142\",\"checks114.js?v=114\",\"checks114.css?v=114\",\"drag-area.js?v=114\",\"radome.js?v=114\",\"bay-thermal.js?v=114\",\"height-sources.js?v=114\",\"sensor-mask.js?v=114\",\"height-sensors.js?v=114\",\"mason.css?v=1142\",\"mason.js?v=1142\",\"compute.js?v=114\",\"engine.js?v=114\",\"reader.js?v=114\",\"survey-ui-928.js?v=1142\",\"survey.css?v=114\",\"survey-engine-925.js?v=1142\",\"survey-xr113.json?v=114\",\"mesh-repair.js?v=75\",\"solid-worker.js?v=8690\",\"xr/r23/studio98.css?v=114\",\"xr/r23/studio-link.js?v=114\",\"xr/r23/mav.js?v=114\",\"xr/r23/native113.js?v=114\",\"xr/r23/cad113.bin.gz\",\"xr/r23/cad113.json?v=114\",\"xr/r23/near113.js?v=114\",\"xr/r23/integration98.json\",\"xr/r23/control98.json\",\"xr/r23/physics114.js?v=114\",\"xr/r23/bench108.csv\",\"xr/r23/pitch.png\",\"xr/r23/r23.mavlink\",\"xr/r23/trial-light109.js?v=114\",\"xr/r23/trial-fixed113.js?v=114\",\"xr/r23/trial-power113.js?v=114\",\"xr/r23/trial-power113.js?v=1142\",\"xr/r23/trial-wet113.js?v=114\",\"xr/r23/trial109.js\",\"deck/design107.mjs?v=107\",\"xr/r23/FC1-front97.webp\",\"xr/r23/c113/Aircraft.svg\",\"xr/r23/c113/height-monitor.js\",\"xr/r23/c113/flare-monitor.js\",\"xr/r23/c107/controller.js\",\"xr/r23/c107/xrfc1-review.parm.txt\",\"xr/r23/c98/hwdef.dat.txt\",\"xr/r23/c98/Board.svg\",\"xr/r23/c98/Schematic.svg\",\"xr/r23/c98/XR-FC1.svg\",\"xr/r23/c98/Front.svg\",\"xr/r23/c98/Back.svg\",\"xr/r23/c98/Return.svg\"]",
+ "...[\"xr/r23/c113/materials115.csv\",\"xr/r23/c113/evidence115.csv\",\"xr/r23/c113/paired114.csv\",\"xr/r23/twin115.js?v=1144\",\"FlightTrace-Reference-77.zip\",\"ui114.js?v=114\",\"workshop114.js?v=1142\",\"checks114.js?v=1144\",\"checks114.css?v=1144\",\"drag-area.js?v=114\",\"radome.js?v=114\",\"bay-thermal.js?v=114\",\"height-sources.js?v=114\",\"sensor-mask.js?v=114\",\"height-sensors.js?v=114\",\"mason.css?v=1144\",\"mason.js?v=1144\",\"compute.js?v=114\",\"engine.js?v=114\",\"reader.js?v=114\",\"survey-ui-928.js?v=1144\",\"survey.css?v=1144\",\"survey-engine-925.js?v=1144\",\"survey-xr113.json?v=114\",\"mesh-repair.js?v=75\",\"solid-worker.js?v=8690\",\"xr/r23/studio98.css?v=114\",\"xr/r23/studio-link.js?v=114\",\"xr/r23/mav.js?v=114\",\"xr/r23/native113.js?v=1144\",\"xr/r23/cad113.bin.gz\",\"xr/r23/cad113.json?v=114\",\"xr/r23/near113.js?v=114\",\"xr/r23/integration98.json\",\"xr/r23/control98.json\",\"xr/r23/physics114.js?v=114\",\"xr/r23/bench108.csv\",\"xr/r23/pitch.png\",\"xr/r23/r23.mavlink\",\"xr/r23/trial-light109.js?v=114\",\"xr/r23/trial-fixed113.js?v=114\",\"xr/r23/trial-power113.js?v=114\",\"xr/r23/trial-power113.js?v=1142\",\"xr/r23/trial-wet113.js?v=114\",\"xr/r23/trial109.js\",\"deck/design107.mjs?v=107\",\"xr/r23/FC1-front97.webp\",\"xr/r23/c113/Aircraft.svg\",\"xr/r23/c113/height-monitor.js\",\"xr/r23/c113/flare-monitor.js\",\"xr/r23/c107/controller.js\",\"xr/r23/c107/xrfc1-review.parm.txt\",\"xr/r23/c98/hwdef.dat.txt\",\"xr/r23/c98/Board.svg\",\"xr/r23/c98/Schematic.svg\",\"xr/r23/c98/XR-FC1.svg\",\"xr/r23/c98/Front.svg\",\"xr/r23/c98/Back.svg\",\"xr/r23/c98/Return.svg\"]",
  [
   7289,
   937
@@ -49,7 +49,7 @@
   9431,
   228
  ],
- "// Preserve an installed offline edition across upgrades. A failed partial\n// batch has never been usable, so let the new installer activate and retry it.\nfor(const e of s){\n const count=(await(await caches.open(e)).keys()).length\n const minimum=e===prefix+\"flighttrace-86.114\"?196:e===prefix+\"flighttrace-r1142-86.114\"?197:1\n if(count>=minimum){await prepare();break}\n",
+ "// Preserve an installed offline edition across upgrades. A failed partial\n// batch has never been usable, so let the new installer activate and retry it.\nfor(const e of s){\n const count=(await(await caches.open(e)).keys()).length\n const minimum=e===prefix+\"flighttrace-86.114\"?196:e===prefix+\"flighttrace-r1142-86.114\"||e===prefix+\"flighttrace-r1143-86.114\"?197:1\n if(count>=minimum){await prepare();break}\n",
  [
   9745,
   415
@@ -64,7 +64,7 @@
   9951,
   73
  ],
- "\n   notify(details?{code:ok?\"ready\":\"missing\",release:1143}:ok?\"ready\":\"missing\")\n  }catch(err){\n   notify(details?{...(err?.issue||{code:storageIssue114(err)}),release:1143}:\"unavailable\")\n  }finally{listeners114.delete(notify)}\n })())\n})\n",
+ "\n   notify(details?{code:ok?\"ready\":\"missing\",release:1144}:ok?\"ready\":\"missing\")\n  }catch(err){\n   notify(details?{...(err?.issue||{code:storageIssue114(err)}),release:1144}:\"unavailable\")\n  }finally{listeners114.delete(notify)}\n })())\n})\n",
  [
   10540,
   105

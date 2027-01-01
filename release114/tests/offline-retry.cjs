@@ -33,7 +33,7 @@ async function test(permanent){
   await env.prepare()
   assert.equal(tripped,1)
   assert.equal((await env.cached(['mason'])).status,200)
-  assert.equal(data.size,197)
+  assert.equal(data.size,202)
  }
  assert.ok(peak<=6)
  console.log('PASS',permanent?'persistent failure isolated':'interruption recovered',tripped,'failed downloads, peak concurrency',peak)

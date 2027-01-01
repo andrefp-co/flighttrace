@@ -1,0 +1,21 @@
+{
+  "files": {
+    "case.cir": "RC step\nV1 i 0 DC 1\nR1 i o 1k\nC1 o 0 1u IC=0\n.tran 2u 5m 0 2u uic\n.meas tran rc1 FIND v(o) AT=1m\n.meas tran rc5 FIND v(o) AT=5m\n.end\n"
+  },
+  "steps": [
+    [
+      "ngspice",
+      [
+        "-v"
+      ]
+    ],
+    [
+      "ngspice",
+      [
+        "-n",
+        "-b",
+        "case.cir"
+      ]
+    ]
+  ]
+}

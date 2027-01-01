@@ -6,6 +6,7 @@ Set CHROMIUM_PATH if Playwright's Chromium is not installed in its usual locatio
 The local server serves only the requested build tree on an ephemeral loopback port.
 """
 import argparse
+from zipfile import ZipFile
 import csv
 import hashlib
 import io
@@ -55,7 +56,7 @@ def run(root, browser, url):
     def goto(tool):
         response = page.goto(url + tool + ".html")
         assert response.ok, response.status
-        expect(locate(f'script[src*="{tool}.js?v=114"]')).to_have_count(1)
+        expect(locate(f'script[src*="{tool}.js?v="]')).to_have_count(1)
         # A navigation can finish before guest initialization. The ordinary file
         # picker is blocked by <main inert> until initialLog() renders the demo.
         # set_input_files bypasses that UI check, so wait for the actual ready state.
@@ -214,10 +215,23 @@ def run(root, browser, url):
     for case in ["EE-01", "AERO-01", "PCB-01", "FEA-01", "CFD-01"]:
         locate(f'[data-case="{case}"]').click()
         locate("#details summary").click()
-        expect(locate("#details")).to_contain_text("unavailable here")
-        assert "drivers77.cjs" not in locate("#details").inner_text()
+        expect(locate("#details")).to_contain_text("Download reference cases")
+        assert "drivers77.cjs" in locate("#details").inner_text()
         ref = report("#download")
-        assert ref["caseId"] == case and ref["archiveOnly"]
+        assert ref["caseId"] == case and not ref["archiveOnly"]
+        assert ref["rerun"]["driver"]==ref["driver"]
+        assert ref["rerun"]["status"]==("fail" if case=="AERO-01" else "pass")
+        if case=="EE-01":
+            with page.expect_download(timeout=20000) as dl:
+                locate('#details details a[download]').click()
+            archive=dl.value.path()
+            assert hashlib.sha256(archive.read_bytes()).hexdigest()==ref["bundleSha256"]
+            with ZipFile(archive) as z:
+                assert z.testzip() is None
+                replay={r["caseId"]:r for r in json.loads(z.read("results/replay.json"))}
+                assert {"tools/drivers77.cjs","drivers77.js","LICENSE","verify.cjs"}.issubset(z.namelist())
+        assert replay[case]["fixtureSha256"]==ref["record"]["fixtureSha256"]
+        assert replay[case]["outputSha256"]==ref["record"]["outputSha256"]
         assert len(ref["record"]["fixtureSha256"]) == 64
     passed_test("REF-02")
 
@@ -334,7 +348,7 @@ def run(root, browser, url):
             assert report()["rmse"]==0
         if tool=="validation":
             locate("#details summary").click()
-            expect(locate("#details")).to_contain_text("unavailable here")
+            expect(locate("#details")).to_contain_text("Download reference cases")
         assert locate("body").evaluate("(el)=>el.scrollWidth<=el.clientWidth+1")
     assert not failures, failures
     print("PASS embedded parser and 390 px layouts",flush=True)

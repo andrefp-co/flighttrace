@@ -62,3 +62,21 @@ The service worker caches 197 keys, including both the standard and Survey trial
 ## Offline upgrade, revision 114.3
 
 The installer uses a new script URL. Previous resumable builds may have left partial caches. These do not qualify as complete offline installations. Full copies remain in service until the next download succeeds. The offline status test now simulates an interrupted 114.1 save followed by a 503 on the new release.
+
+## Studio 114.4
+
+The UI uses Studio 113 typography and colors. The check compares shared captions, loaded fonts, spacing, theme values and new controls at 1350 and 390 CSS pixels. New text and dynamic results are tested separately. The offline installer enumerates 202 entries and changes the worker URL to invalidate cached styles.
+
+In the XR study open Performance and select **Compare cases**. Case 21 is one of the climbs lost to the current ceiling. The comparison recalculates the proposed installation locally in an isolated worker using the already public reference inputs. The tool keeps each result local and permits an individual JSON download. It uses the fixed scenario inputs, independent of edits in the current project. The original installation, visual aircraft, power studies and hot tests remain unchanged. The proposed installation has no assembled mechanical model. All release decisions remain on HOLD.
+
+The site includes a material review summary only. It contains aggregate counts without component records. Unresolved labels and density disagreements require traceable measurements. The ground evidence template starts blank. The reference driver bundle permits fresh offline verification, including reproduction of the AVL discrepancy. See [propulsion methods](propulsion/README.md) and [OpenFOAM results](tests/SST.md).
+
+~~~sh
+python3 -B release114/tests/style_parity.py ../studio113 ../studio114 --browser /path/to/chromium
+python3 -B release114/tests/twin_browser.py ../studio114
+node release114/tests/twin_cases.cjs ../studio114
+python3 -B release114/tests/native_step.py ../studio114
+python3 -B release114/tests/offline_status.py ../studio114 --browser /path/to/chromium
+~~~
+
+For native STEP, the Python verification fixture uses CadQuery. The website reads the uploaded STEP assembly locally with the existing OpenCascade kernel. The flight study still needs explicit mass properties, aerodynamic inputs and component roles.

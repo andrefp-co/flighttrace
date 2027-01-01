@@ -1,7 +1,7 @@
-"""Browser test for CAD → OpenFOAM → SST case export. No external solver or measured data."""
+"""Browser test for CAD → OpenFOAM → SST case export. Includes native v1912 results from two example blocks."""
 from pathlib import Path
 from zipfile import ZipFile
-import argparse,threading
+import argparse,threading,json
 from playwright.sync_api import sync_playwright
 from ui114 import Site,ThreadingHTTPServer,check
 
@@ -37,7 +37,7 @@ def run(site,pw,args):
                 t.get_by_text('Export SST case',exact=True).click()
             download=dl.value
             with ZipFile(download.path()) as z:
-                expected={'0/k','0/omega','0/nut','0/U','0/p','system/forces','system/blockMeshDict','system/snappyHexMeshDict','system/controlDict','system/fvSolution','system/fvSchemes','constant/transportProperties','constant/turbulenceProperties','constant/triSurface/part.stl','README.txt'}
+                expected={'0/k','0/omega','0/nut','0/U','0/p','system/forces','system/blockMeshDict','system/snappyHexMeshDict','system/controlDict','system/fvSolution','system/fvSchemes','constant/transportProperties','constant/turbulenceProperties','constant/triSurface/part.stl','README.txt','collect.py','FlightTrace.json'}
                 ok=expected.issubset(z.namelist()) and z.testzip() is None and b'kOmegaSST' in z.read('constant/turbulenceProperties') and z.read('constant/triSurface/part.stl').count(b'facet normal')==12
                 check('SST case ZIP',[download.suggested_filename,len(z.namelist()),t.locator('#review114 output').inner_text()],ok)
             for name,drag in [('Baseline',1.0),('Modified',.8)]:
@@ -47,6 +47,33 @@ def run(site,pw,args):
                 t.locator('#review114 output').filter(has_text=name+' ·').wait_for(timeout=3000)
             result=t.locator('#review114 output').inner_text()
             check('Synthetic force pair',result,'-0.0010078' in result and '0.80000 N' in result)
+            # Recheck actual before/after results with two distinct geometry IDs.
+            for name,fixture in [('Baseline','cad6'),('Modified','modified')]:
+                file=Path(__file__).with_name('sst_'+fixture+'.dat')
+                t.locator('#review114 input[aria-label="'+name+' force.dat"]').set_input_files(file)
+                t.locator('#review114 output').filter(has_text='3.35139 N' if fixture=='cad6' else '2.75393 N').wait_for(timeout=4000)
+            with t.expect_download() as saved:
+                t.get_by_text('Save force review',exact=True).click()
+            record=json.loads(saved.value.path().read_text())
+            delta=(2.7539331842-3.3513898502)/(.5*1.225*18**2)
+            check('Real force import, sampled trend and revision',record['deltaCdA_m2'],abs(record['deltaCdA_m2']-delta)<1e-11 and record['forceRecords']['before']['meta']['cells']==59872)
+            t.get_by_text('Use ΔCdA for XR',exact=True).click()
+            assert t.evaluate('JSON.parse(sessionStorage.xrDragRecord114).forceRecords.after.meta.convergedAt')==130
+            # A smooth last-force trend must not override a missed SIMPLE stop.
+            held=Path(__file__).with_name('sst_held.dat')
+            t.locator('#review114 input[aria-label="Baseline force.dat"]').set_input_files(held)
+            t.locator('#review114 output').filter(has_text='249448 cells · HOLD').wait_for(timeout=4000)
+            t.get_by_text('Use ΔCdA for XR',exact=True).click()
+            assert 'Hold. Require' in t.locator('#review114 output').inner_text()
+            assert t.evaluate('JSON.parse(sessionStorage.xrDragRecord114).forceRecords.before.meta.cells')==59872
+            check('Rejected a real 500-step nonconverged force transfer',True)
+            t.locator('#review114 [name=speed]').fill('19')
+            t.locator('#review114 [type=submit]').click()
+            assert 'matching speed' in t.locator('#review114 output').inner_text()
+            t.locator('#review114 [name=speed]').fill('18')
+            t.locator('#review114 input[aria-label="Modified force.dat"]').set_input_files({'name':'review.force.dat','mimeType':'text/plain','buffer':file.read_bytes()+b' '})
+            t.locator('#review114 output').filter(has_text='Tagged file changed').wait_for(timeout=4000)
+            check('Rejected mismatched speed and edited force file',True)
         t.locator('#review114 header button').click()
     check('Flow page exceptions',errors,not errors)
     b.close()

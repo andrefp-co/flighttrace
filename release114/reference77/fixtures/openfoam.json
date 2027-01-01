@@ -1,0 +1,34 @@
+{
+  "files": {
+    "system/blockMeshDict": "FoamFile\n{\n version 2.0;\n format ascii;\n class dictionary;\n object blockMeshDict;\n}\nscale 1;\nvertices ((0 0 0)(1 0 0)(1 1 0)(0 1 0)(0 0 0.1)(1 0 0.1)(1 1 0.1)(0 1 0.1));\nblocks (hex (0 1 2 3 4 5 6 7) (4 12 1) simpleGrading (1 1 1));\nedges ();\nboundary\n(\n left {type cyclic; neighbourPatch right; faces ((0 4 7 3));}\n right {type cyclic; neighbourPatch left; faces ((1 2 6 5));}\n floor {type wall; faces ((0 1 5 4));}\n plate {type wall; faces ((2 3 7 6));}\n z {type empty; faces ((0 3 2 1) (4 5 6 7));}\n);\nmergePatchPairs ();\n",
+    "system/controlDict": "FoamFile\n{\n version 2.0;\n format ascii;\n class dictionary;\n object controlDict;\n}\napplication simpleFoam;\nstartFrom startTime;\nstartTime 0;\nstopAt endTime;\nendTime 120;\ndeltaT 1;\nwriteControl timeStep;\nwriteInterval 120;\nwriteFormat ascii;\nwritePrecision 12;\nwriteCompression off;\nrunTimeModifiable false;\n",
+    "constant/transportProperties": "FoamFile\n{\n version 2.0;\n format ascii;\n class dictionary;\n object transportProperties;\n}\ntransportModel Newtonian;\nnu [0 2 -1 0 0 0 0] 0.01;\n",
+    "constant/turbulenceProperties": "FoamFile\n{\n version 2.0;\n format ascii;\n class dictionary;\n object turbulenceProperties;\n}\nsimulationType laminar;\n",
+    "system/fvSchemes": "FoamFile\n{\n version 2.0;\n format ascii;\n class dictionary;\n object fvSchemes;\n}\nddtSchemes {default steadyState;}\ngradSchemes {default Gauss linear;}\ndivSchemes {default Gauss linear; div(phi,U) Gauss upwind;}\nlaplacianSchemes {default Gauss linear corrected;}\ninterpolationSchemes {default linear;}\nsnGradSchemes {default corrected;}\nwallDist {method meshWave;}\n",
+    "system/fvSolution": "FoamFile\n{\n version 2.0;\n format ascii;\n class dictionary;\n object fvSolution;\n}\nsolvers\n{\n p {solver PCG; preconditioner DIC; tolerance 1e-13; relTol 0;}\n U {solver smoothSolver; smoother symGaussSeidel; tolerance 1e-13; relTol 0;}\n}\nSIMPLE {nNonOrthogonalCorrectors 0; pRefCell 0; pRefValue 0;}\nrelaxationFactors {fields {p 0.3;} equations {U 0.9;}}\n",
+    "0/U": "FoamFile\n{\n version 2.0;\n format ascii;\n class volVectorField;\n object U;\n}\ndimensions [0 1 -1 0 0 0 0];\ninternalField uniform (0 0 0);\nboundaryField\n{\n left {type cyclic;} right {type cyclic;}\n floor {type fixedValue; value uniform (0 0 0);}\n plate {type fixedValue; value uniform (1 0 0);}\n z {type empty;}\n}\n",
+    "0/p": "FoamFile\n{\n version 2.0;\n format ascii;\n class volScalarField;\n object p;\n}\ndimensions [0 2 -2 0 0 0 0];\ninternalField uniform 0;\nboundaryField\n{\n left {type cyclic;} right {type cyclic;}\n floor {type zeroGradient;} plate {type zeroGradient;}\n z {type empty;}\n}\n"
+  },
+  "steps": [
+    [
+      "simpleFoam",
+      [
+        "-help"
+      ]
+    ],
+    [
+      "blockMesh",
+      [
+        "-help"
+      ]
+    ],
+    [
+      "blockMesh",
+      []
+    ],
+    [
+      "simpleFoam",
+      []
+    ]
+  ]
+}

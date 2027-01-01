@@ -1,7 +1,7 @@
 (()=>{
 'use strict'
 // Incompressible steady external-flow study in SI units, in OpenFOAM v1912 dictionary syntax.
-// Meshed and solved on v1912 and v2412. The force report was run on v2412 only.
+// The v1912 SST export, forces and yPlus were run using Debian bookworm.
 // Laminar by default. options.turbulence 'kOmegaSST' adds a RANS closure with wall functions.
 function externalFlow(A, component, speed = 1, nu = 1.5e-5, n = 10, options = {}) {
   if (!component) throw Error('Select a solid in CAD first')
@@ -193,7 +193,8 @@ externalFlow.forces = function (text, { speed, rho = 1.225 } = {}) {
   for (const line of text.split(/\r?\n/)) {
     if (!line.trim() || line.trim().startsWith('#')) continue
     const n = line.replace(/[()]/g, ' ').trim().split(/\s+/).map(Number)
-    if (n.length < 10 || !n.every(Number.isFinite)) continue
+    if (![10,13,19].includes(n.length) || !n.every(Number.isFinite)) throw Error('Malformed force row.')
+    if (rows.length && n[0]<=rows.at(-1).time)throw Error('Force times must increase.')
     const group = (i) => n.slice(i, i + 3)
     const pressure = group(legacy ? 1 : 4),
       viscous = group(legacy ? 4 : 7)
@@ -235,7 +236,7 @@ const cases={
  ['low','Low · GHz',24],['high','High · GHz',24.25],['emin','Minimum εr',2.6],['emax','Maximum εr',3],['loss','Loss tangent',0.01],['angle','Max angle · °',30],['t','Wall · mm',1.2],['floor','Print floor · mm',1.2],['limit','Loss limit · dB',0.5]]],
  height:['Height sources','Enter comma-separated causes per channel. Exact shared names inject the same error. This median test cannot establish independence.',[
  ['lidar','LiDAR causes','mount, lidar'],['radar','Radar causes','mount, radar'],['camera','Camera causes','mount, camera'],['bias','Signed bias · cm',10],['gate','Detection gate · cm',5]]],
- flow:['SST / forces','Compare forces along +X at matching speed and density. Use Project menu → OpenFOAM flow study → SST / forces to export a separate single-solid k-ω SST case. Run it externally, check mesh and convergence, then import force.dat. The original local solver remains laminar.',[
+ flow:['SST / forces','Compare forces along +X at matching speed and density. Use Project menu → OpenFOAM flow study → SST / forces to export a separate single-solid k-ω SST case. Run it externally, check mesh and convergence, then import force.dat. Use review.force.dat for tagged comparisons. Plain files assume the entered conditions. The original local solver remains laminar. A plane channel benchmark against Lee and Moser (2015) showed 5.87% less wall friction on the finest grid.',[
  ['speed','Airspeed · m/s',18],['rho','Density · kg/m³',1.225],['before','Baseline drag · N',1],['after','Modified drag · N',0.8],['intensity','Turbulence · %',1],['nu','Viscosity · m²/s',0.000015],['n','Base cells across part',10]]],
  packs:['Pack search','Edit all three alternative packs for this tab. Reopen the legacy aircraft comparison to rerun. Use the Mason workshop for a timed mission.',[]]
 }
@@ -302,29 +303,146 @@ function open(mode='bay',source){
  form.onsubmit=e=>{e.preventDefault();update()};form.oninput=()=>{latest=null;out.textContent='Values changed. Recalculate to refresh.'}
  if(mode==='packs'){get('[type=submit]').textContent='Apply packs';button('Restore defaults',()=>{shortlist=defaults;open(mode,source)})}
  else update()
+ // Imported force files are project evidence, never installed-aircraft validation.
  if(mode==='flow'){
-  if(source)button('Export SST case',()=>{
-   const x=values(),{component,Assembly,Hardware}=source()
-   const data=externalFlow(Assembly,component,x.speed,x.nu,x.n,{rho:x.rho,turbulence:'kOmegaSST',intensity:x.intensity/100})
-   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([Hardware.zip(data.files)],{type:'application/zip'}));a.download='FlightTrace-SST.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
-   out.textContent='Exported '+data.count+' triangles · +X flow · Re '+fixed(data.re,0)+'. Read the case README before solving.'
+  const results={}, generations={before:0,after:0}
+  const fingerprint=async text=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))),v=>v.toString(16).padStart(2,'0')).join('')
+  const cond=x=>({axis:'+X',speed:x.speed,rho:x.rho,nu:x.nu,intensity:x.intensity/100,model:'kOmegaSST'})
+  function save(name,text){
+   const a=document.createElement('a')
+   a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+  }
+  function matches(x,meta){
+   for(const [k,v] of Object.entries(cond(x)))if(meta[k]!==v)throw Error('Set matching '+k+' ('+v+' entered, '+String(meta[k]).slice(0,22)+' in file).')
+  }
+  function assess(){
+   const x=values()
+   if(!(x.intensity>0&&x.intensity<=30&&x.nu>0&&Number.isInteger(x.n)&&x.n>=6&&x.n<=16))throw Error('Check viscosity, intensity and base cells (6 to 16).')
+   let warning='Screening only. Verify geometry, wall resolution, mesh sensitivity and run conditions.'
+   for(const key of ['before','after']){
+    const r=results[key]
+    if(!r)continue
+    if(r.dragN!==x[key])throw Error('Reopen the force file after changing drag.')
+    if(r.meta)matches(x,r.meta)
+    else matches(x,r.assumed)
+   }
+   const a=results.before?.meta,b=results.after?.meta
+   if(!a||!b)warning='Manual or untagged inputs. Conditions assumed. Screening only.'
+   if(a&&b&&a.geometry===b.geometry)warning='Same geometry. Compare meshes before inferring any drag change.'
+   return warning
+  }
+  function drawForces(){
+   update()
+   if(latest===null)return
+   try{
+    const warning=assess()
+    for(const [key,name] of [['before','Baseline'],['after','Modified']]){
+     const r=results[key];if(!r)continue
+     out.textContent+='\n'+name+' · '+fixed(r.dragN,5)+' N   pressure '+fixed(r.pressureDragN,5)+' N   viscous '+fixed(r.viscousDragN,5)+' N\nLast change · '+(Number.isFinite(r.changePct)?fixed(r.changePct,4)+'%':'trend unavailable')
+     if(r.meta)out.textContent+=' · '+r.meta.geometry.slice(0,10)+' · '+r.meta.cells+' cells · '+(r.meta.meshOK&&r.meta.convergedAt===r.time?'solver stop recorded':'HOLD')
+    }
+    out.textContent+='\n'+warning
+   }catch(e){latest=null;out.textContent='Check · '+e.message}
+  }
+  function record(){
+   drawForces()
+   if(latest===null)throw Error(out.textContent)
+   const x=values()
+   return {schema:'swort.flow.comparison/1',created:new Date().toISOString(),conditions:cond(x),
+    beforeN:x.before,afterN:x.after,deltaCdA_m2:latest,forceRecords:results,warning:assess(),
+    benchmark:{source:'Lee & Moser 2015 · doi:10.1017/jfm.2015.268',scope:'Plane channel only, no airframe qualification',
+     nY:[16,32,48,64],Cf:[0.00330816,0.00329296,0.00326937,0.00324018],referenceCf:0.00344238,
+     finestProfileRmsPctBulk:1.527,finestCfErrorPct:-5.874,lastGridChangePct:.893}}
+  }
+  form.onsubmit=e=>{e.preventDefault();drawForces()}
+  form.addEventListener('input',e=>{
+   const key=e.target.name
+   if(key in generations){delete results[key];generations[key]++}
+  })
+  if(source)button('Export SST case',async()=>{
+   try{
+    const x=values(),{component,Assembly,Hardware}=source()
+    const data=externalFlow(Assembly,component,x.speed,x.nu,x.n,{rho:x.rho,turbulence:'kOmegaSST',intensity:x.intensity/100})
+    const files={}
+    for(const [k,v] of Object.entries(data.files))if(k!=='README.txt')files[k]=await fingerprint(v)
+    const info={conditions:{...cond(x),n:x.n},files}
+    data.files['FlightTrace.json']=JSON.stringify(info,null,2)
+    data.files['collect.py']=String.raw`"""Run from the exported case after meshing, solving and force postprocessing."""
+from pathlib import Path as P
+import sys, hashlib, json, re
+p=P('FlightTrace.json')
+case=json.loads(p.read_text())
+def sha(path):
+    return hashlib.sha256(P(path).read_bytes()).hexdigest()
+for name,expected in case['files'].items():
+    if sha(name)!=expected:raise SystemExit('Case inputs changed. Re-export from FlightTrace before comparison.')
+force=P(sys.argv[1] if len(sys.argv)>1 else 'postProcessing/forces/0/force.dat')
+check=P('check.log').read_text()
+solve=P('solve.log').read_text()
+tags=re.findall(r'SIMPLE solution converged in (\d+) iterations',solve)
+count=re.search(r'^\s*cells:\s+(\d+)',check,re.M)
+wall=P('yplus.log').read_text() if P('yplus.log').exists() else ''
+yp=re.search(r'patch part y\+ : min = ([0-9.Ee+-]+), max = ([0-9.Ee+-]+), average = ([0-9.Ee+-]+)',wall)
+payload=dict(case['conditions'],geometry=case['files']['constant/triSurface/part.stl'],case=sha(p),force=sha(force),
+    meshOK='Mesh OK.' in check,cells=int(count[1]) if count else None,convergedAt=int(tags[-1]) if tags else None,
+    wallYPlus=list(map(float,yp.groups())) if yp else None)
+P('review.force.dat').write_bytes(b'# FlightTrace '+json.dumps(payload,separators=(',',':')).encode()+b'\n'+force.read_bytes())
+print('Use review.force.dat in FlightTrace. Check mesh sensitivity, wall treatment and operating point before transfer.')
+`
+    data.files['README.txt']+='\nFor a tagged comparison run these commands from this clean directory. Stop on any failure.\n'+
+      'blockMesh\nsnappyHexMesh -overwrite\ncheckMesh >check.log\n'+
+      'Inspect check.log before continuing. Then run\nsimpleFoam >solve.log\nsimpleFoam -postProcess -dict system/forces\nsimpleFoam -postProcess -func yPlus -latestTime >yplus.log\npython3 collect.py\n'+
+      'Import review.force.dat for each revision. Save the force review. File hashes tie inputs to exported geometry, but cannot authenticate who ran the solve.\n'+
+      'OpenFOAM v1912 Debian bookworm supports force postprocessing. Other builds can differ.\n'
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([Hardware.zip(data.files)],{type:'application/zip'}));a.download='FlightTrace-SST.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+    out.textContent='Exported '+data.count+' triangles · +X flow · Re '+fixed(data.re,0)+' · '+files['constant/triSurface/part.stl'].slice(0,10)+'. Read the case README before solving.'
+   }catch(e){out.textContent='Check · '+e.message}
   })
   for(const [key,name] of [['before','Baseline'],['after','Modified']]){
    const f=document.createElement('input');f.type='file';f.hidden=true;f.style.display='none';f.setAttribute('aria-label',name+' force.dat');d.append(f)
    button(name+' force.dat',()=>f.click())
-   f.onchange=async()=>{try{
-    const file=f.files[0];if(!file)return;if(file.size>8e6)throw Error('Use a force.dat below 8 MB.')
-    const result=externalFlow.forces(await file.text())
-    form.elements[key].value=result.dragN;update()
-    out.textContent+='\n'+name+' · '+fixed(result.dragN,5)+' N   pressure '+fixed(result.pressureDragN,5)+' N   viscous '+fixed(result.viscousDragN,5)+' N\nLast change · '+(Number.isFinite(result.changePct)?fixed(result.changePct)+'%':'trend unavailable')
-   }catch(e){out.textContent=e.message}finally{f.value=''}}
+   f.onchange=async()=>{
+    const seq=++generations[key]
+    try{
+     const file=f.files[0];if(!file)return
+     form.elements[key].value='';delete results[key];latest=null
+     if(file.size>8e6)throw Error('Use a force.dat below 8 MB.')
+     const x=valuesExceptForce(),raw=await file.text(),tag=raw.startsWith('# FlightTrace '),split=raw.indexOf('\n')
+     const meta=tag?JSON.parse(raw.slice(14,split)):null,body=tag?raw.slice(split+1):raw
+     const result=externalFlow.forces(body),hash=await fingerprint(body)
+     if(tag){
+       if(!meta||hash!==meta.force||![meta.geometry,meta.case].every(v=>/^[0-9a-f]{64}$/.test(v)))throw Error('Tagged file changed. Collect again.')
+       matches(x,meta)
+     }
+     const final=result.rows.filter(row=>row.time>0).slice(-3).map(row=>row.total[0])
+     const spreadPct=final.length===3&&result.dragN>0?100*(Math.max(...final)-Math.min(...final))/result.dragN:null
+     if(seq!==generations[key])return
+     results[key]={meta,assumed:tag?null:cond(x),hash,dragN:result.dragN,pressureDragN:result.pressureDragN,viscousDragN:result.viscousDragN,
+       time:result.time,rows:result.rows.length,changePct:Number.isFinite(result.changePct)?result.changePct:null,spreadPct}
+     form.elements[key].value=result.dragN;drawForces()
+    }catch(e){if(seq===generations[key])out.textContent='Check · '+e.message}finally{f.value=''}
+   }
   }
+  function valuesExceptForce(){
+   return Object.fromEntries(['speed','rho','nu','intensity'].map(k=>[k,form.elements[k].valueAsNumber]))
+  }
+  button('Save force review',()=>save('FlightTrace-force-review.json',JSON.stringify(record(),null,2)))
   button('Use ΔCdA for XR',()=>{
-   update();if(latest===null||Math.abs(latest)>.1)throw Error('Recheck forces and units.')
+   const report=record(),a=results.before?.meta,b=results.after?.meta
+   if(Math.abs(latest)>.1||!Number.isFinite(latest))throw Error('Recheck forces and units.')
+   if(a||b){
+    if(!a||!b||a.geometry===b.geometry)throw Error('Use two different tagged geometry revisions.')
+    for(const r of [results.before,results.after]){
+     if(r.meta.meshOK!==true||r.meta.convergedAt!==r.time||!r.meta.wallYPlus||!Number.isInteger(r.meta.cells)||r.meta.cells<=0||r.spreadPct===null||r.spreadPct>1)
+      throw Error('Hold. Require a successful mesh check, solver stop, y+ report and three final forces spanning at most 1%.')
+    }
+   }
+   sessionStorage.setItem('xrDragRecord114',JSON.stringify(report));sessionStorage.setItem('xrDrag114',String(latest))
    const entry=document.getElementById('drag114')
    if(entry){entry.value=Number(latest.toPrecision(10));entry.dispatchEvent(new Event('input',{bubbles:true}));d.close()}
-   else{sessionStorage.setItem('xrDrag114',String(latest));out.textContent+='\nSaved for this tab. Open XR113 → payload → Use saved ΔCdA.'}
+   else out.textContent+='\nSaved for this tab. Open XR113 → payload → Use saved ΔCdA.'
   })
+  drawForces()
  }
  d.showModal()
 }

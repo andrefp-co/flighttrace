@@ -21,12 +21,37 @@
  ",offsetY:0,offsetZ:0,deltaCdA:0",
  [
   144024,
-  13644
+  12290
+ ],
+ "\n<article id=\"panelTwin115\" hidden>\n<div class=\"row\"><h2>XR113 and twin propellers</h2><button id=\"closeTwin115\">Close</button></div>\n<p>Replay one fixed case from the 5,832-case study. This leaves your project and the XR113 installation unchanged. Both studies start the cells at the lower of ambient or 35°C, with no heat soak. They share the 45 A total pack limit, 79.92 Wh pack, 20% reserve, payload, climb angle and speed target.</p>\n<div class=\"tools\"><label>Case ID <input id=\"keyTwin115\"",
+ [
+  329497,
+  28
+ ],
+ "5831\" step=\"1\" required value=\"21\"></label><button class=\"control\" id=\"runTwin115\">Run comparison</button>",
+ [
+  164263,
+  35
+ ],
+ "13/paired114.csv\" download>XR113 reference ↓</a><button class=\"control\" id=\"saveTwin115\" disabled>Save result</button></div>\n<p id=\"reportTwin115\" role=\"status\" aria-live=\"polite\"></p>\n<p>Proposed installation only. Two modeled AT3520 KV550 drives and 11 × 7 in propellers replace the fan. Added mass is 576 g. The planform uses a revised sweep and twist. Climb guidance and the flare schedule also change. Propeller performance comes from an interpolated APC computational map. Mounts, propeller clearance, aerodynamic interactions, motor temperature, structure and lateral behavior need separate review. Passive stability screening still found 44 growing cases out of 756.</p>\n<p>Passing requires a stop within 120 m from 10 m, sink above zero and at most 0.35 m/s, load at most 3 g and at least 3° of control travel remaining. Electrical and thermal checks apply throughout. Flight release HOLD.</p>\n</article",
+ [
+  156313,
+  1355
  ],
  "standard conditioned",
  [
   157672,
-  3069
+  2832
+ ],
+ "Twin propellers · study only",
+ [
+  160181,
+  47
+ ],
+ "id=\"goTwin115\">Compare cases</button> <span id=\"countTwin115\">5,814 joint passes. All 1,518 previously lost current-limited cases recovered in this simulation. 18 cases remain held. Same 45 A pack ceiling.</span> Flight release HOLD",
+ [
+  160484,
+  257
  ],
  "ambien",
  [
@@ -46,21 +71,65 @@
  "uses this baseline. Faults retain the active study",
  [
   162656,
-  1529
+  1173
+ ],
+ "The XR113 rerun found growth in 12, 14, 20 and 21 of 189 standard cases at 0, 25, 45 and 55°C, respectively. A completed runway trial cannot establish lateral stability",
+ [
+  163982,
+  203
  ],
  "p><b>Flight release HOLD.</b> XR113 lost 1,642 short-approach cases from XR112. 1,518 were current-limited in climb, 90 timed out and 34 failed to lift off in time. The 45 A ceiling remains in force. No hardware clearance. These paired cases use conditioned starts, including at 55 °C. No prior heat soak was recorded.</p>",
  [
   164263,
   35
  ],
- "13/paired114.csv\" download>Paired cases with start condition",
+ "13/materials115.csv\" download>Material review summary",
+ [
+  164339,
+  47
+ ],
+ "evidence115.csv\" download>Release evidence",
+ [
+  164339,
+  53
+ ],
+ "114.csv\" download>Paired cases with start condition",
  [
   164424,
   48
  ],
  [
   164222,
-  30598
+  1357
+ ],
+ "// Self-contained longitudinal comparison. Leave the open aircraft, fault sweep and telemetry untouched.\n{\n const node=k=>",
+ [
+  282438,
+  26
+ ],
+ "#'+k+'Twin115')\n const panel=node('panel'),key=node('key'),run=node('run'),save=node('save'),report=node('report')\n let current=null,replay=null\n function reset(){\n  current?.terminate();current=null;replay=null;run.disabled=false;save.disabled=true\n  report.textContent=''\n }\n node('go').onclick=()=>{\n  panel.hidden=false;key.focus({preventScroll:true})\n  panel.scrollIntoView({block:'start'})\n }\n node('close').onclick=()=>{panel.hidden=true;reset();node('go').focus()}\n key.oninput=reset\n save.onclick=()=>{\n  if(!replay)return\n  const url",
+ [
+  166527,
+  31
+ ],
+ "JSON.stringify(replay,null,2)],{type:'application/json'}))\n  const a=document.createElement('a');a.href=url;a.download='FlightTrace-comparison-'+replay.sample.i+'.json';a.click()\n  ",
+ [
+  166604,
+  35
+ ],
+ "url),30000)\n }\n run.onclick=async()=>{\n  reset()\n  if(!key.checkValidity()){report.textContent='Enter a whole case ID from 0 to 5831.';return}\n  const id=key.valueAsNumber\n  run.disabled=true;report.textContent='Calculating the proposed installation…'\n  let worker,timeout\n  try{\n   worker=current=new Worker(path+'twin115.js?v=1144')\n   const controller=new AbortController()\n   const task=new Promise((resolve,reject)=>{\n    worker.onerror=()=>reject(Error('Comparison engine unavailable.'))\n    worker.onmessage=({data})=>data.error?reject(Error(data.error)):resolve(data.sample)\n    timeout=setTimeout(()=>{controller.abort();reject(Error('Calculation timed out.'))},120000)\n   })\n   const start=fetch(path+'c113/paired114.csv',{signal:controller.signal}).then(async response=>{\n    if(!response.ok)throw Error('Case file unavailable.')\n    const line=(await respons",
+ [
+  179319,
+  31
+ ],
+ "[id+1]\n    const row=line?.split(',')||[]\n    if(row.length<49||row[0]!==String(id))throw Error('Case file mismatch.')\n    if(worker===current)worker.postMessage(row.slice(0,9).map(Number))\n    return row\n   })\n   const [a,q]=await Promise.all([start,task])\n   if(worker!==current)return\n   if(q.i!==id||q.peak!=null&&(!Number.isFinite(q.peak)||q.peak>45))throw Error('Calculation failed the case or pack check.')\n   const fmt=(v,d=2)=>Number.isFinite(v)?v.toFixed(d):'unavailable'\n   const input=a.slice(0,9).map(Number)\n   replay={caseId:id,revision:'114.4',release:'HOLD',scope:'Conditioned, dry, simulation only',input,\n     fields:['id','speedMS','ambientC','mohm','outputW','fanFactor','ballastG','stationMM','climbDeg'],\n     XR113:{end:a[9],jointPass:a[46]==='1',distanceM:a[10]?Number(a[10]):null},sample:q}\n   const metrics=q.dist==null?'': ' Stop from 10 m '+fmt(q.dist)+' m · sink '+fmt(q.sink,3)+' m/s · '+fmt(q.peakG)+' g · reserve '+fmt(q.elev)+'°.'\n   report.textContent='Case '+id+' · '+a[1]+' m/s · '+a[2]+'°C · '+a[3]+' mΩ · '+a[4]+' W · '+a[8]+'° climb. XR113 reference · '+a[9]+(a[10]?' · '+fmt(+a[10])+' m':'')+'. Twin simulation · '+q.end+' · '+(q.gate?'joint pass':'held')+' · '+fmt(q.kg,3)+' kg'+(q.peak==null?' · no time history after failed trim':' · peak '+fmt(q.peak,3)+' A / 45 A · minimum '+fmt(q.minV)+' V')+'.'+metrics+' Flight release HOLD.'\n   save.disabled=false\n  }catch(e){if(!worker||current===worker)report.textContent=e.message+' No comparison saved.'}\n  finally{clearTimeout(timeout);worker?.terminate();if(!worker||current===worker){current=null;run.disabled=false}}\n }\n}\nconst nav=",
+ [
+  282438,
+  28
+ ],
+ [
+  165617,
+  29203
  ],
  "for(const k of ['offsetY','offsetZ']) ncheck(k,d.block[k]??0,-1000,1000)\n ncheck('Signed drag area',d.block.deltaCdA??0,-.1,.1",
  [
@@ -77,7 +146,7 @@
   273692,
   105
  ],
- "saved114',()=>{const v=sessionStorage.getItem('xrDrag114');if(v===null)return tell('Save a matched result from Flow first.');$('drag114').value=Number(v);$('drag114').dispatchEvent(new Event('input',{bubbles:true}))})\n  hit('flow114',()=>window.FTChecks?.open('flow')",
+ "saved114',()=>{\n   try{\n    const r=JSON.parse(sessionStorage.getItem('xrDragRecord114')),q=r?.conditions\n    const value=(r.afterN-r.beforeN)/(.5*q.rho*q.speed**2)\n    if(r.schema!=='swort.flow.comparison/1'||q.axis!=='+X'||!(q.rho>0&&q.speed>0&&r.beforeN>=0&&r.afterN>=0)||!Number.isFinite(value)||Math.abs(value)>.1||value!==r.deltaCdA_m2||String(value)!==sessionStorage.getItem('xrDrag114'))throw Error()\n    $('drag114').value=value;$('drag114').dispatchEvent(new Event('input',{bubbles:true}))\n    tell('Flow +X · '+q.speed+' m/s · '+q.rho+' kg/m³ · '+(r.forceRecords?.before?.meta?.geometry?.slice(0,10)||'assumed')+' → '+(r.forceRecords?.after?.meta?.geometry?.slice(0,10)||'assumed')+'. Check the geometry before applying.')\n   }catch{tell('Save a matched force review in Flow first.')}\n  })\n  hit('flow114',()=>window.FTChecks?.open('flow')",
  [
   273788,
   133

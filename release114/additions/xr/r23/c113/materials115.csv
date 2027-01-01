@@ -1,0 +1,9 @@
+scope,part_count,review_action,evidence_status
+All modeled components,302,Verify installed parts and mass against the assembly,HOLD
+Components with a mass allocation,223,Verify allocations with independent weighing,HOLD
+Components without a standalone mass,79,Confirm inclusion in parent mass before adding weight,HOLD
+Missing material descriptions,91,Obtain traceable material reports,HOLD
+Missing descriptions with a positive mass,58,Prioritize certification before assigning materials,HOLD
+Missing descriptions without a separate mass,33,Check parent and component records together,HOLD
+Conflicting material and implied density,1,Resolve description and density before changing the CAD material,HOLD
+Allocation and density product discrepancies,5,Check measured mass and density against the design revision,HOLD

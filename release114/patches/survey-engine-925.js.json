@@ -6,7 +6,12 @@
  " geometry",
  [
   452890,
-  97287
+  66247
+ ],
+ "model.wingZMm ??",
+ [
+  519136,
+  31041
  ],
  "// Pair the received returns with two independent, explicitly synthetic nadir sources.\n// Output times are the common 100 Hz comparison clock. Native acquisition times stay visible.\nfunction surveySensors114({count,pose,radar,ground,valid,errors,durationS,speed,controls,seed,blankRadar,blankShared}) {\n  const H=globalThis.HeightSensors||(typeof require==='function'?require('./height-sensors.js'):null), c=controls||{}\n  const number=(key,fallback,min,max)=>{\n    const x=c[key]??fallback\n    if(!Number.isFinite(x)||x<min||x>max)throw Error('Check '+key)\n    return x\n  }\n  const radarDelay=number('radarDelay',0,0,1000)/1000\n  const cameraDelay=number('cameraDelay',0,0,1000)/1000\n  const radarBias=number('radarBias',0,-10,10), cameraBias=number('cameraBias',0,-10,10)\n  const gateM=number('gate',.1,.001,20)\n  const lostCamera=number('cameraDrop',0,0,10000)/1000\n  const center=pose(),atRadar=pose(),centerRadar=pose(),atCamera=pose(),zero=[0,0,0],radarTrack=[],samples=[]\n  // Camera is a virtual nadir imager at the tracked centre. Its altitude proxy uses\n  // the projected pixel width of a known one-metre target, not monocular scale recovery.\n  for(let i=0;i<count;i++){\n    const t=i/100, q=center(t,zero), truth=q[11]-ground(q[9],q[10])\n    const tr=t-radarDelay, tc=Math.floor((t-cameraDelay)*20+1e-8)/20\n    const sample={t,x:q[9],y:q[10],z:q[11],\n      rollDeg:Math.atan2(-q[5],-q[8])*180/Math.PI,pitchDeg:Math.asin(q[2])*180/Math.PI,yawDeg:Math.atan2(q[1],q[0])*180/Math.PI,\n      truthM:truth,lidarTime:valid[i]?t:null,lidarM:valid[i]?truth-errors[i]/valid[i]:null,\n      lidarReturns:valid[i],radarTime:tr<0?null:tr,radarM:null,cameraTime:tc<0?null:tc,cameraM:null,gsdM:null}\n    if(tr>=0){\n      const r=atRadar(tr,radar)\n      if(r[11]>ground(r[9],r[10]))radarTrack.push({t:tr,x:r[9],y:r[10],z:r[11],yawRad:Math.atan2(r[1],r[0]),slot:i,offsetM:r[11]-centerRadar(tr,zero)[11]})\n    }\n    if(tc>=0&&!blankShared(tc)&&!(tc>=durationS/2&&tc<durationS/2+lostCamera)){\n      const r=atCamera(tc,zero),agl=r[11]-ground(r[9],r[10])\n      const cam=H.camera({aglM:agl,focalMm:8.8,sensorWidthMm:13.2,sensorHeightMm:8.8,widthPx:4000,heightPx:2667,speedMps:speed,frameHz:20,exposureS:.001})\n      if(cam.ok){\n        const width=Math.round(16/cam.gsdAcrossM)/16\n        sample.gsdM=cam.gsdAcrossM\n        sample.cameraM=width>0?4000*8.8/(13.2*width)+cameraBias:null\n      }\n    }\n    samples.push(sample)\n  }\n  const beam=radarTrack.length?H.radar({track:radarTrack,ground,halfAnglesDeg:[15,21.5],rings:2,mode:'nearest',minM:.5,maxM:50,biasM:radarBias,sigmaM:0,seed}):{ok:true,readings:[]}\n  if(!beam.ok)throw Error(beam.reason)",
  [
@@ -21,7 +26,12 @@
  "}\n}\n",
  [
   550176,
-  5013
+  2945
+ ],
+ "opt.lidarMm??(sf?[245,0,-67.5]:[442,0,-78]),radarMm=opt.radarMm??[304,0,-59.5];\n  for(const p of [lidarMm,radarMm])if(!Array.isArray(p)||p.length!==3||!p.every(Number.isFinite))throw Error('Check sensor location in mm.')",
+ [
+  553171,
+  2018
  ],
  "ins100=Math.ceil(100*durationS-1e-8),valid=new Uint32Array(bins100),errors=new Float64Array(bins100)\n  const blackout=(t,ms)=>t>=durationS/2&&t<durationS/2+ms*.001\n  const sharedMs=value('sharedMs',0,0,10000),radarMs=value('radarMs',0,0,10000)\n  const blankShared=t=>blackout(t,sharedMs),blankRadar=t=>blankShared(t)||blackout(t,radarMs)\n  const blank=t=>blankShared(t)||blackout(t,blackoutMs)\n  const block=opt.airframe?.length?SensorMask.downward(opt.airframe,lidarMm,sf?null:'P141'):null\n  const blockedBy=Object.create(null)\n  let geometryBlocked=0, raysTested=0\n",
  [
@@ -105,7 +115,77 @@
  ",cellSizeM,aggregation",
  [
   569822,
-  29837
+  1244
+ ],
+ ", centroid=props.CentreOfMass()\n    const centerMm=[centroid.X(),centroid.Y(),centroid.Z()]\n    centroid.delete()\n    if (!centerMm",
+ [
+  573109,
+  46
+ ],
+ "mass centre in solid ' + id + '.'",
+ [
+  571065,
+  2164
+ ],
+ ", volume, centerMm",
+ [
+  573229,
+  21071
+ ],
+ ",useXRBranches=true",
+ [
+  594300,
+  132
+ ],
+ "useXRBranches?budget(normal,c.volts):null,railStress=useXRBranches?budget(stress,c.volts):null\n    const flags=new Set(useXRBranches?",
+ [
+  594513,
+  41
+ ],
+ ":[",
+ [
+  594553,
+  1056
+ ],
+ "useXRBranches){\n  ",
+ [
+  595600,
+  63
+ ],
+ [
+  595661,
+  96
+ ],
+ [
+  595755,
+  67
+ ],
+ [
+  595820,
+  83
+ ],
+ [
+  595901,
+  51
+ ],
+ [
+  595950,
+  92
+ ],
+ "}",
+ [
+  596035,
+  886
+ ],
+ "useXRBranches?",
+ [
+  596921,
+  55
+ ],
+ ":null",
+ [
+  596976,
+  2683
  ],
  "if(typeof importScripts==='function')importScripts('/sensor-mask.js?v=114','/height-sensors.js?v=114')\n// Survey 114. Base identities remain immutable. A variant is a new, reproducible\n// study of a registered aircraft, one optional solid and the selected battery.\nlet profile114=null,baseParts114=[],equipment114=[],xr114=null,variant114=null\nconst xrChecksum='0983208f63fc5f10d09377549f243b73a6aca17a048b78d75f57320cec9afaad'\nfunction checkValue(x,a,b,name){\n req(Number.isFinite(x)&&x>=a&&x<=b,'Check '+name+' ('+a+' to '+b+').')\n return x\n}\nfunction cube114(dims){\n const corners=Array.from({length:8},(_,i)=>dims.map((v,k)=>(i&(1<<k)?1:-1)*v/2))\n const faces=[[0,2,3,1],[4,5,7,6],[0,1,5,4],[2,6,7,3],[0,4,6,2],[1,3,7,5]]\n return faces.flatMap(([a,b,c,d])=>[a,b,c,a,c,d].flatMap(i=>corners[i]))\n}\nasync function attach114(a,file){\n if(!a||a.kind==='none')return null\n const {kind,atMm,massG,dimsMm}=a\n req(['box','stl'].includes(kind)&&Array.isArray(atMm)&&atMm.length===3,'Choose a box or STL and three placement coordinates.')\n atMm.forEach((x,i)=>checkValue(x,[-100,-900,-250][i],[1150,900,300][i],'centre in mm'))\n checkValue(massG,.01,500,'installed mass in g')\n let points,name\n if(kind==='stl'){\n  req(file&&file.size>0&&file.size<=10000000,'Select a closed STL in millimetres up to 10 MB.')\n  points=SensorMask.fromStl(new Uint8Array(await file.arrayBuffer())).points\n  req(points.length<=900000,'Limit the add-on to 100,000 triangles.')\n  // Each directed edge must have one oppositely directed neighbour.\n  const edges=new Map()\n  for(let j=0;j<points.length;j+=9){\n   const face=[0,3,6].map(k=>points.slice(j+k,j+k+3).join(','))\n   for(let m=0;m<3;m++){\n    const from=face[m],to=face[(m+1)%3],k=from+'>'+to\n    req(from!==to&&!edges.has(k),'Non-manifold or duplicate STL edge.')\n    edges.set(k,to+'>'+from)\n   }\n  }\n  for(const reverse of edges.values())req(edges.has(reverse),'Open or inconsistently wound STL. Supply a closed solid.')\n  name=file.name\n }else{\n  req(Array.isArray(dimsMm)&&dimsMm.length===3,'Set the box dimensions.')\n  points=cube114(dimsMm.map(x=>checkValue(x,.1,500,'box dimensions in mm')))\n  name='Added box'\n }\n const part={id:'ADD1',group:'payload',number:999,material:'PETG',title:name,color:'#ff914b',consistentWinding:true,watertight:true}\n let m=R14Mesh.geometry(part,Float32Array.from(points),{massG,native:true})\n req(!m.degenerate&&m.sizeMm.every(x=>x<=500.01),'Check add-on scale and triangles. Maximum extent is 500 mm.')\n const shift=atMm.map((x,i)=>x-(m.maxMm[i]+m.minMm[i])/2)\n m=R14Mesh.geometry(part,m.pos.map((x,i)=>x+shift[i%3]),m.edit)\n const integ=R14Properties.integrate(m)\n req(!m.degenerate&&!integ.sheet,'Use a closed solid with outward normals and positive volume.')\n const cov=integ.covariance,tr=cov[0][0]+cov[1][1]+cov[2][2]\n const tensor=cov.map((row,i)=>row.map((v,j)=>((i===j?tr:0)-v)*massG*1e-9))\n const [x,y,z]=integ.centerMm\n return {m,delta:{id:'ADD1',kg:massG/1000,x,y,z,tensor},record:{kind,name,atMm,massG,dimsMm:m.sizeMm,centroidMm:integ.centerMm,\n   triangles:m.pos.length/9,placedMeshSHA256:await digest(m.pos),massBasis:'Entered mass distributed uniformly over the solid. No interference or strength qualification.'}}\n}\nasync function builtIn114(){\n say('Loading XR113 geometry and trial settings…')\n const files=await Promise.all(['/xr/r23/cad113.json?v=114','/xr/r23/cad113.bin.gz','/survey-xr113.json?v=114'].map(p=>fetch(p)))\n req(files.every(f=>f.ok),'XR113 files unavailable. Reconnect or import a registered STEP.')\n const meta=await files[0].json(),recipe=await files[2].arrayBuffer()\n req(await digest(recipe)==='4825f952915cf2e49ff7348912c29fabe4e16b885acf79fd8fb23dc38f5ce275','XR113 recipe changed. Refresh Survey.')\n const q=JSON.parse(dec.decode(recipe))\n let raw=await files[1].arrayBuffer()\n if(new Uint8Array(raw)[0]===31)raw=await new Response(new Blob([raw",
  [
@@ -127,7 +207,41 @@
   606549,
   44
  ],
- "cg,airframe,channels:o.channels,sharedMs:o.sharedMs,radarMs:o.radarMs})\n}\nasync function flyXR114(o,added){\n say('Computing the XR113 trajectory with the installed mass…')\n const q=structuredClone(xr114)\n const pack=variant114.pack\n const installation=q.cfg.deltas.find(d=>d.id==='P137F')\n req(installation?.kg===.496&&pack.stationMm.every((v,i)=>v===installation[['x','y','z'][i]]),'P137F mounting record changed. Reload Survey.')\n installation.kg=pack.massG/1000\n q.cfg.aux=pack.aux\n q.cfg.mohm=pack.mohm\n q.opts.amps=pack.amps\n q.opts.surveyWh=pack.wh\n if(added)q.cfg.deltas.push(added.delta)\n q.opts.surveyDeltaCdA=variant114.deltaCdA\n const r=await new Promise((resolve,reject)=>{\n   const w=new Worker('/xr/r23/trial-power113.js?v=1142')\n   const t=setTimeout(()=>{w.terminate();reject(Error('XR trial timed out. Try a smaller study.'))},90000)\n   const clear=()=>{clearTimeout(t);w.terminate()}\n   w.onerror=e=>{clear();reject(Error(e.message||'XR worker unavailable.'))}\n   w.onmessage=e=>{clear();e.data.error?reject(Error(e.data.error)):resolve(e.data.data)}\n   w.postMessage({...q,id:114})\n })\n variant114.cd0=r.aero.cd0\n req(['volts','amps','wh','mohm'].every(k=>r.pack98?.[k]===pack[k])&&r.pack98.reserve===pack.reservePct,'Pack profile mismatch. Refresh Survey and its flight worker.')\n describe114(added,r.aircraft,'XR113 longitudinal path · '+pack.wh+' Wh · full survey payload')\n const i=r.rows.findIndex(s=>s.h_m>=8)\n req(i>=0,'XR113 did not reach 8 m. '+r.result.end+'. Check loading and drag.')\n const start=r.rows[i].t_s\n const segment=r.rows.slice(i).filter(p=>p.t_s-start<=15+1e-8&&p.h_m>3)\n req(segment.length>=2,'The XR113 trajectory is too short for a survey.')\n const trace=segment.map(p=>[Math.round((p.t_s-start)*1e9)/1e9,p.x_m-segment[0].x_m,0,p.h_m,0,p.pitch_deg,0,p.speed_mps,p.current_A,p.used_Wh,p.temp_C,p.load_g,p.elevon_deg,p.elevon_deg,p.throttle])\n postMessage({trace,screen:{wingCenterMm:r.aircraft.acMm,resolved:false,trimAvailable:!!r.trim?.ok},stop:'XR113 survey segment',warning:'Longitudinal simulation only.'})\n say('Testing each emitted ray against the current XR113 geometry…')\n const data=returns114(trace,o,r.cgMm)\n data.stats.flight={startS:start,end:r.result.end,source:'XR113 longitudinal solver',developerStatus:'HOLD'}\n data.stats.electrical={minV:Math.min(...segment.map(p=>p.bus_V)),states:segment.length,flags:[],\n   pack:structuredClone(pack),solverInputs:r.pack98,batteryAuxW:r.power.auxW}\n if(pack.source!=='reference')data.stats.warnings.push('Custom '+(pack.source==='measured'?'user measurements':'what-if inputs')+'. P137F voltage, thermal core and mounting are fixed. Pack capability unverified.')\n data.stats.stability={staticMargin:r.staticMargin,scope:'XR113 longitudinal simulation'}\n data.stats.warnings.push('XR113 longitudinal segment starts at 8 m on climb. The static actuator and wing model do not resolve add-on interference. No lateral motion or wind.')\n points=data.points;postMessage(data)\n}\n",
+ "cg,airframe,lidarMm:o.native?.lidarMm,radarMm:o.native?.radarMm,channels:o.channels,sharedMs:o.sharedMs,radarMs:o.radarMs})\n}\nasync function flyXR114(o,added){\n say('Computing the XR113 trajectory with the installed mass…')\n const q=structuredClone(xr114)\n const pack=variant114.pack\n const installation=q.cfg.deltas.find(d=>d.id==='P137F')\n req(installation?.kg===.496&&pack.stationMm.every((v,i)=>v===installation[['x','y','z'][i]]),'P137F mounting record changed. Reload Survey.')\n installation.kg=pack.massG/1000\n q.cfg.aux=pack.aux\n q.cfg.mohm=pack.mohm\n q.opts.amps=pack.amps\n q.opts.surveyWh=pack.wh\n if(added)q.cfg.deltas.push(added.delta)\n q.opts.surveyDeltaCdA=variant114.deltaCdA\n const r=await new Promise((resolve,reject)=>{\n   const w=new Worker('/xr/r23/trial-power113.js?v=1142')\n   const t=setTimeout(()=>{w.terminate();reject(Error('XR trial timed out. Try a smaller study.'))},90000)\n   const clear=()=>{clearTimeout(t);w.terminate()}\n   w.onerror=e=>{clear();reject(Error(e.message||'XR worker unavailable.'))}\n   w.onmessage=e=>{clear();e.data.error?reject(Error(e.data.error)):resolve(e.data.data)}\n   w.postMessage({...q,id:114})\n })\n variant114.cd0=r.aero.cd0\n req(['volts','amps','wh','mohm'].every(k=>r.pack98?.[k]===pack[k])&&r.pack98.reserve===pack.reservePct,'Pack profile mismatch. Refresh Survey and its flight worker.')\n describe114(added,r.aircraft,'XR113 longitudinal path · '+pack.wh+' Wh · full survey payload')\n const i=r.rows.findIndex(s=>s.h_m>=8)\n req(i>=0,'XR113 did not reach 8 m. '+r.result.end+'. Check loading and drag.')\n const start=r.rows[i].t_s\n const segment=r.rows.slice(i).filter(p=>p.t_s-start<=15+1e-8&&p.h_m>3)\n req(segment.length>=2,'The XR113 trajectory is too short for a survey.')\n const trace=segment.map(p=>[Math.round((p.t_s-start)*1e9)/1e9,p.x_m-segment[0].x_m,0,p.h_m,0,p.pitch_deg,0,p.speed_mps,p.current_A,p.used_Wh,p.temp_C,p.load_g,p.elevon_deg,p.elevon_deg,p.throttle])\n postMessage({trace,screen:{wingCenterMm:r.aircraft.acMm,resolved:false,trimAvailable:!!r.trim?.ok},stop:'XR113 survey segment',warning:'Longitudinal simulation only.'})\n say('Testing each emitted ray against the current XR113 geometry…')\n const data=returns114(trace,o,r.cgMm)\n data.stats.flight={startS:start,end:r.result.end,source:'XR113 longitudinal solver',developerStatus:'HOLD'}\n data.stats.electrical={minV:Math.min(...segment.map(p=>p.bus_V)),states:segment.length,flags:[],\n   pack:structuredClone(pack),solverInputs:r.pack98,batteryAuxW:r.power.auxW}\n if(pack.source!=='reference')data.stats.warnings.push('Custom '+(pack.source==='measured'?'user measurements':'what-if inputs')+'. P137F voltage, thermal core and mounting are fixed. Pack capability unverified.')\n data.stats.stability={staticMargin:r.staticMargin,scope:'XR113 longitudinal simulation'}\n data.stats.warnings.push('XR113 longitudinal segment starts at 8 m on climb. The static actuator and wing model do not resolve add-on interference. No lateral motion or wind.')\n points=data.points;postMessage(data)\n}\n\n// A native STEP has no registered airframe or material identities. Transfer every\n// occurrence into the local study frame. Store OCCT mass properties independently\n// of display triangulation. Never reuse the packaged XR mass or its sensor mask.\nlet stepStudy=null\nfunction nativeGeometry(parts){\n return parts.map(({id,xyz,volume,centerMm})=>{\n  const m={id:'S'+id,pos:xyz,minMm:[Infinity,Infinity,Infinity],maxMm:[-Infinity,-Infinity,-Infinity]}\n  for(let i=0;i<xyz.length;i++){\n   m.minMm[i%3]=Math.min(m.minMm[i%3],xyz[i])\n   m.maxMm[i%3]=Math.max(m.maxMm[i%3],xyz[i])\n  }\n  const integral=R14Properties.integrate(m)\n  m.volumeMm3=volume;m.centerMm=centerMm\n  m.covariance=integral.covariance\n  m.volumeError=integral.sheet?null:Math.abs(integral.volumeMm3/volume-1)\n  return m\n })\n}\nfunction stepPoint(a,title){\n req(Array.isArray(a)&&a.length===3&&a.every(v=>Number.isFinite(v)&&Math.abs(v)<=100000),'Enter three finite '+title+' coordinates in mm.')\n return a\n}\nfunction indices(text,label,empty=false){\n req(typeof text==='string'&&text.length<=16000,'Check '+label+'.')\n if(empty&&!text.trim())return []\n const ids=[]\n for(const token of text.split(',')){\n  const q=/^\\s*(\\d+)(?:\\s*-\\s*(\\d+))?\\s*$/.exec(token)\n  req(q,'Use solid numbers such as 1,3-5 for '+label+'.')\n  const low=+q[1],high=+(q[2]||q[1])\n  req(low>=1&&high>=low&&high<=stepStudy.length&&ids.length+high-low+1<=stepStudy.length,'Check '+label+' against the numbered STEP solids.')\n  for(let i=low;i<=high;i++)ids.push(i)\n }\n req(new Set(ids).size===ids.length,'Duplicate solid in '+label+'.')\n return ids\n}\nasync function nativeMachine(o,added){\n const n=o.native\n req(n&&n.sha===stepDigest&&['level','six'].includes(n.mode),'Reopen this STEP and confirm the aircraft definition.')\n const six=n.mode==='six'\n const rho=checkValue(n.rho,.1,30000,'effective density, kg/m³')\n const wing=indices(n.wing,'wing')\n const surfaces=six?[n.left,n.right,n.finL,n.finR].map(v=>indices(v,'elevons and fins')):[]\n const battery=checkValue(n.battery,0,stepStudy.length,'pack body')\n req(Number.isInteger(battery),'Select a whole battery solid number.')\n const roles=[...wing,...surfaces.flat(),...(battery?[battery]:[])]\n req(new Set(roles).size===roles.length,'Wing, separate controls, fins and battery must use distinct solids.')\n stepPoint(n.lidarMm,'LiDAR');stepPoint(n.radarMm,'radar')\n if(!battery)stepPoint(n.packMm,'battery')\n if(six)stepPoint(n.thrustMm,'thrust')\n const pack={...o.pack,amps:o.current,aux:o.aux}\n checkValue(pack.massG,1,3000,'installed battery mass, g')\n req(pack.amps===45,'Native STEP flights use the 45 A limit.')\n const overrides=new Map()\n req(typeof n.overrides==='string'&&n.overrides.length<=48000,'Check per-solid masses.')\n for(const token of n.overrides.trim()?n.overrides.split(','):[]){\n  const q=/^\\s*(\\d+)\\s*=\\s*(\\d*\\.?\\d+)\\s*$/.exec(token)\n  req(q&&+q[1]>0&&+q[1]<=stepStudy.length,'Use number=grams for each mass, e.g. 2=35,4=8.')\n  const i=+q[1]\n  req(i!==battery&&!overrides.has(i),'Do not enter a solid mass twice or override the pack.')\n  overrides.set(i,checkValue(+q[2],.0001,25000,'body mass, g'))\n }\n const bodies=stepStudy.map((m,i)=>{\n  req(m.volumeError!==null&&m.volumeError<.05,'Solid '+(i+1)+' tessellation differs from its exact volume by 5% or more. Refine it first.')\n  req([...m.minMm,...m.maxMm].every(x=>Math.abs(x)<=100000),'Move the STEP datum closer to the aircraft.')\n  return {...m,massG:i+1===battery?pack.massG:overrides.get(i+1)??(rho*m.volumeMm3/1e6),\n    basis:i+1===battery?'battery':overrides.has(i+1)?'entered mass':'effective density'}\n })\n if(!battery)bodies.push({id:'pack',massG:pack.massG,centerMm:n.packMm,basis:'external pack at a point'})\n if(added){\n  const a=R14Properties.integrate(added.m)\n  bodies.push({id:added.m.id,massG:added.record.massG,centerMm:a.centerMm,covariance:a.covariance,basis:'add-on',\n    minMm:added.m.minMm,maxMm:added.m.maxMm,volumeMm3:a.volumeMm3})\n }\n const grams=bodies.reduce((s,m)=>s+m.massG,0)\n const massKg=checkValue(grams/1000,.2,25,'loaded mass, kg')\n const axes=[0,1,2],cgMm=axes.map(i=>bodies.reduce((t,m)=>t+m.massG*m.centerMm[i],0)/grams)\n const moments=axes.map(i=>axes.map(j=>1e-9*bodies.reduce((sum,m)=>sum+\n   m.massG*((m.covariance?.[i][j]??0)+(m.centerMm[i]-cgMm[i])*(m.centerMm[j]-cgMm[j])),0)))\n const tr=moments[0][0]+moments[1][1]+moments[2][2],s=[-1,1,-1]\n const inertia=axes.map(i=>axes.map(j=>s[i]*s[j]*((i===j?tr:0)-moments[i][j])))\n // Bound the sampled extent and work before allocating station arrays. This\n // also catches wings supplied at the wrong unit scale before projection.\n let sectionCount=0,edgeCrossings=0\n const projected=(ids,axis=1)=>{\n  const panels=ids.map(i=>bodies[i-1])\n  const span=Math.max(...panels.map(p=>p.maxMm[axis]))-Math.min(...panels.map(p=>p.minMm[axis]))\n  req(span<=4000,'The projected span exceeds 4 m. Check the selected solids and units.')\n  for(const p of panels){\n   sectionCount+=Math.ceil(p.maxMm[axis]-p.minMm[axis])\n   req(sectionCount<=1000000,'Simplify overlapping panels before projecting this assembly.')\n   for(let i=axis;i<p.pos.length;i+=9){\n    const a=p.pos[i],b=p.pos[i+3],c=p.pos[i+6]\n    edgeCrossings+=2*Math.ceil(Math.max(a,b,c)-Math.min(a,b,c))\n   }\n   req(edgeCrossings<=100000000,'Simplify the wing and control meshes before projection.')\n  }\n  return R14Properties.project(panels.map(p=>R14Properties.strips(p,axis,1)))\n }\n const plan=projected(six?[...wing,...surfaces[0],...surfaces[1]]:wing)\n const {areaM2,spanM,chordM,acMm,acYMm,stations:wingStations}=plan\n checkValue(areaM2,.1,3,'projected area, m²');checkValue(spanM,.5,4,'span, m')\n checkValue(chordM,.1,2,'mean chord, m')\n const volumeCenter=(ids,axis)=>ids.reduce((sum,i)=>sum+bodies[i-1].centerMm[axis]*bodies[i-1].volumeMm3,0)/\n   ids.reduce((sum,i)=>sum+bodies[i-1].volumeMm3,0)\n const wingZMm=volumeCenter(wing,2)\n const section=(ids,j)=>{\n  const v=projected(ids,j)\n  const depth=volumeCenter(ids,3-j)\n  return {areaM2:v.areaM2,centerMm:j===1?[v.xMm,v.stationMm,depth]:[v.xMm,depth,v.stationMm]}\n }\n const deltaCdA=checkValue(o.deltaCdA,-.02,.05,'signed drag area, m²')\n const cd0=checkValue(o.drag+deltaCdA/areaM2,.001,.4,'resulting drag coefficient')\n const machine={massKg,cgMm,inertia,areaM2,spanM,chordM,acMm,acYMm,wingZMm,wingStations,\n  parts:bodies.map(({pos,covariance,...m})=>m),airfoil:{cd0,cm0:.005,clMax:1.05}}\n if(six)Object.assign(machine,{motorPresent:true,thrustMm:n.thrustMm,\n   elevons:surfaces.slice(0,2).map(ids=>section(ids,1)),fins:surfaces.slice(2).map(ids=>section(ids,2))})\n if(six)for(const [left,right] of [machine.elevons,machine.fins]){\n  req(left.centerMm[1]<right.centerMm[1],'Check the left and right assignments. Y must increase to the right.')\n }\n const record={baseSHA256:stepDigest,native:n,geometry:'Placed OCCT solids. Density uses exact net volume per solid. Uniform inertia uses tessellated second moments. Check overlaps separately.',\n  massTable:machine.parts,wingSolids:wing,controlSolids:surfaces,spanM,chordM,acMm,acYMm,wingZMm,\n  elevons:machine.elevons,fins:machine.fins,cd0,deltaCdA,pack,addon:added?.record||null}\n const id=await digest(new TextEncoder().encode(JSON.stringify(record)))\n fields.clear()\n airframe=added?[...stepStudy,added.m]:stepStudy\n variant114={id,...record}\n return machine\n}\nfunction stepLongitudinal(machine,cfg){\n // Planar point mass. A lift demand for level flight is capped at CLmax.\n // An ideal speed controller requests thrust through the same current, voltage,\n // energy and temperature limits as the six-degree-of-freedom study.\n const {massKg:m,areaM2:S,spanM:b,airfoil:a}=machine,dt=cfg.dt,g=9.80665\n const drive=XRLink",
+ [
+  597469,
+  38
+ ],
+ "dt,cfg.edf17)\n const trace=[],flags=new Set()\n let h=cfg.height,x=0,v=cfg.speed,path=0,wh=0,temp=cfg.powerPack.ambient,end='Time limit'\n for(let i=0;i<=1500;i++){\n  const t=i/100,q=.5*1.225*(1-.0065*h/288.15)**4.25588*v*v\n  const cl=Math.min(a.clMax,m*g*Math.cos(path)/(q*S)),L=q*S*cl\n  if(cl>=a.clMax)flags.add('lift_saturation')\n  const D=q*S*(a.cd0+cl*cl*S/(Math.PI*b*b*.74))\n  const cap=cfg.edf17.staticN*Math.max(0,1-v/cfg.edf17.jetSpeed)\n  const demand=Math.min(cap,Math.max(0,D+m*(cfg.speed-v)))\n  const throttle=cap>0?demand/cap:0,p=drive(demand,v,wh,temp,throttle)\n  if(p.status!=='Estimated')flags.add(p.status)\n  if(cap<D)flags.add('insufficient_thrust')\n  trace.push([t,x,0,h,0,path*180/Math.PI,0,v,p.amps,wh,temp,L/(m*g),0,0,throttle])\n  if(h<=0||v<5||Math.abs(path)>Math.PI/3){end='Outside the point mass envelope';break}\n  if(i===1500)break\n  const speedRate=(p.thrust-D)/m-g*Math.sin(path),turn=(L/m-g*Math.cos(path))/v\n  x+=dt*v*Math.cos(path);h+=dt*v*Math.sin(path)\n  path+=dt*turn;v+=dt*speedRate\n  wh+=p.dWh*dt;temp+=p.dTemp*dt\n }\n const screen={resolved:false,wingCenterMm:machine.acMm,margin:null,trimAvailable:false,\n   basis:'Point mass. No attitude, control or stability prediction. Sensor frame follows flight path.',release:'HOLD'}\n return {trace,end,flags:[...flags],screen}\n}\nasync function nativeFlight(o){\n const add=await attach114(o.addon,o.addonFile)\n const machine=await nativeMachine(o,add),n=o.native,six=n.mode==='six'\n const label='Native STEP · '+(six?'6-DOF':'longitudinal point mass')\n const {volts,wh,mohm,massG,amps,aux}=variant114.pack",
+ [
+  605410,
+  49
+ ],
+ "checkValue(o.speed,12,26,'airspeed'),height:checkValue(o.height,10,100,'height'),dt:.01,seed:75,\n   powerPack:{...XRLink.defaults(),volts,wh,mohm,amps,aux},batteryMassG:massG,\n   edf17:{staticN:checkValue(n.staticN,.1,100,'static thrust, N'),jetSpeed:checkValue(n.jet,26,300,'jet speed'),fullW:checkValue(n.fullW,1,20000,'full power, W'),exponent:1.5}}\n req(cfg.edf17.staticN*cfg.edf17.jetSpeed/4<=cfg.edf17.fullW,'Thrust curve implies more propulsive power than electrical input.')\n say('Integrating the placed STEP assembly…')\n describe114(add,machine,label)\n let trace=[],screen,end,flags=[],warning=''\n if(six){\n ",
+ [
+  605735,
+  44
+ ],
+ " for(let i=0;i<=1500;i++){\n   const s=sim.state\n   trace",
+ [
+  605940,
+  50
+ ],
+ [
+  606021,
+  82
+ ],
+ " if(s.stop||i===1500)break\n   sim.step({})\n  }\n  end=sim.state.stop||'Time limit'\n  ",
+ [
+  606168,
+  64
+ ],
+ " warning=sim.state.warning||''\n }else{\n  req(o.flight==='calm','Select calm air for the point mass study.')\n  ;({trace,screen,end,flags}=stepLongitudinal(machine,cfg))\n }\n req(trace.every(r=>r.every(Number.isFinite)),'Non-finite STEP trajectory. Check configuration.')\n postMessage({trace,screen,stop:end,warning})\n say('Recomputing LiDAR visibility from every STEP solid…')\n const data=returns114(trace,o,machine.cgMm)\n // Native STEP does not establish XR regulator rails or their load limits.\n data.stats.electrical=",
+ [
+  606649,
+  35
+ ],
+ ",false)\n data.stats.electrical.basis='Simulated pack with the selected total auxiliary load. No branch model or hardware measurements.'\n data.stats.stability=screen\n data.stats.flight={source:label,end,flags,developerStatus:'HOLD',powerPack:cfg.powerPack,edf:cfg.edf17}\n if(warning)data.stats.warnings.push(warning)\n if(six&&!screen.trimAvailable)data.stats.warnings.push('The initial condition is not a solved, power-feasible trim.')\n data.stats.warnings.push(...flags,'Native STEP study only. Check the assumed masses, axes, planform, pack, propulsion and attachment clearances. No sensor housing excluded.',\n   six?'Twin fins, twin elevons and zero incidence assumed. No measured aerodynamic coefficients.':screen.basis)\n points=data.points;postMessage(data)\n}\n",
  [
   599658,
   2922
@@ -137,12 +251,27 @@
   602580,
   194
  ],
- "xr114=null;variant114=null;baseParts114=[];equipment114=[];",
+ "stepStudy=null;xr114=null;variant114=null;baseParts114=[];equipment114=[];",
  [
   602774,
-  2196
+  313
  ],
- "async function fly(o){\n req(registered&&(xr114||model)",
+ "let bytes=new Uint8Array(await file",
+ [
+  603164,
+  367
+ ],
+ "stepDigest=await digest(bytes);bytes=null\n  const exact=candidate&&stepDigest",
+ [
+  603573,
+  279
+ ],
+ "else{\n   stepStudy=nativeGeometry(parts)\n   parts=parts.map(p=>({...p,xyz:p.xyz.slice()}))\n  }\n }\n const summary=stepStudy?{solver:115,profile:'Native STEP',stepDigest,warnings:['Check the STEP axes, mass assignments and sensor locations before flight. No register or material assumptions are inherited.']}:",
+ [
+  603871,
+  1099
+ ],
+ "async function fly(o){\n points=null\n if(stepStudy)return nativeFlight(o)\n req(registered&&(xr114||model)",
  [
   605009,
   57

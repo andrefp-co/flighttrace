@@ -6,14 +6,19 @@
  ";\nconst nextCase=y?\"#\"+y.caseId:\"\";\nif(location.hash!==nextCase)history.replaceState(history.state,\"\",location.pathname+location.search+nextCase);\n",
  [
   24868,
-  1910
+  1929
  ],
- "Archived run · file fingerprints</summary>\n   <p>Archived on 22 Dec 2026. The original solver driver and input files are unavailable here. Export JSON to inspect the stored observations, references and tolerances. The file fingerprints identify the historical inputs and outputs",
+ " · files and fingerprints</summary>\n   <p><a href=\"/FlightTrace-Reference-77.zip\" download>Download reference cases</a> · Version 77 driver, all five fixed inputs and replay results. Native solvers are separate.</p>\n   <p>From the extracted directory with Node 24 and ${i.name} ${A.version}, run</p>",
  [
-  27063,
-  233
+  26911,
+  56
  ],
- "applicationBuild:114,archiveOnly:true,reproductionAssets:\"Unavailable in this release",
+ "On 1 Jan 2027 the Linux replay matched the input and result fingerprints archived on 22 Dec 2026. ${j?\"AVL still disagrees with the three tunnel slopes. Its failed assessment is preserved.\":\"This case still meets the listed tolerances.\"}</p>\n   <h3>Bundle SHA-256</h3><code>5f48b67f2053d214338667c5ddcbb350914f2d45a16d83f81f830fdaa4a6fce4</code",
+ [
+  27067,
+  229
+ ],
+ "applicationBuild:114,archiveOnly:false,reproductionAssets:\"/FlightTrace-Reference-77.zip\",bundleSha256:\"5f48b67f2053d214338667c5ddcbb350914f2d45a16d83f81f830fdaa4a6fce4\",rerun:{date:\"2027-01-01\",driver:y.driver,command:\"node tools/drivers77.cjs \"+y.driver,fixtureMatches:true,resultMatches:true,status:y.record.status},archiveDate:\"2026-12-22",
  [
   27294,
   171

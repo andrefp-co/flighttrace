@@ -1,7 +1,8 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0e0e0f">
 <title>Five laps. Which pack? | FlightTrace × Mason AIAA</title>
-<link rel="stylesheet" href="/mason.css?v=1142">
-<header><div class="wrap"><div class="mark"><a href="/" aria-label="FlightTrace home"><img src="/brand/wordmark-light-72h.png?v=86" alt="SWORT"></a><span>FlightTrace</span><small class="badge">Mason AIAA</small></div><div class="tools"><a download="FlightTrace-Mason-DBF.html" href="/FlightTrace-Mason-DBF.html">Download offline</a><a href="/studio?projects=1">Studio</a><button id="reset">Reset example</button><button id="open">Open case</button><input id="file" type="file" accept=".json" hidden><button id="save">Save case</button><button class="primary" id="print">Print review</button></div></div></header>
+<link rel="stylesheet" href="/mason.css?v=1144">
+<header><div class="wrap"><div class="mark"><a href="/" aria-label="SWORT FlightTrace home"><img src="/brand/emblem-small.webp?v=86" alt="" width="22" height="26"><b>SWORT</b></a><span>FlightTrace</span><small class="badge">Mason AIAA</small></div><div class="tools"><a download="FlightTrace-Mason-DBF.html" href="/FlightTrace-Mason-DBF.html">Download offline</a><a href="/studio?projects=1">Studio</a><button id="reset">Reset example</button><button id="open">Open case</button><input id="file" type="file" accept=".json" hidden><button id="save">Save case</button><button class="primary" id="print">Print review</button></div></div></header>
 <main class="wrap">
 <div class="head"><div><div class="tagline"><span class="ey">Mason AIAA &nbsp; / &nbsp; Design · Build · Fly</span><span class="chip" id="example">Illustrative data</span></div><h1>Five laps. Which pack?</h1><p>Compare the energy left after landing and the mass you carry on every lap.</p></div><button class="noprint" id="team">Start a blank team case</button></div>
 <nav aria-label="Workshop sections"><button data-view="comparison" aria-pressed="true">01 &nbsp; Pack trade</button><button data-view="air" aria-pressed="false">02 &nbsp; Airframe</button><button data-view="steps" aria-pressed="false">03 &nbsp; Workshop</button></nav>
@@ -30,7 +31,7 @@
 <div id="air" class="grid" hidden>
 <section><div class="panel"><div class="row"><h2>Electric trainer</h2><span class="ey">3D · concept</span></div>
 <div class="tools pad"><button data-pack="A">Fit A</button><button data-pack="B">Fit B</button><button data-pack="none">Remove pack</button></div>
-<svg id="dbfSketch" viewBox="0 0 600 296" role="img" aria-label="Electric trainer with selected pack and center of gravity" aria-describedby="dbfState" style="display:block;width:100%;background:#f4f5f2;margin:12px 0;border-radius:7px"></svg>
+<svg id="dbfSketch" viewBox="0 0 600 296" role="img" aria-label="Electric trainer with selected pack and center of gravity" aria-describedby="dbfState"></svg>
 <div id="dbfState" role="status"></div><div class="fields"><label>Rotate<input type="range" id="dbfTurn" min="-180" max="180" value="34"></label><label>Elevation<input type="range" id="dbfPitch" min="8" max="90" value="33"></label></div>
 <p class="note">Span, rectangular wing area and mass follow your inputs. The nose is station zero. Orange marks the wingtips and a single marker for the pack group. This conceptual body is 71% of span. Its shape and marker size cannot verify fit. Changing the view leaves both calculations intact.</p></div>
 <div class="panel"><h2>Loaded airframe</h2><p class="note">Include the boxed sensor, simulators and receiver battery. Exclude all propulsion packs. Measure positions aft of one common datum in millimeters.</p><div id="airFields" class="fields"></div></div>
@@ -77,4 +78,4 @@ SOFTWARE.</pre></details></section></div>
 <p hidden id="printNote">Student exercise only. Estimated power and time are independent inputs. The cruise estimate excludes launch, turns, sag and heating. Confirm with measurements and the current rules.</p>
 <footer><span>SWORT Aerospace &nbsp; / &nbsp; Student workshop &nbsp; 01</span><span>Estimates only · No flight clearance · Save before closing</span></footer>
 </main>
-<script defer src="/mason.js?v=1142"></script></html>
+<script defer src="/mason.js?v=1144"></script></html>
