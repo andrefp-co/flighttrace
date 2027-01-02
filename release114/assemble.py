@@ -6,7 +6,7 @@ from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
 import subprocess,csv,json,base64,io
 home=Path(__file__).resolve().parent
 digest=lambda data:sha256(data).hexdigest()
-def build(original,target):
+def build(original,target,geometry=None):
     recipe=json.loads((home/'release.json').read_text())
     if digest(original.read_bytes())!=recipe['source']: raise ValueError('Use the unchanged SWORT-FlightTrace-113.zip.')
     target.mkdir(parents=True,exist_ok=False)
@@ -50,13 +50,15 @@ def build(original,target):
         f.write_bytes(text.encode())
     # Generate the flight input from the pinned aircraft configuration without shipping its geometry.
     p=target/'xr/r23/native113.js'
+    import runpy
+    runpy.run_path(str(home/'twin116.py'))['upgrade'](target,geometry or original.parent/'XR116')
     if digest(p.read_bytes())!=recipe['hashes']['xr/r23/native113.js']:raise RuntimeError('Wrong aircraft version')
     subprocess.run(['node',home/'profile.cjs',p,target/'survey-xr113.json'],check=True)
     with (target/'xr/r23/c113/paired.csv').open() as i,(target/'xr/r23/c113/paired114.csv').open('w',newline='') as o:
         rows=csv.reader(i);w=csv.writer(o)
         w.writerow(next(rows)+['scenarioId','revision','ratedWh','startProtocol','priorSoak','humidityPct','dwellS','packId'])
         for r in rows:w.writerow(r+['XR113-'+r[0],'XR113','79.92','conditioned','unrecorded','unrecorded','0','P137F'])
-    offline=(target/'mason.html').read_text().replace('<link rel="stylesheet" href="/mason.css?v=1144">','<style>'+(target/'mason.css').read_text()+'</style>').replace('<script defer src="/mason.js?v=1144"></script>','<script>'+(target/'mason.js').read_text()+'</script>')
+    offline=(target/'mason.html').read_text().replace('<link rel="stylesheet" href="/mason.css?v=1144">','<style>'+(target/'mason.css').read_text()+'</style>').replace('<script defer src="/mason.js?v=1146"></script>','<script>'+(target/'mason.js').read_text()+'</script>')
     for font,kind in [('plex-mono.woff2','font/woff2'),('plex-sans.woff2','font/woff2'),('wordmark-light-72h.png','image/png'),('emblem-small.webp','image/webp')]:
         offline=offline.replace('/brand/'+font+'?v=86','data:'+kind+';base64,'+base64.b64encode((target/'brand'/font).read_bytes()).decode())
     offline=offline.replace('<a download="FlightTrace-Mason-DBF.html" href="/FlightTrace-Mason-DBF.html">Download offline</a>','').replace('href="/"','href="https://swort.org/"').replace('href="/studio?','href="https://swort.org/studio?')
@@ -87,5 +89,6 @@ def package(target,path):
     print(path,digest(path.read_bytes()))
 if __name__=='__main__':
     a=ArgumentParser();a.add_argument('original',type=Path);a.add_argument('target',type=Path);a.add_argument('--zip',type=Path)
-    args=a.parse_args();build(args.original,args.target)
+    a.add_argument('--cad',type=Path)
+    args=a.parse_args();build(args.original,args.target,args.cad)
     if args.zip:package(args.target,args.zip)

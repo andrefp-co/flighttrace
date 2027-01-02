@@ -4,7 +4,7 @@ This release targets the hosted Studio 113 Pages package. The existing open edit
 
 ## Build
 
-Use Python 3.11+ and Node 24 from the repository root. Supply the unchanged private Pages release 113 ZIP. The output directory and output ZIP must be new paths. The builder verifies the source ZIP, applies byte edits to the packaged resources, copies review modules and generates the aircraft profile, offline workshop and annotated paired table. It verifies all 54 release assets against the checked-in hashes. A patch entry [offset, length] copies bytes from its named original. A string inserts UTF-8.
+Use Python 3.11+ and Node 24 from the repository root. Supply the unchanged private Pages release 113 ZIP. The output directory and output ZIP must be new paths. The builder verifies the source ZIP, applies byte edits to the packaged resources, copies review modules and generates the aircraft profile, offline workshop and annotated paired table. It verifies the 54 release assets and two additional twin inputs against the checked-in hashes. A patch entry [offset, length] copies bytes from its named original. A string inserts UTF-8.
 
 ```sh
 python3 -B release114/assemble.py ../SWORT-FlightTrace-113.zip ../studio114 --zip ../FlightTrace-114-Pages.zip
@@ -82,3 +82,17 @@ python3 -B release114/tests/offline_status.py ../studio114 --browser /path/to/ch
 For native STEP, the Python verification fixture uses CadQuery. The website reads the uploaded STEP assembly locally with the existing OpenCascade kernel. The flight study still needs explicit mass properties, aerodynamic inputs and component roles.
 
 If a Survey stylesheet request fails, the retry creates a new stylesheet link. The panel stays hidden until a successful stylesheet load. The browser regression interrupts two requests before recovery. For a same-mesh continuation of a stalled block solve, see [SST recovery](tests/SST-recovery.md).
+
+## Studio 114.6
+
+Use the original 113 ZIP and the two display assets from the engineering archive in the directory supplied to `--cad`. Both display asset hashes are pinned in twin116.py. The legacy build command looks for these in a sibling XR116 directory. It intentionally fails if an input is missing or from another revision.
+
+~~~sh
+python3 -B release114/assemble.py ../SWORT-FlightTrace-113.zip ../studio116 --cad ../XR116 --zip ../FlightTrace-114.6-Pages.zip
+node release114/tests/thermal116.cjs ../studio116
+CHROMIUM_PATH=/path/to/chromium python3 -B release114/tests/twin_geometry.py ../studio116
+~~~
+
+The XR workspace opens the editable reference. **Twin CAD** opens an independent 337-part inspection assembly and **Back to XR** restores the edit session. The study supports measurement, sections, visibility, explode, individual STL and assembly STL. The study view does not overwrite edits, claim a measured mass, or forward this geometry to the reference flight deck. A direct link is available at /studio?projects=1&xr=23&twin=1.
+
+The twin uses the revised longitudinal comparison under Verify → Performance. Turning off the modeled drag benefit still assumes a 14 W/K pack link. These two quantities require independent measurements. The hot run, the separate sustained demand check and the powered stability screen have different criteria. The 114.5 section above describes the earlier revision. The Mason workshop now draws its dimensional trainer with clearer sections and hardware envelopes. Estimated profiles and hardware shapes are illustrative. All release decisions remain on HOLD.

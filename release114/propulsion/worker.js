@@ -138,29 +138,24 @@ function ground(p,heat,target,load,eff,margin) {
 }
 const nMotor=2
 const axis=40,station=580
-const parts=[{id:'E40 removed',x:650.85,y:0,z:22,kg:-.154},{id:'Duct closeout',x:690,y:0,z:22,kg:.03}]
+const parts=[{id:'E40 removed',x:650.85,y:0,z:22,kg:-.154},{id:'Duct closeout',x:700,y:0,z:22,kg:.01},...[-75,75].map(y=>({id:'Speed brake '+y,x:685,y,z:30,kg:.01}))]
 for(const side of [-1,1]){
  const y=side*660
  parts.push({id:'AT3520 '+side,x:station,y,z:axis,kg:.218},{id:'adapter, prop and mount '+side,x:600,y,z:axis,kg:.092})
 }
 parts.push({id:'second ESC and routing',x:390,y:0,z:22,kg:.08})
-// Model a shorter fin at each mount. Retain each mass allowance without drag credits.
-for(const side of [-1,1]){
- const left=side<0
- parts.push({id:'retired fin '+side,kg:-.042,x:925,y:side*117,z:126},
-  {id:'study fin '+side,kg:.042,x:left?880.8825120108718:880.8825326255758,
-   y:left?-81.86740517040404:81.86741877903232,z:left?89.09827441355891:89.09830891792294})
-}
+// Revised 126 mm fins use the original combined mass allowance.
+parts.push(...[{"id":"XR_P53_retire","kg":-0.042,"x":925.0,"y":-117.0,"z":126.0},{"id":"XR_P53_center","kg":0.042,"x":888.7690984840225,"y":-85.63248568496437,"z":96.00084749262592},{"id":"XR_P55_retire","kg":-0.042,"x":925.0,"y":117.0,"z":126.0},{"id":"XR_P55_center","kg":0.042,"x":888.7691234450922,"y":85.63250042090463,"z":96.00088236462192}])
 parts.push({id:'Heat film, cutoff and routing allowance',x:455,y:0,z:15,kg:.018})
 const trace={}
 let prep
 const kit={...api,simulate(o){
  return o.model.ground.preOK?api.simulate(o):{result:{end:'Ground energy hold'}}
 },build(q){
- const b=api.build({...q,deltaParts:[...q.deltaParts,...parts],shape:{dx:-155,dy:0,w:4,r:0},gearCdA:.0037+.003})
+ const b=api.build({...q,deltaParts:[...q.deltaParts,...parts],shape:{dx:-185,dy:0,w:4,r:0},gearCdA:.0037+.003+dragAdjustment})
  const m={...b.m,staticThrust:25*q.fanFactor,jetSpeed:140,motor:[(b.a.cgMm[0]-station)/1000,-b.a.cgMm[1]/1000,(b.a.cgMm[2]-axis)/1000]}
  const [cx,cy,cz]=b.a.cgMm
- m.fins=b.m.fins.map((f,i)=>({...f,area:.0092625,r:[(cx-852.55)/1000,((i?90.175:-90.175)-cy)/1000,(cz-105.945)/1000]}))
+ m.fins=b.m.fins.map((f,i)=>({...f,area:0.01157625,r:[(cx-866.3367346938775)/1000,((i?95.28571428571428:-95.28571428571428)-cy)/1000,(cz-114.79614184852733)/1000]}))
  const spec={nMotor,D,margin:.22,rh:rhStudy,kv:550,R:.031,I0:1.1,escEff:.95,maxI:50,maxW:1100,ambient:q.ambient,fanFactor:q.fanFactor}
  const supply=drive(prop,spec,b.pack,__heat107,trace)
  prep=ground(b.pack,__heat107,23,110,.78,spec.margin)
@@ -168,7 +163,12 @@ const kit={...api,simulate(o){
 }}
 
 const deltas=__DELTAS__
-function simulatePair(key,humidityPct=0){
+// The legacy array and two-argument forms retain the revised fairing estimate.
+// The optional paired replay charges the complete legacy installation drag instead.
+let dragAdjustment=-.0025
+function simulatePair(key,humidityPct=0,noDragCredit=false){
+ if(typeof noDragCredit!=='boolean')throw Error('Drag switch must be a boolean.')
+ dragAdjustment=noDragCredit?0:-.0025
  if(!Array.isArray(key)||key.length!==9||!key.every(Number.isFinite))throw Error('Invalid scenario.')
  const [i,speed,ambient,mohm,aux,fanFactor,g,x,climb]=key
  if(!Number.isInteger(i)||i<0||i>=5832||!Number.isInteger(speed)||speed<13||speed>21||
@@ -177,7 +177,7 @@ function simulatePair(key,humidityPct=0){
     ![2,4].includes(climb))throw Error('Inputs outside the frozen scenario grid.')
  if(![0,30,60].includes(humidityPct)||humidityPct&&(ambient!==55||aux!==86.8))throw Error('Hot study requires a 55°C case at 86.8 W.')
  rhStudy=humidityPct/100
- __heat107=createThermalStudy({...studyPack,conditioned:!rhStudy,rh:rhStudy||.3})
+ __heat107=createThermalStudy({...studyPack,link:14,conditioned:!rhStudy,rh:rhStudy||.3})
  const watch={span:0,min:99,both:0,wide:0,clip:0}
  observation=rhStudy?(t,phase,dt,d,end,ev)=>{
   if(end||phase!=='Level'||ev.Prep108)return
@@ -190,7 +190,7 @@ function simulatePair(key,humidityPct=0){
  const cfg={...baseDesign(),upgrade:true,ambient,mohm,aux,fault:'none',deltas}
  cfg.board.massG=7
  cfg.block={x:100,y:100,z:g/10,rho:1000,station:x}
- const opts={v109:14.05,...(rhStudy?{hold109:300,peakTime:455,levelTime:4}:{}),clearance:1.40,speed,rotate:Math.min(18.5,speed-.5),climb,fanFactor,short108:true,correction:0,fixed:false}
+ const opts={v109:14.05,...(rhStudy?{hold109:300,peakTime:455,levelTime:4}:{}),clearance:1.30,speed,rotate:Math.min(18.5,speed-.5),climb,fanFactor,short108:true,correction:0,fixed:false}
  Object.assign(trace,{peak:0,minV:99,maxUnserved:0,rpm:0,motorA:0,mar:99})
  const {result:r,rows,power:p,kg,cgMm,events}=runCase(kit,'R23',opts,cfg,true)
  if(r.Wh!=null)r.Wh+=prep.preWh
@@ -199,12 +199,12 @@ function simulatePair(key,humidityPct=0){
  const gate=stop&&(!rhStudy||watch.span>=299.999&&watch.both>=285-1e-6&&watch.min>10)&&dist>0&&dist<120&&r.mainSink_mps>0&&r.mainSink_mps<=.35&&r.peakNormal_g<=3&&r.elevonReserve_deg>=3&&trace.maxUnserved<1e-6&&trace.minV>=17.75999&&trace.peak<=45&&r.peakTemp_C<60&&r.Wh<=63.936001
  // A rejected trim has no transient electrical history.
  if(trace.minV===99)for(const k of Object.keys(trace))trace[k]=null
- return {i,...prep,elapsed:r.elapsed_s,water:r.waterG,humidityPct,watch:rhStudy?watch:null,auxW:p.inputW,reads:r.guard113?.reads,flare:r.guard113?.flareReads,loss:r.guard113?.lost,startC:r.startTemp_C,levelMin:stop?Math.min(...rows.filter(r=>r.phase==='Level').map(r=>r.h_m)):null,end:r.end,kg,cg:cgMm[0],head:r.climbHeadroom_N,lv:events?.Level?.t_s,dist,peakG:r.peakNormal_g,sink:r.mainSink_mps,elev:r.elevonReserve_deg,Wh:r.Wh,peakC:r.peakTemp_C,residual:r.heatResidual_J==null?null:r.heatResidual_J+41*(prep.preWall-ambient),peakV:r.maxSpeed_mps,alpha:r.maxAlpha_deg,gear:r.liftoffX_m,gate:+gate,...trace}
+ return {i,study:{propeller:"11x10E",sweepShiftMm:-185,noDragCredit,dragAreaDeltaM2:dragAdjustment,gate:"HOLD",plateCdAM2:.004,plateRampS:.9,thermalLinkWPerK:14},...prep,elapsed:r.elapsed_s,water:r.waterG,humidityPct,watch:rhStudy?watch:null,auxW:p.inputW,reads:r.guard113?.reads,flare:r.guard113?.flareReads,loss:r.guard113?.lost,startC:r.startTemp_C,levelMin:stop?Math.min(...rows.filter(r=>r.phase==='Level').map(r=>r.h_m)):null,end:r.end,kg,cg:cgMm[0],head:r.climbHeadroom_N,lv:events?.Level?.t_s,dist,peakG:r.peakNormal_g,sink:r.mainSink_mps,elev:r.elevonReserve_deg,Wh:r.Wh,peakC:r.peakTemp_C,residual:r.heatResidual_J==null?null:r.heatResidual_J+41*(prep.preWall-ambient),peakV:r.maxSpeed_mps,alpha:r.maxAlpha_deg,gear:r.liftoffX_m,gate:+gate,...trace}
 }
 
 if(typeof module!=='undefined')module.exports=simulatePair
 else self.onmessage=({data})=>{
- try{postMessage({sample:Array.isArray(data)?simulatePair(data):simulatePair(data.key,data.humidityPct)})}
+ try{postMessage({sample:Array.isArray(data)?simulatePair(data):simulatePair(data.key,data.humidityPct,data.noDragCredit)})}
  catch(e){postMessage({error:e.message})}
 }
 })()

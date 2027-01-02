@@ -41,15 +41,17 @@ def prepare(case,z,name):
     if name in ('modified','edited8','edited10'):
         part=case/'constant/triSurface/part.stl'
         part.write_text(re.sub(r'^(vertex .*?) 0\.1$',r'\1 0.08',part.read_text(),flags=re.M))
-        edit('system/blockMeshDict','0.5 0.5)','0.5 0.48)')
+        # Preserve the complete far field across shape edits. Only the wall and moment center move.
         edit('system/forces','0.05','0.04')
-    if name=='edited10':
-        # 0.88 m in Z at 10 base cells per 0.2 m.
-        edit('system/blockMeshDict','101 50 45','101 50 44')
     if name in ('cad8','edited8'):
         edit('system/blockMeshDict','101 50 45','81 40 36')
         meta['conditions']['n']=8
     manifest(case,meta)
+    if name in ('modified','edited8','edited10'):
+        peer=case.parent / {'modified':'cad6','edited8':'cad8','edited10':'actual'}[name]
+        for file in ('system/blockMeshDict','system/snappyHexMeshDict','system/controlDict','system/fvSolution','system/fvSchemes'):
+            if fingerprint(peer/file)!=fingerprint(case/file):
+                raise ValueError('Mismatched baseline controls for '+name+' in '+file)
 def manifest(case,meta):
     meta['files']={k:fingerprint(case/k) for k in meta['files']}
     (case/'FlightTrace.json').write_text(json.dumps(meta,indent=2))
@@ -92,7 +94,7 @@ def summary(rows):
       wallMetric='Minimum, maximum and mean yPlus on the part patch',
       stopMetric='SIMPLE stop, initial residuals at target, successful mesh check, three final force samples within 1 percent',
       allIterativelyConverged=all(r['accepted'] for r in rows),
-      spatialConvergenceEstablished=False,physicalValidation=False,
+      matchedOuterDomain=True,spatialConvergenceEstablished=False,physicalValidation=False,
       changesPct=dict(baseline=change([r['Fx_N'] if r['accepted'] else None for r in baseline]),
                       edited=change([r['Fx_N'] if r['accepted'] else None for r in edited]),
                       signedDelta=change([r['deltaCdA_m2'] for r in pairs])),
@@ -130,4 +132,6 @@ def report(case,checkpoint=None):
       pressure_N=rows[-1][4],viscous_N=rows[-1][7],dragArea_m2=drag/(.5*1.225*18**2),
       yPlus=[float(x) for x in re.search(r'patch part y\+ : min = ([\d.Ee+-]+), max = ([\d.Ee+-]+), average = ([\d.Ee+-]+)',(case/'yplus.log').read_text()).groups()],
       sampledForces_N=[[r[0],r[1]] for r in rows if r[0]>0])
-if __name__=='__main__':run(Path(sys.argv[1]),Path(sys.argv[2]),extended if '--extended' in sys.argv else names)
+if __name__=='__main__':
+    if not __debug__:raise RuntimeError('Run with assertions enabled')
+    run(Path(sys.argv[1]),Path(sys.argv[2]),extended if '--extended' in sys.argv else names)

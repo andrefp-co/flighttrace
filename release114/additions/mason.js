@@ -133,6 +133,7 @@ $('log').onchange=async e=>{
  }catch(err){$('logstatus').textContent=err.message+' Existing values kept.'}
 };
 // Small electric trainer. All geometry is in metres, +X aft from the nose datum.
+let meshKey,renderKey,mesh
 let fitted='A',az=34,elevation=33
 function trainer(){
  const f=data(),r=last.find(t=>t.o===fitted)
@@ -140,49 +141,176 @@ function trainer(){
  const mass=r?r.mass:f.kg,cg=r?r.cg:origin,station=r?f[fitted+'pos']:null
  const svg=$('dbfSketch'),cap=$('dbfState')
  for(const b of document.querySelectorAll('[data-pack]'))b.setAttribute('aria-pressed',b.dataset.pack===fitted)
- svg.replaceChildren()
  if(!all(span,area,origin,cg,mass)){
+   renderKey=undefined
+   svg.replaceChildren()
+   for(const k of ['spanM','chordM','cgMm','stationMm'])delete svg.dataset[k]
    cap.textContent='Enter span, area, airframe mass and CG. For a fitted pack, include its count, mass and station.'
    return
  }
- const c=area/span,half=span/2,length=.71*span,root=.19*length,tail=.92*length
- const rad=Math.PI/180,a=az*rad,e=elevation*rad,s=Math.sin(a),co=Math.cos(a),sn=Math.sin(e),cs=Math.cos(e)
- const transform=([x,y,z])=>[x*co+y*s,(x*s-y*co)*sn-z*cs,(x*s-y*co)*cs+z*sn]
- const faces=[],corners=[]
- function face(v,fill,stroke='#69696b'){
-   let points=v.map(transform);corners.push(...points)
-   faces.push({points,fill,stroke,d:points.reduce((t,p)=>t+p[2],0)/points.length})
- }
- function body(v,h,palette){
-  const upper=v.map(([x,y,z])=>[x,y,z+h])
-  face(v,palette[2]);face(upper,palette[0])
-  v.forEach((q,i)=>{let j=(i+1)%v.length;face([q,v[j],upper[j],upper[i]],palette[1])})
- }
- const wing=['#edebe6','#b4b3af','#9d9d99'],trim=['#49494b','#39393b','#232325'],tip=['#f78541','#ba4c12','#733717']
- const part=(x0,x1,y0,y1,z,h,col)=>body([[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],h,col)
- for(const side of [-1,1]){
-  part(root,root+c,0,.91*half*side,-span*.019,.024*span,wing)
-  part(root,root+c,.91*half*side,half*side,-span*.019,.024*span,tip)
-  part(root+c*.78,root+c,.37*half*side,.88*half*side,.005*span,.002*span,trim)
-  part(tail-.052*span,tail+.042*span,0,side*span*.17,.012*span,.011*span,wing)
- }
- body([[0,0,0],[.08*length,-.039*span,0],[.42*length,-.037*span,0],[length,-.008*span,0],[length,.008*span,0],[.42*length,.037*span,0],[.08*length,.039*span,0]],.044*span,trim)
- face([[tail-.061*span,0,.035*span],[tail+.003*span,0,.131*span],[length,0,.131*span],[length,0,.035*span]],'#c1ceca')
+ // The pack is one station marker. Chord and station use the entered values.
+ // Other proportions describe the illustrative trainer, not as-built dimensions.
+ const c=area/span,length=.71*span,root=.19*length,tail=.563*span
  const pack=r&&station!==null,xx=station/1000,pt=cg/1000
- const packStart=faces.length
- if(pack)part(xx-.044*span,xx+.044*span,-.018*span,.018*span,.045*span,.034*span,tip)
- for(const face of faces.slice(packStart))face.d+=span*5
+ const key=[span,area,pack?station:null].join('/')
+ const projectionKey=[key,cg,az,elevation].join('/')
+ if(renderKey!==projectionKey){
+ const rad=Math.PI/180,a=az*rad,e=elevation*rad,s=Math.sin(a),co=Math.cos(a),sn=Math.sin(e),cs=Math.cos(e)
+ const transform=([x,y,z])=>[x*co+y*s,(-x*s+y*co)*sn-z*cs,(-x*s+y*co)*cs+z*sn]
+ const faces=[],corners=[]
+ const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],view=[-s*cs,co*cs,sn]
+ if(meshKey!==key){
+ const model=[]
+ const plate=[237,235,230],trim=[73,73,75],dark=[35,35,37],accent=[247,133,65],alloy=[180,179,175]
+ const minus=(u,v)=>u.map((x,i)=>x-v[i]),cross=([a,b,c],[d,e,f])=>[b*f-c*e,c*d-a*f,a*e-b*d]
+ const unit=u=>{const m=Math.hypot(...u)||1;return u.map(x=>x/m)}
+ const angle=i=>i*2*Math.PI
+ const light=unit([-.38,.31,.88])
+ const shade=(color,k)=>'rgb('+color.map(x=>Math.min(255,Math.round(x*k))).join(',')+')'
+ let topLayer=false
+ // Section dimensions below are fractions of span. Return world metres before projection.
+ function face(vertices,color,inside,edge=.9){
+  const center=vertices.reduce((u,p)=>u.map((v,i)=>v+p[i]/vertices.length),[0,0,0])
+  let normal=unit(cross(minus(vertices[1],vertices[0]),minus(vertices.at(-1),vertices[0])))
+  if(inside&&dot(normal,minus(center,inside))<0)normal=normal.map(t=>-t)
+  const k=.63+.16*normal[2]+.25*Math.max(0,dot(light,normal))
+  model.push({vertices:vertices.map(p=>p.map(v=>v*span)),normal:inside?normal:null,
+     fill:shade(color,k),edge,center,extra:topLayer?5:0})
+ }
+ // Circular and elliptical station rings. Cylindrical parts share the same loft tool.
+ function loft(stations,n,paint,alongY=false){
+  const rings=stations.map(([x,y,z,b,h])=>Array.from({length:n},(_,i)=>{
+   const u=b*Math.cos(angle(i/n)),v=h*Math.sin(angle(i/n))
+   return alongY?[x+u,y,z+v]:[x,y+u,z+v]
+  }))
+  const ends=[0,rings.length-1]
+  for(let j=0;j<rings.length-1;j++){
+   const inside=stations[j].slice(0,3).map((q,k)=>(q+stations[j+1][k])/2)
+   for(let i=0;i<n;i++){
+    const k=(i+1)%n
+    face([rings[j][i],rings[j+1][i],rings[j+1][k],rings[j][k]],paint(j,i),inside)
+   }
+  }
+  for(const j of ends)face(rings[j],paint(j?j-1:0,0),stations[j?j-1:1].slice(0,3))
+ }
+ function strut(p,q,radius,color){
+  const dir=unit(minus(q,p)),u=unit(cross(dir,Math.abs(dir[0])<.9?[1,0,0]:[0,1,0])),v=cross(dir,u)
+  const point=(o,i)=>o.map((a,j)=>a+radius*(Math.cos(angle(i/6))*u[j]+Math.sin(angle(i/6))*v[j]))
+  for(let i=0;i<6;i++)face([point(p,i),point(q,i),point(q,i+1),point(p,i+1)],color,p)
+ }
+ // Cambered, closed trailing-edge sections with a 12% main-wing thickness.
+ // Integrating the constant planform chord c over the full span returns area exactly.
+ const stations=[0,.004,.018,.045,.09,.17,.28,.41,.55,.68,.755,.766,.86,.955,1]
+ function foil(sections,side,vertical=false,thickness=.12,camber=.018){
+  const shell=(t,[reach,x,b,z],sign)=>{
+   const u=4*camber*t*(1-t)+sign*5*thickness*(.2969*Math.sqrt(t)-.126*t-.3516*t*t+.2843*t**3-.1036*t**4)
+   return vertical?[x+b*t,u*b,reach]:[x+b*t,side*reach,z+b*u]
+  }
+  for(let j=1;j<sections.length;j++){
+   const left=sections[j-1],right=sections[j]
+   for(let i=1;i<stations.length;i++){
+    const t=stations[i-1],u=stations[i]
+    const color=t===.755&&right[5]?trim:right[4]===plate&&t>=.766&&right[5]?[215,214,209]:right[4]
+    const m=left.slice(0,4).map((x,k)=>(x+right[k])/2)
+    const inside=shell((t+u)/2,m,0)
+    for(const sign of [1,-1]){
+     const a=shell(t,left,sign),b=shell(u,left,sign),d=shell(t,right,sign),f=shell(u,right,sign)
+     face([a,b,f,d],color,inside)
+    }
+   }
+  }
+  const end=sections.at(-1)
+  face([...stations.map(t=>shell(t,end,1)),...stations.slice(1,-1).reverse().map(t=>shell(t,end,-1))],end[4],shell(.38,sections.at(-2),0))
+ }
+ for(const side of [-1,1]){
+  const bands=[0,.033,.043,.06,.085,.12,.185,.27,.36,.425,.432,.439,.445,.455,.476,.492,.5]
+  foil(bands.map((y,i)=>[y,root/span,c/span,-.012+Math.max(0,y-.038)*.058,
+    i>=14?accent:i===11?trim:i===10?accent:plate,y>.185&&y<=.439]),side)
+  foil([[0,.563,.146,.018,plate],[.018,.569,.14,.018,plate],[.066,.587,.119,.018,plate,true],
+    [.145,.614,.079,.018,plate,true],[.159,.62,.071,.018,trim],[.17,.626,.06,.018,accent]],side,false,.09,0)
+ }
+ foil([[.02,.52,.19,0],[.049,.565,.145,0,plate,true],[.105,.624,.086,0,plate,true],
+       [.115,.632,.078,0,trim,true],[.134,.65,.06,0,accent,true]],1,true,.092,0)
+ // Spinner, motor cowl, stepped seam, slender boom and tail cone.
+ const body=[[0,.001,.001,.019],[.004,.009,.009,.019],[.014,.016,.016,.019],[.024,.017,.017,.019],
+   [.026,.017,.017,.019],[.033,.022,.022,.018],[.05,.03,.029,.016],[.057,.031,.031,.016],
+   [.062,.032,.032,.016],[.084,.035,.034,.015],[.11,.037,.036,.015],[.14,.038,.037,.015],
+   [.17,.038,.037,.015],[.20,.038,.036,.015],[.235,.037,.035,.015],[.27,.035,.033,.015],
+   [.31,.031,.029,.014],[.36,.026,.025,.014],[.43,.021,.021,.014],[.51,.015,.016,.014],
+   [.56,.012,.014,.014],[.602,.01,.012,.014],[.65,.009,.011,.014],[.695,.006,.007,.014],[.71,.001,.002,.014]]
+ loft(body.map(([x,w,h,z])=>[x,0,z,w,h]),16,(j,i)=>j<3?alloy:j===3?dark:j===7?accent:
+    j<7?trim:i===0||i===7?accent:i<8?trim:i===15||i===8?alloy:plate)
+ loft([[.091,0,.043,.012,.004],[.12,0,.045,.026,.024],[.137,0,.045,.029,.031],
+       [.156,0,.045,.03,.034],[.16,0,.045,.03,.034],[.187,0,.045,.03,.032],
+       [.22,0,.045,.026,.026],[.26,0,.043,.017,.013],[.284,0,.041,.006,.003]],14,
+       (j,i)=>j===3||j===7?alloy:i===2||i===4?trim:dark)
+ // Two tapered, twisted blades with contrasting tip bands. The spinner defines station zero.
+ for(const direction of [-1,1]){
+  const blade=[[.012,.003,.0],[.024,.008,.003],[.052,.009,.004],[.074,.007,.004],[.087,.005,.003],[.094,.002,.002]]
+  for(let i=1;i<blade.length;i++){
+   const point=([r,w,offset],sign)=>{
+    const t=offset+sign*w
+    return [.024+sign*w*(.62-r*4.3),direction*(.49*r+.872*t),.019+direction*(.872*r-.49*t)]
+   }
+   face([point(blade[i-1],-1),point(blade[i],-1),point(blade[i],1),point(blade[i-1],1)],i===5?accent:trim,null,.75)
+  }
+ }
+ // Three wheel stations with rounded tires, inset hubs and paired main braces.
+ function wheel(x,y,radius){
+  const z=-.112+radius
+  const rings=[[-.32,.49],[-.27,.8],[-.17,.97],[0,1],[.17,.97],[.27,.8],[.32,.49]]
+  loft(rings.map(([t,k])=>[x,y+t*radius,z,radius*k,radius*k]),14,()=>trim,true)
+  loft([-.34,.34].map(t=>[x,y+t*radius,z,radius*.48,radius*.48]),12,()=>alloy,true)
+  loft([-.36,.36].map(t=>[x,y+t*radius,z,radius*.21,radius*.21]),8,()=>dark,true)
+  return [x,y,z]
+ }
+ const nose=wheel(.07,0,.019)
+ strut([.077,0,-.012],nose,.0033,alloy)
+ strut([.105,0,-.012],[.074,0,-.057],.0018,trim)
+ for(const side of [-1,1]){
+  const hub=wheel(.236,.096*side,.024)
+  strut([.191,.021*side,-.01],hub,.0034,alloy)
+  strut([.254,.028*side,-.01],hub,.0027,trim)
+ }
+ topLayer=true
+ if(pack){
+  const x=xx/span
+  const block=(u,v,w,h,tint)=>{
+   const low=[[x+u,-w,.044],[x+v,-w,.044],[x+v,w,.044],[x+u,w,.044]]
+   const high=low.map(([p,q])=>[p,q,h]),inside=[x+(u+v)/2,0,(h+.044)/2]
+   face(high,tint,inside)
+   for(let i=0;i<4;i++){let j=(i+1)%4;face([low[i],low[j],high[j],high[i]],tint,inside)}
+  }
+  block(-.044,.044,.018,.078,accent)
+  for(const dx of [-.022,.022])block(dx-.0035,dx+.0035,.0185,.079,trim)
+ }
+ mesh=model
+ meshKey=key
+ }
+ for(const {vertices,normal,fill,edge,center,extra} of mesh){
+  if(normal&&dot(normal,view)<-.002)continue
+  const points=vertices.map(transform)
+  corners.push(...points)
+  faces.push({points,fill,edge,d:dot(view,center)+extra})
+ }
  const anchor=transform([pt,0,.105*span]);corners.push(anchor)
  const limits=i=>[Math.min(...corners.map(p=>p[i])),Math.max(...corners.map(p=>p[i]))]
  const [x0,x1]=limits(0),[y0,y1]=limits(1),scale=Math.min(536/(x1-x0),238/(y1-y0))
  const project=([x,y])=>[300+scale*(x-(x0+x1)/2),158+scale*(y-(y0+y1)/2)]
  const tag=(t,attr,text)=>{const el=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in attr)el.setAttribute(k,attr[k]);if(text)el.textContent=text;svg.append(el)}
- for(const {points,fill,stroke} of faces.sort((a,b)=>a.d-b.d))
-  tag('polygon',{points:points.map(p=>project(p).join(',')).join(' '),fill,stroke,'stroke-width':.9})
+ svg.dataset.spanM=span;svg.dataset.chordM=c;svg.dataset.cgMm=cg
+ if(pack)svg.dataset.stationMm=station;else delete svg.dataset.stationMm
+ const paths=faces.sort((a,b)=>a.d-b.d).map(({points,fill,edge})=>{
+  const coords=points.map(p=>project(p).map(x=>x.toFixed(2)).join(',')).join(' ')
+  return '<polygon points="'+coords+'" fill="'+fill+'" stroke="'+fill+'" stroke-width="'+edge+'" stroke-linejoin="round"/>'
+ })
+ svg.innerHTML=paths.join('')
  const [cx,cy]=project(anchor)
  tag('line',{x1:cx,x2:cx,y1:cy,y2:project(transform([pt,0,0]))[1],stroke:'#edebe6','stroke-dasharray':'4 3'})
  tag('circle',{cx,cy,r:6,fill:'#fff',stroke:'#181f1b','stroke-width':3})
- tag('text',{x:cx,y:cy-12,'text-anchor':'middle',fill:'#edebe6','font-size':16,'font-weight':700},'CG')
+ tag('text',{x:cx,y:cy-12,'text-anchor':'middle',fill:'#edebe6','font-size':16,'font-weight':700,'paint-order':'stroke',stroke:'#181f1b','stroke-width':3},'CG')
+ renderKey=projectionKey
+ }
  let warnings=[c>=tail-root?'Wing and tail overlap in this template.':'',pack&&(xx-.044*span<0||xx+.044*span>length)?'Pack marker outside body.':'',pt<0||pt>length?'CG outside body.':''].filter(Boolean)
  cap.textContent=(pack?'Pack '+fitted+' · '+n(r.m*1000,0)+' g at '+n(station,1)+' mm':'No pack')+'   /   '+n(mass,3)+' kg   /   CG '+n(cg,2)+' mm   /   '+n(span,3)+' m span   /   '+n(area,3)+' m²'+(r?'   /   '+(all(f[fitted+'w'])?n(f[fitted+'w'])+' W · '+sources[fitted]:'Draw unknown'):'')+' '+warnings.join(' ')
 }

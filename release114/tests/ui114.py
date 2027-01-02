@@ -171,7 +171,7 @@ def offline(page,url,capture):
         p.wait_for_timeout(700)
         text=p.locator('body').inner_text()
         check('UI-03 offline '+path,[p.title(),len(text)],'Connection interrupted' not in text and 'could not load' not in text and len(text)>120)
-    required=['/xr/r23/c113/materials115.csv','/xr/r23/c113/evidence115.csv','/xr/r23/c113/paired114.csv','/xr/r23/twin115.js?v=1145','/FlightTrace-Reference-77.zip','/survey.css?v=1144','/survey-ui-928.js?v=1145','/survey-engine-925.js?v=1144','/xr/r23/studio-link.js?v=114','/xr/r23/studio98.css?v=114','/survey-xr113.json?v=114','/xr/r23/cad113.bin.gz','/xr/r23/cad113.json?v=1145']
+    required=['/xr/r23/cad116.json','/xr/r23/cad116.bin.gz','/xr/r23/c113/materials115.csv','/xr/r23/c113/evidence115.csv','/xr/r23/c113/paired114.csv','/xr/r23/twin115.js?v=1146','/FlightTrace-Reference-77.zip','/survey.css?v=1144','/survey-ui-928.js?v=1145','/survey-engine-925.js?v=1144','/xr/r23/studio-link.js?v=114','/xr/r23/studio98.css?v=114','/survey-xr113.json?v=114','/xr/r23/cad113.bin.gz','/xr/r23/cad113.json?v=1145']
     status=p.evaluate("urls=>Promise.all(urls.map(async u=>(await fetch(u)).ok))",required)
     check('UI-04 offline resources',dict(zip(required,status)),all(status))
     p.context.close()

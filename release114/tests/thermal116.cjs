@@ -1,0 +1,37 @@
+'use strict'
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const path=require('node:path')
+const loc=path.resolve(process.argv[2],'xr/r23')
+const worker=require(path.join(loc,'twin115.js'))
+const rows=fs.readFileSync(path.join(loc,'c113/paired114.csv'),'utf8').trim().split(/\r?\n/).slice(1)
+assert.equal(rows.length,5832)
+const key=i=>rows[i].split(',').slice(0,9).map(Number)
+for(const bad of [null,0,1,'false','true',{}])assert.throws(()=>worker(key(594),60,bad),/boolean/)
+for(const rh of [30,60]){
+ const id=5816
+ const x=worker(key(id),rh,true)
+ const y=worker(key(id),rh)
+ assert.equal(x.study.noDragCredit,true)
+ assert.equal(x.study.dragAreaDeltaM2,0)
+ assert.equal(y.study.noDragCredit,false)
+ assert.equal(y.study.dragAreaDeltaM2,-.0025)
+ assert.ok(x.watch.both<285&&y.watch.both>=285)
+ assert.equal(x.gate,0);assert.equal(y.gate,1)
+ assert.equal(x.kg,y.kg);assert.equal(x.cg,y.cg)
+ for(const s of [x,y]){
+  assert.equal(s.study.gate,'HOLD')
+  assert.equal(s.study.propeller,'11x10E')
+  assert.equal(s.study.plateCdAM2,.004)
+  assert.equal(s.study.thermalLinkWPerK,14)
+  assert.equal(s.startC,55);assert.equal(s.preWh,0)
+  assert.ok(s.peak<=43&&s.minV>=17.979999&&s.Wh<=63.936&&s.peakC<60&&s.water<=18.00001)
+  assert.ok(Math.abs(s.residual)<.001&&Math.abs(s.watch.span-300)<.01)
+ }
+ console.log('PASS drag sensitivity at',rh,'% RH with fixed loading, starting temperature and electrical limits')
+}
+const standard=worker(key(5655))
+assert.deepEqual(standard,worker(key(5655),0,false))
+assert.equal(standard.gate,1)
+assert.ok(standard.preWh>0&&standard.Wh>standard.preWh)
+console.log('PASS short input compatibility and cold ground accounting')

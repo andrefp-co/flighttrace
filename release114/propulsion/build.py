@@ -15,7 +15,16 @@ def generate(folder,target):
         nonlocal base
         if base.count(old)<n:raise ValueError('Missing 113 kernel hook '+old[:60])
         base=base.replace(old,new,n)
-    swap("phase==='Climb'?Math.min(18,13.3+gam):12.5","(phase==='Climb'||(hold109>0&&phase==='Level'&&!events.Prep108))?Math.min(18,13.3+gam):12.5")
+    # Match landing trim and dynamic forces at the brake location.
+    swap('gearD*((gearZ+m.wing[2])*cos(a)-m.wing[0]*sin(a))','(gearD*((gearZ+m.wing[2])*cos(a)-m.wing[0]*sin(a))+q*(b.brakeMomentX||0)*sin(a))')
+    swap('const beginning=trim(b,speed,climb,5)','const area116=0.004, brakeZ116=(30-b.a.cgMm[2])/1000, brakeX116=(b.a.cgMm[0]-685)/1000\n const landing116={...b,gearA:b.gearA+area116,gearZ:(b.gearA*b.gearZ+area116*brakeZ116)/(b.gearA+area116),brakeMomentX:area116*brakeX116}\n const beginning=trim(b,speed,climb,5)')
+    swap('final=trim(b,speed,-approach,5)','final=trim(landing116,speed,-approach,5)')
+    swap('trim(fixed?feed:b,approachV,0,altitude)','trim(fixed?feed:landing116,approachV,0,altitude)')
+    swap('trim(fixed?feed:b,approachV,-approach,5)','trim(fixed?feed:landing116,approachV,-approach,5)')
+    swap('const extra=.5*rho(H,m.airC107)*A*A*b.gearA','const deflect116=events.Prep108?clip((t+stage-events.Prep108.t_s)/0.9,0,1):0\n  const q116=.5*rho(H,m.airC107)*A*A, gearD116=q116*b.gearA,brakeD116=q116*area116*deflect116*deflect116*(3-2*deflect116)\n  const extra=gearD116+brakeD116')
+    swap('extra*b.gearZ*cos(fm.alpha)','gearD116*b.gearZ*cos(fm.alpha)+brakeD116*(brakeZ116*cos(fm.alpha)+brakeX116*sin(fm.alpha))')
+    swap("phase==='Climb'?Math.min(18,13.3+gam):12.5","phase==='Climb'?Math.min(18,13.54+gam):(hold109>0&&phase==='Level'&&!events.Prep108)?Math.min(18,13.69+gam):12.5")
+    swap("phase==='Climb'?.09*clip((fly.alpha-12.9)/.2,0,1)*clip(gammaCmd-gam,-.25,2):0","phase==='Climb'?clip((fly.alpha-12.9)/.2,0,1)*(0.09*clip(gammaCmd-gam,-.25,2)+0*clip(err,-.05,.55)):0")
     swap("const __heat107=(function evaporator(opt){","let rhStudy=0, observation=null, __heat107\nfunction createThermalStudy(opt){")
     swap('})({"capacity":','}\nconst studyPack={"capacity":')
     swap('"conditioned":true});','"conditioned":true}\n__heat107=createThermalStudy(studyPack)')
